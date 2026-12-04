@@ -1,4 +1,5 @@
 import { Game } from "@/store/useStore";
+import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
 import { readFiniteNumber } from "@/utils/numbers";
@@ -257,10 +258,12 @@ function findTotalsEntry(
   if (playerId && totalsMap[playerId]) {
     return ensureObject(totalsMap[playerId]) as ResolvedTotals;
   }
+  if (isUnlinkedSnapshotId(playerId)) return {};
 
   const nameKey = normalizeLooseName(source.name);
   if (nameKey) {
-    const directByName = Object.entries(totalsMap).find(([, entry]) => {
+    const directByName = Object.entries(totalsMap).find(([entryId, entry]) => {
+      if (isUnlinkedSnapshotId(entryId)) return false;
       const e = ensureObject(entry);
       return normalizeLooseName(e?.name ?? e?.playerName) === nameKey;
     });
@@ -281,6 +284,7 @@ function findTotalsEntry(
       nameKey &&
       normalizeLooseName(gamePlayer.name) === nameKey &&
       gamePlayerId &&
+      !isUnlinkedSnapshotId(gamePlayerId) &&
       totalsMap[gamePlayerId]
     ) {
       return ensureObject(totalsMap[gamePlayerId]) as ResolvedTotals;
@@ -316,7 +320,7 @@ function buildCanonicalPlayerMap(games: Game[]): ResolvedChartPlayer[] {
     for (const player of players) {
       const rawId = String(player?.id ?? "").trim();
       const name = String(player?.name ?? "Player").trim() || "Player";
-      const nameKey = normalizeLooseName(name);
+      const nameKey = isUnlinkedSnapshotId(rawId) ? "" : normalizeLooseName(name);
 
       const existingCanonicalId =
         (rawId && byId.has(rawId) && rawId) ||
@@ -396,7 +400,7 @@ export function canonicalizeImportedGamesForCharts(
 
   for (const player of players) {
     const id = String(player?.id ?? "").trim();
-    const nameKey = normalizeLooseName(player?.name);
+    const nameKey = isUnlinkedSnapshotId(id) ? "" : normalizeLooseName(player?.name);
     if (id) byId.set(id, player);
     if (nameKey && !byName.has(nameKey)) byName.set(nameKey, player);
   }
@@ -413,12 +417,9 @@ export function canonicalizeImportedGamesForCharts(
       const rawNameKey = normalizeLooseName(rawPlayer?.name);
       const directTotals = ensureObject(rawTotals[rawId]);
 
-      const matched =
-        (rawId && byId.get(rawId)) ||
-        (rawNameKey && byName.get(rawNameKey)) ||
-        (normalizeLooseName(directTotals?.name ?? directTotals?.playerName) &&
-          byName.get(normalizeLooseName(directTotals?.name ?? directTotals?.playerName))) ||
-        null;
+      const matchedByName = isUnlinkedSnapshotId(rawId) ? undefined :
+        byName.get(rawNameKey) ?? byName.get(normalizeLooseName(directTotals?.name ?? directTotals?.playerName));
+      const matched = byId.get(rawId) ?? matchedByName;
 
       const canonicalId = String(matched?.id ?? rawId).trim() || rawId;
       idMap[rawId] = canonicalId;
@@ -450,12 +451,10 @@ export function canonicalizeImportedGamesForCharts(
       const linkedPlayer =
         rawPlayers.find((player) => String(player?.id ?? "") === String(rawPlayerId)) ?? null;
 
-      const matched =
-        (String(rawPlayerId).trim() && byId.get(String(rawPlayerId).trim())) ||
-        (linkedPlayer && byName.get(normalizeLooseName(linkedPlayer?.name))) ||
-        (normalizeLooseName(entry?.name ?? entry?.playerName) &&
-          byName.get(normalizeLooseName(entry?.name ?? entry?.playerName))) ||
-        null;
+      const matchedByName = isUnlinkedSnapshotId(rawPlayerId) ? undefined :
+        byName.get(normalizeLooseName(linkedPlayer?.name)) ??
+        byName.get(normalizeLooseName(entry?.name ?? entry?.playerName));
+      const matched = byId.get(rawPlayerId.trim()) ?? matchedByName;
 
       const canonicalId = String(
         matched?.id ?? idMap[String(rawPlayerId)] ?? String(rawPlayerId)

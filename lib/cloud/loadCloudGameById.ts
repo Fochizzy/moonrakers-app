@@ -36,6 +36,7 @@ export async function loadCloudGameById(gameId: string) {
         game_participants (
           id,
           profile_id,
+          is_unlinked_snapshot,
           player_name_snapshot,
           display_name_snapshot,
           color_snapshot,

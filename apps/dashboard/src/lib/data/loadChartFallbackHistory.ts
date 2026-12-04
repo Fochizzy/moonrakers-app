@@ -13,6 +13,7 @@ const PARTICIPANT_SELECT = `
   game_id,
   id,
   profile_id,
+  is_unlinked_snapshot,
   player_name_snapshot,
   display_name_snapshot,
   color_snapshot,
@@ -69,6 +70,7 @@ type FallbackParticipantRow = {
   game_id?: string | null;
   id?: string | null;
   profile_id?: string | null;
+  is_unlinked_snapshot?: boolean | null;
   player_name_snapshot?: string | null;
   display_name_snapshot?: string | null;
   color_snapshot?: string | null;
@@ -181,6 +183,7 @@ async function loadGameIdsBySnapshotLabel(
   const { data, error } = await supabase
     .from("game_participants")
     .select(`game_id, ${column}`)
+    .eq("is_unlinked_snapshot", false)
     .ilike(column, `%${playerLabel}%`);
 
   if (error) {

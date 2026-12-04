@@ -23,19 +23,18 @@ assert.doesNotMatch(
   "expected saveCompletedGame to avoid a redundant client-side analytics refresh after the server save",
 );
 
-// Importing a backup writes games straight into Supabase, so the rollups have
-// to be rebuilt server-side before any screen reads them back. Like the save
-// path above, it does not additionally refresh analytics from the client.
 assert.match(
   importSource,
-  /rpc\(\s*"refresh_rollups_after_legacy_import"/,
-  "expected the legacy import to rebuild rollups server-side once games land",
+  /rpc\(\s*"restore_game_backup"/,
+  "the backup and its authorization checks should run in one database transaction",
 );
 
 assert.match(
   importSource,
-  /if \(importedGames > 0\) \{/,
-  "expected the rollup refresh to be skipped when an import added no games",
+  /if \(result\.importedGames > 0\) \{[\s\S]*await reconcileStaleRollupOnce\(\)/,
+  "only a restore with new games should request stale-rollup reconciliation",
 );
+
+assert.doesNotMatch(importSource, /\.from\(/, "the backup must use the same checked write entry point for every row");
 
 console.log("analytics-refresh-wiring.test.cjs passed");

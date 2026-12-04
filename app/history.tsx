@@ -34,6 +34,7 @@ import { loadCloudGameById } from '@/lib/cloud/loadCloudGameById';
 import { correctionUnavailableReason, prepareCorrection } from '@/lib/game-draft/reopenCorrection';
 import { canResumeDraft } from '@/lib/game-draft/phase';
 import { useSyncedGameDraft } from '@/lib/game-draft/useSyncedGameDraft';
+import { isUnlinkedSnapshotId } from '@/lib/ids/playerSnapshotId';
 import { APP_ROUTES, buildHomeRoute, buildSummaryRoute } from '@/utils/appRoutes';
 
 import {
@@ -161,7 +162,8 @@ function resolveHistoryPlayerId({
     if (!normalizedCandidateName) continue;
 
     const matchedPlayer = players.find(
-      (player) => normalizeHistoryName(player?.name).toLowerCase() === normalizedCandidateName
+      (player) => !isUnlinkedSnapshotId(player?.id) &&
+        normalizeHistoryName(player?.name).toLowerCase() === normalizedCandidateName
     );
     if (matchedPlayer?.id) {
       return normalizeHistoryId(matchedPlayer.id);

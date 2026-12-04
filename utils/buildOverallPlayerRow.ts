@@ -1,3 +1,4 @@
+import { isUnlinkedSnapshotId } from '@/lib/ids/playerSnapshotId';
 import { StoredGame } from '@/utils/compareTypes';
 import { getGameTurnCount, getTotalPrestigeFromTotals } from '@/utils/gameTotals';
 import { readFiniteNumber } from '@/utils/numbers';
@@ -192,7 +193,7 @@ function normalizeId(value: unknown): string {
 
 function getAliasIdsFromPlayer(player?: PlayerLike): string[] {
   const aliases = Array.isArray(player?.legacyIds) ? player!.legacyIds : [];
-  return aliases.map(normalizeId).filter(Boolean);
+  return aliases.map(normalizeId).filter((id) => id && !isUnlinkedSnapshotId(id));
 }
 
 function getAliasNamesFromPlayer(player?: PlayerLike): string[] {
@@ -243,6 +244,8 @@ function matchesPlayer(
 ): boolean {
   const entryId = normalizeId(getPlayerId(entry));
   const targetId = normalizeId(playerId);
+  if (entryId && entryId === targetId) return true;
+  if (isUnlinkedSnapshotId(entryId) || isUnlinkedSnapshotId(targetId)) return false;
   const entryLegacyIds = getLegacyIds(entry);
   const allTargetIds = new Set([targetId, ...aliasIds.map(normalizeId)].filter(Boolean));
 

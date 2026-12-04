@@ -1,4 +1,5 @@
 import type { Round } from "@/engine/gameEngine";
+import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import { buildReplayTimeline } from "@/utils/buildReplayTimeline";
 import { buildRunningPrestige } from "@/utils/elo";
 import { getGameTurnCount, getTotalPrestigeFromTotals as totalPrestigeFromTotals } from "@/utils/gameTotals";
@@ -348,8 +349,10 @@ function resolvePlayerTotalsForGame(
   if (totals) {
     return totals;
   }
+  if (isUnlinkedSnapshotId(playerId)) return null;
 
   const matchKey = Object.keys(game?.totals ?? {}).find((key) => {
+    if (isUnlinkedSnapshotId(key)) return false;
     const entry = game?.totals?.[key];
     return (
       normalizeId(key) === playerId ||
@@ -857,6 +860,7 @@ export function resolveSignedInPlayerOptionId(args: {
   const authNameKeys = collectComparableNameKeys(authProfilePlayer);
   if (authNameKeys.length > 0) {
     const matchedByName = (options ?? []).find((option) => {
+      if (isUnlinkedSnapshotId(option?.id)) return false;
       const optionNameKeys = collectComparableNameKeys(option);
       return optionNameKeys.some((optionNameKey) => authNameKeys.includes(optionNameKey));
     });
@@ -1200,9 +1204,10 @@ function createPlayerMatcher(players: StorePlayer[]) {
 
   for (const player of players ?? []) {
     const id = String(player?.id ?? "").trim();
+    if (id) byId.set(id, player);
+    if (isUnlinkedSnapshotId(id)) continue;
     const nameKey = normalizeLooseName(player?.name);
     const legacyAwareNameKey = normalizeLegacyAwareNameKey(player?.name);
-    if (id) byId.set(id, player);
     if (nameKey && !byName.has(nameKey)) byName.set(nameKey, player);
     if (legacyAwareNameKey && !byLegacyAwareName.has(legacyAwareNameKey)) {
       byLegacyAwareName.set(legacyAwareNameKey, player);
@@ -1214,6 +1219,8 @@ function createPlayerMatcher(players: StorePlayer[]) {
       const playerSource = ensureObject(rawPlayer);
       const totalsSource = ensureObject(totalsEntry);
       const rawId = String(playerSource.id ?? playerSource.playerId ?? "").trim();
+      if (rawId && byId.has(rawId)) return byId.get(rawId)!;
+      if (isUnlinkedSnapshotId(rawId)) return null;
       const rawNameKey = normalizeLooseName(playerSource.name);
       const rawLegacyAwareNameKey = normalizeLegacyAwareNameKey(playerSource.name);
       const totalsNameKey = normalizeLooseName(totalsSource.name ?? totalsSource.playerName);
@@ -1221,7 +1228,6 @@ function createPlayerMatcher(players: StorePlayer[]) {
         totalsSource.name ?? totalsSource.playerName
       );
 
-      if (rawId && byId.has(rawId)) return byId.get(rawId)!;
       if (rawNameKey && byName.has(rawNameKey)) return byName.get(rawNameKey)!;
       if (totalsNameKey && byName.has(totalsNameKey)) return byName.get(totalsNameKey)!;
       if (rawLegacyAwareNameKey && byLegacyAwareName.has(rawLegacyAwareNameKey)) {
