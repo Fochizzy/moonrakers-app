@@ -1,5 +1,6 @@
 
 import { create } from 'zustand';
+import type { GameConcession, GameEndReason } from '@/engine/concessions.ts';
 import { buildActiveGameProjection } from '@/lib/game-draft/buildActiveGameProjection.ts';
 import { createUuid } from '@/lib/ids/uuid.ts';
 import {
@@ -149,6 +150,9 @@ export type ActiveGame = {
   selectedWinnerId?: string;
   showTieBreaker?: boolean;
   roundCount: number;
+  targetPrestige?: number | null;
+  concessions?: GameConcession[];
+  endReason?: GameEndReason | null;
 };
 
 type UnknownRecord = Record<string, unknown>;

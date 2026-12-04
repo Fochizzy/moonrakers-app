@@ -20,6 +20,11 @@ import AppHeader from "@/components/ui/AppHeader";
 import PageShell from "@/components/ui/PageShell";
 import Text from "@/components/ui/Text";
 import PlayerCardIcon from "@/components/player/PlayerCardIcon";
+import TargetPrestigePicker from "@/components/game/TargetPrestigePicker";
+import {
+  loadLastTargetPrestige,
+  saveLastTargetPrestige,
+} from "@/lib/game-setup/lastTargetPrestige";
 import { useStore } from "@/store/useStore";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
 import { APP_ROUTES } from "@/utils/appRoutes";
@@ -379,7 +384,31 @@ export default function GameSetup() {
     setIsColorPickerOpen(false);
   }, [resolvedPlayers]);
 
-  const canStart = canSubmitGameSetup(turnOrder);
+  // The table must choose what the game is played to; the last target used on
+  // this device is offered so a group that always plays to the same number
+  // never has to touch it.
+  const [targetPrestige, setTargetPrestige] = useState<number | null>(null);
+  const targetTouchedRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadLastTargetPrestige().then((lastTarget) => {
+      if (!cancelled && lastTarget !== null && !targetTouchedRef.current) {
+        setTargetPrestige(lastTarget);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleTargetChange = useCallback((next: number) => {
+    targetTouchedRef.current = true;
+    void Haptics.selectionAsync().catch(() => undefined);
+    setTargetPrestige(next);
+  }, []);
+
+  const canStart = canSubmitGameSetup(turnOrder) && targetPrestige !== null;
 
   const selectedPlayerIndex = useMemo(
     () => turnOrder.findIndex((player) => player.id === selectedPlayerId),
@@ -511,8 +540,11 @@ export default function GameSetup() {
   const startGame = useCallback(async () => {
     if (!canStart || isStarting) return;
 
+    if (targetPrestige === null) return;
+
     await playStartAnimation();
-    await beginGameplay();
+    await beginGameplay({ targetPrestige });
+    void saveLastTargetPrestige(targetPrestige);
 
     setTimeout(() => {
       router.push(APP_ROUTES.game);
@@ -523,6 +555,7 @@ export default function GameSetup() {
     isStarting,
     playStartAnimation,
     router,
+    targetPrestige,
   ]);
 
   return (
@@ -549,12 +582,22 @@ export default function GameSetup() {
         <View style={styles.topActionRow}>
           <ActionButton
             title="Start Game"
-            subtitle={buildTurnOrderSummary(turnOrder)}
+            subtitle={
+              targetPrestige === null
+                ? "Choose what to play to first"
+                : `Play to ${targetPrestige} · ${buildTurnOrderSummary(turnOrder)}`
+            }
             onPress={startGame}
             disabled={!canStart || isStarting}
             style={styles.topActionButton}
           />
         </View>
+
+        <TargetPrestigePicker
+          value={targetPrestige}
+          onChange={handleTargetChange}
+          disabled={isStarting}
+        />
 
         <View style={styles.listShell}>
           <View style={styles.listHeader}>
@@ -815,7 +858,7 @@ const styles = StyleSheet.create({
   },
   listShell: {
     flex: 1,
-    minHeight: 280,
+    minHeight: 220,
     borderRadius: 24,
     paddingHorizontal: 14,
     paddingTop: 12,

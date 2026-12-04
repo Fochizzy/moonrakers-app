@@ -296,6 +296,17 @@ export function resolveCloudGameSaveState(
     Array.isArray(input.groupDirectory) ? input.groupDirectory : [],
   );
 
+  // Concessions name players by their in-game id, which may be a local id
+  // that only now resolves to a profile.
+  const remappedConcessions = Array.isArray(input.activeGame.concessions)
+    ? (input.activeGame.concessions as Array<Record<string, unknown>>).map((concession) => ({
+        ...concession,
+        playerId: normalizeId(
+          idMap[normalizeId(concession?.playerId)] ?? concession?.playerId,
+        ),
+      }))
+    : undefined;
+
   return {
     activeGame: {
       ...input.activeGame,
@@ -303,6 +314,7 @@ export function resolveCloudGameSaveState(
       players: resolvedPlayers,
       totals: remappedTotals,
       rounds: remappedRounds,
+      ...(remappedConcessions ? { concessions: remappedConcessions } : {}),
     },
     winnerId: remappedWinnerId || undefined,
     unresolvedPlayerNames,

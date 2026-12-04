@@ -62,7 +62,7 @@ const GAME_CONTROL_LABELS = [
   ["components/game/DirectPrestigeSection.tsx", "Decrease direct prestige"],
   ["components/game/ObjectivesSection.tsx", "Increase objectives for"],
   ["components/game/AssistSection.tsx", "Increase assist prestige from"],
-  ["components/game/ActionsSection.tsx", "Finish game"],
+  ["components/game/ActionsSection.tsx", "Concessions"],
   ["components/game/PreviousRoundsSection.tsx", "Undo last turn"],
 ];
 

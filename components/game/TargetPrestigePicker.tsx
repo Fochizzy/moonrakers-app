@@ -1,0 +1,184 @@
+import React from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import Text from '@/components/ui/Text';
+import {
+  MAX_TARGET_PRESTIGE,
+  MIN_TARGET_PRESTIGE,
+  TARGET_PRESTIGE_PRESETS,
+  clampTargetPrestige,
+} from '@/engine/concessions';
+
+const ACCENT = '#7DD3FC';
+
+/**
+ * "Play to" control: common presets plus a stepper for anything else.
+ * `value` is null until the table picks a target.
+ */
+export default function TargetPrestigePicker({
+  value,
+  onChange,
+  disabled = false,
+  label = 'Play To',
+  hint = 'The game ends when a player reaches this much prestige.',
+}: {
+  value: number | null;
+  onChange: (next: number) => void;
+  disabled?: boolean;
+  label?: string;
+  hint?: string;
+}) {
+  const step = (delta: number) => {
+    onChange(clampTargetPrestige((value ?? TARGET_PRESTIGE_PRESETS[1]) + delta));
+  };
+
+  return (
+    <View style={styles.shell} accessibilityRole="adjustable" accessibilityLabel={`${label} prestige`}>
+      <View style={styles.headerRow}>
+        <View style={styles.headerCopy}>
+          <Text variant="utilityLabel" style={styles.label}>
+            {label}
+          </Text>
+          <Text style={styles.hint}>{hint}</Text>
+        </View>
+
+        <View style={styles.stepper}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lower target"
+            disabled={disabled || (value ?? 0) <= MIN_TARGET_PRESTIGE}
+            onPress={() => step(-1)}
+            style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.stepText}>−</Text>
+          </Pressable>
+          <Text style={[styles.value, value === null && styles.valueUnset]} accessibilityLabel={value === null ? 'No target set' : `Target ${value}`}>
+            {value ?? '—'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Raise target"
+            disabled={disabled || (value ?? 0) >= MAX_TARGET_PRESTIGE}
+            onPress={() => step(1)}
+            style={({ pressed }) => [styles.stepButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.stepText}>+</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.presetRow}>
+        {TARGET_PRESTIGE_PRESETS.map((preset) => {
+          const selected = value === preset;
+          return (
+            <Pressable
+              key={preset}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`Play to ${preset}`}
+              disabled={disabled}
+              onPress={() => onChange(preset)}
+              style={({ pressed }) => [
+                styles.preset,
+                selected && styles.presetSelected,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.presetText, selected && styles.presetTextSelected]}>{preset}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  shell: {
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(8, 13, 34, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(125, 211, 252, 0.18)',
+    gap: 10,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  label: {
+    color: ACCENT,
+  },
+  hint: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 17,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  stepButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(125, 211, 252, 0.10)',
+    borderWidth: 1,
+    borderColor: 'rgba(125, 211, 252, 0.24)',
+  },
+  stepText: {
+    color: '#F8FAFC',
+    fontSize: 22,
+    fontWeight: '800',
+    lineHeight: 24,
+  },
+  value: {
+    minWidth: 44,
+    textAlign: 'center',
+    color: '#F8FAFC',
+    fontSize: 26,
+    fontWeight: '900',
+  },
+  valueUnset: {
+    color: '#64748B',
+  },
+  presetRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  preset: {
+    flex: 1,
+    minHeight: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+  },
+  presetSelected: {
+    backgroundColor: 'rgba(125, 211, 252, 0.18)',
+    borderColor: ACCENT,
+  },
+  presetText: {
+    color: '#CBD5E1',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  presetTextSelected: {
+    color: '#F8FAFC',
+  },
+  pressed: {
+    opacity: 0.72,
+  },
+});

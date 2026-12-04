@@ -10,9 +10,13 @@ import { styles } from './gameScreenStyles';
 export default function CompactPlayerStrip({
   entries,
   activePlayerId,
+  concededPlayerIds,
+  targetPrestige = null,
 }: {
   entries: LeaderboardEntry[];
   activePlayerId?: string;
+  concededPlayerIds?: Set<string>;
+  targetPrestige?: number | null;
 }) {
   const playerStripRef = useRef<ScrollView | null>(null);
   const hasCenteredStripRef = useRef(false);
@@ -50,6 +54,8 @@ export default function CompactPlayerStrip({
           entry={entry}
           rank={index}
           activePlayerId={activePlayerId}
+          conceded={concededPlayerIds?.has(entry.id) ?? false}
+          targetPrestige={targetPrestige}
         />
       ))}
     </ScrollView>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { normalizeTargetPrestige } from "@/engine/concessions";
 import { publishAppStatus } from "@/lib/app-status/store";
 import { deleteUserGameDraft } from "@/lib/cloud/game-drafts/deleteUserGameDraft";
 import { loadUserGameDraft } from "@/lib/cloud/game-drafts/loadUserGameDraft";
@@ -9,6 +10,7 @@ import { useStore, type ActiveGame } from "@/store/useStore";
 import { load, remove, save } from "@/utils/storage/storage";
 
 import { buildDraftFromLegacyActiveGame } from "./buildDraftFromLegacyActiveGame";
+import { carryForwardGameEndState } from "./carryForwardGameEndState";
 import { resolveDraftResumeRoute } from "./phase";
 import { shouldRemoteDraftWin } from "./resolveDraftRestoreWinner";
 import type {
@@ -25,7 +27,7 @@ type DiscardUnfinishedGameResult =
   | { ok: true }
   | { ok: false; message: string };
 
-function createInitialGameplay(): GameDraftGameplay {
+function createInitialGameplay(targetPrestige: number | null = null): GameDraftGameplay {
   return {
     turnIndex: 0,
     rounds: [],
@@ -42,6 +44,9 @@ function createInitialGameplay(): GameDraftGameplay {
     },
     roundCount: 0,
     selectedWinnerId: null,
+    targetPrestige,
+    concessions: [],
+    endReason: null,
   };
 }
 
@@ -344,7 +349,7 @@ export function useSyncedGameDraft() {
     }
   }
 
-  async function beginGameplay() {
+  async function beginGameplay(options?: { targetPrestige?: number | null }) {
     if (!gameDraft) {
       return null;
     }
@@ -353,7 +358,7 @@ export function useSyncedGameDraft() {
     const nextDraft: GameDraft = {
       ...gameDraft,
       phase: "in_progress",
-      gameplay: createInitialGameplay(),
+      gameplay: createInitialGameplay(normalizeTargetPrestige(options?.targetPrestige)),
       updatedAt: timestamp,
       deviceUpdatedAt: timestamp,
     };
@@ -371,7 +376,7 @@ export function useSyncedGameDraft() {
     const nextDraft: GameDraft = {
       ...gameDraft,
       phase,
-      gameplay,
+      gameplay: carryForwardGameEndState(gameplay, gameDraft.gameplay),
       updatedAt: timestamp,
       deviceUpdatedAt: timestamp,
     };
@@ -448,5 +453,6 @@ export function useSyncedGameDraft() {
     hydrateGameDraft,
     setGameDraftSyncState,
     deleteUserGameDraft,
+    waitForDraftSaveIdle,
   };
 }

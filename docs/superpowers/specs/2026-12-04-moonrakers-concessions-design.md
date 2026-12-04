@@ -1,7 +1,7 @@
 # Moonrakers Concessions Design
 
 Date: 2026-12-04
-Status: Draft for review
+Status: Implemented, with the deviations listed under Implementation Notes
 
 ## Summary
 
@@ -225,3 +225,17 @@ Rollups change in one place: each rollup that reads end-of-game totals gains `an
 1. **Very early calls: count them, scaled by how complete the game was.** Multiply the game's single ELO multiplier by `completeness = clamp(leader_prestige / target_prestige, 0.25, 1)`, using the leader's prestige when the game was called. The recorded target makes this a direct measure instead of a guess from typical game lengths. The multiplier is still one number per game, so ELO stays zero-sum. A game called at 3 / 12 moves ratings a little; one called at 11 / 12 counts almost fully. This is better than a hard cutoff, which would make "call it just before the threshold" a tactic.
 2. **Concession reason: add it now, for display only.** Add a nullable `game_participants.concession_reason text check (concession_reason in ('conceded', 'left_table'))`. The dialog defaults to "Conceded", and "Had to leave" is one tap away. Both count as a loss, so nobody can avoid a loss by choosing the friendlier reason. The reason drives badge wording ("Kai left the table") and lets the profile separate strategic concessions from interruptions later. Old rows stay null.
 3. **Players who conceded before a call stay ranked below active players.** One rule for every end reason is easier to explain and test. Ranking them by standing when the game was called would reward leaving while ahead and then having the table call it.
+
+## Implementation Notes
+
+Where the build differs from the design above:
+
+- **Concessions are stored beside the timeline, not in it.** They live in the draft as `gameplay.concessions` (player, order, turns played, prestige at the time, reason) instead of `SessionRound`s with `metaType: "concession"`. Many readers of `rounds` (totals, assist metrics, pace) assume every row is a scoring row, so keeping concessions out of it avoids touching all of them.
+  - Undo for a concession is "Undo X's Concession" in the Concessions sheet, latest first.
+  - Undo Last Turn refuses to reach back past a later concession and asks for that concession to be undone first.
+- **A decided game is saved from the draft.** Ending a game (target reached, called, or last standing) writes `endReason` and the winner to the draft in phase `ready_to_finish`, then saves. If the save fails, or the draft is reopened, the game screen shows a Game Over panel with Save Result and a way back: Undo Last Turn, Resume Game, or Undo Last Concession.
+- **Target changes are not timeline events.** "Change Target" in the Concessions sheet sets `targetPrestige` directly. Lowering it below a player's prestige asks whether to end the game there.
+- **Statistics are a new read RPC.** `public.get_concession_stats(focus_player_id)` feeds a "How Games End" section on the stats screen's Games tab. It shows concessions, concession rate, had-to-leave count, average progress toward the target when conceding, wins at the target, called-game wins, wins by concession, results by target, and league-wide end reasons.
+- **Not yet done:**
+  - Excluding conceded players and called games from end-of-game averages (average final score, personal bests, margin, game length) in the large rollup functions.
+  - The history and summary badges in the app. The data is already there: `get_game_history` returns `endReason`, `targetPrestige` and each player's concession fields. The app's cloud snapshot query does not select the new columns yet, because an app build that selects them before the migration lands would fail to load.

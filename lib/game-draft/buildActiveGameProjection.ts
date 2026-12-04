@@ -54,5 +54,8 @@ export function buildActiveGameProjection(draft: GameDraft): ActiveGame {
     selectedWinnerId: draft.gameplay?.selectedWinnerId ?? undefined,
     showTieBreaker: false,
     roundCount: draft.gameplay?.roundCount ?? 0,
+    targetPrestige: draft.gameplay?.targetPrestige ?? null,
+    concessions: draft.gameplay?.concessions ?? [],
+    endReason: draft.gameplay?.endReason ?? null,
   };
 }

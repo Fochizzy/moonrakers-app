@@ -25,11 +25,26 @@ import { useGameSessionController } from '@/lib/game-session/useGameSessionContr
 import { buildUndoLastTurnCandidate } from '@/lib/game-session/undoLastTurn';
 import { getFallbackPlayerColor, resolveStoredPlayerColor } from '@/utils/playerColor';
 import {
-  getNextTurnIndex,
   buildTotals,
   getLeaderboard,
   type CurrentTurnStats,
 } from '@/engine/gameEngine';
+import {
+  buildConcession,
+  canCallGame as canCallGameNow,
+  describeTargetWinReason,
+  getConcededPlayerIds,
+  getNextActiveTurnIndex,
+  isTurnUndoBlockedByConcession,
+  normalizeTargetPrestige,
+  resolveActiveTurnIndex,
+  resolveCalledGameStandings,
+  resolveTargetOutcome,
+  type ConcessionReason,
+  type GameConcession,
+  type GameEndReason,
+  type TargetOutcome,
+} from '@/engine/concessions';
 import {
   getPlayerAccentColor,
   getPlayerBackgroundColor,
@@ -53,6 +68,10 @@ import {
 } from '@/utils/haptics';
 
 import ActionsSection from '@/components/game/ActionsSection';
+import ConcessionsSheet from '@/components/game/ConcessionsSheet';
+import GameOverPanel from '@/components/game/GameOverPanel';
+import PickWinnerModal from '@/components/game/PickWinnerModal';
+import TargetPrestigeModal from '@/components/game/TargetPrestigeModal';
 import AssistSection from '@/components/game/AssistSection';
 import CompactPlayerStrip from '@/components/game/CompactPlayerStrip';
 import DirectPrestigeSection from '@/components/game/DirectPrestigeSection';
@@ -141,6 +160,7 @@ export default function Game() {
     ensureDraftForLegacyActiveGame,
     deleteUserGameDraft,
     clearGameDraft,
+    waitForDraftSaveIdle,
   } = useSyncedGameDraft();
 
   const [contractChoice, setContractChoice] = useState<BinaryChoice>(0);
@@ -154,6 +174,9 @@ export default function Game() {
   const [collapsedAssistPlayers, setCollapsedAssistPlayers] = useState<Record<string, boolean>>({});
   const [hiddenAssistPlayers, setHiddenAssistPlayers] = useState<Record<string, boolean>>({});
   const [collapsingAssistPlayers, setCollapsingAssistPlayers] = useState<Record<string, boolean>>({});
+  const [concessionsOpen, setConcessionsOpen] = useState(false);
+  const [targetModalOpen, setTargetModalOpen] = useState(false);
+  const [tiedLeaderIds, setTiedLeaderIds] = useState<string[] | null>(null);
 
   const scrollViewRef = useRef<ScrollView>(null);
   const preBaseSnapshotRef = useRef<{
@@ -177,7 +200,25 @@ export default function Game() {
     [activeGame?.players]
   );
 
-  const activeTurnPlayer = players[activeGame?.turnIndex ?? 0] as Player | undefined;
+  // Players who conceded keep their seat and their totals but take no more
+  // turns and can't receive assists, objectives or placements.
+  const concessions = useMemo<GameConcession[]>(
+    () => activeGame?.concessions ?? [],
+    [activeGame?.concessions],
+  );
+  const concededIds = useMemo(() => getConcededPlayerIds(concessions), [concessions]);
+  const playerIds = useMemo(() => players.map((player) => player.id), [players]);
+  const activePlayers = useMemo(
+    () => players.filter((player) => !concededIds.has(player.id)),
+    [players, concededIds],
+  );
+  const activePlayerIds = useMemo(() => activePlayers.map((player) => player.id), [activePlayers]);
+  const targetPrestige = normalizeTargetPrestige(activeGame?.targetPrestige);
+  const decidedEndReason: GameEndReason | null = activeGame?.endReason ?? null;
+  const decidedWinnerId = decidedEndReason ? activeGame?.selectedWinnerId ?? null : null;
+
+  const activeTurnIndex = resolveActiveTurnIndex(activeGame?.turnIndex ?? 0, playerIds, concededIds);
+  const activeTurnPlayer = players[activeTurnIndex] as Player | undefined;
   const rounds = (activeGame?.rounds ?? []) as StoredRound[];
   const current = (activeGame?.current ?? initialCurrentState) as CurrentTurnStats;
   const displayRounds = useMemo(() => getDisplayRounds(rounds), [rounds]);
@@ -209,17 +250,24 @@ export default function Game() {
     ? players.find((player) => player.id === editingRound.playerId)
     : activeTurnPlayer;
 
+  // Editing an old turn shows the table as it was then, conceded players
+  // included; a live turn only offers players still in the game.
+  const turnEditorPlayers = editingRoundId ? players : activePlayers;
   const otherPlayers = useMemo(
-    () => players.filter((player) => player.id !== currentPlayer?.id),
-    [players, currentPlayer?.id]
+    () => turnEditorPlayers.filter((player) => player.id !== currentPlayer?.id),
+    [turnEditorPlayers, currentPlayer?.id]
   );
 
   const totals = useMemo(() => buildTotals(rounds, players), [rounds, players]);
 
-  const leaderboardEntries = useMemo(
-    () => getLeaderboard(totals, players, rounds),
-    [totals, players, rounds]
-  );
+  const leaderboardEntries = useMemo(() => {
+    const entries = getLeaderboard(totals, players, rounds);
+    // Conceded players drop to the end of the strip: they can't win.
+    return [
+      ...entries.filter((entry) => !concededIds.has(entry.id)),
+      ...entries.filter((entry) => concededIds.has(entry.id)),
+    ];
+  }, [totals, players, rounds, concededIds]);
   const headToHeadMissionSummary = useMemo<HeadToHeadMissionSummary | null>(() => {
     const selection = sanitizeHeadToHeadSelection(
       current.headToHeadFirstPlaceId,
@@ -240,7 +288,6 @@ export default function Game() {
     };
   }, [current.headToHeadFirstPlaceId, current.headToHeadSecondPlaceId, players]);
   const headToHeadMissionActive = Boolean(headToHeadMissionSummary);
-  const finishWinnerId = leaderboardEntries[0]?.id ?? null;
   const {
     isFinishingGame,
     currentStatus,
@@ -250,7 +297,7 @@ export default function Game() {
     activeGame: activeGame as Record<string, unknown> | null,
     players: players as Array<Record<string, unknown>>,
     rounds,
-    winnerId: finishWinnerId,
+    winnerId: decidedWinnerId,
     authSession,
     playerDirectory: playerDirectory as Array<Record<string, unknown>>,
     groupDirectory: groupDirectory as Array<Record<string, unknown>>,
@@ -260,6 +307,10 @@ export default function Game() {
         return;
       }
 
+      // Ending a game writes the decided state to the draft just before the
+      // save. Let that write land first, or it could recreate the draft row
+      // (and the active game) after this delete.
+      await waitForDraftSaveIdle();
       await deleteUserGameDraft(gameDraft.profileId);
       clearGameDraft();
       await remove('gameDraft');
@@ -285,14 +336,17 @@ export default function Game() {
 
   const canSubmitTurn = useMemo(() => {
     if (!activeGame || !currentPlayer) return false;
-    if (players.length < 2) return false;
+    if (decidedEndReason) return false;
+    if (!editingRoundId && activePlayers.length < 2) return false;
     if (!stayAtBaseSelected && !headToHeadMissionActive && !hasOutcomeSelection) return false;
     if (current.contracts === 1 && current.failures === 1) return false;
     return true;
   }, [
     activeGame,
     currentPlayer,
-    players.length,
+    decidedEndReason,
+    editingRoundId,
+    activePlayers.length,
     stayAtBaseSelected,
     headToHeadMissionActive,
     hasOutcomeSelection,
@@ -374,6 +428,9 @@ export default function Game() {
       turnIndex: number;
       roundCount: number;
       selectedWinnerId: string | null;
+      targetPrestige: number | null;
+      concessions: GameConcession[];
+      endReason: GameEndReason | null;
     }>,
     phase: 'in_progress' | 'ready_to_finish' = 'in_progress',
   ) {
@@ -390,8 +447,18 @@ export default function Game() {
         ...(patch.current ?? {}),
       },
       roundCount: patch.roundCount ?? activeGame.roundCount,
+      // `in` rather than `??`: going back from a decided game clears the winner.
       selectedWinnerId:
-        patch.selectedWinnerId ?? activeGame.selectedWinnerId ?? null,
+        'selectedWinnerId' in patch
+          ? patch.selectedWinnerId ?? null
+          : activeGame.selectedWinnerId ?? null,
+      targetPrestige:
+        'targetPrestige' in patch
+          ? patch.targetPrestige ?? null
+          : normalizeTargetPrestige(activeGame.targetPrestige),
+      concessions: patch.concessions ?? activeGame.concessions ?? [],
+      endReason:
+        'endReason' in patch ? patch.endReason ?? null : activeGame.endReason ?? null,
     };
 
     latestCurrentRef.current = nextGameplay.current;
@@ -719,10 +786,29 @@ export default function Game() {
       const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
       if (!nextTotals) return;
 
+      // Reaching the target ends the game, but only once the table confirms:
+      // Go Back leaves the turn uncommitted so a mistyped value is fixed in place.
+      const outcome = resolveTargetOutcome({
+        targetPrestige,
+        totals: nextTotals,
+        activePlayerIds,
+        turnPlayerId: activeTurnPlayer.id,
+      });
+
+      if (outcome) {
+        confirmTargetReached({
+          outcome,
+          rounds: candidate.nextRounds,
+          totals: nextTotals,
+          title: 'End the game?',
+        });
+        return;
+      }
+
       commitGameplayPatch({
         rounds: candidate.nextRounds,
         current: { ...initialCurrentState },
-        turnIndex: getNextTurnIndex(activeGame.turnIndex, players.length),
+        turnIndex: getNextActiveTurnIndex(activeTurnIndex, playerIds, concededIds),
         totals: nextTotals,
         roundCount: candidate.nextRounds.length,
       });
@@ -749,6 +835,31 @@ export default function Game() {
       const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
       if (!nextTotals) return;
 
+      // An edit can put someone over the target earlier than the latest turn.
+      // Offer to end the game there; cancelling discards the edit rather than
+      // leaving a finished game running.
+      const outcome = resolveTargetOutcome({
+        targetPrestige,
+        totals: nextTotals,
+        activePlayerIds,
+        turnPlayerId: editingRound?.playerId ?? null,
+      });
+
+      if (outcome) {
+        confirmTargetReached({
+          outcome,
+          rounds: candidate.nextRounds,
+          totals: nextTotals,
+          title: 'This edit ends the game',
+          cancelLabel: 'Cancel Edit',
+          onCancel: () => {
+            commitGameplayPatch({ current: { ...initialCurrentState } });
+            resetTurnEditorState();
+          },
+        });
+        return;
+      }
+
       commitGameplayPatch({
         rounds: candidate.nextRounds,
         totals: nextTotals,
@@ -767,6 +878,16 @@ export default function Game() {
 
   function undoLastTurn() {
     if (editingRoundId || !activeGame) {
+      return;
+    }
+
+    if (isTurnUndoBlockedByConcession({ rounds, concessions })) {
+      const latest = concessions[concessions.length - 1];
+      warningFeedback();
+      Alert.alert(
+        'Undo the concession first',
+        `${nameOf(latest?.playerId)} conceded after the last turn. Undo their concession from Concessions, then undo the turn.`,
+      );
       return;
     }
 
@@ -869,31 +990,383 @@ export default function Game() {
     setShowPreviousRounds((prev) => !prev);
   }
 
-  function confirmFinishGame() {
-    if (isFinishingGame) {
-      return;
-    }
-
-    if (!rounds.length || !finishWinnerId) {
-      warningFeedback();
-      Alert.alert('No turns saved', 'Save at least one turn before finishing.');
-      return;
-    }
-
-    Alert.alert('Finish Game?', 'This will permanently record the results and close the session. You cannot undo this.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Submit Results',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            successFeedback();
-            await commitFinishGame();
-          })();
-        },
-      },
-    ]);
+  function nameOf(playerId: string | null | undefined) {
+    return players.find((player) => player.id === playerId)?.name ?? 'That player';
   }
+
+  function prestigeOf(
+    playerId: string | null | undefined,
+    sourceTotals: Record<string, { totalPrestige?: number }> = totals,
+  ) {
+    return toNumber(sourceTotals[playerId ?? '']?.totalPrestige);
+  }
+
+  function formatAgainstTarget(prestige: number) {
+    return targetPrestige === null ? `${prestige}` : `${prestige} / ${targetPrestige}`;
+  }
+
+  /**
+   * Records the decision on the draft first (so a failed save leaves a game
+   * that can be saved again, not one that has to be replayed), then saves.
+   */
+  async function decideAndFinish(decision: {
+    winnerId: string;
+    endReason: GameEndReason;
+    rounds?: StoredRound[];
+    totals?: Record<string, StoredPlayerTotals>;
+    concessions?: GameConcession[];
+  }) {
+    const decidedRounds = decision.rounds ?? rounds;
+    const decidedTotals = decision.totals ?? (totals as Record<string, StoredPlayerTotals>);
+    const decidedConcessions = decision.concessions ?? concessions;
+
+    commitGameplayPatch(
+      {
+        rounds: decidedRounds,
+        totals: decidedTotals,
+        roundCount: decidedRounds.length,
+        current: { ...initialCurrentState },
+        concessions: decidedConcessions,
+        selectedWinnerId: decision.winnerId,
+        endReason: decision.endReason,
+      },
+      'ready_to_finish',
+    );
+    resetTurnEditorState();
+    successFeedback();
+
+    await commitFinishGame({
+      rounds: decidedRounds,
+      totals: decidedTotals,
+      winnerId: decision.winnerId,
+      endReason: decision.endReason,
+      targetPrestige,
+      concessions: decidedConcessions,
+    });
+  }
+
+  function confirmTargetReached(args: {
+    outcome: TargetOutcome;
+    rounds: StoredRound[];
+    totals: Record<string, StoredPlayerTotals>;
+    title: string;
+    cancelLabel?: string;
+    onCancel?: () => void;
+  }) {
+    const winnerName = nameOf(args.outcome.winnerId);
+    const reachedLines = args.outcome.reachedPlayerIds
+      .map((playerId) => `${nameOf(playerId)}: ${formatAgainstTarget(prestigeOf(playerId, args.totals))}`)
+      .join('\n');
+    const reasonLine =
+      args.outcome.reachedPlayerIds.length > 1
+        ? `\n\n${describeTargetWinReason(args.outcome.reason, winnerName)}`
+        : '';
+
+    successFeedback();
+    Alert.alert(
+      args.title,
+      `${winnerName} reaches ${formatAgainstTarget(prestigeOf(args.outcome.winnerId, args.totals))} and wins.` +
+        (args.outcome.reachedPlayerIds.length > 1 ? `\n\n${reachedLines}` : '') +
+        reasonLine,
+      [
+        {
+          text: args.cancelLabel ?? 'Go Back',
+          style: 'cancel',
+          onPress: args.onCancel,
+        },
+        {
+          text: 'End Game',
+          onPress: () => {
+            void decideAndFinish({
+              winnerId: args.outcome.winnerId,
+              endReason: 'played_out',
+              rounds: args.rounds,
+              totals: args.totals,
+            });
+          },
+        },
+      ],
+    );
+  }
+
+  function openConcessions() {
+    if (isFinishingGame || editingRoundId) return;
+    selectionFeedback();
+    setConcessionsOpen(true);
+  }
+
+  function applyConcession(playerId: string, reason: ConcessionReason) {
+    if (!activeGame) return;
+
+    const nextConcessions = [
+      ...concessions,
+      buildConcession({
+        playerId,
+        rounds,
+        totals: totals as Record<string, { totalPrestige?: number }>,
+        existing: concessions,
+        reason,
+      }),
+    ];
+    const nextConcededIds = getConcededPlayerIds(nextConcessions);
+    const remaining = players.filter((player) => !nextConcededIds.has(player.id));
+    setConcessionsOpen(false);
+
+    if (remaining.length === 1) {
+      const winner = remaining[0]!;
+      if (!getDisplayRounds(rounds).length) {
+        // Nothing has been played, so there is no result to record.
+        Alert.alert(
+          'No turns played yet',
+          'A game that ends before anyone takes a turn has no result. Discard it from Command instead.',
+        );
+        return;
+      }
+      Alert.alert(
+        `${winner.name} wins`,
+        `Everyone else has conceded. ${winner.name} wins at ${formatAgainstTarget(prestigeOf(winner.id))}.`,
+        [
+          { text: 'Undo Concession', style: 'cancel' },
+          {
+            text: 'End Game',
+            onPress: () => {
+              void decideAndFinish({
+                winnerId: winner.id,
+                endReason: 'last_standing',
+                concessions: nextConcessions,
+              });
+            },
+          },
+        ],
+      );
+      return;
+    }
+
+    const isTurnPlayer = activeTurnPlayer?.id === playerId;
+
+    // Strip the conceded player out of the turn being entered so a pending
+    // assist, objective or placement can't keep awarding them prestige.
+    const live = latestCurrentRef.current;
+    const assistRecipients = { ...(live.assistRecipients ?? {}) };
+    const assistPrestigeRecipients = { ...(live.assistPrestigeRecipients ?? {}) };
+    delete assistRecipients[playerId];
+    delete assistPrestigeRecipients[playerId];
+    const placementsInvolvePlayer =
+      live.headToHeadFirstPlaceId === playerId || live.headToHeadSecondPlaceId === playerId;
+
+    commitGameplayPatch({
+      concessions: nextConcessions,
+      turnIndex: isTurnPlayer
+        ? getNextActiveTurnIndex(activeTurnIndex, playerIds, nextConcededIds)
+        : activeTurnIndex,
+      current: isTurnPlayer
+        ? { ...initialCurrentState }
+        : {
+            assistRecipients,
+            assistPrestigeRecipients,
+            ...(placementsInvolvePlayer
+              ? { headToHeadFirstPlaceId: null, headToHeadSecondPlaceId: null }
+              : {}),
+          },
+    });
+
+    if (isTurnPlayer) {
+      resetTurnEditorState();
+    } else {
+      setObjectiveAwardsByPlayer((prev) => {
+        const next = { ...prev };
+        delete next[playerId];
+        return next;
+      });
+    }
+
+    commitFeedback();
+  }
+
+  function confirmConcession(playerId: string) {
+    const name = nameOf(playerId);
+    const isTurnPlayer = activeTurnPlayer?.id === playerId;
+    const isHost = authSession?.user?.id === playerId;
+
+    Alert.alert(
+      `${name} concedes?`,
+      `${name} leaves at ${formatAgainstTarget(prestigeOf(playerId))}. It counts as a loss, and they take no more turns.` +
+        (isTurnPlayer ? ' Their unfinished turn is discarded.' : '') +
+        (isHost ? ' You can still record and save the game.' : ''),
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Had to Leave', onPress: () => applyConcession(playerId, 'left_table') },
+        { text: 'Concede', style: 'destructive', onPress: () => applyConcession(playerId, 'conceded') },
+      ],
+    );
+  }
+
+  function undoLatestConcession() {
+    const latest = concessions[concessions.length - 1];
+    if (!latest) return;
+
+    Alert.alert(
+      `Undo ${nameOf(latest.playerId)}'s concession?`,
+      `${nameOf(latest.playerId)} rejoins the game with ${formatAgainstTarget(prestigeOf(latest.playerId))} and takes turns again.`,
+      [
+        { text: 'Keep It', style: 'cancel' },
+        {
+          text: 'Undo Concession',
+          onPress: () => {
+            commitGameplayPatch({ concessions: concessions.slice(0, -1) });
+            setConcessionsOpen(false);
+            commitFeedback();
+          },
+        },
+      ],
+    );
+  }
+
+  const callGameAllowed = canCallGameNow({ rounds, activePlayerIds });
+
+  function callGameWithWinner(winnerId: string) {
+    setTiedLeaderIds(null);
+    setConcessionsOpen(false);
+    void decideAndFinish({ winnerId, endReason: 'called' });
+  }
+
+  function startCallGame() {
+    if (!callGameAllowed) return;
+    const standings = resolveCalledGameStandings({
+      totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
+      activePlayerIds,
+    });
+    const leaderId = standings.leaderIds[0];
+    if (!leaderId) return;
+
+    if (standings.leaderIds.length > 1) {
+      setConcessionsOpen(false);
+      setTiedLeaderIds(standings.leaderIds);
+      return;
+    }
+
+    Alert.alert(
+      'Call the game?',
+      `${nameOf(leaderId)} leads with ${formatAgainstTarget(prestigeOf(leaderId))} and wins. ` +
+        'Every result counts, and the game is marked as called. A turn being entered now is not counted.',
+      [
+        { text: 'Keep Playing', style: 'cancel' },
+        { text: 'Call Game', style: 'destructive', onPress: () => callGameWithWinner(leaderId) },
+      ],
+    );
+  }
+
+  function applyTargetPrestige(nextTarget: number) {
+    const outcome = resolveTargetOutcome({
+      targetPrestige: nextTarget,
+      totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
+      activePlayerIds,
+      turnPlayerId: null,
+    });
+
+    if (!outcome) {
+      commitGameplayPatch({ targetPrestige: nextTarget });
+      setTargetModalOpen(false);
+      setConcessionsOpen(false);
+      commitFeedback();
+      return;
+    }
+
+    // Lowering the target below someone's prestige would end the game on the
+    // spot; say so instead of doing it silently.
+    Alert.alert(
+      'That ends the game',
+      `${nameOf(outcome.winnerId)} already has ${prestigeOf(outcome.winnerId)}, which reaches ${nextTarget}.`,
+      [
+        { text: 'Pick Another', style: 'cancel' },
+        {
+          text: 'End Game',
+          onPress: () => {
+            setTargetModalOpen(false);
+            setConcessionsOpen(false);
+            commitGameplayPatch({ targetPrestige: nextTarget });
+            void decideAndFinish({ winnerId: outcome.winnerId, endReason: 'played_out' });
+          },
+        },
+      ],
+    );
+  }
+
+  function saveDecidedGame() {
+    if (!decidedEndReason || !decidedWinnerId) return;
+    void commitFinishGame({
+      winnerId: decidedWinnerId,
+      endReason: decidedEndReason,
+      targetPrestige,
+      concessions,
+    });
+  }
+
+  function backToGame() {
+    if (!activeGame || !decidedEndReason) return;
+
+    const reopen = {
+      endReason: null,
+      selectedWinnerId: null,
+    } as const;
+
+    if (decidedEndReason === 'last_standing') {
+      commitGameplayPatch({ ...reopen, concessions: concessions.slice(0, -1) });
+    } else if (decidedEndReason === 'played_out') {
+      const candidate = buildUndoLastTurnCandidate({
+        existingRounds: rounds,
+        turnIndex: activeGame.turnIndex,
+        playerIds,
+      });
+      if (!candidate) {
+        commitGameplayPatch(reopen);
+      } else {
+        commitGameplayPatch({
+          ...reopen,
+          rounds: candidate.nextRounds,
+          totals: buildTotals(candidate.nextRounds, players),
+          roundCount: candidate.nextRounds.length,
+          turnIndex: candidate.nextTurnIndex,
+          current: { ...initialCurrentState },
+        });
+      }
+    } else {
+      commitGameplayPatch(reopen);
+    }
+
+    resetTurnEditorState();
+    commitFeedback();
+  }
+
+  const gameOverCopy = (() => {
+    if (!decidedEndReason || !decidedWinnerId) return null;
+    const winnerName = nameOf(decidedWinnerId);
+    const standing = formatAgainstTarget(prestigeOf(decidedWinnerId));
+    switch (decidedEndReason) {
+      case 'called':
+        return {
+          title: `${winnerName} wins`,
+          detail: `The table called the game with ${winnerName} leading at ${standing}.`,
+          back: 'Resume Game',
+        };
+      case 'last_standing':
+        return {
+          title: `${winnerName} wins`,
+          detail: `Everyone else conceded. ${winnerName} finishes at ${standing}.`,
+          back: 'Undo Last Concession',
+        };
+      case 'played_out':
+      default:
+        return {
+          title: `${winnerName} wins`,
+          detail: `${winnerName} reached the target at ${standing}.`,
+          back: 'Undo Last Turn',
+        };
+    }
+  })();
+
+  const latestConcession = concessions[concessions.length - 1] ?? null;
+  const tiedLeaders = (tiedLeaderIds ?? []).map((id) => ({ id, name: nameOf(id) }));
 
   return (
     <View style={[styles.screen, { backgroundColor: appBackground }]}>
@@ -950,6 +1423,7 @@ export default function Game() {
               <Text style={styles.roundBadgeText}>
                 Round {editingDisplayRoundNumber ?? displayRounds.length + 1}
                 {elapsedLabel ? ` · ${elapsedLabel}` : ''}
+                {targetPrestige !== null ? ` · to ${targetPrestige}` : ''}
               </Text>
             </View>
 
@@ -999,13 +1473,30 @@ export default function Game() {
           },
         ]}
       >
-        <CompactPlayerStrip entries={leaderboardEntries} activePlayerId={currentPlayer.id} />
+        <CompactPlayerStrip
+          entries={leaderboardEntries}
+          activePlayerId={currentPlayer.id}
+          concededPlayerIds={concededIds}
+          targetPrestige={targetPrestige}
+        />
 
         <AppStatusBanner
           status={currentStatus}
           onDismiss={currentStatus ? clearCurrentStatus : null}
         />
 
+        {gameOverCopy ? (
+          <GameOverPanel
+            title={gameOverCopy.title}
+            detail={gameOverCopy.detail}
+            backLabel={gameOverCopy.back}
+            busy={isFinishingGame}
+            bottomInset={insets.bottom}
+            onSave={saveDecidedGame}
+            onBack={backToGame}
+          />
+        ) : (
+        <>
         <DirectPrestigeSection
           currentDirectPrestige={toNumber(current.prestige)}
           onSetDirectPrestige={(next) => {
@@ -1049,7 +1540,7 @@ export default function Game() {
             selectionFeedback();
             updateCurrent({ objectiveCount: next });
           }}
-          playersInTurnOrder={players}
+          playersInTurnOrder={turnEditorPlayers}
           objectiveAwardsByPlayer={objectiveAwardsByPlayer}
           onSetOtherPlayerObjective={setOtherPlayerObjective}
           collapsed={objectivesCollapsed}
@@ -1075,13 +1566,66 @@ export default function Game() {
           canEditPreviousTurn={!!latestDisplayRound}
           showPreviousRounds={showPreviousRounds}
           stayAtBaseSelected={stayAtBaseSelected}
-          finishDisabled={isFinishingGame}
+          concessionsDisabled={isFinishingGame || Boolean(editingRoundId)}
           onStayAtBase={toggleStayAtBase}
           onEditPreviousTurn={togglePreviousRounds}
           onSaveOrAdvance={editingRoundId ? saveEdit : saveRoundAndAdvance}
-          onFinishGame={confirmFinishGame}
+          onOpenConcessions={openConcessions}
         />
+        </>
+        )}
       </ScrollView>
+
+      <ConcessionsSheet
+        visible={concessionsOpen}
+        activePlayers={activePlayers.map((player) => ({
+          id: player.id,
+          name: player.name,
+          totalPrestige: prestigeOf(player.id),
+        }))}
+        targetPrestige={targetPrestige}
+        canCallGame={callGameAllowed}
+        callGameHint={
+          callGameAllowed
+            ? 'End now; the leader wins'
+            : 'Every player needs a turn first'
+        }
+        latestConcessionName={latestConcession ? nameOf(latestConcession.playerId) : null}
+        busy={isFinishingGame}
+        onConcedePlayer={confirmConcession}
+        onCallGame={startCallGame}
+        onUndoConcession={undoLatestConcession}
+        onChangeTarget={() => {
+          setConcessionsOpen(false);
+          setTargetModalOpen(true);
+        }}
+        onClose={() => setConcessionsOpen(false)}
+      />
+
+      <PickWinnerModal
+        visible={tiedLeaders.length > 1}
+        candidates={tiedLeaders}
+        prestige={prestigeOf(tiedLeaders[0]?.id)}
+        targetPrestige={targetPrestige}
+        onPick={callGameWithWinner}
+        onCancel={() => setTiedLeaderIds(null)}
+      />
+
+      {/* A draft started before targets existed has no way to end, so it
+          must get a target before play continues. */}
+      <TargetPrestigeModal
+        visible={Boolean(activeGame) && !decidedEndReason && (targetModalOpen || targetPrestige === null)}
+        initialValue={targetPrestige}
+        required={targetPrestige === null}
+        title={targetPrestige === null ? 'What is this game played to?' : 'Change the target'}
+        message={
+          targetPrestige === null
+            ? 'This game started before targets were recorded. Set one so the game can end when a player reaches it.'
+            : 'The game ends when a player reaches the new target at the end of a turn.'
+        }
+        onConfirm={applyTargetPrestige}
+        onCancel={() => setTargetModalOpen(false)}
+      />
     </View>
   );
 }

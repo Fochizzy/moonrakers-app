@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import ScreenBackground from "@/components/ui/ScreenBackground";
 import Text from "@/components/ui/Text";
+import { isPlayerConceded } from "@/engine/concessions";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
 import { useActiveGame } from "@/store/useStore";
 import { APP_ROUTES } from "@/utils/appRoutes";
@@ -84,12 +85,15 @@ export default function HeadToHeadMissionScreen() {
   const players = useMemo<MissionPlayer[]>(
     () =>
       Array.isArray(activeGame?.players)
-        ? activeGame.players.map((player) => ({
-            id: String(player?.id ?? "").trim(),
-            name: String(player?.name ?? "").trim() || "Player",
-          }))
+        ? activeGame.players
+            // Players who conceded have left the table and cannot place.
+            .filter((player) => !isPlayerConceded(player?.id, activeGame?.concessions))
+            .map((player) => ({
+              id: String(player?.id ?? "").trim(),
+              name: String(player?.name ?? "").trim() || "Player",
+            }))
         : [],
-    [activeGame?.players],
+    [activeGame?.players, activeGame?.concessions],
   );
 
   const current = activeGame?.current ?? EMPTY_CURRENT_STATE;

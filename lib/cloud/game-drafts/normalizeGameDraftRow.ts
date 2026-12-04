@@ -1,3 +1,8 @@
+import {
+  normalizeConcessions,
+  normalizeGameEndReason,
+  normalizeTargetPrestige,
+} from "@/engine/concessions";
 import type {
   GameDraft,
   GameDraftGameplay,
@@ -91,6 +96,9 @@ function normalizeGameplay(value: unknown): GameDraftGameplay | null {
     },
     roundCount: normalizeNumber(record.roundCount),
     selectedWinnerId: normalizeNullableString(record.selectedWinnerId),
+    targetPrestige: normalizeTargetPrestige(record.targetPrestige),
+    concessions: normalizeConcessions(record.concessions),
+    endReason: normalizeGameEndReason(record.endReason),
   };
 }
 

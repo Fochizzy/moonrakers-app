@@ -1,3 +1,4 @@
+import type { GameConcession, GameEndReason } from "@/engine/concessions.ts";
 import type {
   StoredGamePlayer,
   StoredPlayerTotals,
@@ -31,6 +32,12 @@ export type GameDraftGameplay = {
   };
   roundCount: number;
   selectedWinnerId?: string | null;
+  /** Prestige that ends the game. Null only for drafts started before targets existed. */
+  targetPrestige?: number | null;
+  /** Players who have left the game, in the order they left. */
+  concessions?: GameConcession[];
+  /** Set once the game is decided and waiting to be saved. */
+  endReason?: GameEndReason | null;
 };
 
 export type GameDraft = {

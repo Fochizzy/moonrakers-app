@@ -113,6 +113,8 @@ export type StoredSettings = {
    */
   snapshotProfileId?: string;
   snapshotSavedAt?: number;
+  /** The target prestige this device last started a game with, offered as the next default. */
+  lastTargetPrestige?: number;
 };
 
 export type StoredGameDraftPhase =
@@ -137,6 +139,16 @@ export type StoredGameDraftGameplay = {
   };
   roundCount: number;
   selectedWinnerId?: string | null;
+  targetPrestige?: number | null;
+  concessions?: Array<{
+    playerId: string;
+    order: number;
+    turnsPlayed: number;
+    prestigeAtConcession: number;
+    reason: 'conceded' | 'left_table';
+    createdAt: number;
+  }>;
+  endReason?: 'played_out' | 'called' | 'last_standing' | null;
 };
 
 export type StoredGameDraft = {

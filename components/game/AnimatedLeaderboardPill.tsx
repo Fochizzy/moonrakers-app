@@ -14,10 +14,14 @@ export default function AnimatedLeaderboardPill({
   entry,
   rank,
   activePlayerId,
+  conceded = false,
+  targetPrestige = null,
 }: {
   entry: LeaderboardEntry;
   rank: number;
   activePlayerId?: string;
+  conceded?: boolean;
+  targetPrestige?: number | null;
 }) {
   const motion = React.useRef(new Animated.Value(0)).current;
   const previousRankRef = React.useRef(rank);
@@ -66,7 +70,7 @@ export default function AnimatedLeaderboardPill({
         style={[
           styles.playerPill,
           {
-            opacity: isActive ? 1 : 0.76,
+            opacity: conceded ? 0.42 : isActive ? 1 : 0.76,
             borderColor: withAlpha(accent, isActive ? 0.62 : 0.3),
             backgroundColor: UI.card,
           },
@@ -86,11 +90,20 @@ export default function AnimatedLeaderboardPill({
 
           <View style={styles.playerPillMetrics}>
             <View style={styles.metricChip}>
-              <Text style={styles.metricChipText}>P: {entry.totalPrestige}</Text>
+              <Text style={styles.metricChipText}>
+                P: {entry.totalPrestige}
+                {targetPrestige !== null ? `/${targetPrestige}` : ''}
+              </Text>
             </View>
-            <View style={styles.metricChip}>
-              <Text style={styles.metricChipText}>S: {entry.score}</Text>
-            </View>
+            {conceded ? (
+              <View style={styles.metricChip}>
+                <Text style={styles.metricChipText}>Conceded</Text>
+              </View>
+            ) : (
+              <View style={styles.metricChip}>
+                <Text style={styles.metricChipText}>S: {entry.score}</Text>
+              </View>
+            )}
           </View>
         </View>
       </View>

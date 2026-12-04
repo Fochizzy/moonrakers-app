@@ -12,6 +12,8 @@ import { formatSupabaseConfigError } from "@/lib/supabase";
 import type { AuthSession } from "@/store/useStore";
 import { buildHomeRoute } from "@/utils/appRoutes";
 
+import type { GameConcession, GameEndReason } from "@/engine/concessions.ts";
+
 import { prepareFinishGameState, type SessionRound } from "./gameSessionController.ts";
 
 type AuthSessionLike = {
@@ -21,6 +23,20 @@ type AuthSessionLike = {
 } | null;
 
 type CloudGameSaveInput = Parameters<typeof resolveCloudGameSaveState>[0];
+
+/**
+ * What decided the game. Passed straight from the action that ended it (End
+ * Turn, a concession, a call) so the save never reads a render that predates
+ * the deciding turn.
+ */
+export type FinishGameOverrides = {
+  rounds?: SessionRound[];
+  totals?: Record<string, unknown>;
+  winnerId: string;
+  endReason: GameEndReason;
+  targetPrestige?: number | null;
+  concessions?: GameConcession[];
+};
 
 type RouterLike = {
   replace: (href: string | ReturnType<typeof buildHomeRoute>) => void;
@@ -65,7 +81,7 @@ export function useGameSessionController(args: HookArgs) {
     }
   }
 
-  async function commitFinishGame() {
+  async function commitFinishGame(overrides?: FinishGameOverrides) {
     if (isFinishingGame) {
       return;
     }
@@ -94,6 +110,7 @@ export function useGameSessionController(args: HookArgs) {
       }
 
       const winnerId = String(
+        overrides?.winnerId ??
         args.winnerId ??
           (args.activeGame as Record<string, unknown>)?.selectedWinnerId ??
           (args.activeGame as Record<string, unknown>)?.winnerId ??
@@ -109,9 +126,17 @@ export function useGameSessionController(args: HookArgs) {
       });
 
       const prepared = prepareFinishGameState({
-        activeGame: args.activeGame,
+        activeGame: {
+          ...args.activeGame,
+          ...(overrides?.totals ? { totals: overrides.totals } : {}),
+          ...(overrides?.endReason ? { endReason: overrides.endReason } : {}),
+          ...(overrides && overrides.targetPrestige !== undefined
+            ? { targetPrestige: overrides.targetPrestige }
+            : {}),
+          ...(overrides?.concessions ? { concessions: overrides.concessions } : {}),
+        },
         players: args.players,
-        rounds: args.rounds,
+        rounds: overrides?.rounds ?? args.rounds,
         winnerId,
       });
 
