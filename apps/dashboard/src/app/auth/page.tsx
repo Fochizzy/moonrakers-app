@@ -1,16 +1,22 @@
 import { AuthPanel } from "@/components/auth/AuthPanel";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 
-export default function AuthPage() {
+export default async function AuthPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reason?: string | string[]; mode?: string | string[] }>;
+}) {
+  const { reason, mode } = await searchParams;
+  const arrivalReason =
+    (Array.isArray(reason) ? reason[0] : reason) ??
+    (Array.isArray(mode) ? mode[0] : mode);
+
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        padding: "2rem 1.25rem",
-      }}
-    >
-      <AuthPanel />
-    </main>
+    <div className="centered-shell">
+      <main className="centered-shell__body">
+        <AuthPanel key={arrivalReason} arrivalReason={arrivalReason} />
+      </main>
+      <SiteFooter />
+    </div>
   );
 }

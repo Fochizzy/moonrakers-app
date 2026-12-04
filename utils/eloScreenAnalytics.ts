@@ -49,7 +49,7 @@ export type StatCard = {
   tone?: "default" | "accent" | "blue" | "green" | "danger";
 };
 
-const DEFAULT_ELO = 1000;
+const DEFAULT_ELO = 0;
 
 type UnknownRecord = Record<string, unknown>;
 

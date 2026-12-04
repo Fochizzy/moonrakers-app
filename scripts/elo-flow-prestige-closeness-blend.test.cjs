@@ -710,14 +710,14 @@ assert.equal(
 
 assert.deepEqual(
   calculateElo([wireToWire]),
-  { a: 1012, b: 988 },
-  "expected the wire-to-wire replay to land on 1012/988",
+  { a: 12, b: -12 },
+  "expected the wire-to-wire replay to land on +12/-12 from the 0 start",
 );
 
 assert.deepEqual(
   calculateElo([wireToWire, assistGame]),
-  { a: 1012, b: 973, c: 1014 },
-  "expected the two-game replay to land on 1012/973/1014",
+  { a: 12, b: -27, c: 14 },
+  "expected the two-game replay to land on +12/-27/+14 from the 0 start",
 );
 
 const seriesRatings = calculateElo([wireToWire, assistGame]);

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { statSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ const RESOLVABLE_EXTENSIONS = ["", ".ts", ".tsx", ".js", ".jsx", "/index.ts", "/
 function firstExistingPath(base: string) {
   for (const extension of RESOLVABLE_EXTENSIONS) {
     const candidate = `${base}${extension}`;
-    if (existsSync(candidate)) {
+    if (statSync(candidate, { throwIfNoEntry: false })?.isFile()) {
       return candidate;
     }
   }

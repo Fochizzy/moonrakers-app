@@ -304,6 +304,18 @@ export type EloSummary = {
   prestige?: number;
   efficiency?: number;
   avgPrestige?: number;
+  /** The current calendar quarter, e.g. "2026-Q4", and this player's rating in it. */
+  quarterKey?: string;
+  quarterElo?: number;
+  quarterGamesPlayed?: number;
+};
+
+/** One calendar quarter's board, rated from that quarter's games only, starting at 0. */
+export type EloQuarterlyLeaderboard = {
+  key: string;
+  label: string;
+  isCurrent: boolean;
+  rows: EloLeaderboardRow[];
 };
 
 export type EloSectionPayload = {
@@ -323,6 +335,11 @@ export type EloScreenPayload = {
   selectedPlayerId: string | null;
   selectedOpponentId: string | null;
   leaderboardRows: EloLeaderboardRow[];
+  /** Ratings start here; currently 0. */
+  startingElo?: number;
+  currentQuarter?: string;
+  /** Newest quarter first. */
+  quarterlyLeaderboards?: EloQuarterlyLeaderboard[];
   summary: EloSummary | null;
   topCards: EloMetricCard[];
   sections: Record<string, EloSectionPayload>;

@@ -1,3 +1,6 @@
+import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
+import { STARTING_ELO } from "@/utils/ratingDisplay";
+
 export const ELO_CHART_MODE_OPTIONS = [
   { key: "elo", label: "ELO" },
   { key: "eloDelta", label: "Delta" },
@@ -70,7 +73,7 @@ const FALLBACK_COLORS = [
   "#14B8A6",
   "#EF4444",
 ];
-const DEFAULT_ELO = 1000;
+const DEFAULT_ELO = STARTING_ELO;
 const DEFAULT_K = 32;
 
 function normalizeId(value: unknown): string {
@@ -80,6 +83,13 @@ function normalizeId(value: unknown): string {
 function normalizeName(value: unknown, fallback: string): string {
   const safe = String(value ?? "").trim();
   return safe || fallback;
+}
+
+function hasEloValue(value: EloSnapshotValue): boolean {
+  if (typeof value === "number") return Number.isFinite(value);
+  return Boolean(
+    value && typeof value === "object" && typeof value.elo === "number" && Number.isFinite(value.elo),
+  );
 }
 
 function getEloValue(value: EloSnapshotValue): number {
@@ -170,12 +180,7 @@ function getTotalsWinnerCandidates(
         rawTotals && typeof rawTotals === "object" && !Array.isArray(rawTotals)
           ? (rawTotals as Record<string, unknown>)
           : {};
-      const totalPrestige =
-        toNumber(entry.totalPrestige) ||
-        toNumber(entry.prestige) ||
-        toNumber(entry.directPrestige) +
-          toNumber(entry.assistPrestigeReceived) +
-          toNumber(entry.objectivePrestige ?? entry.objectiveCount);
+      const totalPrestige = getTotalPrestigeFromTotals(entry);
 
       return {
         id,
@@ -254,12 +259,14 @@ function buildDerivedGames(
   return games.map((game) => {
     const participantIds = getGameParticipantIds(game, playerIds);
     const winnerId = getWinnerId(game);
+    // Ratings start at 0 and go negative, so "has a snapshot" means a finite
+    // value was published, not a positive one.
     const explicitSnapshotEntries: Array<[string, number]> = playerIds
+      .filter((playerId) => hasEloValue(game?.eloSnapshot?.[playerId]))
       .map((playerId) => [
         playerId,
         getEloValue(game?.eloSnapshot?.[playerId]),
-      ] as [string, number])
-      .filter((entry) => entry[1] > 0);
+      ] as [string, number]);
     const explicitSnapshot = Object.fromEntries(
       explicitSnapshotEntries
     ) as Record<string, number>;

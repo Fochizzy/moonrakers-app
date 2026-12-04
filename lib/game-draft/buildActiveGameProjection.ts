@@ -48,11 +48,16 @@ export function buildActiveGameProjection(draft: GameDraft): ActiveGame {
     rounds: draft.gameplay?.rounds ?? [],
     totals: (draft.gameplay?.totals ?? {}) as ActiveGame["totals"],
     current: draft.gameplay?.current ?? createEmptyCurrent(),
-    createdAt: draft.updatedAt,
+    createdAt: draft.correction?.gameCreatedAt ?? draft.updatedAt,
     groupId: draft.selectedGroupId || undefined,
     groupName: draft.selectedGroupName || undefined,
     selectedWinnerId: draft.gameplay?.selectedWinnerId ?? undefined,
     showTieBreaker: false,
     roundCount: draft.gameplay?.roundCount ?? 0,
+    targetPrestige: draft.gameplay?.targetPrestige ?? null,
+    concessions: draft.gameplay?.concessions ?? [],
+    endReason: draft.gameplay?.endReason ?? null,
+    correctingGameId: draft.correction?.gameId || undefined,
+    expectedCorrectedAt: draft.correction?.expectedCorrectedAt,
   };
 }

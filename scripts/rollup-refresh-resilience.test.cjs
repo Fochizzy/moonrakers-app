@@ -85,7 +85,7 @@ assert.match(
 
 assert.match(
   refresh,
-  /await callWithRetry\("refresh_elo_rollups"/,
+  /await callWithRetry\("refresh_elo_rollups", \(\) =>\s*supabase\.rpc\("refresh_elo_rollups"\)/,
   "expected the elo rollup refresh to go through the retry helper",
 );
 

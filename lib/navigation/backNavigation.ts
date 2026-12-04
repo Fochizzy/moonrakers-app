@@ -45,6 +45,8 @@ export function resolveDefinitionsBackFallback(
       return APP_ROUTES.stats;
     case "ELO":
       return APP_ROUTES.elo;
+    case "Trends":
+      return APP_ROUTES.quarterlyTrends;
     case "Insights":
       return APP_ROUTES.insights;
     case "Player Cards":

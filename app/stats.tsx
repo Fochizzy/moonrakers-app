@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 
 import AnalyticsStateSection from "@/components/analytics/AnalyticsStateSection";
 import AnalyticsControlRail from "@/components/analytics/AnalyticsControlRail";
+import ConcessionStatsSection from "@/components/stats/ConcessionStatsSection";
 import PlaystyleSection from "@/components/stats/PlaystyleSection";
 import TurnOrderSummarySection from "@/components/stats/TurnOrderSummarySection";
 import PlayerSearchPicker from "@/components/players/PlayerSearchPicker";
@@ -1159,6 +1160,13 @@ export default function StatsScreen() {
       {activeTab === "playstyle" && renderPlaystyleTab()}
       {activeTab === "correlations" && renderCorrelationsTab()}
       {activeTab === "games" && renderGamesTab()}
+      {activeTab === "games" ? (
+        <ConcessionStatsSection
+          profileId={profileId}
+          focusPlayerId={selectedPlayerId}
+          focusPlayerLabel={selectedFocusPlayerOption?.label ?? null}
+        />
+      ) : null}
     </PageShell>
   );
 }

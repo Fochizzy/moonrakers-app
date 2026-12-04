@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Alert,
@@ -9,10 +9,11 @@ import {
   TextInput,
   ScrollView,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Swipeable } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import GameEndBadge from '@/components/game/GameEndBadge';
 import AppStatusBanner from '@/components/status/AppStatusBanner';
 import {
   useAuthSession,
@@ -20,6 +21,7 @@ import {
   useGames,
   usePlayers,
   useHydrateCloudSnapshot,
+  useStore,
 } from '@/store/useStore';
 import ActionButton from '@/components/ui/ActionButton';
 import EmptyStateCard from '@/components/ui/EmptyStateCard';
@@ -29,14 +31,19 @@ import SectionCard from '@/components/ui/SectionCard';
 import Text from '@/components/ui/Text';
 import { sortHistoryGames } from '@/lib/history/historyGameOrdering';
 import { useHistoryDataManager } from '@/lib/history/useHistoryDataManager';
-import { loadHydratedCloudState } from '@/lib/cloud/loadHydratedCloudState';
 import { useResolvedGame } from '@/lib/cloud/useResolvedGame';
-import { deleteCompletedGame } from '@/lib/game-save/deleteCompletedGame';
+import { loadCloudGameById } from '@/lib/cloud/loadCloudGameById';
+import { correctionUnavailableReason, prepareCorrection } from '@/lib/game-draft/reopenCorrection';
+import { canResumeDraft } from '@/lib/game-draft/phase';
+import { useSyncedGameDraft } from '@/lib/game-draft/useSyncedGameDraft';
+import { isUnlinkedSnapshotId } from '@/lib/ids/playerSnapshotId';
 import { APP_ROUTES, buildHomeRoute, buildSummaryRoute } from '@/utils/appRoutes';
 
 import {
+  getGameTurnCount,
   getWinnerIdFromGame,
 } from '@/utils/gameTotals';
+import { describeConcession, normalizeConcessions, type GameEndReason } from '@/engine/concessions';
 import { COLORS } from '@/utils/colors';
 import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
@@ -73,6 +80,7 @@ type StoredGame = {
   id?: string;
   hostProfileId?: string;
   createdAt?: number;
+  correctedAt?: number;
   winnerId?: string;
   selectedWinnerId?: string;
   manualWinnerId?: string;
@@ -83,6 +91,9 @@ type StoredGame = {
   timeline?: Round[];
   roundCount?: number;
   totals?: Record<string, PlayerTotals>;
+  endReason?: GameEndReason;
+  targetPrestige?: number | null;
+  concessions?: unknown;
   [key: string]: unknown;
 };
 
@@ -116,12 +127,7 @@ function getWinnerId(game?: StoredGame): string | undefined {
 }
 
 function getRoundsCount(game: StoredGame): number {
-  if (typeof game?.roundCount === 'number' && Number.isFinite(game.roundCount)) {
-    return game.roundCount;
-  }
-  if (Array.isArray(game?.rounds) && game.rounds.length > 0) return game.rounds.length;
-  if (Array.isArray(game?.timeline) && game.timeline.length > 0) return game.timeline.length;
-  return 0;
+  return getGameTurnCount(game);
 }
 
 function getWinnerColor(game: StoredGame, players: Player[]): string {
@@ -162,7 +168,8 @@ function resolveHistoryPlayerId({
     if (!normalizedCandidateName) continue;
 
     const matchedPlayer = players.find(
-      (player) => normalizeHistoryName(player?.name).toLowerCase() === normalizedCandidateName
+      (player) => !isUnlinkedSnapshotId(player?.id) &&
+        normalizeHistoryName(player?.name).toLowerCase() === normalizedCandidateName
     );
     if (matchedPlayer?.id) {
       return normalizeHistoryId(matchedPlayer.id);
@@ -249,6 +256,14 @@ export default function HistoryScreen() {
   const rawPlayers = usePlayers();
   const rawGames = useGames();
   const hydrateCloudSnapshot = useHydrateCloudSnapshot();
+  const { openCorrection, completeFinishedDraft, discardUnfinishedGame, restoreDraftForSession } = useSyncedGameDraft();
+  const [reopeningGameId, setReopeningGameId] = useState<string | null>(null);
+  const historyFocus = useRef<object | null>(null);
+  const historyMutation = useRef<object | null>(null);
+  useFocusEffect(useCallback(() => {
+    historyFocus.current = {};
+    return () => { historyFocus.current = null; };
+  }, []));
 
   const players = useMemo<Player[]>(() => (Array.isArray(rawPlayers) ? rawPlayers : []), [rawPlayers]);
   const games = useMemo<StoredGame[]>(() => (Array.isArray(rawGames) ? rawGames : []), [rawGames]);
@@ -282,6 +297,7 @@ export default function HistoryScreen() {
   const snappedGameIdRef = React.useRef<string>('');
   const {
     deletingGameId,
+    removeGame,
     status: historyStatus,
     clearStatus: clearHistoryStatus,
   } = useHistoryDataManager({
@@ -513,18 +529,22 @@ export default function HistoryScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            if (deletingGameId === normalizedGameId) return;
+            if (historyMutation.current || deletingGameId ||
+                useStore.getState().authSession?.user?.id !== signedInProfileId) return;
+            historyMutation.current = {};
 
             void (async () => {
               try {
-                await deleteCompletedGame(normalizedGameId);
+                await removeGame(normalizedGameId, activeSession);
+                const currentDraft = useStore.getState().gameDraft;
+                if (currentDraft?.correction?.gameId === normalizedGameId) {
+                  await completeFinishedDraft(currentDraft);
+                }
 
                 if (selectedGameId === normalizedGameId) {
                   setSelectedGameId(undefined);
                 }
 
-                const hydratedSnapshot = await loadHydratedCloudState(activeSession);
-                hydrateCloudSnapshot(hydratedSnapshot);
               } catch (error) {
                 console.error('Delete Game failed:', error);
                 Alert.alert(
@@ -533,12 +553,106 @@ export default function HistoryScreen() {
                     ? error.message
                     : 'Something went wrong deleting the game.'
                 );
+              } finally {
+                historyMutation.current = null;
               }
             })();
           },
         },
       ]
     );
+  };
+
+  const handleCorrectGame = async (game: StoredGame) => {
+    const gameId = normalizeHistoryId(game.id);
+    const { authSession: currentSession, gameDraft, activeGame } = useStore.getState();
+    const profileId = normalizeHistoryId(currentSession?.user?.id);
+    const focus = historyFocus.current;
+    if (!focus || historyMutation.current) return;
+    const stillHere = () => historyFocus.current === focus &&
+      useStore.getState().authSession?.user?.id === profileId;
+    const unavailable = correctionUnavailableReason(game as Parameters<typeof prepareCorrection>[0], profileId);
+    if (unavailable) {
+      Alert.alert('Correction unavailable', unavailable);
+      return;
+    }
+    if (gameDraft?.correction?.gameId === gameId && gameDraft.correction.expectedCorrectedAt !== undefined &&
+        canResumeDraft(gameDraft)) {
+      router.push(APP_ROUTES.game);
+      return;
+    }
+    if (gameDraft || activeGame) {
+      const isSetup = gameDraft?.phase === 'setup' || gameDraft?.phase === 'player_selection';
+      const isOldCorrection = gameDraft?.correction?.gameId === gameId;
+      Alert.alert(
+        isSetup ? 'Unfinished game setup' : 'Game in progress',
+        isSetup || isOldCorrection
+          ? 'Discard this draft to reopen the saved game from History.'
+          : 'Finish or discard the current game from Command before reopening another one.',
+        isSetup || isOldCorrection ? [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Discard draft',
+            style: 'destructive',
+            onPress: async () => {
+              if (!stillHere() || useStore.getState().gameDraft?.draftId !== gameDraft?.draftId) return;
+              const result = await discardUnfinishedGame(profileId);
+              if (result.ok) void handleCorrectGame(game);
+              else Alert.alert("Couldn't discard draft", result.message);
+            },
+          },
+        ] : undefined,
+      );
+      return;
+    }
+
+    const operation = {};
+    historyMutation.current = operation;
+    setReopeningGameId(gameId);
+    let waitingForConfirmation = false;
+    const clearOpening = () => {
+      if (historyMutation.current !== operation) return;
+      historyMutation.current = null;
+      setReopeningGameId(null);
+    };
+    try {
+      const freshGame = await loadCloudGameById(gameId);
+      if (!stillHere()) return;
+      if (!freshGame) throw new Error('The saved game is unavailable.');
+      const { draft, scoreChanges } = prepareCorrection(freshGame, profileId);
+      const scoreWarning = scoreChanges.length
+        ? `\n\nReplaying the saved turns gives different scores for ${scoreChanges.join(', ')}. Review those scores before saving.`
+        : '';
+      Alert.alert(
+        'Reopen game to correct it?',
+        `${formatDate(freshGame.createdAt)}\n\nEdit turns from Previous Rounds or update Concessions. Save Corrections updates the game and recalculates the winner and ratings.${scoreWarning}`,
+        [
+          { text: 'Cancel', style: 'cancel', onPress: clearOpening },
+          {
+            text: 'Reopen',
+            onPress: async () => {
+              try {
+                if (stillHere() && await openCorrection(draft, stillHere) && stillHere()) {
+                  router.push(APP_ROUTES.game);
+                }
+              } catch (error) {
+                if (!stillHere()) return;
+                if (!useStore.getState().gameDraft) await restoreDraftForSession(profileId).catch(() => null);
+                Alert.alert("Couldn't reopen game", error instanceof Error ? error.message : 'Try again.');
+              } finally {
+                clearOpening();
+              }
+            },
+          },
+        ],
+        { cancelable: false },
+      );
+      waitingForConfirmation = true;
+    } catch (error) {
+      if (stillHere()) Alert.alert("Couldn't reopen game", error instanceof Error ? error.message : 'Try again.');
+    } finally {
+      if (!waitingForConfirmation) clearOpening();
+    }
   };
 
   const handleOpenGameSummary = (game: StoredGame) => {
@@ -759,6 +873,12 @@ export default function HistoryScreen() {
                               {game.groupName ? `   ${game.groupName}` : ''}
                             </Text>
                             <Text style={styles.gameDateText}>{formatDate(game.createdAt)}</Text>
+                            <GameEndBadge game={game} style={styles.gameEndBadge} />
+                            {game.correctedAt ? (
+                              <Text style={styles.importedGameNote}>
+                                Corrected {formatDate(game.correctedAt)}
+                              </Text>
+                            ) : null}
                             {roundDetailUnavailable ? (
                               <Text style={styles.importedGameNote}>
                                 Imported game — no round-by-round detail
@@ -782,6 +902,12 @@ export default function HistoryScreen() {
                           <Text style={styles.cardSummary}>
                             Winner confirmed{game.groupName ? ` in ${game.groupName}` : ''}.
                           </Text>
+                          {normalizeConcessions(game.concessions).map((concession) => (
+                            <Text key={concession.playerId} style={styles.concessionLine}>
+                              {players.find((p) => p.id === concession.playerId)?.name ?? 'A player'}:{' '}
+                              {describeConcession(concession).toLowerCase()}
+                            </Text>
+                          ))}
 
                           <View style={styles.metricGridDense}>
                             <ScalePressable style={styles.metricCardDense} onPress={() => handleOpenGameSummary(game)}>
@@ -815,6 +941,26 @@ export default function HistoryScreen() {
                                 <Text style={[styles.metricValueCompact, { color: COLORS.blue }]}>Replay</Text>
                               </View>
                             </ScalePressable>
+
+                            {!correctionUnavailableReason(
+                              game as Parameters<typeof prepareCorrection>[0],
+                              normalizeHistoryId(authSession?.user?.id),
+                            ) ? (
+                              <ScalePressable
+                                style={styles.metricCardDense}
+                                disabled={Boolean(reopeningGameId)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Correct this game"
+                                accessibilityHint="Reopens the game so you can fix turns, then save over it"
+                                onPress={() => handleCorrectGame(game)}
+                              >
+                                <View style={[styles.actionCard, { backgroundColor: COLORS.greenSoft }]}>
+                                  <Text style={[styles.metricValueCompact, { color: COLORS.green }]}>
+                                    {reopeningGameId === normalizeHistoryId(game.id) ? 'Opening…' : 'Correct'}
+                                  </Text>
+                                </View>
+                              </ScalePressable>
+                            ) : null}
 
                             <ScalePressable style={styles.metricCardDense} onPress={() => handleDeleteGame(game, index)}>
                               <View style={[styles.actionCard, { backgroundColor: COLORS.redSoft }]}>
@@ -959,7 +1105,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metricCardDense: {
-    width: '32%',
+    flexGrow: 1,
+    flexBasis: '22%',
   },
   actionCard: {
     borderRadius: 10,
@@ -1062,6 +1209,14 @@ const styles = StyleSheet.create({
   gameDateText: {
     color: COLORS.muted,
     fontSize: 10,
+    marginTop: 2,
+  },
+  gameEndBadge: {
+    marginTop: 4,
+  },
+  concessionLine: {
+    color: COLORS.textMuted,
+    fontSize: 12,
     marginTop: 2,
   },
   importedGameNote: {

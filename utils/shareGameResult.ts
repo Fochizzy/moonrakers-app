@@ -4,6 +4,8 @@ export type ShareStandingRow = {
   contracts?: number;
   assists?: number;
   failures?: number;
+  /** The player conceded or left before the end. */
+  conceded?: boolean;
 };
 
 export type ShareGameResultInput = {
@@ -14,6 +16,8 @@ export type ShareGameResultInput = {
   roundsCount?: number | null;
   /** Preformatted game length, e.g. "1h 12m". Omitted when unmeasurable. */
   durationLabel?: string | null;
+  /** How the game ended, e.g. "Played to 15" or "Called at 9 / 12". */
+  endLabel?: string | null;
   standings: ShareStandingRow[];
 };
 
@@ -46,6 +50,8 @@ export function buildGameResultShareText(input: ShareGameResultInput): string {
   if (rounds > 0) metaParts.push(`${rounds} rounds`);
   const duration = String(input.durationLabel ?? "").trim();
   if (duration) metaParts.push(duration);
+  const endLabel = String(input.endLabel ?? "").trim();
+  if (endLabel) metaParts.push(endLabel);
   if (metaParts.length) lines.push(metaParts.join(" · "));
 
   const winner = String(input.winnerName ?? "").trim();
@@ -68,6 +74,7 @@ export function buildGameResultShareText(input: ShareGameResultInput): string {
       if (assists > 0) detail.push(`${assists}a`);
       if (failures > 0) detail.push(`${failures}f`);
 
+      if (row?.conceded) detail.push("conceded");
       const suffix = detail.length ? ` (${detail.join(" ")})` : "";
       lines.push(`${rankPrefix(index)} ${name} - ${prestige} prestige${suffix}`);
     });

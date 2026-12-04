@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { STARTING_ELO, formatElo, getEloColor } from "@/utils/ratingDisplay";
 import {
   Pressable,
   View,
@@ -506,7 +507,8 @@ export function PlayerCard({
   }, [safePlayer?.color]);
 
   const accent = palette.base;
-  const elo = Math.round(toNumber(safePlayer?.elo) || 1000);
+  const eloRaw = Number(safePlayer?.elo);
+  const elo = Math.round(Number.isFinite(eloRaw) ? eloRaw : STARTING_ELO);
   const rank = toNumber(safePlayer?.rank);
 
   const resolved = useMemo(
@@ -679,7 +681,7 @@ export function PlayerCard({
                 ]}
               >
                 <Text style={styles.eloLabel}>ELO RATING</Text>
-                <Text style={[styles.eloValue, { color: accent }]}>{elo}</Text>
+                <Text style={[styles.eloValue, { color: getEloColor(elo) }]}>{formatElo(elo)}</Text>
               </View>
 
               <View style={styles.heroMiniGrid}>

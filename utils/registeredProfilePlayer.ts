@@ -1,3 +1,5 @@
+import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
+
 type ExistingPlayerLike = {
   id?: string;
   name?: string;
@@ -250,7 +252,9 @@ export function canonicalizeSelectablePlayers<
 
   for (const player of Array.isArray(players) ? players : []) {
     const playerId = normalizeId(player?.id);
-    const playerNameKey = normalizeNameKey(player?.name) || playerId;
+    const playerNameKey = isUnlinkedSnapshotId(playerId)
+      ? `id:${playerId}`
+      : `name:${normalizeNameKey(player?.name) || playerId}`;
     if (!playerId) {
       continue;
     }

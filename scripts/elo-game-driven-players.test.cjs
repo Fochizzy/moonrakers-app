@@ -42,7 +42,7 @@ assert.match(
 
 assert.match(
   source,
-  /return analyticsPlayers\s*\.map\(/s,
+  /const rows = analyticsPlayers\s*\.map\(/s,
   "expected Elo leaderboard rows to be built from the analytics player list",
 );
 

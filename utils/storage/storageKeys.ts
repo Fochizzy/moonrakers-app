@@ -1,3 +1,4 @@
+import type { CurrentTurnStats } from "@/engine/gameEngine";
 // storageKeys.ts
 
 const APP_NAMESPACE = 'moonrakers';
@@ -62,7 +63,7 @@ export type StoredRound = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
@@ -113,6 +114,8 @@ export type StoredSettings = {
    */
   snapshotProfileId?: string;
   snapshotSavedAt?: number;
+  /** The target prestige this device last started a game with, offered as the next default. */
+  lastTargetPrestige?: number;
 };
 
 export type StoredGameDraftPhase =
@@ -125,18 +128,19 @@ export type StoredGameDraftGameplay = {
   turnIndex: number;
   rounds: StoredRound[];
   totals: Record<string, StoredPlayerTotals>;
-  current: {
-    prestige: number;
-    contracts: number;
-    failures: number;
-    assistRecipients: Record<string, number>;
-    assistPrestigeRecipients: Record<string, number>;
-    objectiveCount: number;
-    headToHeadFirstPlaceId?: string | null;
-    headToHeadSecondPlaceId?: string | null;
-  };
+  current: CurrentTurnStats;
   roundCount: number;
   selectedWinnerId?: string | null;
+  targetPrestige?: number | null;
+  concessions?: Array<{
+    playerId: string;
+    order: number;
+    turnsPlayed: number;
+    prestigeAtConcession: number;
+    reason: 'conceded' | 'left_table';
+    createdAt: number;
+  }>;
+  endReason?: 'played_out' | 'called' | 'last_standing' | null;
 };
 
 export type StoredGameDraft = {

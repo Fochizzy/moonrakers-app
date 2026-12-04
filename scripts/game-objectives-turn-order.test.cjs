@@ -23,8 +23,8 @@ assert.doesNotMatch(
 
 assert.match(
   source,
-  /<ObjectivesSection[\s\S]*playersInTurnOrder=\{players\}/,
-  "expected the live game screen to pass the active turn-order player list into ObjectivesSection",
+  /<ObjectivesSection[\s\S]*playersInTurnOrder=\{turnEditorPlayers\}/,
+  "expected the live game screen to pass the turn-order player list (minus conceded players on a live turn) into ObjectivesSection",
 );
 
 console.log("game-objectives-turn-order.test.cjs passed");

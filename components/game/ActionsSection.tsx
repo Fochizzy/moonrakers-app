@@ -13,11 +13,11 @@ export default function ActionsSection({
   canEditPreviousTurn,
   showPreviousRounds,
   stayAtBaseSelected,
-  finishDisabled,
+  concessionsDisabled,
   onStayAtBase,
   onEditPreviousTurn,
   onSaveOrAdvance,
-  onFinishGame,
+  onOpenConcessions,
 }: {
   bottomInset: number;
   editingRoundId: string | null;
@@ -25,11 +25,11 @@ export default function ActionsSection({
   canEditPreviousTurn: boolean;
   showPreviousRounds: boolean;
   stayAtBaseSelected: boolean;
-  finishDisabled: boolean;
+  concessionsDisabled: boolean;
   onStayAtBase: () => void;
   onEditPreviousTurn: () => void;
   onSaveOrAdvance: () => void;
-  onFinishGame: () => void;
+  onOpenConcessions: () => void;
 }) {
   return (
     <View
@@ -42,11 +42,11 @@ export default function ActionsSection({
         <ScaleButton
           disabled={!canEditPreviousTurn}
           onPress={onEditPreviousTurn}
-          accessibilityLabel={showPreviousRounds ? 'Hide previous turn' : 'Edit previous turn'}
+          accessibilityLabel={editingRoundId ? 'Cancel edit' : showPreviousRounds ? 'Hide previous turn' : 'Edit previous turn'}
           style={[styles.actionButton, styles.actionButtonCompact, styles.secondaryAction]}
         >
           <Text style={styles.actionText}>
-            {showPreviousRounds ? 'Hide Previous Turn' : 'Edit Previous Turn'}
+            {editingRoundId ? 'Cancel Edit' : showPreviousRounds ? 'Hide Previous Turn' : 'Edit Previous Turn'}
           </Text>
         </ScaleButton>
 
@@ -76,14 +76,17 @@ export default function ActionsSection({
           <Text style={styles.actionText}>{editingRoundId ? 'Save Turn' : 'End Turn'}</Text>
         </ScaleButton>
 
+        {/* There is no manual finish: reaching the target ends the game from
+            End Turn. Every other ending - a player conceding or the table
+            calling it - goes through Concessions. */}
         <ScaleButton
-          disabled={finishDisabled}
-          onPress={onFinishGame}
-          accessibilityLabel="Finish game"
-          accessibilityHint="Records the final results and closes this session"
+          disabled={concessionsDisabled}
+          onPress={onOpenConcessions}
+          accessibilityLabel="Concessions"
+          accessibilityHint="Concede a player, call the game, or change the target"
           style={[styles.actionButton, styles.actionButtonTall, styles.finishAction]}
         >
-          <Text style={styles.actionText}>Finish Game</Text>
+          <Text style={styles.actionText}>Concessions</Text>
         </ScaleButton>
       </View>
     </View>

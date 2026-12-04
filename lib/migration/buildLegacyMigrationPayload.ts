@@ -1,3 +1,6 @@
+import type { Round } from "@/engine/gameEngine";
+import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
+import { coerceUuid } from "@/lib/ids/uuid";
 import { normalizeGameWithComputedTotals } from "@/utils/gameTotals";
 
 type LocalPlayer = {
@@ -34,6 +37,7 @@ type LocalGameTotals = {
 };
 
 type LocalGameRound = {
+  id?: string;
   playerId?: string;
   prestige?: number;
   contracts?: number;
@@ -43,6 +47,9 @@ type LocalGameRound = {
   objectiveCount?: number;
   objectivePrestige?: number;
   createdAt?: number;
+  metaType?: Round["metaType"];
+  linkedTurnId?: string;
+  headToHeadScoreBonus?: number;
 };
 
 type LocalGame = {
@@ -101,38 +108,34 @@ function toNumericRecord(value: unknown) {
 export function buildLegacyMigrationPayload(input: Input) {
   const resolvedProfiles = input.resolvedProfilesByName ?? {};
   const hostName = normalizeName(input.signedInPlayerName);
+  const profilesById = new Map(Object.values(resolvedProfiles).map((profile) => [profile.id, profile]));
   const localPlayersById = new Map(
     (input.localPlayers ?? []).map((player) => [player.id, player]),
   );
 
-  const resolveProfile = (name: string) => {
-    if (name === hostName) {
-      return (
-        resolvedProfiles[name] ?? {
-          id: input.signedInProfileId,
-          player_name: input.signedInPlayerName,
-        }
-      );
+  const resolveProfileId = (id: string, name: string) => {
+    if (isUnlinkedSnapshotId(id)) return null;
+    const registeredId = coerceUuid(profilesById.get(id)?.id);
+    if (registeredId) return registeredId;
+    if (id === input.signedInProfileId || (hostName && name === hostName)) {
+      return coerceUuid(input.signedInProfileId);
     }
-
-    return resolvedProfiles[name] ?? null;
+    // Backups can include a cloud ID the client has not loaded. The server
+    // checks the current group approvals and entire roster before linking it.
+    return coerceUuid(resolvedProfiles[name]?.id) ?? coerceUuid(id);
   };
 
-  const groups = (input.localGroups ?? []).filter((group) =>
-    (group.playerIds ?? []).every((playerId) => {
-      const player = localPlayersById.get(playerId);
-      const normalizedName = normalizeName(player?.name);
-      return Boolean(resolveProfile(normalizedName));
-    }),
-  ).map((group) => ({
-    id: group.id,
-    name: group.name,
-    player_ids: (group.playerIds ?? [])
-      .map((playerId) => localPlayersById.get(playerId))
-      .map((player) => resolveProfile(normalizeName(player?.name)))
-      .filter((profile): profile is ResolvedProfile => Boolean(profile))
-      .map((profile) => profile.id),
-  }));
+  const groups = (input.localGroups ?? []).flatMap((group) => {
+    const playerIds = (group.playerIds ?? []).map((playerId) =>
+      resolveProfileId(playerId, normalizeName(localPlayersById.get(playerId)?.name)),
+    );
+    if (playerIds.some((id) => id === null)) return [];
+    return [{
+      id: group.id,
+      name: group.name,
+      player_ids: [...new Set(playerIds.filter((id): id is string => id !== null))],
+    }];
+  });
 
   const games = (input.localGames ?? []).map((game) => {
     const playersById = new Map<string, LocalGamePlayer>();
@@ -206,6 +209,7 @@ export function buildLegacyMigrationPayload(input: Input) {
         ? normalizedGame.totals
         : {};
     const winnerLocalId = resolveWinnerId(normalizedGame as unknown as LocalGame);
+    const indexByRoundId = new Map(rounds.flatMap((round, index) => round.id ? [[round.id, index] as const] : []));
 
     return {
       id: game.id,
@@ -215,23 +219,16 @@ export function buildLegacyMigrationPayload(input: Input) {
           : null,
       group_id: String(game.groupId ?? "").trim() || null,
       group_name_snapshot: String(game.groupName ?? "").trim() || null,
-      winner_profile_id: (() => {
-        const winnerPlayer =
-          playersById.get(winnerLocalId) ?? localPlayersById.get(winnerLocalId);
-        const winnerProfile = resolveProfile(normalizeName(winnerPlayer?.name));
-        return winnerProfile?.id ?? null;
-      })(),
       participants: orderedPlayers.map((player, index) => {
         const localPlayer =
           localPlayersById.get(String(player.id ?? "").trim()) ?? player;
-        const normalizedName = normalizeName(localPlayer?.name ?? player.name);
-        const profile = resolveProfile(normalizedName);
         const playerId = String(player.id ?? "").trim();
+        const profileId = resolveProfileId(playerId, normalizeName(localPlayer?.name ?? player.name));
         const totals = normalizedTotals[playerId];
 
         return {
           legacy_player_id: playerId || `legacy-player-${index}`,
-          profile_id: profile?.id ?? null,
+          profile_id: profileId,
           player_name_snapshot:
             String(localPlayer?.name ?? player.name ?? "").trim() || "Unknown Player",
           color_snapshot:
@@ -271,6 +268,9 @@ export function buildLegacyMigrationPayload(input: Input) {
         ),
         objective_count: toNumber(round.objectiveCount),
         objective_prestige: toNumber(round.objectivePrestige),
+        meta_type: round.metaType ?? null,
+        linked_round_index: round.linkedTurnId ? indexByRoundId.get(round.linkedTurnId) ?? null : null,
+        head_to_head_score_bonus: toNumber(round.headToHeadScoreBonus),
         created_at:
           typeof round.createdAt === "number" && Number.isFinite(round.createdAt)
             ? new Date(round.createdAt).toISOString()

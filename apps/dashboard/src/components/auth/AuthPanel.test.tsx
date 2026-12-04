@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import AuthPage from "@/app/auth/page";
+
 import { AuthPanel } from "./AuthPanel";
 
 describe("AuthPanel", () => {
@@ -33,14 +35,20 @@ describe("AuthPanel", () => {
     expect(screen.getByText("Join the crew")).toBeInTheDocument();
   });
 
-  it("explains why the guard sent the visitor back to the sign-in form", () => {
-    window.history.replaceState({}, "", "/auth?reason=session-expired");
-
-    render(<AuthPanel />);
+  it("renders the sign-in notice from the incoming request", async () => {
+    render(await AuthPage({
+      searchParams: Promise.resolve({ reason: "session-expired" }),
+    }));
 
     expect(screen.getByRole("status")).toHaveTextContent(/session expired/i);
+  });
 
-    window.history.replaceState({}, "", "/auth");
+  it("renders the recovery notice from the callback mode", async () => {
+    render(await AuthPage({
+      searchParams: Promise.resolve({ mode: "reset-sent" }),
+    }));
+
+    expect(screen.getByRole("status")).toHaveTextContent(/check your email/i);
   });
 
   it("offers the signed-out preview so the form is not a dead end", () => {

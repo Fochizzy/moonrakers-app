@@ -1,5 +1,7 @@
 
 import { create } from 'zustand';
+import type { GameConcession, GameEndReason } from '@/engine/concessions.ts';
+import type { CurrentTurnStats } from '@/engine/gameEngine';
 import { buildActiveGameProjection } from '@/lib/game-draft/buildActiveGameProjection.ts';
 import { createUuid } from '@/lib/ids/uuid.ts';
 import {
@@ -9,6 +11,8 @@ import type {
   GameDraft,
   GameDraftSyncState,
 } from '@/lib/game-draft/types.ts';
+import { computeTotalsFromRounds, getGameTurnCount, getTotalPrestigeFromTotals } from '@/utils/gameTotals';
+import { readFiniteNumber } from '@/utils/numbers';
 import { mergeRegisteredProfileIntoPlayer } from '@/utils/registeredProfilePlayer';
 
 export type Player = {
@@ -37,6 +41,8 @@ export type PlayerGameTotals = {
   directPrestige: number;
   assistPrestigeReceived: number;
   assistPrestigeSent: number;
+  prestigeLost?: number;
+  prestigeFloorAdjustment?: number;
   assistPrestigeBySource: Record<string, number>;
   assistCountBySource?: Record<string, number>;
   objectivePrestige: number;
@@ -72,21 +78,12 @@ export type StoredRound = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
 
-export type ActiveGameCurrent = {
-  prestige: number;
-  contracts: number;
-  failures: number;
-  assistRecipients: Record<string, number>;
-  assistPrestigeRecipients: Record<string, number>;
-  objectiveCount: number;
-  headToHeadFirstPlaceId?: string | null;
-  headToHeadSecondPlaceId?: string | null;
-};
+export type ActiveGameCurrent = CurrentTurnStats;
 
 export type Game = {
   id: string;
@@ -103,6 +100,14 @@ export type Game = {
   timeline?: StoredRound[];
   roundCount?: number;
   objectiveStatsEligible?: boolean;
+  /** How the game ended. Absent on games saved before targets existed. */
+  endReason?: GameEndReason;
+  /** The prestige the game was played to, when one was set. */
+  targetPrestige?: number | null;
+  /** Players who conceded or left, in the order they did. */
+  concessions?: GameConcession[];
+  /** When the host last corrected this game after finishing it. */
+  correctedAt?: number;
 };
 
 export type AuthSession = {
@@ -149,6 +154,12 @@ export type ActiveGame = {
   selectedWinnerId?: string;
   showTieBreaker?: boolean;
   roundCount: number;
+  targetPrestige?: number | null;
+  concessions?: GameConcession[];
+  endReason?: GameEndReason | null;
+  /** Cloud id of the finished game being corrected, when reopened from History. */
+  correctingGameId?: string;
+  expectedCorrectedAt?: string | null;
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -247,7 +258,8 @@ function normalizeRound(raw: unknown): StoredRound | null {
       round.metaType === 'main' ||
       round.metaType === 'bonusObjective' ||
       round.metaType === 'headToHeadFirstPlace' ||
-      round.metaType === 'headToHeadSecondPlace'
+      round.metaType === 'headToHeadSecondPlace' ||
+      round.metaType === 'prestigeLoss'
         ? round.metaType
         : undefined,
     linkedTurnId: normalizeId(round.linkedTurnId) || undefined,
@@ -429,6 +441,7 @@ function normalizeImportedGame(rawInput: unknown): Game {
 
   const totals: GameTotals = {};
   const rawTotals = asRecord(raw.totals);
+  const computedTotals = computeTotalsFromRounds({ rounds: rounds.length ? rounds : timeline });
 
   Object.entries(rawTotals).forEach(([rawPlayerId, rawEntry]) => {
     const id = normalizeId(rawPlayerId);
@@ -442,13 +455,17 @@ function normalizeImportedGame(rawInput: unknown): Game {
       0,
       Math.floor(safeNumber(t.objectivePrestige ?? t.objectiveCount))
     );
-    const computedTotal = Math.max(0, direct + assist + objective);
-    const total =
-      typeof t.totalPrestige === 'number' && Number.isFinite(t.totalPrestige)
-        ? Math.max(0, t.totalPrestige)
-        : typeof t.prestige === 'number' && Number.isFinite(t.prestige)
-          ? Math.max(0, t.prestige)
-          : computedTotal;
+    const prestigeLost = readFiniteNumber(t.prestigeLost) ?? computedTotals[id]?.prestigeLost ?? 0;
+    const prestigeFloorAdjustment = readFiniteNumber(t.prestigeFloorAdjustment) ??
+      computedTotals[id]?.prestigeFloorAdjustment ?? 0;
+    const total = Math.max(0, getTotalPrestigeFromTotals({
+      ...t,
+      directPrestige: direct,
+      assistPrestigeReceived: assist,
+      objectiveCount: objective,
+      prestigeLost,
+      prestigeFloorAdjustment,
+    }));
 
     totals[id] = {
       prestige: total,
@@ -456,6 +473,8 @@ function normalizeImportedGame(rawInput: unknown): Game {
       directPrestige: direct,
       assistPrestigeReceived: assist,
       assistPrestigeSent: safeNumber(t.assistPrestigeSent),
+      prestigeLost,
+      prestigeFloorAdjustment,
       assistPrestigeBySource: normalizeAssistSourceMap(
         t.assistPrestigeBySource,
         t.assistPrestigeByPlayer,
@@ -502,16 +521,17 @@ function normalizeImportedGame(rawInput: unknown): Game {
         : Date.now(),
     rounds: sanitizedRounds,
     timeline: sanitizedTimeline,
-    roundCount:
-      typeof raw.roundCount === 'number' && Number.isFinite(raw.roundCount)
-        ? raw.roundCount
-        : sanitizedRounds.length || sanitizedTimeline.length,
+    roundCount: getGameTurnCount({ ...raw, rounds: sanitizedRounds, timeline: sanitizedTimeline }),
     groupId: normalizeStringOrUndefined(raw.groupId),
     groupName: normalizeStringOrUndefined(raw.groupName),
     objectiveStatsEligible:
       typeof raw.objectiveStatsEligible === 'boolean'
         ? raw.objectiveStatsEligible
         : false,
+    correctedAt:
+      typeof raw.correctedAt === 'number' && Number.isFinite(raw.correctedAt)
+        ? raw.correctedAt
+        : undefined,
   };
 }
 
@@ -645,6 +665,14 @@ type Store = {
   resetStore: () => void;
 };
 
+function clearedDraftState(): Pick<Store, 'gameDraft' | 'gameDraftSyncState' | 'activeGame'> {
+  return {
+    gameDraft: null,
+    gameDraftSyncState: { state: 'idle', dirty: false, lastSyncedAt: null, conflictMessage: null },
+    activeGame: null,
+  };
+}
+
 export const useStore = create<Store>((set, get) => ({
   players: [],
   groups: [],
@@ -670,9 +698,10 @@ export const useStore = create<Store>((set, get) => ({
   selectedComparePlayerIds: [],
 
   setAuthSession: (session) =>
-    set({
+    set((state) => ({
+      ...(state.authSession?.user?.id !== session?.user?.id ? clearedDraftState() : {}),
       authSession: session,
-    }),
+    })),
 
   setAuthProfile: (profile) =>
     set({
@@ -700,15 +729,16 @@ export const useStore = create<Store>((set, get) => ({
     }),
 
   hydrateAuthBootstrap: ({ session, profile }) =>
-    set({
+    set((state) => ({
+      ...(state.authSession?.user?.id !== session?.user?.id ? clearedDraftState() : {}),
       authSession: session,
       authProfile: profile,
       authBootstrapStatus: 'ready',
       authError: null,
-    }),
+    })),
 
   hydrateCloudSnapshot: ({ session, snapshot, statsSnapshot = null }) =>
-    set(() => {
+    set((state) => {
       const sanitized = sanitizeSnapshotState({
         players: snapshot.players,
         groups: snapshot.groups,
@@ -716,6 +746,7 @@ export const useStore = create<Store>((set, get) => ({
       });
 
       return {
+      ...(state.authSession?.user?.id !== session?.user?.id ? clearedDraftState() : {}),
       authSession: session,
       authProfile: snapshot.profile,
       players: sanitized.players,
@@ -743,6 +774,7 @@ export const useStore = create<Store>((set, get) => ({
 
   clearAuthState: () =>
     set({
+      ...clearedDraftState(),
       authSession: null,
       authProfile: null,
       authBootstrapStatus: 'idle',
@@ -1026,14 +1058,14 @@ export const useStore = create<Store>((set, get) => ({
         result[playerId] = {
           ...existingTotals,
           ...t,
-          score: Number(t.score) || Number(existingTotals.score) || 0,
+          score: readFiniteNumber(t.score) ?? readFiniteNumber(existingTotals.score) ?? 0,
           totalPrestige:
-            Number(t.totalPrestige ?? t.prestige) ||
-            Number(existingTotals.totalPrestige ?? existingTotals.prestige) ||
+            readFiniteNumber(t.totalPrestige ?? t.prestige) ??
+            readFiniteNumber(existingTotals.totalPrestige ?? existingTotals.prestige) ??
             0,
           prestige:
-            Number(t.prestige ?? t.totalPrestige) ||
-            Number(existingTotals.prestige ?? existingTotals.totalPrestige) ||
+            readFiniteNumber(t.prestige ?? t.totalPrestige) ??
+            readFiniteNumber(existingTotals.prestige ?? existingTotals.totalPrestige) ??
             0,
           directPrestige:
             Number(t.directPrestige) || Number(existingTotals.directPrestige) || 0,
@@ -1270,16 +1302,7 @@ export const useStore = create<Store>((set, get) => ({
     })),
 
   clearGameDraft: () =>
-    set({
-      gameDraft: null,
-      gameDraftSyncState: {
-        state: 'idle',
-        dirty: false,
-        lastSyncedAt: null,
-        conflictMessage: null,
-      },
-      activeGame: null,
-    }),
+    set(clearedDraftState()),
 
   assignPlayerCard: (playerId, artIndex) =>
     set((state) => {

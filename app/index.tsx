@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import AboutCreditsModal from "@/components/support/AboutCreditsModal";
 import BugReportModal from "@/components/support/BugReportModal";
 import PlayerAccessModal, {
   type PlayerAccessMode,
@@ -68,6 +69,7 @@ import {
 } from "@/utils/playerDisplayName";
 import { buildPlayerSelectionPreview } from "@/utils/playerSelectionPreview";
 import { buildCloudPlayableCommandDirectory } from "@/utils/registeredProfilePlayer";
+import { CREDIT_LINE_PREFIX } from "@/utils/siteCredits";
 
 import { GroupSelectionCard } from "@/components/home/GroupSelectionCard";
 import { HomeLeaderboardTab } from "@/components/home/HomeLeaderboardTab";
@@ -131,6 +133,7 @@ export default function HomeScreen() {
   });
   const [tab, setTab] = useState<Tab>(normalizeHomeTab(params.initialTab));
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const [playerSearch, setPlayerSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedGroup, setSelectedGroup] = useState<GroupLike | null>(null);
@@ -144,10 +147,17 @@ export default function HomeScreen() {
     useState<GroupLike | null>(null);
   const [authorizedPlayerIds, setAuthorizedPlayerIds] = useState<string[]>([]);
   const [playerAccessBusy, setPlayerAccessBusy] = useState(false);
+  const [createdGuest, setCreatedGuest] = useState<{
+    username: string;
+    passcode: string;
+  } | null>(null);
   const [playerAccessError, setPlayerAccessError] = useState<string | null>(null);
   const [playerAccessNotice, setPlayerAccessNotice] = useState<string | null>(null);
   const [checkingGroupId, setCheckingGroupId] = useState<string | null>(null);
-  const selectionDraftId = useRef(gameDraft?.draftId ?? createUuid()).current;
+  const selectionDraftIdRef = useRef(createUuid());
+  const ordinaryDraft = gameDraft?.correction ? null : gameDraft;
+  const selectionDraftId = ordinaryDraft?.draftId ?? selectionDraftIdRef.current;
+  const previousDraftId = useRef(gameDraft?.draftId);
 
   const startPulse = useRef(new Animated.Value(1)).current;
   const startGlowOpacity = useRef(new Animated.Value(0)).current;
@@ -415,27 +425,36 @@ export default function HomeScreen() {
   }, [visibleGroups]);
 
   useEffect(() => {
-    if (!gameDraft || !canResumeDraft(gameDraft) || !gameDraft.selectedPlayerIds.length) {
+    const previous = previousDraftId.current;
+    previousDraftId.current = gameDraft?.draftId;
+    if (!gameDraft && previous) {
+      selectionDraftIdRef.current = createUuid();
+      setSelectedIds(ensureRequiredPlayerSelection([], signedInPlayerId));
+      setSelectedGroup(null);
+      setAuthorizedPlayerIds([]);
+      setPlayerAccessNotice(null);
+    }
+    if (!ordinaryDraft || !canResumeDraft(ordinaryDraft) || !ordinaryDraft.selectedPlayerIds.length) {
       return;
     }
 
     setSelectedIds((current) => {
       const next = ensureRequiredPlayerSelection(
-        gameDraft.selectedPlayerIds,
+        ordinaryDraft.selectedPlayerIds,
         signedInPlayerId,
       );
       return sameOrderedIds(current, next) ? current : next;
     });
 
-    if (!gameDraft.selectedGroupId) {
+    if (!ordinaryDraft.selectedGroupId) {
       setSelectedGroup(null);
       return;
     }
 
     const restoredGroup =
-      visibleGroups.find((group) => group.id === gameDraft.selectedGroupId) ?? null;
+      visibleGroups.find((group) => group.id === ordinaryDraft.selectedGroupId) ?? null;
     setSelectedGroup(restoredGroup);
-  }, [gameDraft, signedInPlayerId, visibleGroups]);
+  }, [gameDraft, ordinaryDraft, signedInPlayerId, visibleGroups]);
 
   useEffect(() => {
     if (canStart && !prevCanStart.current) {
@@ -564,6 +583,7 @@ export default function HomeScreen() {
     setPendingAccessIds([]);
     setPendingAccessGroup(null);
     setPlayerAccessError(null);
+    setCreatedGuest(null);
   };
 
   const openPlayerVerification = (
@@ -645,7 +665,7 @@ export default function HomeScreen() {
 
       if (!idsNeedingAccess.length) {
         await authorizeSharedGroupForFastSetup({
-          draftId: gameDraft?.draftId ?? selectionDraftId,
+          draftId: selectionDraftId,
           groupId: group.id,
         });
         setSelectedGroup(group);
@@ -669,7 +689,7 @@ export default function HomeScreen() {
 
   const finishPendingGroupAuthorization = async (group: GroupLike) => {
     await authorizeSharedGroupForFastSetup({
-      draftId: gameDraft?.draftId ?? selectionDraftId,
+      draftId: selectionDraftId,
       groupId: group.id,
     });
 
@@ -695,7 +715,7 @@ export default function HomeScreen() {
 
     try {
       const verified = await verifyPlayerForGame({
-        draftId: gameDraft?.draftId ?? selectionDraftId,
+        draftId: selectionDraftId,
         profileId: pendingAccessPlayer.id,
         passcode,
       });
@@ -761,7 +781,7 @@ export default function HomeScreen() {
     try {
       const guest = await createGuestProfile(input);
       const verified = await verifyPlayerForGame({
-        draftId: gameDraft?.draftId ?? selectionDraftId,
+        draftId: selectionDraftId,
         profileId: guest.id,
         passcode: input.passcode,
       });
@@ -788,7 +808,14 @@ export default function HomeScreen() {
         ).slice(0, 5),
       );
       announcePlayerAdded(`${guest.player_name} added to the game.`);
-      setPlayerAccessMode(null);
+      // Getting these two strings to another person is the whole point of
+      // creating a guest, and the passcode is never recoverable afterwards --
+      // so the modal stays open on the handoff rather than closing.
+      setCreatedGuest({
+        username: guest.player_name,
+        passcode: input.passcode.trim(),
+      });
+      setPlayerAccessMode("guest-created");
     } catch (error) {
       setPlayerAccessError(formatSupabaseConfigError(error));
     } finally {
@@ -871,11 +898,11 @@ export default function HomeScreen() {
     const selectedPlayerIds = effectiveGroup ? effectiveGroup.playerIds : selectedIds;
     const timestamp = Date.now();
 
-    await replaceDraft({
+    const prepared = await replaceDraft({
       profileId: authSession.user.id,
-      draftId: gameDraft?.draftId ?? selectionDraftId,
+      draftId: selectionDraftId,
       phase: "setup",
-      revision: gameDraft?.revision ?? 0,
+      revision: ordinaryDraft?.revision ?? 0,
       updatedAt: timestamp,
       deviceUpdatedAt: timestamp,
       selectedPlayerIds,
@@ -894,7 +921,9 @@ export default function HomeScreen() {
       gameplay: null,
     });
 
-    router.push(APP_ROUTES.gameSetup);
+    if (prepared && useStore.getState().gameDraft?.draftId === selectionDraftId) {
+      router.push(APP_ROUTES.gameSetup);
+    }
   };
 
   const startGame = () => {
@@ -1267,6 +1296,21 @@ export default function HomeScreen() {
             onPress={() => setBugReportOpen(true)}
             accessibilityHint="Opens a form to describe a problem with the app"
           />
+
+          {/* Deliberately the smallest thing on the page: the credit belongs
+              here, but not at the size of a control. The tap opens the same
+              text the website's footer carries. */}
+          <Pressable
+            accessibilityHint="Opens the credits and the affiliation notice"
+            accessibilityRole="button"
+            onPress={() => setCreditsOpen(true)}
+            style={({ pressed }) => [
+              styles.creditsLink,
+              pressed && styles.creditsLinkPressed,
+            ]}
+          >
+            <Text style={styles.creditsLinkText}>{CREDIT_LINE_PREFIX}</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -1278,6 +1322,10 @@ export default function HomeScreen() {
         reporterName={reporterName}
         visible={bugReportOpen}
       />
+      <AboutCreditsModal
+        onClose={() => setCreditsOpen(false)}
+        visible={creditsOpen}
+      />
       <PlayerAccessModal
         mode={playerAccessMode}
         candidates={
@@ -1286,6 +1334,7 @@ export default function HomeScreen() {
             : existingPlayerOptions
         }
         pendingPlayer={pendingAccessPlayer}
+        createdGuest={createdGuest}
         busy={playerAccessBusy}
         error={playerAccessError}
         onClose={closePlayerAccess}
@@ -1526,6 +1575,22 @@ const styles = StyleSheet.create({
   bugReportFooter: {
     paddingTop: 10,
     paddingHorizontal: 2,
+    gap: 6,
+  },
+  creditsLink: {
+    alignSelf: "center",
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  creditsLinkPressed: {
+    opacity: 0.7,
+  },
+  creditsLinkText: {
+    color: "rgba(148,163,184,0.72)",
+    fontSize: 10,
+    fontWeight: "600",
+    letterSpacing: 0.2,
+    textDecorationLine: "underline",
   },
   hubsPanel: {
     flex: 1,

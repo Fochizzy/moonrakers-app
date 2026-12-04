@@ -427,7 +427,7 @@ const RAW_DEFINITION_GROUPS: DefinitionGroup[] = [
       {
         key: "elo_current",
         title: "Current ELO",
-        body: "The live rating used for leaderboard ordering and current strength reads. Each player starts at 1000. After every recorded game, the app computes an expected win chance against the field from the rating gaps, then updates rating with round(current + 32 * (actual - expected)). In that formula, actual starts at 1 for a win, 0 for a loss, and 0.5 if no winner is recorded, then gets a smaller bonus-score adjustment based on score excluding raw prestige.",
+        body: "The live rating used for leaderboard ordering and current strength reads. Each player starts at 0, so a rating reads as points above or below an average player: -50 and below shows red, -49 to 49 grey, 50 to 99 green, and 100 and up gold. Alongside the all-time rating, each calendar quarter has its own board that starts everyone at 0 and counts only that quarter's games. After every recorded game, the app computes an expected win chance against the field from the rating gaps, then updates rating with round(current + 32 * (actual - expected)). In that formula, actual starts at 1 for a win, 0 for a loss, and 0.5 if no winner is recorded, then gets a smaller bonus-score adjustment based on score excluding raw prestige.",
       },
       {
         key: "elo_peak",

@@ -13,6 +13,7 @@ import {
   useAuthSession,
   usePlayers,
   useGroups,
+  useStore,
 } from '@/store/useStore';
 import ScreenBackground from '@/components/ui/ScreenBackground';
 import Text from '@/components/ui/Text';
@@ -22,15 +23,32 @@ import {
   buildEditRoundCandidate,
   buildSubmitRoundCandidate,
 } from '@/lib/game-session/gameSessionController';
+import { createUuid } from '@/lib/ids/uuid';
 import { useGameSessionController } from '@/lib/game-session/useGameSessionController';
 import { buildUndoLastTurnCandidate } from '@/lib/game-session/undoLastTurn';
 import { getFallbackPlayerColor, resolveStoredPlayerColor } from '@/utils/playerColor';
 import {
-  getNextTurnIndex,
   buildTotals,
   getLeaderboard,
   type CurrentTurnStats,
 } from '@/engine/gameEngine';
+import {
+  buildConcession,
+  canCallGame as canCallGameNow,
+  describeTargetWinReason,
+  getConcededPlayerIds,
+  getNextActiveTurnIndex,
+  isTurnUndoBlockedByConcession,
+  normalizeTargetPrestige,
+  resolveActiveTurnIndex,
+  resolveCalledGameStandings,
+  resolveCorrectionEnd,
+  resolveTargetOutcome,
+  type ConcessionReason,
+  type GameConcession,
+  type GameEndReason,
+  type TargetOutcome,
+} from '@/engine/concessions';
 import {
   getPlayerAccentColor,
   getPlayerBackgroundColor,
@@ -44,7 +62,8 @@ import {
 import { sanitizeHeadToHeadSelection } from '@/utils/headToHeadMission';
 import { toNumber } from '@/utils/numbers';
 import { formatDuration } from '@/utils/turnPace';
-import { remove } from '@/utils/storage/storage';
+import { formatDate } from '@/utils/formatters';
+import { countPlayableTurns } from '@/utils/roundReplay';
 import type { StoredPlayerTotals } from '@/utils/storage/storageKeys';
 import {
   commitFeedback,
@@ -54,6 +73,11 @@ import {
 } from '@/utils/haptics';
 
 import ActionsSection from '@/components/game/ActionsSection';
+import ActionButton from '@/components/ui/ActionButton';
+import ConcessionsSheet from '@/components/game/ConcessionsSheet';
+import GameOverPanel from '@/components/game/GameOverPanel';
+import PickWinnerModal from '@/components/game/PickWinnerModal';
+import TargetPrestigeModal from '@/components/game/TargetPrestigeModal';
 import AssistSection from '@/components/game/AssistSection';
 import CompactPlayerStrip from '@/components/game/CompactPlayerStrip';
 import DirectPrestigeSection from '@/components/game/DirectPrestigeSection';
@@ -74,14 +98,7 @@ import { styles } from '@/components/game/gameScreenStyles';
 function buildEditStateFromRound(
   round: StoredRound,
   linkedRounds: StoredRound[]
-): {
-  current: CurrentTurnStats;
-  contractChoice: BinaryChoice;
-  failureChoice: BinaryChoice;
-  bonusObjectiveCounts: Record<string, number>;
-  headToHeadFirstPlaceId: string | null;
-  headToHeadSecondPlaceId: string | null;
-} {
+): CurrentTurnStats {
   const firstPlaceRound =
     linkedRounds.find((linkedRound) => linkedRound.metaType === 'headToHeadFirstPlace') ?? null;
   const secondPlaceRound =
@@ -101,24 +118,27 @@ function buildEditStateFromRound(
     headToHeadSecondPlaceId: headToHeadSelection.secondPlaceId,
   };
 
-  const bonusObjectiveCounts: Record<string, number> = {};
+  const objectiveAwardsByPlayer: Record<string, number> = {};
+  const prestigeLossByPlayer: Record<string, number> = {};
 
   for (const linkedRound of linkedRounds) {
     if (!linkedRound?.playerId) continue;
     if (linkedRound.playerId === round.playerId) continue;
+    if (linkedRound.metaType === 'prestigeLoss') {
+      prestigeLossByPlayer[linkedRound.playerId] = clampCount(-toNumber(linkedRound.prestige));
+      continue;
+    }
     if (linkedRound.metaType !== 'bonusObjective') continue;
-    bonusObjectiveCounts[linkedRound.playerId] = clampCount(
+    objectiveAwardsByPlayer[linkedRound.playerId] = clampCount(
       linkedRound.objectiveCount ?? linkedRound.objectivePrestige
     );
   }
 
   return {
-    current,
-    contractChoice: current.contracts === 1 ? 1 : 0,
-    failureChoice: current.failures === 1 ? 1 : 0,
-    bonusObjectiveCounts,
-    headToHeadFirstPlaceId: headToHeadSelection.firstPlaceId,
-    headToHeadSecondPlaceId: headToHeadSelection.secondPlaceId,
+    ...current,
+    objectiveAwardsByPlayer,
+    prestigeLossByPlayer,
+    stayAtBase: !current.contracts && !current.failures && !current.headToHeadFirstPlaceId,
   };
 }
 export default function Game() {
@@ -148,32 +168,21 @@ export default function Game() {
     updateGameplay,
     hydrateGameDraft,
     ensureDraftForLegacyActiveGame,
-    deleteUserGameDraft,
-    clearGameDraft,
+    completeFinishedDraft,
   } = useSyncedGameDraft();
 
-  const [contractChoice, setContractChoice] = useState<BinaryChoice>(0);
-  const [failureChoice, setFailureChoice] = useState<BinaryChoice>(0);
-  const [editingRoundId, setEditingRoundId] = useState<string | null>(null);
-  const [objectiveAwardsByPlayer, setObjectiveAwardsByPlayer] = useState<Record<string, number>>({});
-  const [stayAtBaseSelected, setStayAtBaseSelected] = useState(false);
   const [assistsCollapsed, setAssistsCollapsed] = useState(false);
   const [objectivesCollapsed, setObjectivesCollapsed] = useState(false);
   const [showPreviousRounds, setShowPreviousRounds] = useState(false);
   const [collapsedAssistPlayers, setCollapsedAssistPlayers] = useState<Record<string, boolean>>({});
   const [hiddenAssistPlayers, setHiddenAssistPlayers] = useState<Record<string, boolean>>({});
   const [collapsingAssistPlayers, setCollapsingAssistPlayers] = useState<Record<string, boolean>>({});
+  const [concessionsOpen, setConcessionsOpen] = useState(false);
+  const [targetModalOpen, setTargetModalOpen] = useState(false);
+  const [tiedLeaderIds, setTiedLeaderIds] = useState<string[] | null>(null);
 
   const scrollViewRef = useRef<ScrollView>(null);
-  const preBaseSnapshotRef = useRef<{
-    current: CurrentTurnStats;
-    contractChoice: BinaryChoice;
-    failureChoice: BinaryChoice;
-    assistsCollapsed: boolean;
-    collapsedAssistPlayers: Record<string, boolean>;
-    hiddenAssistPlayers: Record<string, boolean>;
-  } | null>(null);
-
+  const finishPendingRef = useRef(false);
   const players = useMemo<Player[]>(
     () =>
       Array.isArray(activeGame?.players)
@@ -186,9 +195,31 @@ export default function Game() {
     [activeGame?.players]
   );
 
-  const activeTurnPlayer = players[activeGame?.turnIndex ?? 0] as Player | undefined;
+  // Players who conceded keep their seat and their totals but take no more
+  // turns and can't receive assists, objectives or placements.
+  const concessions = useMemo<GameConcession[]>(
+    () => activeGame?.concessions ?? [],
+    [activeGame?.concessions],
+  );
+  const concededIds = useMemo(() => getConcededPlayerIds(concessions), [concessions]);
+  const playerIds = useMemo(() => players.map((player) => player.id), [players]);
+  const activePlayers = useMemo(
+    () => players.filter((player) => !concededIds.has(player.id)),
+    [players, concededIds],
+  );
+  const activePlayerIds = useMemo(() => activePlayers.map((player) => player.id), [activePlayers]);
+  const targetPrestige = normalizeTargetPrestige(activeGame?.targetPrestige);
+  const decidedEndReason: GameEndReason | null = activeGame?.endReason ?? null;
+  const decidedWinnerId = decidedEndReason ? activeGame?.selectedWinnerId ?? null : null;
+
+  const activeTurnIndex = resolveActiveTurnIndex(activeGame?.turnIndex ?? 0, playerIds, concededIds);
+  const activeTurnPlayer = players[activeTurnIndex] as Player | undefined;
   const rounds = (activeGame?.rounds ?? []) as StoredRound[];
-  const current = (activeGame?.current ?? initialCurrentState) as CurrentTurnStats;
+  const current = activeGame?.current ?? initialCurrentState;
+  const editingRoundId = current.editingRoundId ?? null;
+  const stayAtBaseSelected = current.stayAtBase === true;
+  const contractChoice: BinaryChoice = !stayAtBaseSelected && current.contracts === 1 ? 1 : 0;
+  const failureChoice: BinaryChoice = !stayAtBaseSelected && current.failures === 1 ? 1 : 0;
   const displayRounds = useMemo(() => getDisplayRounds(rounds), [rounds]);
 
   useEffect(() => {
@@ -218,17 +249,24 @@ export default function Game() {
     ? players.find((player) => player.id === editingRound.playerId)
     : activeTurnPlayer;
 
+  // Editing an old turn shows the table as it was then, conceded players
+  // included; a live turn only offers players still in the game.
+  const turnEditorPlayers = editingRoundId ? players : activePlayers;
   const otherPlayers = useMemo(
-    () => players.filter((player) => player.id !== currentPlayer?.id),
-    [players, currentPlayer?.id]
+    () => turnEditorPlayers.filter((player) => player.id !== currentPlayer?.id),
+    [turnEditorPlayers, currentPlayer?.id]
   );
 
   const totals = useMemo(() => buildTotals(rounds, players), [rounds, players]);
 
-  const leaderboardEntries = useMemo(
-    () => getLeaderboard(totals, players, rounds),
-    [totals, players, rounds]
-  );
+  const leaderboardEntries = useMemo(() => {
+    const entries = getLeaderboard(totals, players, rounds);
+    // Conceded players drop to the end of the strip: they can't win.
+    return [
+      ...entries.filter((entry) => !concededIds.has(entry.id)),
+      ...entries.filter((entry) => concededIds.has(entry.id)),
+    ];
+  }, [totals, players, rounds, concededIds]);
   const headToHeadMissionSummary = useMemo<HeadToHeadMissionSummary | null>(() => {
     const selection = sanitizeHeadToHeadSelection(
       current.headToHeadFirstPlaceId,
@@ -249,7 +287,6 @@ export default function Game() {
     };
   }, [current.headToHeadFirstPlaceId, current.headToHeadSecondPlaceId, players]);
   const headToHeadMissionActive = Boolean(headToHeadMissionSummary);
-  const finishWinnerId = leaderboardEntries[0]?.id ?? null;
   const {
     isFinishingGame,
     currentStatus,
@@ -259,20 +296,12 @@ export default function Game() {
     activeGame: activeGame as Record<string, unknown> | null,
     players: players as Array<Record<string, unknown>>,
     rounds,
-    winnerId: finishWinnerId,
+    winnerId: decidedWinnerId,
     authSession,
     playerDirectory: playerDirectory as Array<Record<string, unknown>>,
     groupDirectory: groupDirectory as Array<Record<string, unknown>>,
     clearActiveGame,
-    onDraftFinished: async () => {
-      if (!gameDraft?.profileId) {
-        return;
-      }
-
-      await deleteUserGameDraft(gameDraft.profileId);
-      clearGameDraft();
-      await remove('gameDraft');
-    },
+    onDraftFinished: () => completeFinishedDraft(gameDraft),
     hydrateCloudSnapshot,
     router,
   });
@@ -283,32 +312,25 @@ export default function Game() {
   const currentDark = mixWithBlack(currentAccent, 0.8);
   const currentDarker = mixWithBlack(currentAccent, 0.88);
   const appBackground = getPlayerBackgroundColor(currentPlayer?.color ?? getFallbackPlayerColor(0));
-  // An outcome counts whether it has landed in the synced draft (current.*) or
-  // only in the local tap state so far - otherwise completing the fields in an
-  // unlucky order leaves End Turn disabled until an unrelated re-render.
-  const hasOutcomeSelection =
-    current.contracts === 1 ||
-    current.failures === 1 ||
-    contractChoice === 1 ||
-    failureChoice === 1;
-
+  const hasOutcomeSelection = contractChoice === 1 || failureChoice === 1;
   const canSubmitTurn = useMemo(() => {
     if (!activeGame || !currentPlayer) return false;
-    if (players.length < 2) return false;
+    if (decidedEndReason) return false;
+    if (!editingRoundId && activePlayers.length < 2) return false;
     if (!stayAtBaseSelected && !headToHeadMissionActive && !hasOutcomeSelection) return false;
-    if (current.contracts === 1 && current.failures === 1) return false;
-    return true;
+    if (stayAtBaseSelected) return true;
+    return current.contracts !== 1 || current.failures !== 1;
   }, [
     activeGame,
     currentPlayer,
-    players.length,
+    decidedEndReason,
+    editingRoundId,
+    activePlayers.length,
     stayAtBaseSelected,
     headToHeadMissionActive,
     hasOutcomeSelection,
     current.contracts,
     current.failures,
-    contractChoice,
-    failureChoice,
   ]);
 
   const latestDisplayRound = useMemo(() => {
@@ -326,15 +348,16 @@ export default function Game() {
   // summary's Pace section uses. activeGame.createdAt is reprojected from the
   // draft's updatedAt on every write, so it cannot serve as a start time.
   const gameStartedAt = useMemo(() => {
+    if (activeGame?.correctingGameId) return null;
     let earliest: number | null = null;
-    for (const round of rounds) {
+    for (const round of displayRounds) {
       const stamp = toNumber(round?.createdAt);
       if (stamp > 0 && (earliest === null || stamp < earliest)) {
         earliest = stamp;
       }
     }
     return earliest;
-  }, [rounds]);
+  }, [activeGame?.correctingGameId, displayRounds]);
 
   const [elapsedLabel, setElapsedLabel] = useState<string | null>(null);
 
@@ -377,30 +400,39 @@ export default function Game() {
 
   function commitGameplayPatch(
     patch: Partial<{
-      current: Partial<CurrentTurnStats>;
+      current: CurrentTurnStats;
       rounds: StoredRound[];
       totals: Record<string, StoredPlayerTotals>;
       turnIndex: number;
-      roundCount: number;
       selectedWinnerId: string | null;
+      targetPrestige: number | null;
+      concessions: GameConcession[];
+      endReason: GameEndReason | null;
     }>,
     phase: 'in_progress' | 'ready_to_finish' = 'in_progress',
   ) {
-    if (!activeGame) {
+    if (!activeGame || finishPendingRef.current) {
       return;
     }
 
+    const nextRounds = patch.rounds ?? rounds;
     const nextGameplay = {
       turnIndex: patch.turnIndex ?? activeGame.turnIndex,
-      rounds: patch.rounds ?? rounds,
+      rounds: nextRounds,
       totals: patch.totals ?? totals,
-      current: {
-        ...latestCurrentRef.current,
-        ...(patch.current ?? {}),
-      },
-      roundCount: patch.roundCount ?? activeGame.roundCount,
+      current: patch.current ?? latestCurrentRef.current,
+      roundCount: countPlayableTurns(nextRounds),
       selectedWinnerId:
-        patch.selectedWinnerId ?? activeGame.selectedWinnerId ?? null,
+        'selectedWinnerId' in patch
+          ? patch.selectedWinnerId ?? null
+          : activeGame.selectedWinnerId ?? null,
+      targetPrestige:
+        'targetPrestige' in patch
+          ? patch.targetPrestige ?? null
+          : normalizeTargetPrestige(activeGame.targetPrestige),
+      concessions: patch.concessions ?? activeGame.concessions ?? [],
+      endReason:
+        'endReason' in patch ? patch.endReason ?? null : activeGame.endReason ?? null,
     };
 
     latestCurrentRef.current = nextGameplay.current;
@@ -415,83 +447,29 @@ export default function Game() {
   }
 
   function updateCurrent(patch: Partial<CurrentTurnStats>) {
-    commitGameplayPatch({ current: patch });
+    commitGameplayPatch({ current: { ...latestCurrentRef.current, ...patch } });
   }
 
   function clearHeadToHeadMission() {
     updateCurrent({ headToHeadFirstPlaceId: null, headToHeadSecondPlaceId: null });
   }
 
-  function syncHeadToHeadMissionMode() {
-    const assistRecipients: Record<string, number> = {};
-    const assistPrestigeRecipients: Record<string, number> = {};
-    const nextCollapsed: Record<string, boolean> = {};
-    const nextHidden: Record<string, boolean> = {};
-
-    for (const player of otherPlayers) {
-      assistRecipients[player.id] = 0;
-      assistPrestigeRecipients[player.id] = 0;
-      nextCollapsed[player.id] = false;
-      nextHidden[player.id] = true;
-    }
-
-    preBaseSnapshotRef.current = null;
-    setStayAtBaseSelected(false);
-    setContractChoice(0);
-    setFailureChoice(0);
-    setAssistsCollapsed(false);
-    setCollapsedAssistPlayers(nextCollapsed);
-    setHiddenAssistPlayers(nextHidden);
-    setCollapsingAssistPlayers({});
-
-    commitGameplayPatch({
-      current: {
-        prestige: 0,
-        contracts: 0,
-        failures: 0,
-        assistRecipients,
-        assistPrestigeRecipients,
-        objectiveCount: current.objectiveCount ?? 0,
-        headToHeadFirstPlaceId: current.headToHeadFirstPlaceId ?? null,
-        headToHeadSecondPlaceId: current.headToHeadSecondPlaceId ?? null,
-      },
-    });
-  }
-
   function applyContractChoice(next: 0 | 1) {
     selectionFeedback();
-    preBaseSnapshotRef.current = null;
-    setStayAtBaseSelected(false);
-    setContractChoice(next);
-
-    if (next === 1) {
-      setFailureChoice(0);
-      updateCurrent({ contracts: 1, failures: 0 });
-      return;
-    }
-
-    updateCurrent({ contracts: 0 });
+    updateCurrent(next ? { contracts: 1, failures: 0 } : { contracts: 0 });
   }
 
   function applyFailureChoice(next: 0 | 1) {
     selectionFeedback();
-    preBaseSnapshotRef.current = null;
-    setStayAtBaseSelected(false);
-    setFailureChoice(next);
-
-    if (next === 1) {
-      setContractChoice(0);
-      updateCurrent({ failures: 1, contracts: 0 });
-      return;
-    }
-
-    updateCurrent({ failures: 0 });
+    updateCurrent(next ? { failures: 1, contracts: 0 } : { failures: 0 });
   }
 
   function toggleAssist(playerId: string, next: 0 | 1, options?: { silent?: boolean }) {
     if (!options?.silent) selectionFeedback();
-    const assistRecipients = { ...(current.assistRecipients ?? {}) };
-    const assistPrestigeRecipients = { ...(current.assistPrestigeRecipients ?? {}) };
+    const latest = latestCurrentRef.current;
+    const assistRecipients = { ...latest.assistRecipients };
+    const assistPrestigeRecipients = { ...latest.assistPrestigeRecipients };
+    const prestigeLossByPlayer = { ...latest.prestigeLossByPlayer };
 
     assistRecipients[playerId] = next;
 
@@ -509,6 +487,7 @@ export default function Game() {
       }));
     } else {
       assistPrestigeRecipients[playerId] = 0;
+      delete prestigeLossByPlayer[playerId];
 
       setHiddenAssistPlayers((prev) => ({
         ...prev,
@@ -521,7 +500,7 @@ export default function Game() {
       }));
     }
 
-    updateCurrent({ assistRecipients, assistPrestigeRecipients });
+    updateCurrent({ assistRecipients, assistPrestigeRecipients, prestigeLossByPlayer });
   }
 
   function hideAssistPlayerAnimated(playerId: string) {
@@ -531,13 +510,9 @@ export default function Game() {
       [playerId]: true,
     }));
 
+    toggleAssist(playerId, 0, { silent: true });
     setTimeout(() => {
-      // The tap already buzzed; the deferred commit should stay silent.
-      toggleAssist(playerId, 0, { silent: true });
-      setCollapsingAssistPlayers((prev) => ({
-        ...prev,
-        [playerId]: false,
-      }));
+      setCollapsingAssistPlayers((prev) => ({ ...prev, [playerId]: false }));
     }, 180);
   }
 
@@ -547,40 +522,42 @@ export default function Game() {
     setCollapsedAssistPlayers((prev) => ({ ...prev, [playerId]: false }));
   }
 
+  /**
+   * The assist stepper shows one net number per player on the mission:
+   * positive is prestige they gain, negative is prestige they lose. The full
+   * loss is recorded; totals floor the player's prestige at 0.
+   */
   function setAssistPrestige(playerId: string, value: number) {
     selectionFeedback();
-    if (toNumber(current.assistRecipients?.[playerId]) <= 0) {
-      updateCurrent({
-        assistPrestigeRecipients: {
-          ...(current.assistPrestigeRecipients ?? {}),
-          [playerId]: 0,
-        },
-      });
-      return;
-    }
+    const latest = latestCurrentRef.current;
+    if (latest.stayAtBase || toNumber(latest.assistRecipients[playerId]) <= 0) return;
 
+    const next = Math.floor(toNumber(value));
     updateCurrent({
+      prestigeLossByPlayer: {
+        ...latest.prestigeLossByPlayer,
+        [playerId]: next < 0 ? -next : 0,
+      },
       assistPrestigeRecipients: {
-        ...(current.assistPrestigeRecipients ?? {}),
-        [playerId]: Math.max(0, toNumber(value)),
+        ...latest.assistPrestigeRecipients,
+        [playerId]: Math.max(0, next),
       },
     });
   }
 
   function setOtherPlayerObjective(playerId: string, value: number) {
     selectionFeedback();
-    setObjectiveAwardsByPlayer((prev) => ({
-      ...prev,
-      [playerId]: Math.max(0, clampCount(value)),
-    }));
+    updateCurrent({
+      objectiveAwardsByPlayer: {
+        ...latestCurrentRef.current.objectiveAwardsByPlayer,
+        [playerId]: clampCount(value),
+      },
+    });
   }
 
   function clearObjectives() {
     selectionFeedback();
-    const cleared: Record<string, number> = {};
-    for (const player of otherPlayers) cleared[player.id] = 0;
-    setObjectiveAwardsByPlayer(cleared);
-    updateCurrent({ objectiveCount: 0 });
+    updateCurrent({ objectiveCount: 0, objectiveAwardsByPlayer: {} });
     setObjectivesCollapsed(true);
   }
 
@@ -601,18 +578,9 @@ export default function Game() {
     setCollapsedAssistPlayers(nextCollapsed);
     setHiddenAssistPlayers(nextHidden);
     setCollapsingAssistPlayers({});
-    updateCurrent({ assistRecipients, assistPrestigeRecipients });
+    updateCurrent({ assistRecipients, assistPrestigeRecipients, prestigeLossByPlayer: {} });
     setAssistsCollapsed(false);
   }
-
-  useEffect(() => {
-    if (!headToHeadMissionActive) return;
-    syncHeadToHeadMissionMode();
-  }, [
-    headToHeadMissionActive,
-    current.headToHeadFirstPlaceId,
-    current.headToHeadSecondPlaceId,
-  ]);
 
   if (!activeGame?.players?.length || !activeTurnPlayer || !currentPlayer) {
     return (
@@ -625,115 +593,66 @@ export default function Game() {
   }
 
   function resetTurnEditorState() {
-    setContractChoice(0);
-    setFailureChoice(0);
-    setObjectiveAwardsByPlayer({});
-    setEditingRoundId(null);
-    setStayAtBaseSelected(false);
     setAssistsCollapsed(false);
     setObjectivesCollapsed(false);
     setShowPreviousRounds(false);
     setCollapsedAssistPlayers({});
     setHiddenAssistPlayers({});
     setCollapsingAssistPlayers({});
-    preBaseSnapshotRef.current = null;
-  }
-
-  function validateNoNegativeTotalPrestige(candidateRounds: StoredRound[]) {
-    return buildTotals(candidateRounds, players);
   }
 
   function toggleStayAtBase() {
     selectionFeedback();
-    if (stayAtBaseSelected) {
-      const snapshot = preBaseSnapshotRef.current;
-      setStayAtBaseSelected(false);
-      preBaseSnapshotRef.current = null;
-
-      if (snapshot) {
-        setContractChoice(snapshot.contractChoice);
-        setFailureChoice(snapshot.failureChoice);
-        setAssistsCollapsed(snapshot.assistsCollapsed);
-        setCollapsedAssistPlayers(snapshot.collapsedAssistPlayers);
-        setHiddenAssistPlayers(snapshot.hiddenAssistPlayers);
-
-        commitGameplayPatch({
-          current: {
-            ...snapshot.current,
-            assistRecipients: { ...(snapshot.current.assistRecipients ?? {}) },
-            assistPrestigeRecipients: { ...(snapshot.current.assistPrestigeRecipients ?? {}) },
-          },
-        });
-      } else {
-        setContractChoice(0);
-        setFailureChoice(0);
-        setAssistsCollapsed(false);
-        commitGameplayPatch({
-          current: {
-            contracts: 0,
-            failures: 0,
-          },
-        });
-      }
-
-      return;
-    }
-
-    preBaseSnapshotRef.current = {
-      current: {
-        ...current,
-        assistRecipients: { ...(current.assistRecipients ?? {}) },
-        assistPrestigeRecipients: { ...(current.assistPrestigeRecipients ?? {}) },
-      },
-      contractChoice,
-      failureChoice,
-      assistsCollapsed,
-      collapsedAssistPlayers: { ...collapsedAssistPlayers },
-      hiddenAssistPlayers: { ...hiddenAssistPlayers },
-    };
-
-    setStayAtBaseSelected(true);
-    setContractChoice(0);
-    setFailureChoice(0);
-    setAssistsCollapsed(true);
-
-    commitGameplayPatch({
-      current: {
-        prestige: current.prestige ?? 0,
-        contracts: 0,
-        failures: 0,
-        assistRecipients: current.assistRecipients ?? {},
-        assistPrestigeRecipients: current.assistPrestigeRecipients ?? {},
-        objectiveCount: current.objectiveCount ?? 0,
-        headToHeadFirstPlaceId: null,
-        headToHeadSecondPlaceId: null,
-      },
-    });
+    const stayAtBase = !latestCurrentRef.current.stayAtBase;
+    updateCurrent(stayAtBase
+      ? { stayAtBase, headToHeadFirstPlaceId: null, headToHeadSecondPlaceId: null }
+      : { stayAtBase });
   }
 
   function saveRoundAndAdvance() {
     try {
+      if (finishPendingRef.current) return;
       if (!canSubmitTurn || !activeGame || !activeTurnPlayer) {
         warningFeedback();
         Alert.alert('Invalid turn', 'Please fix the turn inputs first.');
         return;
       }
 
+      const historicalTime = activeGame.correctingGameId
+        ? Math.max(activeGame.createdAt, ...rounds.map((round) => round.createdAt))
+        : null;
       const candidate = buildSubmitRoundCandidate({
         activeTurnPlayerId: activeTurnPlayer.id,
         current: latestCurrentRef.current,
         existingRounds: rounds,
-        objectiveAwardsByPlayer,
+        ...(historicalTime !== null && { now: () => historicalTime, createRoundId: createUuid }),
       });
-      const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
-      if (!nextTotals) return;
+      const nextTotals = buildTotals(candidate.nextRounds, players);
+
+      // Reaching the target ends the game, but only once the table confirms:
+      // Go Back leaves the turn uncommitted so a mistyped value is fixed in place.
+      const outcome = resolveTargetOutcome({
+        targetPrestige,
+        totals: nextTotals,
+        activePlayerIds,
+        turnPlayerId: activeTurnPlayer.id,
+      });
+
+      if (outcome) {
+        confirmTargetReached({
+          outcome,
+          rounds: candidate.nextRounds,
+          totals: nextTotals,
+          title: 'End the game?',
+        });
+        return;
+      }
 
       commitGameplayPatch({
         rounds: candidate.nextRounds,
         current: { ...initialCurrentState },
-        turnIndex: getNextTurnIndex(activeGame.turnIndex, players.length),
+        turnIndex: getNextActiveTurnIndex(activeTurnIndex, playerIds, concededIds),
         totals: nextTotals,
-        roundCount: candidate.nextRounds.length,
       });
 
       commitFeedback();
@@ -747,22 +666,44 @@ export default function Game() {
 
   function saveEdit() {
     try {
-      if (!editingRoundId) return;
+      if (!editingRoundId || !canSubmitTurn || finishPendingRef.current) return;
       const candidate = buildEditRoundCandidate({
         editingRoundId,
         current: latestCurrentRef.current,
         existingRounds: rounds,
-        objectiveAwardsByPlayer,
       });
       if (!candidate) return;
-      const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
-      if (!nextTotals) return;
+      const nextTotals = buildTotals(candidate.nextRounds, players);
+
+      // An edit can put someone over the target earlier than the latest turn.
+      // Offer to end the game there; cancelling discards the edit rather than
+      // leaving a finished game running.
+      const outcome = resolveTargetOutcome({
+        targetPrestige,
+        totals: nextTotals,
+        activePlayerIds,
+        turnPlayerId: editingRound?.playerId ?? null,
+      });
+
+      if (outcome) {
+        confirmTargetReached({
+          outcome,
+          rounds: candidate.nextRounds,
+          totals: nextTotals,
+          title: 'This edit ends the game',
+          cancelLabel: 'Cancel Edit',
+          onCancel: () => {
+            commitGameplayPatch({ current: latestCurrentRef.current.suspendedTurn ?? initialCurrentState });
+            resetTurnEditorState();
+          },
+        });
+        return;
+      }
 
       commitGameplayPatch({
         rounds: candidate.nextRounds,
         totals: nextTotals,
-        current: { ...initialCurrentState },
-        roundCount: candidate.nextRounds.length,
+        current: latestCurrentRef.current.suspendedTurn ?? initialCurrentState,
       });
 
       commitFeedback();
@@ -775,7 +716,17 @@ export default function Game() {
   }
 
   function undoLastTurn() {
-    if (editingRoundId || !activeGame) {
+    if (editingRoundId || !activeGame || finishPendingRef.current) {
+      return;
+    }
+
+    if (isTurnUndoBlockedByConcession({ rounds, concessions })) {
+      const latest = concessions[concessions.length - 1];
+      warningFeedback();
+      Alert.alert(
+        'Undo the concession first',
+        `${nameOf(latest?.playerId)} conceded after the last turn. Undo their concession from Concessions, then undo the turn.`,
+      );
       return;
     }
 
@@ -804,16 +755,15 @@ export default function Game() {
           text: 'Undo turn',
           style: 'destructive',
           onPress: () => {
+            if (finishPendingRef.current) return;
             try {
-              const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
-              if (!nextTotals) return;
+              const nextTotals = buildTotals(candidate.nextRounds, players);
 
               commitGameplayPatch({
                 rounds: candidate.nextRounds,
                 current: { ...initialCurrentState },
                 turnIndex: candidate.nextTurnIndex,
                 totals: nextTotals,
-                roundCount: candidate.nextRounds.length,
               });
 
               commitFeedback();
@@ -832,34 +782,21 @@ export default function Game() {
   function editPreviousRound(round: StoredRound) {
     try {
       const linkedRounds = rounds.filter((candidate) => candidate.linkedTurnId === round.id);
+      if (latestCurrentRef.current.editingRoundId || finishPendingRef.current) return;
       const editState = buildEditStateFromRound(round, linkedRounds);
-      const nextAssistCollapsed: Record<string, boolean> = {};
-      const nextHidden: Record<string, boolean> = {};
+      const nextHidden = Object.fromEntries(
+        players
+          .filter((player) => player.id !== round.playerId)
+          .map((player) => [player.id, toNumber(editState.assistRecipients[player.id]) <= 0]),
+      );
 
-      for (const player of players) {
-        if (player.id === round.playerId) continue;
-        nextAssistCollapsed[player.id] = false;
-        nextHidden[player.id] = toNumber(editState.current.assistRecipients?.[player.id]) <= 0;
-      }
-
-      setEditingRoundId(round.id);
-      setContractChoice(editState.contractChoice);
-      setFailureChoice(editState.failureChoice);
-      setObjectiveAwardsByPlayer(editState.bonusObjectiveCounts);
-      setStayAtBaseSelected(editState.current.contracts === 0 && editState.current.failures === 0);
-      setAssistsCollapsed(false);
-      setObjectivesCollapsed(false);
-      setShowPreviousRounds(false);
-      setCollapsedAssistPlayers(nextAssistCollapsed);
+      resetTurnEditorState();
       setHiddenAssistPlayers(nextHidden);
-      setCollapsingAssistPlayers({});
-      preBaseSnapshotRef.current = null;
-
       commitGameplayPatch({
         current: {
-          ...editState.current,
-          assistRecipients: { ...(editState.current.assistRecipients ?? {}) },
-          assistPrestigeRecipients: { ...(editState.current.assistPrestigeRecipients ?? {}) },
+          ...editState,
+          editingRoundId: round.id,
+          suspendedTurn: latestCurrentRef.current,
         },
       });
     } catch (error) {
@@ -869,6 +806,14 @@ export default function Game() {
   }
 
   function togglePreviousRounds() {
+    if (finishPendingRef.current) return;
+    if (latestCurrentRef.current.editingRoundId) {
+      selectionFeedback();
+      commitGameplayPatch({ current: latestCurrentRef.current.suspendedTurn ?? initialCurrentState });
+      resetTurnEditorState();
+      return;
+    }
+
     if (!latestDisplayRound) {
       warningFeedback();
       Alert.alert('No previous turn', 'There are no saved turns to edit yet.');
@@ -878,31 +823,473 @@ export default function Game() {
     setShowPreviousRounds((prev) => !prev);
   }
 
-  function confirmFinishGame() {
-    if (isFinishingGame) {
-      return;
-    }
-
-    if (!rounds.length || !finishWinnerId) {
-      warningFeedback();
-      Alert.alert('No turns saved', 'Save at least one turn before finishing.');
-      return;
-    }
-
-    Alert.alert('Finish Game?', 'This will permanently record the results and close the session. You cannot undo this.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Submit Results',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            successFeedback();
-            await commitFinishGame();
-          })();
-        },
-      },
-    ]);
+  function nameOf(playerId: string | null | undefined) {
+    return players.find((player) => player.id === playerId)?.name ?? 'That player';
   }
+
+  /**
+   * Saves a reopened game over the original. How it ended is worked out again
+   * from the corrected turns and concessions, so adding or undoing a
+   * concession here changes the result, and the server recalculates ELO in
+   * the same transaction as the correction.
+   */
+  function saveCorrections() {
+    if (!activeGame?.correctingGameId || latestCurrentRef.current.editingRoundId ||
+        !canCommitDecision()) return;
+
+    if (!displayRounds.length) {
+      warningFeedback();
+      Alert.alert('No turns saved', 'A corrected game needs at least one turn.');
+      return;
+    }
+
+    const lastTurnPlayerId = displayRounds[displayRounds.length - 1]?.playerId ?? null;
+    const end = resolveCorrectionEnd({
+      targetPrestige,
+      totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
+      activePlayerIds,
+      lastTurnPlayerId,
+      savedWinnerId: gameDraft?.correction?.savedWinnerId ?? null,
+    });
+    if (!end) return;
+
+    if (end.kind === 'pick_winner') {
+      // No one reached the target and the lead is tied: the game is saved as
+      // called once the host picks the winner.
+      setTiedLeaderIds(end.leaderIds);
+      return;
+    }
+
+    const winnerName = nameOf(end.winnerId);
+    const outcomeLine =
+      end.endReason === 'last_standing'
+        ? `${winnerName} wins by concession at ${formatAgainstTarget(prestigeOf(end.winnerId))}.`
+        : end.endReason === 'called'
+          ? `No one reached the target, so the game is saved as called. ${winnerName} leads at ${formatAgainstTarget(prestigeOf(end.winnerId))} and wins.`
+          : `${winnerName} wins at ${formatAgainstTarget(prestigeOf(end.winnerId))}.`;
+    const concessionLine = concessions.length
+      ? `\n\nConceded: ${concessions.map((concession) => nameOf(concession.playerId)).join(', ')}.`
+      : '';
+
+    Alert.alert(
+      'Save corrections?',
+      `${outcomeLine}${concessionLine}\n\nThis replaces the saved game, and ratings are recalculated.`,
+      [
+        { text: 'Keep Editing', style: 'cancel' },
+        {
+          text: 'Save Corrections',
+          style: 'destructive',
+          onPress: () => {
+            void decideAndFinish({ winnerId: end.winnerId, endReason: end.endReason });
+          },
+        },
+      ],
+    );
+  }
+
+  function prestigeOf(
+    playerId: string | null | undefined,
+    sourceTotals: Record<string, { totalPrestige?: number }> = totals,
+  ) {
+    return toNumber(sourceTotals[playerId ?? '']?.totalPrestige);
+  }
+
+  function formatAgainstTarget(prestige: number) {
+    return targetPrestige === null ? `${prestige}` : `${prestige} / ${targetPrestige}`;
+  }
+
+  function canCommitDecision() {
+    if (!activeGame || finishPendingRef.current || isFinishingGame) return false;
+    const latest = useStore.getState();
+    if (latest.activeGame?.id === activeGame.id &&
+        latest.gameDraft?.draftId === gameDraft?.draftId &&
+        latest.gameDraft?.deviceUpdatedAt === gameDraft?.deviceUpdatedAt &&
+        latest.authSession?.user?.id === authSession?.user?.id) {
+      return true;
+    }
+    warningFeedback();
+    Alert.alert('Game changed', 'Review the latest turns and try again.');
+    return false;
+  }
+
+  async function submitFinish(overrides: Parameters<typeof commitFinishGame>[0]) {
+    finishPendingRef.current = true;
+    try {
+      await commitFinishGame(overrides);
+    } finally {
+      finishPendingRef.current = false;
+    }
+  }
+
+  /**
+   * Records the decision on the draft first (so a failed save leaves a game
+   * that can be saved again, not one that has to be replayed), then saves.
+   */
+  async function decideAndFinish(decision: {
+    winnerId: string;
+    endReason: GameEndReason;
+    rounds?: StoredRound[];
+    totals?: Record<string, StoredPlayerTotals>;
+    concessions?: GameConcession[];
+    targetPrestige?: number;
+  }) {
+    if (!canCommitDecision()) return;
+    const decidedRounds = decision.rounds ?? rounds;
+    const decidedTotals = decision.totals ?? (totals as Record<string, StoredPlayerTotals>);
+    const decidedConcessions = decision.concessions ?? concessions;
+    const decidedTarget = decision.targetPrestige ?? targetPrestige;
+
+    commitGameplayPatch(
+      {
+        rounds: decidedRounds,
+        totals: decidedTotals,
+        current: { ...initialCurrentState },
+        concessions: decidedConcessions,
+        targetPrestige: decidedTarget,
+        selectedWinnerId: decision.winnerId,
+        endReason: decision.endReason,
+      },
+      'ready_to_finish',
+    );
+    resetTurnEditorState();
+    successFeedback();
+
+    await submitFinish({
+      rounds: decidedRounds,
+      totals: decidedTotals,
+      winnerId: decision.winnerId,
+      endReason: decision.endReason,
+      targetPrestige: decidedTarget,
+      concessions: decidedConcessions,
+    });
+  }
+
+  function confirmTargetReached(args: {
+    outcome: TargetOutcome;
+    rounds: StoredRound[];
+    totals: Record<string, StoredPlayerTotals>;
+    title: string;
+    cancelLabel?: string;
+    onCancel?: () => void;
+  }) {
+    const winnerName = nameOf(args.outcome.winnerId);
+    const reachedLines = args.outcome.reachedPlayerIds
+      .map((playerId) => `${nameOf(playerId)}: ${formatAgainstTarget(prestigeOf(playerId, args.totals))}`)
+      .join('\n');
+    const reasonLine =
+      args.outcome.reachedPlayerIds.length > 1
+        ? `\n\n${describeTargetWinReason(args.outcome.reason, winnerName)}`
+        : '';
+
+    successFeedback();
+    Alert.alert(
+      args.title,
+      `${winnerName} reaches ${formatAgainstTarget(prestigeOf(args.outcome.winnerId, args.totals))} and wins.` +
+        (args.outcome.reachedPlayerIds.length > 1 ? `\n\n${reachedLines}` : '') +
+        reasonLine,
+      [
+        {
+          text: args.cancelLabel ?? 'Go Back',
+          style: 'cancel',
+          onPress: args.onCancel,
+        },
+        {
+          text: 'End Game',
+          onPress: () => {
+            void decideAndFinish({
+              winnerId: args.outcome.winnerId,
+              endReason: 'played_out',
+              rounds: args.rounds,
+              totals: args.totals,
+            });
+          },
+        },
+      ],
+    );
+  }
+
+  function openConcessions() {
+    if (latestCurrentRef.current.editingRoundId || !canCommitDecision()) return;
+    selectionFeedback();
+    setConcessionsOpen(true);
+  }
+
+  function applyConcession(playerId: string, reason: ConcessionReason) {
+    if (!canCommitDecision() || latestCurrentRef.current.editingRoundId || !activePlayerIds.includes(playerId)) return;
+
+    const nextConcessions = [
+      ...concessions,
+      buildConcession({
+        playerId,
+        rounds,
+        totals: totals as Record<string, { totalPrestige?: number }>,
+        existing: concessions,
+        reason,
+      }),
+    ];
+    const nextConcededIds = getConcededPlayerIds(nextConcessions);
+    const remaining = players.filter((player) => !nextConcededIds.has(player.id));
+    setConcessionsOpen(false);
+
+    if (remaining.length === 1) {
+      const winner = remaining[0]!;
+      if (!getDisplayRounds(rounds).length) {
+        // Nothing has been played, so there is no result to record.
+        Alert.alert(
+          'No turns played yet',
+          'A game that ends before anyone takes a turn has no result. Discard it from Command instead.',
+        );
+        return;
+      }
+      Alert.alert(
+        `${winner.name} wins`,
+        `Everyone else has conceded. ${winner.name} wins at ${formatAgainstTarget(prestigeOf(winner.id))}.`,
+        [
+          { text: 'Undo Concession', style: 'cancel' },
+          {
+            text: 'End Game',
+            onPress: () => {
+              void decideAndFinish({
+                winnerId: winner.id,
+                endReason: 'last_standing',
+                concessions: nextConcessions,
+              });
+            },
+          },
+        ],
+      );
+      return;
+    }
+
+    const isTurnPlayer = activeTurnPlayer?.id === playerId;
+
+    // Strip the conceded player out of the turn being entered so a pending
+    // assist, objective or placement can't keep awarding them prestige.
+    const live = latestCurrentRef.current;
+    const assistRecipients = { ...(live.assistRecipients ?? {}) };
+    const assistPrestigeRecipients = { ...(live.assistPrestigeRecipients ?? {}) };
+    const objectiveAwardsByPlayer = { ...live.objectiveAwardsByPlayer };
+    const prestigeLossByPlayer = { ...live.prestigeLossByPlayer };
+    delete assistRecipients[playerId];
+    delete assistPrestigeRecipients[playerId];
+    delete objectiveAwardsByPlayer[playerId];
+    delete prestigeLossByPlayer[playerId];
+    const placementsInvolvePlayer =
+      live.headToHeadFirstPlaceId === playerId || live.headToHeadSecondPlaceId === playerId;
+
+    commitGameplayPatch({
+      concessions: nextConcessions,
+      turnIndex: isTurnPlayer
+        ? getNextActiveTurnIndex(activeTurnIndex, playerIds, nextConcededIds)
+        : activeTurnIndex,
+      current: isTurnPlayer
+        ? { ...initialCurrentState }
+        : {
+            ...live,
+            assistRecipients,
+            assistPrestigeRecipients,
+            objectiveAwardsByPlayer,
+            prestigeLossByPlayer,
+            ...(placementsInvolvePlayer
+              ? { headToHeadFirstPlaceId: null, headToHeadSecondPlaceId: null }
+              : {}),
+          },
+    });
+
+    if (isTurnPlayer) {
+      resetTurnEditorState();
+    }
+
+    commitFeedback();
+  }
+
+  function confirmConcession(playerId: string) {
+    const name = nameOf(playerId);
+    const isTurnPlayer = activeTurnPlayer?.id === playerId;
+    const isHost = authSession?.user?.id === playerId;
+
+    Alert.alert(
+      `${name} concedes?`,
+      `${name} leaves at ${formatAgainstTarget(prestigeOf(playerId))}. It counts as a loss, and they take no more turns.` +
+        (isTurnPlayer ? ' Their unfinished turn is discarded.' : '') +
+        (isHost ? ' You can still record and save the game.' : ''),
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Had to Leave', onPress: () => applyConcession(playerId, 'left_table') },
+        { text: 'Concede', style: 'destructive', onPress: () => applyConcession(playerId, 'conceded') },
+      ],
+    );
+  }
+
+  function undoLatestConcession() {
+    const latest = concessions[concessions.length - 1];
+    if (!latest) return;
+
+    Alert.alert(
+      `Undo ${nameOf(latest.playerId)}'s concession?`,
+      `${nameOf(latest.playerId)} rejoins the game with ${formatAgainstTarget(prestigeOf(latest.playerId))} and takes turns again.`,
+      [
+        { text: 'Keep It', style: 'cancel' },
+        {
+          text: 'Undo Concession',
+          onPress: () => {
+            commitGameplayPatch({ concessions: concessions.slice(0, -1) });
+            setConcessionsOpen(false);
+            commitFeedback();
+          },
+        },
+      ],
+    );
+  }
+
+  const callGameAllowed = canCallGameNow({ rounds, activePlayerIds });
+
+  function callGameWithWinner(winnerId: string) {
+    setTiedLeaderIds(null);
+    setConcessionsOpen(false);
+    void decideAndFinish({ winnerId, endReason: 'called' });
+  }
+
+  function startCallGame() {
+    if (!callGameAllowed) return;
+    const standings = resolveCalledGameStandings({
+      totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
+      activePlayerIds,
+    });
+    const leaderId = standings.leaderIds[0];
+    if (!leaderId) return;
+
+    if (standings.leaderIds.length > 1) {
+      setConcessionsOpen(false);
+      setTiedLeaderIds(standings.leaderIds);
+      return;
+    }
+
+    Alert.alert(
+      'Call the game?',
+      `${nameOf(leaderId)} leads with ${formatAgainstTarget(prestigeOf(leaderId))} and wins. ` +
+        'Every result counts, and the game is marked as called. A turn being entered now is not counted.',
+      [
+        { text: 'Keep Playing', style: 'cancel' },
+        { text: 'Call Game', style: 'destructive', onPress: () => callGameWithWinner(leaderId) },
+      ],
+    );
+  }
+
+  function applyTargetPrestige(nextTarget: number) {
+    if (!canCommitDecision() || latestCurrentRef.current.editingRoundId) return;
+    const outcome = resolveTargetOutcome({
+      targetPrestige: nextTarget,
+      totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
+      activePlayerIds,
+      turnPlayerId: null,
+    });
+
+    if (!outcome) {
+      commitGameplayPatch({ targetPrestige: nextTarget });
+      setTargetModalOpen(false);
+      setConcessionsOpen(false);
+      commitFeedback();
+      return;
+    }
+
+    // Lowering the target below someone's prestige would end the game on the
+    // spot; say so instead of doing it silently.
+    Alert.alert(
+      'That ends the game',
+      `${nameOf(outcome.winnerId)} already has ${prestigeOf(outcome.winnerId)}, which reaches ${nextTarget}.`,
+      [
+        { text: 'Pick Another', style: 'cancel' },
+        {
+          text: 'End Game',
+          onPress: () => {
+            setTargetModalOpen(false);
+            setConcessionsOpen(false);
+            void decideAndFinish({
+              winnerId: outcome.winnerId,
+              endReason: 'played_out',
+              targetPrestige: nextTarget,
+            });
+          },
+        },
+      ],
+    );
+  }
+
+  function saveDecidedGame() {
+    if (!decidedEndReason || !decidedWinnerId || !canCommitDecision()) return;
+    void submitFinish({
+      winnerId: decidedWinnerId,
+      endReason: decidedEndReason,
+      targetPrestige,
+      concessions,
+    });
+  }
+
+  function backToGame() {
+    if (!activeGame || !decidedEndReason) return;
+
+    const reopen = {
+      endReason: null,
+      selectedWinnerId: null,
+    } as const;
+
+    if (decidedEndReason === 'last_standing') {
+      commitGameplayPatch({ ...reopen, concessions: concessions.slice(0, -1) });
+    } else if (decidedEndReason === 'played_out') {
+      const candidate = buildUndoLastTurnCandidate({
+        existingRounds: rounds,
+        turnIndex: activeGame.turnIndex,
+        playerIds,
+      });
+      if (!candidate) {
+        commitGameplayPatch(reopen);
+      } else {
+        commitGameplayPatch({
+          ...reopen,
+          rounds: candidate.nextRounds,
+          totals: buildTotals(candidate.nextRounds, players),
+          turnIndex: candidate.nextTurnIndex,
+          current: { ...initialCurrentState },
+        });
+      }
+    } else {
+      commitGameplayPatch(reopen);
+    }
+
+    resetTurnEditorState();
+    commitFeedback();
+  }
+
+  const gameOverCopy = (() => {
+    if (!decidedEndReason || !decidedWinnerId) return null;
+    const winnerName = nameOf(decidedWinnerId);
+    const standing = formatAgainstTarget(prestigeOf(decidedWinnerId));
+    switch (decidedEndReason) {
+      case 'called':
+        return {
+          title: `${winnerName} wins`,
+          detail: `The table called the game with ${winnerName} leading at ${standing}.`,
+          back: 'Resume Game',
+        };
+      case 'last_standing':
+        return {
+          title: `${winnerName} wins`,
+          detail: `Everyone else conceded. ${winnerName} finishes at ${standing}.`,
+          back: 'Undo Last Concession',
+        };
+      case 'played_out':
+      default:
+        return {
+          title: `${winnerName} wins`,
+          detail: `${winnerName} reached the target at ${standing}.`,
+          back: 'Undo Last Turn',
+        };
+    }
+  })();
+
+  const latestConcession = concessions[concessions.length - 1] ?? null;
+  const tiedLeaders = (tiedLeaderIds ?? []).map((id) => ({ id, name: nameOf(id) }));
 
   return (
     <View style={[styles.screen, { backgroundColor: appBackground }]}>
@@ -959,6 +1346,7 @@ export default function Game() {
               <Text style={styles.roundBadgeText}>
                 Round {editingDisplayRoundNumber ?? displayRounds.length + 1}
                 {elapsedLabel ? ` · ${elapsedLabel}` : ''}
+                {targetPrestige !== null ? ` · to ${targetPrestige}` : ''}
               </Text>
             </View>
 
@@ -989,7 +1377,10 @@ export default function Game() {
 
             <Pressable
               style={styles.commandButton}
-              onPress={() => router.push(buildHomeRoute())}
+              disabled={isFinishingGame}
+              onPress={() => {
+                if (!finishPendingRef.current) router.push(buildHomeRoute());
+              }}
             >
               <Text style={styles.commandButtonText}>Command</Text>
             </Pressable>
@@ -999,6 +1390,7 @@ export default function Game() {
 
       <ScrollView
         ref={scrollViewRef}
+        pointerEvents={isFinishingGame ? 'none' : 'auto'}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.container,
@@ -1008,13 +1400,56 @@ export default function Game() {
           },
         ]}
       >
-        <CompactPlayerStrip entries={leaderboardEntries} activePlayerId={currentPlayer.id} />
+        <CompactPlayerStrip
+          entries={leaderboardEntries}
+          activePlayerId={currentPlayer.id}
+          concededPlayerIds={concededIds}
+          targetPrestige={targetPrestige}
+        />
+
+        {activeGame.correctingGameId ? (
+          <View
+            accessibilityRole="summary"
+            style={[
+              styles.sectionCard,
+              { borderColor: withAlpha(UI.success, 0.45), backgroundColor: withAlpha(UI.success, 0.1) },
+            ]}
+          >
+            <Text style={styles.sectionTitle}>
+              Correcting game from {formatDate(activeGame.createdAt)}
+            </Text>
+            <Text style={styles.previousRoundMetric}>
+              Fix turns with Edit Previous Turn, and add or undo a concession from Concessions.
+              Save Corrections replaces the original and recalculates ratings.
+            </Text>
+            {!gameOverCopy ? (
+              <ActionButton
+                title={isFinishingGame ? 'Saving…' : 'Save Corrections'}
+                onPress={saveCorrections}
+                disabled={isFinishingGame || Boolean(editingRoundId)}
+                accessibilityLabel="Save corrections over the original game"
+              />
+            ) : null}
+          </View>
+        ) : null}
 
         <AppStatusBanner
           status={currentStatus}
           onDismiss={currentStatus ? clearCurrentStatus : null}
         />
 
+        {gameOverCopy ? (
+          <GameOverPanel
+            title={gameOverCopy.title}
+            detail={gameOverCopy.detail}
+            backLabel={gameOverCopy.back}
+            busy={isFinishingGame}
+            bottomInset={insets.bottom}
+            onSave={saveDecidedGame}
+            onBack={backToGame}
+          />
+        ) : (
+        <>
         <DirectPrestigeSection
           currentDirectPrestige={toNumber(current.prestige)}
           onSetDirectPrestige={(next) => {
@@ -1028,27 +1463,32 @@ export default function Game() {
           onSelectFailure={applyFailureChoice}
           stayAtBaseSelected={stayAtBaseSelected}
           headToHeadMissionSummary={headToHeadMissionSummary}
-          onOpenHeadToHeadMission={() => router.push(APP_ROUTES.headToHeadMission)}
+          onOpenHeadToHeadMission={() => {
+            if (!finishPendingRef.current) router.push(APP_ROUTES.headToHeadMission);
+          }}
           onClearHeadToHeadMission={clearHeadToHeadMission}
         />
 
-        <AssistSection
-          currentAccent={currentAccent}
-          otherPlayers={otherPlayers}
-          currentAssistRecipients={current.assistRecipients ?? {}}
-          currentAssistPrestigeRecipients={current.assistPrestigeRecipients ?? {}}
-          onToggleAssist={toggleAssist}
-          onSetAssistPrestige={setAssistPrestige}
-          collapsed={assistsCollapsed}
-          onToggleCollapsed={() => setAssistsCollapsed((value) => !value)}
-          onSelectNone={clearAssistsAndCollapse}
-          collapsedByPlayer={collapsedAssistPlayers}
-          setCollapsedAssistPlayers={setCollapsedAssistPlayers}
-          hiddenAssistPlayers={hiddenAssistPlayers}
-          onRestoreHiddenPlayer={restoreHiddenAssistPlayer}
-          collapsingAssistPlayers={collapsingAssistPlayers}
-          onHideAssistAnimated={hideAssistPlayerAnimated}
-        />
+        {!stayAtBaseSelected && (
+          <AssistSection
+            currentAccent={currentAccent}
+            otherPlayers={otherPlayers}
+            currentAssistRecipients={current.assistRecipients ?? {}}
+            currentAssistPrestigeRecipients={current.assistPrestigeRecipients ?? {}}
+            currentPrestigeLossByPlayer={current.prestigeLossByPlayer ?? {}}
+            onToggleAssist={toggleAssist}
+            onSetAssistPrestige={setAssistPrestige}
+            collapsed={assistsCollapsed}
+            onToggleCollapsed={() => setAssistsCollapsed((value) => !value)}
+            onSelectNone={clearAssistsAndCollapse}
+            collapsedByPlayer={collapsedAssistPlayers}
+            setCollapsedAssistPlayers={setCollapsedAssistPlayers}
+            hiddenAssistPlayers={hiddenAssistPlayers}
+            onRestoreHiddenPlayer={restoreHiddenAssistPlayer}
+            collapsingAssistPlayers={collapsingAssistPlayers}
+            onHideAssistAnimated={hideAssistPlayerAnimated}
+          />
+        )}
 
         <ObjectivesSection
           currentAccent={currentAccent}
@@ -1058,8 +1498,8 @@ export default function Game() {
             selectionFeedback();
             updateCurrent({ objectiveCount: next });
           }}
-          playersInTurnOrder={players}
-          objectiveAwardsByPlayer={objectiveAwardsByPlayer}
+          playersInTurnOrder={turnEditorPlayers}
+          objectiveAwardsByPlayer={current.objectiveAwardsByPlayer ?? {}}
           onSetOtherPlayerObjective={setOtherPlayerObjective}
           collapsed={objectivesCollapsed}
           onToggleCollapsed={() => setObjectivesCollapsed((value) => !value)}
@@ -1080,17 +1520,70 @@ export default function Game() {
         <ActionsSection
           bottomInset={insets.bottom}
           editingRoundId={editingRoundId}
-          canSubmitTurn={canSubmitTurn}
-          canEditPreviousTurn={!!latestDisplayRound}
+          canSubmitTurn={canSubmitTurn && !isFinishingGame}
+          canEditPreviousTurn={!!latestDisplayRound && !isFinishingGame}
           showPreviousRounds={showPreviousRounds}
           stayAtBaseSelected={stayAtBaseSelected}
-          finishDisabled={isFinishingGame}
+          concessionsDisabled={isFinishingGame || Boolean(editingRoundId)}
           onStayAtBase={toggleStayAtBase}
           onEditPreviousTurn={togglePreviousRounds}
           onSaveOrAdvance={editingRoundId ? saveEdit : saveRoundAndAdvance}
-          onFinishGame={confirmFinishGame}
+          onOpenConcessions={openConcessions}
         />
+        </>
+        )}
       </ScrollView>
+
+      <ConcessionsSheet
+        visible={concessionsOpen}
+        activePlayers={activePlayers.map((player) => ({
+          id: player.id,
+          name: player.name,
+          totalPrestige: prestigeOf(player.id),
+        }))}
+        targetPrestige={targetPrestige}
+        canCallGame={callGameAllowed}
+        callGameHint={
+          callGameAllowed
+            ? 'End now; the leader wins'
+            : 'Every player needs a turn first'
+        }
+        latestConcessionName={latestConcession ? nameOf(latestConcession.playerId) : null}
+        busy={isFinishingGame}
+        onConcedePlayer={confirmConcession}
+        onCallGame={startCallGame}
+        onUndoConcession={undoLatestConcession}
+        onChangeTarget={() => {
+          setConcessionsOpen(false);
+          setTargetModalOpen(true);
+        }}
+        onClose={() => setConcessionsOpen(false)}
+      />
+
+      <PickWinnerModal
+        visible={tiedLeaders.length > 1}
+        candidates={tiedLeaders}
+        prestige={prestigeOf(tiedLeaders[0]?.id)}
+        targetPrestige={targetPrestige}
+        onPick={callGameWithWinner}
+        onCancel={() => setTiedLeaderIds(null)}
+      />
+
+      {/* A draft started before targets existed has no way to end, so it
+          must get a target before play continues. */}
+      <TargetPrestigeModal
+        visible={Boolean(activeGame) && !decidedEndReason && (targetModalOpen || targetPrestige === null)}
+        initialValue={targetPrestige}
+        required={targetPrestige === null}
+        title={targetPrestige === null ? 'What is this game played to?' : 'Change the target'}
+        message={
+          targetPrestige === null
+            ? 'This game started before targets were recorded. Set one so the game can end when a player reaches it.'
+            : 'The game ends when a player reaches the new target at the end of a turn.'
+        }
+        onConfirm={applyTargetPrestige}
+        onCancel={() => setTargetModalOpen(false)}
+      />
     </View>
   );
 }

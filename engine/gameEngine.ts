@@ -7,7 +7,7 @@ export type PlayerLike = {
   startOrder?: number;
 };
 
-export type CurrentTurnStats = {
+export type TurnInputs = {
   prestige: number;
   contracts: number;
   failures: number;
@@ -16,6 +16,14 @@ export type CurrentTurnStats = {
   objectiveCount: number;
   headToHeadFirstPlaceId?: string | null;
   headToHeadSecondPlaceId?: string | null;
+  objectiveAwardsByPlayer?: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
+  stayAtBase?: boolean;
+};
+
+export type CurrentTurnStats = TurnInputs & {
+  editingRoundId?: string | null;
+  suspendedTurn?: TurnInputs | null;
 };
 
 export type Round = {
@@ -29,7 +37,7 @@ export type Round = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
@@ -41,6 +49,10 @@ export type PlayerTotals = {
   objectivePrestige: number;
   assistPrestigeReceived: number;
   assistPrestigeSent: number;
+  /** Prestige recorded as lost on other players' missions, in full. */
+  prestigeLost: number;
+  /** Recorded loss that did not apply because the player's prestige hit 0. */
+  prestigeFloorAdjustment: number;
   assistPrestigeBySource: Record<string, number>;
   assistCountBySource: Record<string, number>;
   score: number;
@@ -105,6 +117,8 @@ function emptyTotals(): PlayerTotals {
     objectivePrestige: 0,
     assistPrestigeReceived: 0,
     assistPrestigeSent: 0,
+    prestigeLost: 0,
+    prestigeFloorAdjustment: 0,
     assistPrestigeBySource: {},
     assistCountBySource: {},
     score: 0,
@@ -161,7 +175,9 @@ export function getTotalPrestigeFromTotals(
     0,
     n(totals?.directPrestige) +
       n(totals?.objectivePrestige) +
-      n(totals?.assistPrestigeReceived)
+      n(totals?.assistPrestigeReceived) -
+      n(totals?.prestigeLost) +
+      n(totals?.prestigeFloorAdjustment)
   );
 }
 
@@ -198,7 +214,11 @@ export function buildTotals(
       round.objectiveCount ?? round.objectivePrestige
     );
 
-    actorTotals.directPrestige += n(round.prestige);
+    if (round.metaType === "prestigeLoss") {
+      actorTotals.prestigeLost += Math.max(0, -n(round.prestige));
+    } else {
+      actorTotals.directPrestige += n(round.prestige);
+    }
     actorTotals.objectiveCount += roundObjectiveCount;
     actorTotals.objectivePrestige += roundObjectiveCount;
     actorTotals.contracts += Math.max(0, Math.min(1, n(round.contracts)));
@@ -238,6 +258,13 @@ export function buildTotals(
         actorTotals.assistPrestigeSent += assistPrestige;
       }
     }
+  }
+
+  for (const [playerId, adjustment] of Object.entries(
+    getPrestigeFloorAdjustments(rounds)
+  )) {
+    if (!totals[playerId]) totals[playerId] = emptyTotals();
+    totals[playerId].prestigeFloorAdjustment = adjustment;
   }
 
   for (const playerId of Object.keys(totals)) {
@@ -329,4 +356,83 @@ export function getLeadingPlayerIds(
   return ranking
     .filter((entry) => entry.totalPrestige === best)
     .map((entry) => entry.id);
+}
+
+/** Groups rounds into turns in their recorded order, including linked side rows. */
+export function groupRoundsByTurn<T extends { id?: string; linkedTurnId?: string }>(
+  rounds: readonly T[],
+): T[][] {
+  const roundIds = new Set(rounds.map((round) => round.id).filter(Boolean));
+  const linkedByTurn = new Map<string, T[]>();
+  const turns: T[] = [];
+
+  for (const round of rounds) {
+    if (round.linkedTurnId && roundIds.has(round.linkedTurnId)) {
+      const linked = linkedByTurn.get(round.linkedTurnId) ?? [];
+      linked.push(round);
+      linkedByTurn.set(round.linkedTurnId, linked);
+    } else {
+      turns.push(round);
+    }
+  }
+
+  return turns.map((turn) => [turn, ...(linkedByTurn.get(turn.id ?? "") ?? [])]);
+}
+
+type PrestigeRound = Pick<
+  Round,
+  "playerId" | "prestige" | "objectiveCount" | "objectivePrestige" |
+  "assistPrestigeRecipients" | "metaType"
+>;
+
+/** Apply mission results and floor prestige before awarding this turn's objectives. */
+export function applyTurnPrestige(
+  running: Record<string, number>,
+  turn: readonly PrestigeRound[],
+): Record<string, number> {
+  for (const round of turn) {
+    const prestige = round.metaType === "prestigeLoss"
+      ? Math.min(0, n(round.prestige))
+      : n(round.prestige);
+    running[round.playerId] = n(running[round.playerId]) + prestige;
+
+    if (isPlayableTurnMetaType(round.metaType)) {
+      for (const [playerId, assist] of Object.entries(round.assistPrestigeRecipients ?? {})) {
+        running[playerId] = n(running[playerId]) + nonNegativeNumber(assist);
+      }
+    }
+  }
+
+  const adjustments: Record<string, number> = {};
+  for (const [playerId, prestige] of Object.entries(running)) {
+    if (prestige < 0) {
+      adjustments[playerId] = -prestige;
+      running[playerId] = 0;
+    }
+  }
+
+  for (const round of turn) {
+    running[round.playerId] = n(running[round.playerId]) +
+      objectiveCount(round.objectiveCount ?? round.objectivePrestige);
+  }
+
+  return adjustments;
+}
+
+/**
+ * Prestige can never drop below 0, but losses are recorded in full. Replays
+ * turns in order (a main round plus its linked side rounds) and returns, per
+ * player, how much recorded loss was absorbed because the player hit 0.
+ */
+export function getPrestigeFloorAdjustments(rounds: Round[]): Record<string, number> {
+  const running: Record<string, number> = {};
+  const adjustments: Record<string, number> = {};
+
+  for (const turn of groupRoundsByTurn(rounds)) {
+    for (const [playerId, adjustment] of Object.entries(applyTurnPrestige(running, turn))) {
+      adjustments[playerId] = n(adjustments[playerId]) + adjustment;
+    }
+  }
+
+  return adjustments;
 }

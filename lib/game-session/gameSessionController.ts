@@ -1,3 +1,5 @@
+import { buildTotals, type TurnInputs } from "@/engine/gameEngine";
+import { countPlayableTurns } from "@/utils/roundReplay";
 import {
   HEAD_TO_HEAD_CURRENT_TURN_FIRST_PLACE_SCORE_BONUS,
   HEAD_TO_HEAD_OTHER_PLAYER_FIRST_PLACE_SCORE_BONUS,
@@ -5,16 +7,7 @@ import {
   sanitizeHeadToHeadSelection,
 } from "@/utils/headToHeadMission";
 
-export type SessionTurnState = {
-  prestige: number;
-  contracts: number;
-  failures: number;
-  assistRecipients: Record<string, number>;
-  assistPrestigeRecipients: Record<string, number>;
-  objectiveCount: number;
-  headToHeadFirstPlaceId?: string | null;
-  headToHeadSecondPlaceId?: string | null;
-};
+export type SessionTurnState = TurnInputs;
 
 export type SessionRound = {
   id: string;
@@ -27,7 +20,7 @@ export type SessionRound = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
@@ -36,7 +29,8 @@ type SubmitRoundCandidateInput = {
   activeTurnPlayerId: string;
   current: SessionTurnState;
   existingRounds: SessionRound[];
-  objectiveAwardsByPlayer: Record<string, number>;
+  objectiveAwardsByPlayer?: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
   now?: () => number;
   createRoundId?: (playerId: string, createdAt: number) => string;
 };
@@ -45,7 +39,8 @@ type EditRoundCandidateInput = {
   editingRoundId: string;
   current: SessionTurnState;
   existingRounds: SessionRound[];
-  objectiveAwardsByPlayer: Record<string, number>;
+  objectiveAwardsByPlayer?: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
   now?: () => number;
   createRoundId?: (playerId: string, createdAt: number) => string;
 };
@@ -71,9 +66,11 @@ function clampObjectiveCount(value: unknown): number {
 }
 
 export function sanitizeCurrentTurnForRound(source: SessionTurnState): SessionTurnState {
-  const assistRecipients = Object.fromEntries(
-    Object.entries(source.assistRecipients ?? {}).filter(([, value]) => toNumber(value) > 0),
-  ) as Record<string, number>;
+  const assistRecipients = source.stayAtBase
+    ? {}
+    : Object.fromEntries(
+        Object.entries(source.assistRecipients ?? {}).filter(([, value]) => toNumber(value) > 0),
+      );
 
   const assistPrestigeRecipients = Object.fromEntries(
     Object.entries(source.assistPrestigeRecipients ?? {}).filter(
@@ -81,17 +78,20 @@ export function sanitizeCurrentTurnForRound(source: SessionTurnState): SessionTu
     ),
   ) as Record<string, number>;
 
+  const placements = sanitizeHeadToHeadSelection(
+    source.stayAtBase ? null : source.headToHeadFirstPlaceId,
+    source.stayAtBase ? null : source.headToHeadSecondPlaceId,
+  );
+
   return {
     prestige: toNumber(source.prestige),
-    contracts: clampBinary(source.contracts),
-    failures: clampBinary(source.failures),
+    contracts: source.stayAtBase ? 0 : clampBinary(source.contracts),
+    failures: source.stayAtBase ? 0 : clampBinary(source.failures),
     assistRecipients,
     assistPrestigeRecipients,
     objectiveCount: clampObjectiveCount(source.objectiveCount),
-    ...sanitizeHeadToHeadSelection(
-      source.headToHeadFirstPlaceId,
-      source.headToHeadSecondPlaceId,
-    ),
+    headToHeadFirstPlaceId: placements.firstPlaceId,
+    headToHeadSecondPlaceId: placements.secondPlaceId,
   };
 }
 
@@ -215,15 +215,66 @@ export function createObjectiveBonusRounds(args: {
   return bonusRounds;
 }
 
+/**
+ * Prestige lost by players who are on the active player's mission (assisting
+ * that turn). Each loss is a linked side round owned by the player who lost
+ * it, carrying negative direct prestige, so totals and undo/edit treat it like
+ * bonus objectives. Players not on the mission cannot lose prestige here.
+ */
+export function createPrestigeLossRounds(args: {
+  linkedTurnId: string;
+  activeTurnPlayerId?: string;
+  missionPlayerIds: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
+  now?: () => number;
+  createRoundId?: (playerId: string, createdAt: number) => string;
+}): SessionRound[] {
+  const now = args.now ?? Date.now;
+  const lossRounds: SessionRound[] = [];
+
+  for (const [playerId, amount] of Object.entries(args.prestigeLossByPlayer ?? {})) {
+    const lost = clampObjectiveCount(amount);
+    if (
+      !playerId ||
+      lost <= 0 ||
+      playerId === args.activeTurnPlayerId ||
+      toNumber(args.missionPlayerIds?.[playerId]) <= 0
+    ) {
+      continue;
+    }
+
+    const createdAt = now();
+    lossRounds.push({
+      id: args.createRoundId
+        ? args.createRoundId(`${playerId}-prestige-loss`, createdAt)
+        : `${args.linkedTurnId}-loss-${playerId}`,
+      playerId,
+      prestige: -lost,
+      contracts: 0,
+      failures: 0,
+      assistRecipients: {},
+      assistPrestigeRecipients: {},
+      objectiveCount: 0,
+      objectivePrestige: 0,
+      createdAt,
+      metaType: "prestigeLoss",
+      linkedTurnId: args.linkedTurnId,
+    });
+  }
+
+  return lossRounds;
+}
+
 export function buildSubmitRoundCandidate(
   input: SubmitRoundCandidateInput,
 ): { mainRound: SessionRound; nextRounds: SessionRound[] } {
   const now = input.now ?? Date.now;
   const createdAt = now();
+  const current = sanitizeCurrentTurnForRound(input.current);
   const mainRound = {
     ...createSessionRound({
       playerId: input.activeTurnPlayerId,
-      current: sanitizeCurrentTurnForRound(input.current),
+      current,
       createdAt,
       createRoundId: input.createRoundId,
     }),
@@ -232,21 +283,36 @@ export function buildSubmitRoundCandidate(
 
   const bonusRounds = createObjectiveBonusRounds({
     linkedTurnId: mainRound.id,
-    objectiveAwardsByPlayer: input.objectiveAwardsByPlayer,
+    objectiveAwardsByPlayer: input.objectiveAwardsByPlayer ?? input.current.objectiveAwardsByPlayer ?? {},
     now,
     createRoundId: input.createRoundId,
   });
   const headToHeadRounds = createHeadToHeadPlacementRounds({
     linkedTurnId: mainRound.id,
     activeTurnPlayerId: input.activeTurnPlayerId,
-    current: input.current,
+    current,
+    now,
+    createRoundId: input.createRoundId,
+  });
+
+  const prestigeLossRounds = createPrestigeLossRounds({
+    linkedTurnId: mainRound.id,
+    activeTurnPlayerId: input.activeTurnPlayerId,
+    missionPlayerIds: mainRound.contracts || mainRound.failures ? mainRound.assistRecipients : {},
+    prestigeLossByPlayer: input.prestigeLossByPlayer ?? input.current.prestigeLossByPlayer,
     now,
     createRoundId: input.createRoundId,
   });
 
   return {
     mainRound,
-    nextRounds: [...input.existingRounds, mainRound, ...bonusRounds, ...headToHeadRounds],
+    nextRounds: [
+      ...input.existingRounds,
+      mainRound,
+      ...bonusRounds,
+      ...headToHeadRounds,
+      ...prestigeLossRounds,
+    ],
   };
 }
 
@@ -255,63 +321,85 @@ export function buildEditRoundCandidate(
 ): { nextRounds: SessionRound[] } | null {
   const now = input.now ?? Date.now;
   const originalMainRound = input.existingRounds.find(
-    (round) => round.id === input.editingRoundId,
+    (round) => round.id === input.editingRoundId && (!round.metaType || round.metaType === "main"),
   );
 
   if (!originalMainRound) {
     return null;
   }
 
+  const createdAt = originalMainRound.createdAt ?? now();
+  const current = sanitizeCurrentTurnForRound(input.current);
   const replacementMainRound: SessionRound = {
     ...createSessionRound({
       playerId: originalMainRound.playerId,
-      current: sanitizeCurrentTurnForRound(input.current),
-      createdAt: originalMainRound.createdAt ?? now(),
+      current,
+      createdAt,
       createRoundId: input.createRoundId,
     }),
     id: input.editingRoundId,
     metaType: "main",
+    headToHeadScoreBonus: originalMainRound.headToHeadScoreBonus,
   };
-
-  const filteredRounds = input.existingRounds.filter(
-    (round) => round.id !== input.editingRoundId && round.linkedTurnId !== input.editingRoundId,
-  );
 
   const replacementBonusRounds = createObjectiveBonusRounds({
     linkedTurnId: input.editingRoundId,
-    objectiveAwardsByPlayer: input.objectiveAwardsByPlayer,
-    now,
+    objectiveAwardsByPlayer: input.objectiveAwardsByPlayer ?? input.current.objectiveAwardsByPlayer ?? {},
+    now: () => createdAt,
     createRoundId: input.createRoundId,
   });
   const replacementHeadToHeadRounds = createHeadToHeadPlacementRounds({
     linkedTurnId: input.editingRoundId,
     activeTurnPlayerId: originalMainRound.playerId,
-    current: input.current,
-    now,
+    current,
+    now: () => createdAt,
+    createRoundId: input.createRoundId,
+  });
+
+  const replacementPrestigeLossRounds = createPrestigeLossRounds({
+    linkedTurnId: input.editingRoundId,
+    activeTurnPlayerId: originalMainRound.playerId,
+    missionPlayerIds: replacementMainRound.contracts || replacementMainRound.failures
+      ? replacementMainRound.assistRecipients
+      : {},
+    prestigeLossByPlayer: input.prestigeLossByPlayer ?? input.current.prestigeLossByPlayer,
+    now: () => createdAt,
     createRoundId: input.createRoundId,
   });
 
   return {
-    nextRounds: [
-      ...filteredRounds,
-      replacementMainRound,
-      ...replacementBonusRounds,
-      ...replacementHeadToHeadRounds,
-    ].sort((left, right) => toNumber(left.createdAt) - toNumber(right.createdAt)),
+    nextRounds: input.existingRounds.flatMap((round) => {
+      if (round.id === originalMainRound.id) {
+        return [
+          replacementMainRound,
+          ...replacementBonusRounds,
+          ...replacementHeadToHeadRounds,
+          ...replacementPrestigeLossRounds,
+        ];
+      }
+      return round.linkedTurnId === originalMainRound.id ? [] : [round];
+    }),
   };
 }
 
 export function prepareFinishGameState<TGamePlayer extends Record<string, unknown>>(
   input: FinishGameStateInput<TGamePlayer>,
 ) {
+  const scoringPlayers = input.players.map((player) => ({
+    id: String(player.id ?? ""),
+    name: String(player.name ?? ""),
+  }));
+  const totals = buildTotals(input.rounds, scoringPlayers);
+
   return {
     winnerId: input.winnerId,
     cloudGame: {
       ...input.activeGame,
       players: input.players,
       rounds: input.rounds,
+      totals,
       timeline: input.rounds,
-      roundCount: input.rounds.length,
+      roundCount: countPlayableTurns(input.rounds),
     },
   };
 }

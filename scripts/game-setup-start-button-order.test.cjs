@@ -14,8 +14,8 @@ const actionButtonSource = fs.readFileSync(
 
 assert.match(
   gameSetupSource,
-  /<ActionButton[\s\S]*title="Start Game"[\s\S]*subtitle=\{buildTurnOrderSummary\(turnOrder\)\}/,
-  "expected the game setup Start Game CTA to show the live turn-order summary"
+  /<ActionButton[\s\S]*title="Start Game"[\s\S]*subtitle=\{[\s\S]*Play to \$\{targetPrestige\} · \$\{buildTurnOrderSummary\(turnOrder\)\}/,
+  "expected the game setup Start Game CTA to show the target and the live turn-order summary"
 );
 
 assert.match(

@@ -91,13 +91,18 @@ const assistSource = fs.readFileSync(
 
 assert.match(
   gameSource,
-  /\[playerId\]: Math\.max\(0, toNumber\(value\)\)/,
-  "the game-state handler must reject negative assist prestige",
+  /\[playerId\]: Math\.max\(0, next\)/,
+  "the game-state handler must never store negative assist prestige",
+);
+assert.match(
+  gameSource,
+  /prestigeLossByPlayer: \{\s*\.\.\.latest\.prestigeLossByPlayer,\s*\[playerId\]: next < 0 \? -next : 0,/,
+  "stepping below zero records prestige lost on the mission instead",
 );
 assert.match(
   assistSource,
-  /disabled=\{!assistOn \|\| assistPrestige <= 0\}/,
-  "the decrement control must stop at zero",
+  /disabled=\{!assistOn\}/,
+  "the decrement control is only available to players on the mission",
 );
 
 console.log("assist-prestige-nonnegative.test.cjs passed");

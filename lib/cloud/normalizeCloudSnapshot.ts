@@ -1,4 +1,11 @@
 import type { AuthProfile, Game, Group, Player } from "@/store/useStore";
+import {
+  normalizeConcessions,
+  normalizeGameEndReason,
+  normalizeTargetPrestige,
+  type GameConcession,
+} from "@/engine/concessions";
+import { toUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import { normalizeGameWithComputedTotals } from "@/utils/gameTotals";
 
 export type CloudSnapshot = {
@@ -32,6 +39,7 @@ type RawGroup = {
 type RawParticipant = {
   id?: string | null;
   profile_id?: string | null;
+  is_unlinked_snapshot?: boolean | null;
   player_name_snapshot?: string | null;
   display_name_snapshot?: string | null;
   color_snapshot?: string | null;
@@ -46,6 +54,9 @@ type RawParticipant = {
   failures?: number | null;
   contracts?: number | null;
   is_winner?: boolean | null;
+  conceded_after_round?: number | null;
+  concession_order?: number | null;
+  concession_reason?: string | null;
 };
 
 type RawRound = {
@@ -59,7 +70,25 @@ type RawRound = {
   objective_count?: number | null;
   objective_prestige?: number | null;
   created_at?: string | null;
+  meta_type?: string | null;
+  linked_round_index?: number | null;
+  head_to_head_score_bonus?: number | null;
 };
+
+const ROUND_META_TYPES = new Set([
+  "main",
+  "bonusObjective",
+  "headToHeadFirstPlace",
+  "headToHeadSecondPlace",
+  "prestigeLoss",
+]);
+
+type RoundMetaType =
+  | "main"
+  | "bonusObjective"
+  | "headToHeadFirstPlace"
+  | "headToHeadSecondPlace"
+  | "prestigeLoss";
 
 type RawGame = {
   id: string;
@@ -68,6 +97,9 @@ type RawGame = {
   group_name_snapshot?: string | null;
   created_at?: string | null;
   winner_profile_id?: string | null;
+  end_reason?: string | null;
+  target_prestige?: number | null;
+  corrected_at?: string | null;
   game_participants?: RawParticipant[] | null;
   game_rounds?: RawRound[] | null;
 };
@@ -116,6 +148,10 @@ function resolvePlayerId(participant: RawParticipant) {
     return profileId;
   }
 
+  if (participant.is_unlinked_snapshot && participant.id) {
+    return toUnlinkedSnapshotId(participant.id);
+  }
+
   const snapshotName = String(participant.player_name_snapshot ?? "").trim();
   return snapshotName ? `legacy-${snapshotName.toLowerCase()}` : `legacy-${Date.now()}`;
 }
@@ -155,6 +191,26 @@ function resolveMemberProfile(member: RawGroupMember) {
   }
 
   return member.profile ?? null;
+}
+
+/**
+ * The saved participant rows carry each concession's order, turn count and
+ * reason. A player's prestige stops moving once they concede, so their final
+ * total is their prestige at concession. The order stands in for the
+ * timestamp the cloud does not keep, which keeps the sequence intact.
+ */
+function buildCloudConcessions(participants: RawParticipant[]): GameConcession[] {
+  return normalizeConcessions(
+    participants
+      .filter((participant) => typeof participant.concession_order === "number")
+      .map((participant) => ({
+        playerId: resolvePlayerId(participant),
+        turnsPlayed: toNumber(participant.conceded_after_round),
+        prestigeAtConcession: toNumber(participant.total_prestige),
+        reason: participant.concession_reason === "left_table" ? "left_table" : "conceded",
+        createdAt: toNumber(participant.concession_order),
+      })),
+  );
 }
 
 export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
@@ -231,7 +287,7 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
       };
     });
 
-    const rounds = [...(game.game_rounds ?? [])]
+    const sortedRawRounds = [...(game.game_rounds ?? [])]
       .sort((left, right) => {
         const byRoundIndex = toNumber(left.round_index) - toNumber(right.round_index);
         if (byRoundIndex !== 0) {
@@ -239,7 +295,16 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
         }
 
         return toMillis(left.created_at) - toMillis(right.created_at);
-      })
+      });
+    const roundIdByIndex = new Map<number, string>();
+    sortedRawRounds.forEach((round, index) => {
+      roundIdByIndex.set(
+        toNumber(round.round_index),
+        `${game.id}-round-${toNumber(round.round_index)}-${index}`,
+      );
+    });
+
+    const rounds = sortedRawRounds
       .map((round, index) => {
         const rawParticipantId = String(round.participant_id ?? "").trim();
         const playerId =
@@ -270,6 +335,16 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
           objectiveCount: toNumber(round.objective_count),
           objectivePrestige: toNumber(round.objective_prestige),
           createdAt: toMillis(round.created_at),
+          // Turn structure is only stored for games saved or corrected after it
+          // was added; older games load every round as a plain turn.
+          metaType: ROUND_META_TYPES.has(String(round.meta_type ?? ""))
+            ? (round.meta_type as RoundMetaType)
+            : undefined,
+          linkedTurnId:
+            typeof round.linked_round_index === "number"
+              ? roundIdByIndex.get(round.linked_round_index)
+              : undefined,
+          headToHeadScoreBonus: toNumber(round.head_to_head_score_bonus),
         };
       })
       .filter((round): round is NonNullable<typeof round> => Boolean(round));
@@ -314,12 +389,20 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
       totals,
       rounds,
       roundCount: rounds.length,
+      correctedAt: game.corrected_at ? toMillis(game.corrected_at) : undefined,
     });
+
+    const endReason = normalizeGameEndReason(game.end_reason);
+    const targetPrestige = normalizeTargetPrestige(game.target_prestige);
+    const concessions = buildCloudConcessions(participants);
 
     return {
       ...normalizedGame,
       selectedWinnerId: normalizedGame.winnerId,
       manualWinnerId: normalizedGame.winnerId,
+      ...(endReason ? { endReason } : {}),
+      ...(targetPrestige !== null ? { targetPrestige } : {}),
+      ...(concessions.length > 0 ? { concessions } : {}),
     } as unknown as Game;
   });
 

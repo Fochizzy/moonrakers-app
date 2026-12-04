@@ -7,10 +7,13 @@ import { loadHydratedCloudState } from "@/lib/cloud/loadHydratedCloudState";
 import { createSharedGroup } from "@/lib/cloud/sharedGroups";
 import { resolveCloudGameSaveState } from "@/lib/game-save/resolveCloudGameSave";
 import { refreshFinishedGameCloudState } from "@/lib/game-save/refreshFinishedGameCloudState";
+import { correctCompletedGame } from "@/lib/game-save/correctCompletedGame";
 import { saveCompletedGame } from "@/lib/game-save/saveCompletedGame";
 import { formatSupabaseConfigError } from "@/lib/supabase";
-import type { AuthSession } from "@/store/useStore";
+import { useStore, type AuthSession } from "@/store/useStore";
 import { buildHomeRoute } from "@/utils/appRoutes";
+
+import type { GameConcession, GameEndReason } from "@/engine/concessions.ts";
 
 import { prepareFinishGameState, type SessionRound } from "./gameSessionController.ts";
 
@@ -21,6 +24,20 @@ type AuthSessionLike = {
 } | null;
 
 type CloudGameSaveInput = Parameters<typeof resolveCloudGameSaveState>[0];
+
+/**
+ * What decided the game. Passed straight from the action that ended it (End
+ * Turn, a concession, a call) so the save never reads a render that predates
+ * the deciding turn.
+ */
+export type FinishGameOverrides = {
+  rounds?: SessionRound[];
+  totals?: Record<string, unknown>;
+  winnerId: string;
+  endReason: GameEndReason;
+  targetPrestige?: number | null;
+  concessions?: GameConcession[];
+};
 
 type RouterLike = {
   replace: (href: string | ReturnType<typeof buildHomeRoute>) => void;
@@ -55,17 +72,19 @@ export function useGameSessionController(args: HookArgs) {
   // runs when the app is backgrounded, whereas a requestAnimationFrame callback
   // is throttled or dropped entirely. Stranding it there would leave the draft
   // row in Supabase and the finished game resumable on the next launch.
-  async function runFinishedGameCleanup() {
+  async function runFinishedGameCleanup(profileId: string, gameId: unknown) {
     try {
       await args.onDraftFinished?.();
     } catch (cleanupError) {
       console.error("Finished game cleanup failed:", cleanupError);
     } finally {
-      args.clearActiveGame();
+      const current = useStore.getState();
+      if (current.authSession?.user?.id === profileId && current.activeGame?.id === gameId &&
+          !current.gameDraft) args.clearActiveGame();
     }
   }
 
-  async function commitFinishGame() {
+  async function commitFinishGame(overrides?: FinishGameOverrides) {
     if (isFinishingGame) {
       return;
     }
@@ -92,8 +111,12 @@ export function useGameSessionController(args: HookArgs) {
         Alert.alert("Login required", "Log in before saving a cloud game.");
         return;
       }
+      const profileId = args.authSession.user.id;
+      const stillSignedIn = () => useStore.getState().authSession?.user?.id === profileId;
+      if (!stillSignedIn() || useStore.getState().activeGame?.id !== args.activeGame.id) return;
 
       const winnerId = String(
+        overrides?.winnerId ??
         args.winnerId ??
           (args.activeGame as Record<string, unknown>)?.selectedWinnerId ??
           (args.activeGame as Record<string, unknown>)?.winnerId ??
@@ -109,9 +132,17 @@ export function useGameSessionController(args: HookArgs) {
       });
 
       const prepared = prepareFinishGameState({
-        activeGame: args.activeGame,
+        activeGame: {
+          ...args.activeGame,
+          ...(overrides?.totals ? { totals: overrides.totals } : {}),
+          ...(overrides?.endReason ? { endReason: overrides.endReason } : {}),
+          ...(overrides && overrides.targetPrestige !== undefined
+            ? { targetPrestige: overrides.targetPrestige }
+            : {}),
+          ...(overrides?.concessions ? { concessions: overrides.concessions } : {}),
+        },
         players: args.players,
-        rounds: args.rounds,
+        rounds: overrides?.rounds ?? args.rounds,
         winnerId,
       });
 
@@ -136,8 +167,13 @@ export function useGameSessionController(args: HookArgs) {
         return;
       }
 
+      const correctingGameId = String(
+        (args.activeGame as Record<string, unknown>)?.correctingGameId ?? "",
+      ).trim();
+
       let cloudGame = cloudSave.activeGame;
-      if (cloudSave.createGroupRequest) {
+      // A correction keeps the game's original group, so never create one here.
+      if (cloudSave.createGroupRequest && !correctingGameId) {
         const sharedGroup = await createSharedGroup({
           createdBy: args.authSession.user.id!,
           name: cloudSave.createGroupRequest.name,
@@ -151,11 +187,28 @@ export function useGameSessionController(args: HookArgs) {
         };
       }
 
-      const savedGameId = await saveCompletedGame({
-        hostProfileId: args.authSession.user.id!,
-        activeGame: cloudGame,
-        winnerId: cloudSave.winnerId,
-      });
+      if (!stillSignedIn() || useStore.getState().activeGame?.id !== args.activeGame.id) return;
+      const correctionVersion = args.activeGame.expectedCorrectedAt;
+      const savedGameId = correctingGameId
+        ? await correctCompletedGame({
+            gameId: correctingGameId,
+            expectedCorrectedAt: typeof correctionVersion === 'string' || correctionVersion === null
+              ? correctionVersion : undefined,
+            hostProfileId: profileId,
+            activeGame: cloudGame,
+            winnerId: cloudSave.winnerId,
+          })
+        : await saveCompletedGame({
+            hostProfileId: profileId,
+            activeGame: cloudGame,
+            winnerId: cloudSave.winnerId,
+          });
+
+      if (!stillSignedIn()) return;
+      const shouldNavigate = useStore.getState().activeGame?.id === args.activeGame.id;
+      if (shouldNavigate) args.router.replace(buildHomeRoute());
+      await runFinishedGameCleanup(profileId, args.activeGame.id);
+      if (!stillSignedIn()) return;
 
       try {
         publishAppStatus({
@@ -170,15 +223,19 @@ export function useGameSessionController(args: HookArgs) {
           participantProfileIds: (cloudGame.players ?? [])
             .map((player) => String((player as { id?: string | null })?.id ?? "").trim())
             .filter(Boolean),
+          // correct_completed_game rebuilds ELO itself, so a corrected
+          // concession or result is rated before the save returns.
+          eloAlreadyRefreshed: Boolean(correctingGameId),
         });
 
         const hydratedSnapshot = await loadHydratedCloudState(args.authSession as AuthSession);
+        if (!stillSignedIn()) return;
         args.hydrateCloudSnapshot(hydratedSnapshot);
 
         publishAppStatus({
           scope: "cloud_save",
           state: "success",
-          title: "Game saved",
+          title: correctingGameId ? "Corrections saved" : "Game saved",
           detail: "Supabase save, analytics refresh, and local hydration are up to date.",
         });
       } catch (refreshError) {
@@ -186,25 +243,21 @@ export function useGameSessionController(args: HookArgs) {
         // The rollup is now known to be behind this save; make sure the
         // once-per-session reconcile re-checks instead of trusting its earlier run.
         markRollupPossiblyStale();
+        if (!stillSignedIn()) return;
         publishAppStatus({
           scope: "cloud_refresh",
           state: "success_with_warning",
           title: "Game saved with refresh pending",
           detail: "The game was saved to Supabase, but the local view could not refresh yet.",
         });
-        args.router.replace(buildHomeRoute());
-        await runFinishedGameCleanup();
         Alert.alert(
           "Game saved",
           "The game was saved to Supabase, but the local view could not refresh yet.",
         );
-        return;
       }
-
-      args.router.replace(buildHomeRoute());
-      await runFinishedGameCleanup();
     } catch (error) {
       console.error("Finish Game failed:", error);
+      if (useStore.getState().authSession?.user?.id !== args.authSession?.user?.id) return;
       const detail =
         formatSupabaseConfigError(error) || "Something went wrong finishing the game.";
       publishAppStatus({

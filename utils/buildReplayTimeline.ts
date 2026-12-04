@@ -1,11 +1,12 @@
 import {
   buildTotals,
+  groupRoundsByTurn,
   type PlayerLike,
   type PlayerTotals,
   type Round,
 } from "@/engine/gameEngine";
-import { isLinkedTurnMetaType } from "@/utils/headToHeadMission";
-import { toNumber } from "@/utils/numbers";
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
+import { normalizeReplayRounds } from "@/utils/roundReplay";
 
 export type ReplayTimelineRound = {
   id?: string;
@@ -28,43 +29,14 @@ export type ReplayTimelineStep = {
   snapshot: Record<string, PlayerTotals>;
 };
 
-function readRecord(value: unknown): Record<string, number> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, number>)
-    : {};
-}
-
-function toEngineRound(round: ReplayTimelineRound, index: number): Round {
-  const objectiveCount = Math.max(
-    0,
-    Math.floor(toNumber(round.objectiveCount ?? round.objectivePrestige)),
-  );
-
-  return {
-    id: round.id ?? `replay-round-${index}`,
-    playerId: String(round.playerId),
-    prestige: toNumber(round.prestige),
-    contracts: toNumber(round.contracts),
-    failures: toNumber(round.failures),
-    assistRecipients: readRecord(round.assistRecipients),
-    assistPrestigeRecipients: readRecord(round.assistPrestigeRecipients),
-    objectiveCount,
-    objectivePrestige: objectiveCount,
-    createdAt: toNumber(round.createdAt),
-    metaType: round.metaType,
-    linkedTurnId: round.linkedTurnId,
-    headToHeadScoreBonus: toNumber(round.headToHeadScoreBonus),
-  };
-}
-
 /**
  * Turns a saved game's rounds into the cumulative per-round snapshots the
  * replay stepper consumes. Each step holds the standings as of that turn,
  * including the assist attribution maps engine buildTotals records, so the
  * replay can name who assisted whom and what they gained.
  *
- * Linked entries (bonus objective, head-to-head placements) are folded into
- * the turn they attach to rather than becoming steps of their own.
+ * Bonus objectives, head-to-head placements, and mission losses appear on
+ * their linked turn's snapshot even if their rows arrive out of order.
  */
 export function buildReplayTimeline(
   rounds: readonly ReplayTimelineRound[] | null | undefined,
@@ -78,18 +50,16 @@ export function buildReplayTimeline(
   const steps: ReplayTimelineStep[] = [];
   const consumed: Round[] = [];
 
-  for (let index = 0; index < safeRounds.length; index += 1) {
-    const round = safeRounds[index];
-    if (!round || typeof round.playerId !== "string" || !round.playerId) {
-      continue;
-    }
+  for (const turn of groupRoundsByTurn(normalizeReplayRounds(safeRounds))) {
+    const mainRound = turn[0];
+    if (!mainRound) continue;
+    consumed.push(...turn);
+    const snapshot = buildTotals(consumed, safePlayers);
 
-    consumed.push(toEngineRound(round, index));
-    const snapshot = buildTotals([...consumed], safePlayers);
-
-    const previousStep = steps[steps.length - 1];
-    if (isLinkedTurnMetaType(round.metaType) && previousStep) {
-      previousStep.snapshot = snapshot;
+    if (!isPlayableTurnMetaType(mainRound.metaType)) {
+      // Older timeline rows sometimes omit the parent reference.
+      const previousStep = steps[steps.length - 1];
+      if (previousStep) previousStep.snapshot = snapshot;
       continue;
     }
 

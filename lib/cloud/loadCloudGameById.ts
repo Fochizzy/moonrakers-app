@@ -32,9 +32,13 @@ export async function loadCloudGameById(gameId: string) {
         group_name_snapshot,
         created_at,
         winner_profile_id,
+        end_reason,
+        target_prestige,
+        corrected_at,
         game_participants (
           id,
           profile_id,
+          is_unlinked_snapshot,
           player_name_snapshot,
           display_name_snapshot,
           color_snapshot,
@@ -48,7 +52,10 @@ export async function loadCloudGameById(gameId: string) {
           assists,
           failures,
           contracts,
-          is_winner
+          is_winner,
+          conceded_after_round,
+          concession_order,
+          concession_reason
         ),
         game_rounds (
           participant_id,
@@ -60,7 +67,10 @@ export async function loadCloudGameById(gameId: string) {
           assist_prestige_recipients,
           objective_count,
           objective_prestige,
-          created_at
+          created_at,
+          meta_type,
+          linked_round_index,
+          head_to_head_score_bonus
         )
       `,
     )
@@ -82,7 +92,8 @@ export async function loadCloudGameById(gameId: string) {
     games: [data],
   });
 
-  return snapshot.games[0] ?? null;
+  const game = snapshot.games[0];
+  return game ? { ...game, correctionVersion: data.corrected_at ?? null } : null;
 }
 
 export default loadCloudGameById;
