@@ -8,7 +8,7 @@ const projectRoot = path.resolve(__dirname, "..");
 const migrationPath =
   path.join(projectRoot, "supabase/migrations/20260525164000_moonrakers_user_game_drafts.sql");
 const v2MigrationPath =
-  path.join(projectRoot, "supabase/migrations/20261204113505_moonrakers_safe_game_corrections_and_drafts.sql");
+  path.join(projectRoot, "supabase/migrations/20261204141328_moonrakers_safe_game_corrections_and_drafts.sql");
 const saveHelperPath =
   path.join(projectRoot, "lib/cloud/game-drafts/saveUserGameDraft.ts");
 

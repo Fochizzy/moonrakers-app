@@ -47,10 +47,10 @@ revoke all on function private.require_saved_winner_on_roster() from public, ano
 create or replace function private.restore_game_backup(expected_host_profile_id uuid, backup jsonb)
 returns jsonb
 language plpgsql security definer set search_path = ''
-set app.skip_rollup_trigger = 'true'
 as $$
 declare
   host_id uuid := auth.uid();
+  previous_rollup_skip text := current_setting('app.skip_rollup_trigger', true);
   backup_group jsonb;
   backup_game jsonb;
   group_map jsonb := '{}'::jsonb;
@@ -80,6 +80,9 @@ begin
     or jsonb_typeof(backup->'groups') is distinct from 'array' then
     raise exception 'The file does not contain a Moonrakers backup.';
   end if;
+
+  -- Refresh once after the backup is complete, as with completed game saves.
+  perform set_config('app.skip_rollup_trigger', 'true', true);
 
   -- A retry or a second client importing for this host sees the first import.
   perform pg_advisory_xact_lock(hashtextextended(host_id::text, 120635));
@@ -299,6 +302,7 @@ begin
     where key = 'elo_leaderboard';
   end if;
 
+  perform set_config('app.skip_rollup_trigger', coalesce(previous_rollup_skip, ''), true);
   return jsonb_build_object(
     'importedGroups', restored_groups,
     'importedGames', restored_games,
