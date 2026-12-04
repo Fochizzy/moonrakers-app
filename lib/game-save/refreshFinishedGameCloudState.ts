@@ -3,6 +3,11 @@ import { supabase } from "@/lib/supabase";
 type Input = {
   gameId: string;
   participantProfileIds: string[];
+  /**
+   * The save already rebuilt ELO in its own transaction (correct_completed_game
+   * does), so a second full rebuild would only repeat the work.
+   */
+  eloAlreadyRefreshed?: boolean;
 };
 
 /**
@@ -74,6 +79,10 @@ export async function refreshFinishedGameCloudState(input: Input) {
           target_profile_id: profileId,
         }),
     );
+  }
+
+  if (input.eloAlreadyRefreshed) {
+    return;
   }
 
   await callWithRetry("refresh_elo_rollups", () =>

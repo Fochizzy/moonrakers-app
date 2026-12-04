@@ -27,7 +27,7 @@ export type SessionRound = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
@@ -37,6 +37,7 @@ type SubmitRoundCandidateInput = {
   current: SessionTurnState;
   existingRounds: SessionRound[];
   objectiveAwardsByPlayer: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
   now?: () => number;
   createRoundId?: (playerId: string, createdAt: number) => string;
 };
@@ -46,6 +47,7 @@ type EditRoundCandidateInput = {
   current: SessionTurnState;
   existingRounds: SessionRound[];
   objectiveAwardsByPlayer: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
   now?: () => number;
   createRoundId?: (playerId: string, createdAt: number) => string;
 };
@@ -215,6 +217,56 @@ export function createObjectiveBonusRounds(args: {
   return bonusRounds;
 }
 
+/**
+ * Prestige lost by players who are on the active player's mission (assisting
+ * that turn). Each loss is a linked side round owned by the player who lost
+ * it, carrying negative direct prestige, so totals and undo/edit treat it like
+ * bonus objectives. Players not on the mission cannot lose prestige here.
+ */
+export function createPrestigeLossRounds(args: {
+  linkedTurnId: string;
+  activeTurnPlayerId?: string;
+  missionPlayerIds: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
+  now?: () => number;
+  createRoundId?: (playerId: string, createdAt: number) => string;
+}): SessionRound[] {
+  const now = args.now ?? Date.now;
+  const lossRounds: SessionRound[] = [];
+
+  for (const [playerId, amount] of Object.entries(args.prestigeLossByPlayer ?? {})) {
+    const lost = clampObjectiveCount(amount);
+    if (
+      !playerId ||
+      lost <= 0 ||
+      playerId === args.activeTurnPlayerId ||
+      toNumber(args.missionPlayerIds?.[playerId]) <= 0
+    ) {
+      continue;
+    }
+
+    const createdAt = now();
+    lossRounds.push({
+      id: args.createRoundId
+        ? args.createRoundId(`${playerId}-prestige-loss`, createdAt)
+        : `${args.linkedTurnId}-loss-${playerId}`,
+      playerId,
+      prestige: -lost,
+      contracts: 0,
+      failures: 0,
+      assistRecipients: {},
+      assistPrestigeRecipients: {},
+      objectiveCount: 0,
+      objectivePrestige: 0,
+      createdAt,
+      metaType: "prestigeLoss",
+      linkedTurnId: args.linkedTurnId,
+    });
+  }
+
+  return lossRounds;
+}
+
 export function buildSubmitRoundCandidate(
   input: SubmitRoundCandidateInput,
 ): { mainRound: SessionRound; nextRounds: SessionRound[] } {
@@ -244,9 +296,24 @@ export function buildSubmitRoundCandidate(
     createRoundId: input.createRoundId,
   });
 
+  const prestigeLossRounds = createPrestigeLossRounds({
+    linkedTurnId: mainRound.id,
+    activeTurnPlayerId: input.activeTurnPlayerId,
+    missionPlayerIds: mainRound.assistRecipients,
+    prestigeLossByPlayer: input.prestigeLossByPlayer,
+    now,
+    createRoundId: input.createRoundId,
+  });
+
   return {
     mainRound,
-    nextRounds: [...input.existingRounds, mainRound, ...bonusRounds, ...headToHeadRounds],
+    nextRounds: [
+      ...input.existingRounds,
+      mainRound,
+      ...bonusRounds,
+      ...headToHeadRounds,
+      ...prestigeLossRounds,
+    ],
   };
 }
 
@@ -291,12 +358,22 @@ export function buildEditRoundCandidate(
     createRoundId: input.createRoundId,
   });
 
+  const replacementPrestigeLossRounds = createPrestigeLossRounds({
+    linkedTurnId: input.editingRoundId,
+    activeTurnPlayerId: originalMainRound.playerId,
+    missionPlayerIds: replacementMainRound.assistRecipients,
+    prestigeLossByPlayer: input.prestigeLossByPlayer,
+    now,
+    createRoundId: input.createRoundId,
+  });
+
   return {
     nextRounds: [
       ...filteredRounds,
       replacementMainRound,
       ...replacementBonusRounds,
       ...replacementHeadToHeadRounds,
+      ...replacementPrestigeLossRounds,
     ].sort((left, right) => toNumber(left.createdAt) - toNumber(right.createdAt)),
   };
 }

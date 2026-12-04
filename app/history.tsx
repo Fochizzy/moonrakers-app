@@ -20,6 +20,7 @@ import {
   useGames,
   usePlayers,
   useHydrateCloudSnapshot,
+  useStore,
 } from '@/store/useStore';
 import ActionButton from '@/components/ui/ActionButton';
 import EmptyStateCard from '@/components/ui/EmptyStateCard';
@@ -32,6 +33,10 @@ import { useHistoryDataManager } from '@/lib/history/useHistoryDataManager';
 import { loadHydratedCloudState } from '@/lib/cloud/loadHydratedCloudState';
 import { useResolvedGame } from '@/lib/cloud/useResolvedGame';
 import { deleteCompletedGame } from '@/lib/game-save/deleteCompletedGame';
+import { loadCloudGameById } from '@/lib/cloud/loadCloudGameById';
+import { buildCorrectionDraft } from '@/lib/game-draft/buildCorrectionDraft';
+import { canResumeDraft } from '@/lib/game-draft/phase';
+import { useSyncedGameDraft } from '@/lib/game-draft/useSyncedGameDraft';
 import { APP_ROUTES, buildHomeRoute, buildSummaryRoute } from '@/utils/appRoutes';
 
 import {
@@ -74,6 +79,7 @@ type StoredGame = {
   id?: string;
   hostProfileId?: string;
   createdAt?: number;
+  correctedAt?: number;
   winnerId?: string;
   selectedWinnerId?: string;
   manualWinnerId?: string;
@@ -253,6 +259,9 @@ export default function HistoryScreen() {
   const rawPlayers = usePlayers();
   const rawGames = useGames();
   const hydrateCloudSnapshot = useHydrateCloudSnapshot();
+  const gameDraft = useStore((state) => state.gameDraft);
+  const { replaceDraft } = useSyncedGameDraft();
+  const [reopeningGameId, setReopeningGameId] = useState<string | null>(null);
 
   const players = useMemo<Player[]>(() => (Array.isArray(rawPlayers) ? rawPlayers : []), [rawPlayers]);
   const games = useMemo<StoredGame[]>(() => (Array.isArray(rawGames) ? rawGames : []), [rawGames]);
@@ -512,6 +521,87 @@ export default function HistoryScreen() {
     );
   };
 
+  const handleCorrectGame = (game: StoredGame) => {
+    const normalizedGameId = normalizeHistoryId(game?.id);
+    const signedInProfileId = normalizeHistoryId(authSession?.user?.id);
+
+    if (!normalizedGameId || !isHistoryUuid(normalizedGameId)) {
+      Alert.alert('Correction unavailable', 'Only Supabase-saved games can be reopened.');
+      return;
+    }
+
+    if (!signedInProfileId) {
+      Alert.alert('Login required', 'Log in before correcting a saved game.');
+      return;
+    }
+
+    if (normalizeHistoryId(game?.hostProfileId) !== signedInProfileId) {
+      Alert.alert(
+        'Correction unavailable',
+        'Only the host who saved this game can reopen it to make corrections.'
+      );
+      return;
+    }
+
+    if (hasMissingRoundByRoundDetail(game)) {
+      Alert.alert(
+        'Correction unavailable',
+        'This imported game has no round-by-round detail to correct.'
+      );
+      return;
+    }
+
+    if (gameDraft?.correction?.gameId === normalizedGameId && canResumeDraft(gameDraft)) {
+      router.push(APP_ROUTES.game);
+      return;
+    }
+
+    if (gameDraft && gameDraft.phase !== 'player_selection') {
+      Alert.alert(
+        'Game in progress',
+        'Finish or discard the game you are playing before reopening another one.'
+      );
+      return;
+    }
+
+    Alert.alert(
+      'Reopen game to correct it?',
+      `${formatDate(game.createdAt)}\n\nEdit any turn from Previous Rounds, and add or undo a concession from Concessions. Save Corrections replaces this game, and the winner and ratings are recalculated. The players stay the same. Discard the game instead to leave it unchanged.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reopen',
+          onPress: () => {
+            if (reopeningGameId) return;
+            setReopeningGameId(normalizedGameId);
+
+            void (async () => {
+              try {
+                // Prefer a fresh copy so turn structure saved since the last sync is included.
+                const freshGame = await loadCloudGameById(normalizedGameId).catch(() => null);
+                const draft = buildCorrectionDraft({
+                  profileId: signedInProfileId,
+                  game: (freshGame ?? game) as Parameters<typeof buildCorrectionDraft>[0]['game'],
+                });
+
+                await replaceDraft(draft);
+                router.push(APP_ROUTES.game);
+              } catch (error) {
+                console.error('Reopen game failed:', error);
+                Alert.alert(
+                  "Couldn't reopen game",
+                  error instanceof Error ? error.message : 'Something went wrong reopening the game.'
+                );
+              } finally {
+                setReopeningGameId(null);
+              }
+            })();
+          },
+        },
+      ]
+    );
+  };
+
   const handleOpenGameSummary = (game: StoredGame) => {
     if (!game?.id) {
       Alert.alert('Open unavailable', 'This game cannot be opened because it has no saved id.');
@@ -731,6 +821,11 @@ export default function HistoryScreen() {
                             </Text>
                             <Text style={styles.gameDateText}>{formatDate(game.createdAt)}</Text>
                             <GameEndBadge game={game} style={styles.gameEndBadge} />
+                            {game.correctedAt ? (
+                              <Text style={styles.importedGameNote}>
+                                Corrected {formatDate(game.correctedAt)}
+                              </Text>
+                            ) : null}
                             {roundDetailUnavailable ? (
                               <Text style={styles.importedGameNote}>
                                 Imported game — no round-by-round detail
@@ -793,6 +888,26 @@ export default function HistoryScreen() {
                                 <Text style={[styles.metricValueCompact, { color: COLORS.blue }]}>Replay</Text>
                               </View>
                             </ScalePressable>
+
+                            {normalizeHistoryId(game.hostProfileId) &&
+                            normalizeHistoryId(game.hostProfileId) ===
+                              normalizeHistoryId(authSession?.user?.id) &&
+                            !roundDetailUnavailable ? (
+                              <ScalePressable
+                                style={styles.metricCardDense}
+                                disabled={Boolean(reopeningGameId)}
+                                accessibilityRole="button"
+                                accessibilityLabel="Correct this game"
+                                accessibilityHint="Reopens the game so you can fix turns, then save over it"
+                                onPress={() => handleCorrectGame(game)}
+                              >
+                                <View style={[styles.actionCard, { backgroundColor: COLORS.greenSoft }]}>
+                                  <Text style={[styles.metricValueCompact, { color: COLORS.green }]}>
+                                    {reopeningGameId === normalizeHistoryId(game.id) ? 'Opening…' : 'Correct'}
+                                  </Text>
+                                </View>
+                              </ScalePressable>
+                            ) : null}
 
                             <ScalePressable style={styles.metricCardDense} onPress={() => handleDeleteGame(game, index)}>
                               <View style={[styles.actionCard, { backgroundColor: COLORS.redSoft }]}>
@@ -937,7 +1052,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   metricCardDense: {
-    width: '32%',
+    flexGrow: 1,
+    flexBasis: '22%',
   },
   actionCard: {
     borderRadius: 10,

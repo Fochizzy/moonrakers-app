@@ -48,6 +48,14 @@ export default function PreviousRoundsSection({
               0
             );
 
+          const prestigeLost = linked.reduce(
+            (sum, candidate) =>
+              candidate.metaType === 'prestigeLoss'
+                ? sum + Math.max(0, -toNumber(candidate.prestige))
+                : sum,
+            0
+          );
+
           return (
             <ScaleButton
               key={round.id}
@@ -60,6 +68,9 @@ export default function PreviousRoundsSection({
               <Text style={styles.previousRoundText}>R{index + 1} {player?.name ?? 'Unknown'}</Text>
               <Text style={styles.previousRoundMetric}>{toNumber(round.prestige)} direct</Text>
               <Text style={styles.previousRoundMetric}>+{objectivePrestige} obj</Text>
+              {prestigeLost > 0 ? (
+                <Text style={styles.previousRoundMetric}>-{prestigeLost} lost</Text>
+              ) : null}
             </ScaleButton>
           );
         })}

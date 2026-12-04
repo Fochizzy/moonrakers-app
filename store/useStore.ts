@@ -73,7 +73,7 @@ export type StoredRound = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
@@ -110,6 +110,8 @@ export type Game = {
   targetPrestige?: number | null;
   /** Players who conceded or left, in the order they did. */
   concessions?: GameConcession[];
+  /** When the host last corrected this game after finishing it. */
+  correctedAt?: number;
 };
 
 export type AuthSession = {
@@ -159,6 +161,8 @@ export type ActiveGame = {
   targetPrestige?: number | null;
   concessions?: GameConcession[];
   endReason?: GameEndReason | null;
+  /** Cloud id of the finished game being corrected, when reopened from History. */
+  correctingGameId?: string;
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -257,7 +261,8 @@ function normalizeRound(raw: unknown): StoredRound | null {
       round.metaType === 'main' ||
       round.metaType === 'bonusObjective' ||
       round.metaType === 'headToHeadFirstPlace' ||
-      round.metaType === 'headToHeadSecondPlace'
+      round.metaType === 'headToHeadSecondPlace' ||
+      round.metaType === 'prestigeLoss'
         ? round.metaType
         : undefined,
     linkedTurnId: normalizeId(round.linkedTurnId) || undefined,
@@ -522,6 +527,10 @@ function normalizeImportedGame(rawInput: unknown): Game {
       typeof raw.objectiveStatsEligible === 'boolean'
         ? raw.objectiveStatsEligible
         : false,
+    correctedAt:
+      typeof raw.correctedAt === 'number' && Number.isFinite(raw.correctedAt)
+        ? raw.correctedAt
+        : undefined,
   };
 }
 

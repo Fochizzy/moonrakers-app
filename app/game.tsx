@@ -39,6 +39,7 @@ import {
   normalizeTargetPrestige,
   resolveActiveTurnIndex,
   resolveCalledGameStandings,
+  resolveCorrectionEnd,
   resolveTargetOutcome,
   type ConcessionReason,
   type GameConcession,
@@ -58,6 +59,7 @@ import {
 import { sanitizeHeadToHeadSelection } from '@/utils/headToHeadMission';
 import { toNumber } from '@/utils/numbers';
 import { formatDuration } from '@/utils/turnPace';
+import { formatDate } from '@/utils/formatters';
 import { remove } from '@/utils/storage/storage';
 import type { StoredPlayerTotals } from '@/utils/storage/storageKeys';
 import {
@@ -68,6 +70,7 @@ import {
 } from '@/utils/haptics';
 
 import ActionsSection from '@/components/game/ActionsSection';
+import ActionButton from '@/components/ui/ActionButton';
 import ConcessionsSheet from '@/components/game/ConcessionsSheet';
 import GameOverPanel from '@/components/game/GameOverPanel';
 import PickWinnerModal from '@/components/game/PickWinnerModal';
@@ -97,6 +100,7 @@ function buildEditStateFromRound(
   contractChoice: BinaryChoice;
   failureChoice: BinaryChoice;
   bonusObjectiveCounts: Record<string, number>;
+  prestigeLossCounts: Record<string, number>;
   headToHeadFirstPlaceId: string | null;
   headToHeadSecondPlaceId: string | null;
 } {
@@ -120,10 +124,15 @@ function buildEditStateFromRound(
   };
 
   const bonusObjectiveCounts: Record<string, number> = {};
+  const prestigeLossCounts: Record<string, number> = {};
 
   for (const linkedRound of linkedRounds) {
     if (!linkedRound?.playerId) continue;
     if (linkedRound.playerId === round.playerId) continue;
+    if (linkedRound.metaType === 'prestigeLoss') {
+      prestigeLossCounts[linkedRound.playerId] = clampCount(-toNumber(linkedRound.prestige));
+      continue;
+    }
     if (linkedRound.metaType !== 'bonusObjective') continue;
     bonusObjectiveCounts[linkedRound.playerId] = clampCount(
       linkedRound.objectiveCount ?? linkedRound.objectivePrestige
@@ -135,6 +144,7 @@ function buildEditStateFromRound(
     contractChoice: current.contracts === 1 ? 1 : 0,
     failureChoice: current.failures === 1 ? 1 : 0,
     bonusObjectiveCounts,
+    prestigeLossCounts,
     headToHeadFirstPlaceId: headToHeadSelection.firstPlaceId,
     headToHeadSecondPlaceId: headToHeadSelection.secondPlaceId,
   };
@@ -167,6 +177,8 @@ export default function Game() {
   const [failureChoice, setFailureChoice] = useState<BinaryChoice>(0);
   const [editingRoundId, setEditingRoundId] = useState<string | null>(null);
   const [objectiveAwardsByPlayer, setObjectiveAwardsByPlayer] = useState<Record<string, number>>({});
+  // Prestige lost this turn by players on the active player's mission (assisting).
+  const [prestigeLossByPlayer, setPrestigeLossByPlayer] = useState<Record<string, number>>({});
   const [stayAtBaseSelected, setStayAtBaseSelected] = useState(false);
   const [assistsCollapsed, setAssistsCollapsed] = useState(false);
   const [objectivesCollapsed, setObjectivesCollapsed] = useState(false);
@@ -497,6 +509,7 @@ export default function Game() {
     setStayAtBaseSelected(false);
     setContractChoice(0);
     setFailureChoice(0);
+    setPrestigeLossByPlayer({});
     setAssistsCollapsed(false);
     setCollapsedAssistPlayers(nextCollapsed);
     setHiddenAssistPlayers(nextHidden);
@@ -567,6 +580,7 @@ export default function Game() {
       }));
     } else {
       assistPrestigeRecipients[playerId] = 0;
+      setPrestigeLossByPlayer((prev) => ({ ...prev, [playerId]: 0 }));
 
       setHiddenAssistPlayers((prev) => ({
         ...prev,
@@ -605,9 +619,15 @@ export default function Game() {
     setCollapsedAssistPlayers((prev) => ({ ...prev, [playerId]: false }));
   }
 
+  /**
+   * The assist stepper shows one net number per player on the mission:
+   * positive is prestige they gain, negative is prestige they lose. The full
+   * loss is recorded; totals floor the player's prestige at 0.
+   */
   function setAssistPrestige(playerId: string, value: number) {
     selectionFeedback();
     if (toNumber(current.assistRecipients?.[playerId]) <= 0) {
+      setPrestigeLossByPlayer((prev) => ({ ...prev, [playerId]: 0 }));
       updateCurrent({
         assistPrestigeRecipients: {
           ...(current.assistPrestigeRecipients ?? {}),
@@ -617,13 +637,18 @@ export default function Game() {
       return;
     }
 
+    const next = Math.floor(toNumber(value));
+    const lost = next < 0 ? -next : 0;
+
+    setPrestigeLossByPlayer((prev) => ({ ...prev, [playerId]: lost }));
     updateCurrent({
       assistPrestigeRecipients: {
         ...(current.assistPrestigeRecipients ?? {}),
-        [playerId]: Math.max(0, toNumber(value)),
+        [playerId]: Math.max(0, next),
       },
     });
   }
+
 
   function setOtherPlayerObjective(playerId: string, value: number) {
     selectionFeedback();
@@ -659,6 +684,7 @@ export default function Game() {
     setCollapsedAssistPlayers(nextCollapsed);
     setHiddenAssistPlayers(nextHidden);
     setCollapsingAssistPlayers({});
+    setPrestigeLossByPlayer({});
     updateCurrent({ assistRecipients, assistPrestigeRecipients });
     setAssistsCollapsed(false);
   }
@@ -686,6 +712,7 @@ export default function Game() {
     setContractChoice(0);
     setFailureChoice(0);
     setObjectiveAwardsByPlayer({});
+    setPrestigeLossByPlayer({});
     setEditingRoundId(null);
     setStayAtBaseSelected(false);
     setAssistsCollapsed(false);
@@ -782,6 +809,7 @@ export default function Game() {
         current: latestCurrentRef.current,
         existingRounds: rounds,
         objectiveAwardsByPlayer,
+        prestigeLossByPlayer,
       });
       const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
       if (!nextTotals) return;
@@ -830,6 +858,7 @@ export default function Game() {
         current: latestCurrentRef.current,
         existingRounds: rounds,
         objectiveAwardsByPlayer,
+        prestigeLossByPlayer,
       });
       if (!candidate) return;
       const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
@@ -917,8 +946,7 @@ export default function Game() {
           style: 'destructive',
           onPress: () => {
             try {
-              const nextTotals = validateNoNegativeTotalPrestige(candidate.nextRounds);
-              if (!nextTotals) return;
+              const nextTotals = buildTotals(candidate.nextRounds, players);
 
               commitGameplayPatch({
                 rounds: candidate.nextRounds,
@@ -958,6 +986,7 @@ export default function Game() {
       setContractChoice(editState.contractChoice);
       setFailureChoice(editState.failureChoice);
       setObjectiveAwardsByPlayer(editState.bonusObjectiveCounts);
+      setPrestigeLossByPlayer(editState.prestigeLossCounts);
       setStayAtBaseSelected(editState.current.contracts === 0 && editState.current.failures === 0);
       setAssistsCollapsed(false);
       setObjectivesCollapsed(false);
@@ -992,6 +1021,65 @@ export default function Game() {
 
   function nameOf(playerId: string | null | undefined) {
     return players.find((player) => player.id === playerId)?.name ?? 'That player';
+  }
+
+  /**
+   * Saves a reopened game over the original. How it ended is worked out again
+   * from the corrected turns and concessions, so adding or undoing a
+   * concession here changes the result, and the server recalculates ELO in
+   * the same transaction as the correction.
+   */
+  function saveCorrections() {
+    if (!activeGame?.correctingGameId || isFinishingGame || editingRoundId) return;
+
+    if (!displayRounds.length) {
+      warningFeedback();
+      Alert.alert('No turns saved', 'A corrected game needs at least one turn.');
+      return;
+    }
+
+    const lastTurnPlayerId = displayRounds[displayRounds.length - 1]?.playerId ?? null;
+    const end = resolveCorrectionEnd({
+      targetPrestige,
+      totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
+      activePlayerIds,
+      lastTurnPlayerId,
+      savedWinnerId: gameDraft?.correction?.savedWinnerId ?? null,
+    });
+    if (!end) return;
+
+    if (end.kind === 'pick_winner') {
+      // No one reached the target and the lead is tied: the game is saved as
+      // called once the host picks the winner.
+      setTiedLeaderIds(end.leaderIds);
+      return;
+    }
+
+    const winnerName = nameOf(end.winnerId);
+    const outcomeLine =
+      end.endReason === 'last_standing'
+        ? `${winnerName} wins by concession at ${formatAgainstTarget(prestigeOf(end.winnerId))}.`
+        : end.endReason === 'called'
+          ? `No one reached the target, so the game is saved as called. ${winnerName} leads at ${formatAgainstTarget(prestigeOf(end.winnerId))} and wins.`
+          : `${winnerName} wins at ${formatAgainstTarget(prestigeOf(end.winnerId))}.`;
+    const concessionLine = concessions.length
+      ? `\n\nConceded: ${concessions.map((concession) => nameOf(concession.playerId)).join(', ')}.`
+      : '';
+
+    Alert.alert(
+      'Save corrections?',
+      `${outcomeLine}${concessionLine}\n\nThis replaces the saved game, and ratings are recalculated.`,
+      [
+        { text: 'Keep Editing', style: 'cancel' },
+        {
+          text: 'Save Corrections',
+          style: 'destructive',
+          onPress: () => {
+            void decideAndFinish({ winnerId: end.winnerId, endReason: end.endReason });
+          },
+        },
+      ],
+    );
   }
 
   function prestigeOf(
@@ -1480,6 +1568,32 @@ export default function Game() {
           targetPrestige={targetPrestige}
         />
 
+        {activeGame.correctingGameId ? (
+          <View
+            accessibilityRole="summary"
+            style={[
+              styles.sectionCard,
+              { borderColor: withAlpha(UI.success, 0.45), backgroundColor: withAlpha(UI.success, 0.1) },
+            ]}
+          >
+            <Text style={styles.sectionTitle}>
+              Correcting game from {formatDate(activeGame.createdAt)}
+            </Text>
+            <Text style={styles.previousRoundMetric}>
+              Fix turns with Edit Previous Turn, and add or undo a concession from Concessions.
+              Save Corrections replaces the original and recalculates ratings.
+            </Text>
+            {!gameOverCopy ? (
+              <ActionButton
+                title={isFinishingGame ? 'Saving…' : 'Save Corrections'}
+                onPress={saveCorrections}
+                disabled={isFinishingGame || Boolean(editingRoundId)}
+                accessibilityLabel="Save corrections over the original game"
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         <AppStatusBanner
           status={currentStatus}
           onDismiss={currentStatus ? clearCurrentStatus : null}
@@ -1519,6 +1633,7 @@ export default function Game() {
           otherPlayers={otherPlayers}
           currentAssistRecipients={current.assistRecipients ?? {}}
           currentAssistPrestigeRecipients={current.assistPrestigeRecipients ?? {}}
+          currentPrestigeLossByPlayer={prestigeLossByPlayer}
           onToggleAssist={toggleAssist}
           onSetAssistPrestige={setAssistPrestige}
           collapsed={assistsCollapsed}

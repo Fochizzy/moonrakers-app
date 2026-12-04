@@ -384,3 +384,57 @@ export function describeConcession(concession: Pick<GameConcession, "reason" | "
   const verb = concession.reason === "left_table" ? "Had to leave" : "Conceded";
   return `${verb} after ${turns} turn${turns === 1 ? "" : "s"}`;
 }
+
+// ---------------------------------------------------------------------------
+// Corrections
+// ---------------------------------------------------------------------------
+
+export type CorrectionEnd =
+  | { kind: "decided"; winnerId: string; endReason: GameEndReason }
+  /** Nobody reached the target and the lead is tied: the host picks. */
+  | { kind: "pick_winner"; leaderIds: string[] };
+
+/**
+ * How a corrected game ended, worked out again from its corrected turns and
+ * concessions, the same way the game would have ended live:
+ *   - one player left in: they win by concession;
+ *   - someone at the target: played out, decided as resolveTargetOutcome
+ *     decides it, with the player who took the last turn as the turn player;
+ *   - otherwise: the game was called, and the leader wins. A tied lead keeps
+ *     the originally saved winner when they are one of the tied leaders.
+ */
+export function resolveCorrectionEnd(input: {
+  targetPrestige: number | null | undefined;
+  totals: TotalsRef;
+  activePlayerIds: string[];
+  lastTurnPlayerId: string | null | undefined;
+  savedWinnerId?: string | null;
+}): CorrectionEnd | null {
+  if (input.activePlayerIds.length === 0) return null;
+
+  if (input.activePlayerIds.length === 1) {
+    return { kind: "decided", winnerId: input.activePlayerIds[0]!, endReason: "last_standing" };
+  }
+
+  const outcome = resolveTargetOutcome({
+    targetPrestige: input.targetPrestige,
+    totals: input.totals,
+    activePlayerIds: input.activePlayerIds,
+    turnPlayerId: input.lastTurnPlayerId,
+  });
+  if (outcome) {
+    return { kind: "decided", winnerId: outcome.winnerId, endReason: "played_out" };
+  }
+
+  const { leaderIds } = resolveCalledGameStandings({
+    totals: input.totals,
+    activePlayerIds: input.activePlayerIds,
+  });
+  if (leaderIds.length === 1) {
+    return { kind: "decided", winnerId: leaderIds[0]!, endReason: "called" };
+  }
+  if (input.savedWinnerId && leaderIds.includes(input.savedWinnerId)) {
+    return { kind: "decided", winnerId: input.savedWinnerId, endReason: "called" };
+  }
+  return { kind: "pick_winner", leaderIds };
+}

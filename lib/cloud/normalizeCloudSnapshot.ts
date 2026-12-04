@@ -68,7 +68,25 @@ type RawRound = {
   objective_count?: number | null;
   objective_prestige?: number | null;
   created_at?: string | null;
+  meta_type?: string | null;
+  linked_round_index?: number | null;
+  head_to_head_score_bonus?: number | null;
 };
+
+const ROUND_META_TYPES = new Set([
+  "main",
+  "bonusObjective",
+  "headToHeadFirstPlace",
+  "headToHeadSecondPlace",
+  "prestigeLoss",
+]);
+
+type RoundMetaType =
+  | "main"
+  | "bonusObjective"
+  | "headToHeadFirstPlace"
+  | "headToHeadSecondPlace"
+  | "prestigeLoss";
 
 type RawGame = {
   id: string;
@@ -79,6 +97,7 @@ type RawGame = {
   winner_profile_id?: string | null;
   end_reason?: string | null;
   target_prestige?: number | null;
+  corrected_at?: string | null;
   game_participants?: RawParticipant[] | null;
   game_rounds?: RawRound[] | null;
 };
@@ -262,7 +281,7 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
       };
     });
 
-    const rounds = [...(game.game_rounds ?? [])]
+    const sortedRawRounds = [...(game.game_rounds ?? [])]
       .sort((left, right) => {
         const byRoundIndex = toNumber(left.round_index) - toNumber(right.round_index);
         if (byRoundIndex !== 0) {
@@ -270,7 +289,16 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
         }
 
         return toMillis(left.created_at) - toMillis(right.created_at);
-      })
+      });
+    const roundIdByIndex = new Map<number, string>();
+    sortedRawRounds.forEach((round, index) => {
+      roundIdByIndex.set(
+        toNumber(round.round_index),
+        `${game.id}-round-${toNumber(round.round_index)}-${index}`,
+      );
+    });
+
+    const rounds = sortedRawRounds
       .map((round, index) => {
         const rawParticipantId = String(round.participant_id ?? "").trim();
         const playerId =
@@ -301,6 +329,16 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
           objectiveCount: toNumber(round.objective_count),
           objectivePrestige: toNumber(round.objective_prestige),
           createdAt: toMillis(round.created_at),
+          // Turn structure is only stored for games saved or corrected after it
+          // was added; older games load every round as a plain turn.
+          metaType: ROUND_META_TYPES.has(String(round.meta_type ?? ""))
+            ? (round.meta_type as RoundMetaType)
+            : undefined,
+          linkedTurnId:
+            typeof round.linked_round_index === "number"
+              ? roundIdByIndex.get(round.linked_round_index)
+              : undefined,
+          headToHeadScoreBonus: toNumber(round.head_to_head_score_bonus),
         };
       })
       .filter((round): round is NonNullable<typeof round> => Boolean(round));
@@ -345,6 +383,7 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
       totals,
       rounds,
       roundCount: rounds.length,
+      correctedAt: game.corrected_at ? toMillis(game.corrected_at) : undefined,
     });
 
     const endReason = normalizeGameEndReason(game.end_reason);

@@ -40,6 +40,14 @@ export type GameDraftGameplay = {
   endReason?: GameEndReason | null;
 };
 
+/** Set when the draft reopens a finished game from History to correct it. */
+export type GameDraftCorrection = {
+  gameId: string;
+  gameCreatedAt?: number | null;
+  /** The winner as saved, used to settle a tied lead when the game is called. */
+  savedWinnerId?: string | null;
+};
+
 export type GameDraft = {
   profileId: string;
   draftId: string;
@@ -53,6 +61,7 @@ export type GameDraft = {
   turnOrder: string[];
   playerSnapshots: GameDraftPlayerSnapshot[];
   gameplay?: GameDraftGameplay | null;
+  correction?: GameDraftCorrection | null;
 };
 
 export type GameDraftSyncStatus =

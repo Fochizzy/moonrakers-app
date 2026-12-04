@@ -66,6 +66,7 @@ export default function AssistSection({
   otherPlayers,
   currentAssistRecipients,
   currentAssistPrestigeRecipients,
+  currentPrestigeLossByPlayer,
   onToggleAssist,
   onSetAssistPrestige,
   collapsed,
@@ -82,6 +83,8 @@ export default function AssistSection({
   otherPlayers: Player[];
   currentAssistRecipients: Record<string, number>;
   currentAssistPrestigeRecipients: Record<string, number>;
+  /** Prestige lost this turn by players on the mission; shown as a negative net value. */
+  currentPrestigeLossByPlayer: Record<string, number>;
   onToggleAssist: (playerId: string, next: 0 | 1) => void;
   onSetAssistPrestige: (playerId: string, value: number) => void;
   collapsed: boolean;
@@ -166,10 +169,9 @@ export default function AssistSection({
           {visiblePlayers.map((player, index) => {
             const accent = getPlayerAccentColor(resolveStoredPlayerColor(player.color, index));
             const assistOn = toNumber(currentAssistRecipients[player.id]) > 0;
-            const assistPrestige = Math.max(
-              0,
-              toNumber(currentAssistPrestigeRecipients[player.id])
-            );
+            const assistPrestige =
+              Math.max(0, toNumber(currentAssistPrestigeRecipients[player.id])) -
+              Math.max(0, toNumber(currentPrestigeLossByPlayer[player.id]));
             const rowCollapsed = !!collapsedByPlayer[player.id];
             const rowIsCollapsing = !!collapsingAssistPlayers[player.id];
 
@@ -245,7 +247,7 @@ export default function AssistSection({
 
                         <View style={[styles.assistInlinePrestige, !assistOn && styles.disabled]}>
                           <ScaleButton
-                            disabled={!assistOn || assistPrestige <= 0}
+                            disabled={!assistOn}
                             onPress={() =>
                               onSetAssistPrestige(
                                 player.id,
@@ -253,12 +255,23 @@ export default function AssistSection({
                               )
                             }
                             accessibilityLabel={`Decrease assist prestige from ${player.name}`}
+                            accessibilityHint="Below zero records prestige lost on this mission"
                             style={styles.miniStepper}
                           >
                             <Text style={styles.miniStepperText}>-</Text>
                           </ScaleButton>
 
-                          <Text style={styles.miniValue}>
+                          <Text
+                            style={[
+                              styles.miniValue,
+                              assistPrestige < 0 && { color: UI.failure },
+                            ]}
+                            accessibilityLabel={
+                              assistPrestige < 0
+                                ? `${player.name} loses ${-assistPrestige} prestige`
+                                : `${player.name} gains ${assistPrestige} prestige`
+                            }
+                          >
                             {assistPrestige}
                           </Text>
 

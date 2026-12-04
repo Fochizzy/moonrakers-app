@@ -259,3 +259,28 @@ make a conceded player the winner.
 - `GameEndBadge` shows "Played to 15", "Called at 9 / 12" or "Won by concession" on history rows and the summary overview. It shows nothing for a played-out game with no target.
 - The summary ranks the winner first, then everyone who stayed in, then those who conceded with the latest concession first, which is the ELO order. Each conceder gets a Conceded or Left pill and "Conceded after N turns". The share text adds the end label and marks conceders.
 - `20261204070720_moonrakers_backfill_target_prestige` gives each earlier game the highest of 10, 12 and 15 that its winner reached. The table plays to those three and never above 15. Result: 29 games at 15, 2 at 12 (won on 12 and on 14), and 1 at 10.
+
+### Concessions in corrected games
+
+Games reopened from History (the corrections work, merged from
+`claude/optimistic-bell-5a4v4g`) take part in concessions:
+
+- `buildCorrectionDraft` brings back the game's target and concessions, and
+  remembers the saved winner. The game reopens undecided, with the turn on the
+  next player who is still in.
+- The correction banner has **Save Corrections**. `resolveCorrectionEnd`
+  works out the result from the corrected turns and concessions:
+  - One player left in: they win by concession.
+  - Someone at the target: played out, decided as live play decides it, with
+    the player who took the last turn as the turn player.
+  - Otherwise: called, and the leader wins. A tied lead keeps the saved winner
+    when that player is among the tied leaders, and otherwise asks the host
+    to pick.
+- `correct_completed_game` (migration `20261204071512`) stores the end reason,
+  the target and the concession fields, and checks them with the same rules
+  as a new save. It then runs `private.refresh_all_elo_snapshots()` in the
+  same transaction, so a saved correction always comes with up-to-date
+  ratings. The app skips its own follow-up ELO refresh for corrections.
+- App versions from before concessions send no end reason. Their corrections
+  keep the stored concessions, and are refused if the new winner had
+  conceded.

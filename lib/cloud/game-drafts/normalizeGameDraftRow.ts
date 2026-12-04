@@ -102,6 +102,27 @@ function normalizeGameplay(value: unknown): GameDraftGameplay | null {
   };
 }
 
+function normalizeCorrection(value: unknown): GameDraft["correction"] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+  const gameId = normalizeString(record.gameId);
+  if (!gameId) {
+    return null;
+  }
+
+  return {
+    gameId,
+    gameCreatedAt:
+      typeof record.gameCreatedAt === "number" && Number.isFinite(record.gameCreatedAt)
+        ? record.gameCreatedAt
+        : null,
+    savedWinnerId: normalizeString(record.savedWinnerId) || null,
+  };
+}
+
 export function normalizeGameDraftRow(row: GameDraftRow | null): GameDraft | null {
   if (!row) {
     return null;
@@ -172,5 +193,6 @@ export function normalizeGameDraftRow(row: GameDraftRow | null): GameDraft | nul
       : [],
     playerSnapshots,
     gameplay: normalizeGameplay(payload.gameplay),
+    correction: normalizeCorrection(payload.correction),
   };
 }

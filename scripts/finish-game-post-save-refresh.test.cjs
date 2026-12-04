@@ -21,7 +21,7 @@ assert.match(
 
 assert.match(
   controllerSource,
-  /const savedGameId = await saveCompletedGame\(/,
+  /const savedGameId = correctingGameId[\s\S]*?: await saveCompletedGame\(/,
   "expected the game-session controller to keep the saved game id for post-save refresh work",
 );
 
