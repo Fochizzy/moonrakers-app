@@ -39,7 +39,10 @@ const GAME_SELECT = `
     assist_prestige_recipients,
     objective_count,
     objective_prestige,
-    created_at
+    created_at,
+    meta_type,
+    linked_round_index,
+    head_to_head_score_bonus
   )
 `;
 

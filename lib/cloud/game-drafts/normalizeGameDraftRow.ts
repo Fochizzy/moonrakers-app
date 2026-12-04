@@ -1,3 +1,4 @@
+import type { TurnInputs } from "@/engine/gameEngine";
 import type {
   GameDraft,
   GameDraftGameplay,
@@ -51,44 +52,59 @@ function normalizePhase(value: unknown): GameDraftPhase {
     : "player_selection";
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function normalizeNumericMap(value: unknown): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(asRecord(value)).map(([id, amount]) => [id, normalizeNumber(amount)]),
+  );
+}
+
+function normalizeTurnInputs(record: Record<string, unknown>): TurnInputs {
+  return {
+    prestige: normalizeNumber(record.prestige),
+    contracts: normalizeNumber(record.contracts),
+    failures: normalizeNumber(record.failures),
+    assistRecipients: normalizeNumericMap(record.assistRecipients),
+    assistPrestigeRecipients: normalizeNumericMap(record.assistPrestigeRecipients),
+    objectiveCount: normalizeNumber(record.objectiveCount),
+    headToHeadFirstPlaceId: normalizeNullableString(record.headToHeadFirstPlaceId),
+    headToHeadSecondPlaceId: normalizeNullableString(record.headToHeadSecondPlaceId),
+    ...(record.objectiveAwardsByPlayer !== undefined && {
+      objectiveAwardsByPlayer: normalizeNumericMap(record.objectiveAwardsByPlayer),
+    }),
+    ...(record.prestigeLossByPlayer !== undefined && {
+      prestigeLossByPlayer: normalizeNumericMap(record.prestigeLossByPlayer),
+    }),
+    ...(record.stayAtBase === true && { stayAtBase: true }),
+  };
+}
+
 function normalizeGameplay(value: unknown): GameDraftGameplay | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
 
-  const record = value as Record<string, unknown>;
-  const currentRecord =
-    record.current && typeof record.current === "object" && !Array.isArray(record.current)
-      ? (record.current as Record<string, unknown>)
-      : {};
+  const record = asRecord(value);
+  const currentRecord = asRecord(record.current);
+  const rounds = Array.isArray(record.rounds) ? (record.rounds as GameDraftGameplay["rounds"]) : [];
+  const editingRoundId = normalizeNullableString(currentRecord.editingRoundId);
+  const suspendedTurn = currentRecord.suspendedTurn
+    ? normalizeTurnInputs(asRecord(currentRecord.suspendedTurn))
+    : null;
+  const editingKnownTurn = Boolean(editingRoundId && rounds.some((round) => round.id === editingRoundId));
 
   return {
     turnIndex: normalizeNumber(record.turnIndex),
-    rounds: Array.isArray(record.rounds) ? (record.rounds as GameDraftGameplay["rounds"]) : [],
-    totals:
-      record.totals && typeof record.totals === "object" && !Array.isArray(record.totals)
-        ? (record.totals as GameDraftGameplay["totals"])
-        : {},
-    current: {
-      prestige: normalizeNumber(currentRecord.prestige),
-      contracts: normalizeNumber(currentRecord.contracts),
-      failures: normalizeNumber(currentRecord.failures),
-      assistRecipients:
-        currentRecord.assistRecipients &&
-        typeof currentRecord.assistRecipients === "object" &&
-        !Array.isArray(currentRecord.assistRecipients)
-          ? (currentRecord.assistRecipients as Record<string, number>)
-          : {},
-      assistPrestigeRecipients:
-        currentRecord.assistPrestigeRecipients &&
-        typeof currentRecord.assistPrestigeRecipients === "object" &&
-        !Array.isArray(currentRecord.assistPrestigeRecipients)
-          ? (currentRecord.assistPrestigeRecipients as Record<string, number>)
-          : {},
-      objectiveCount: normalizeNumber(currentRecord.objectiveCount),
-      headToHeadFirstPlaceId: normalizeNullableString(currentRecord.headToHeadFirstPlaceId),
-      headToHeadSecondPlaceId: normalizeNullableString(currentRecord.headToHeadSecondPlaceId),
-    },
+    rounds,
+    totals: asRecord(record.totals) as GameDraftGameplay["totals"],
+    current: editingKnownTurn
+      ? { ...normalizeTurnInputs(currentRecord), editingRoundId, suspendedTurn }
+      : suspendedTurn ?? normalizeTurnInputs(currentRecord),
     roundCount: normalizeNumber(record.roundCount),
     selectedWinnerId: normalizeNullableString(record.selectedWinnerId),
   };
@@ -107,6 +123,9 @@ function normalizeCorrection(value: unknown): GameDraft["correction"] {
 
   return {
     gameId,
+    ...("expectedCorrectedAt" in record ? {
+      expectedCorrectedAt: normalizeNullableString(record.expectedCorrectedAt),
+    } : {}),
     gameCreatedAt:
       typeof record.gameCreatedAt === "number" && Number.isFinite(record.gameCreatedAt)
         ? record.gameCreatedAt

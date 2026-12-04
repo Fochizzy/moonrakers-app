@@ -1,4 +1,8 @@
+import { applyTurnPrestige, groupRoundsByTurn } from "@/engine/gameEngine";
+import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import type { StoredGame } from '@/utils/advancedStats';
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
+import { normalizeReplayRounds } from "@/utils/roundReplay";
 
 export const BASE_ELO = 1000;
 export const DEFAULT_K = 32;
@@ -83,20 +87,7 @@ function getPlayerTotals(game: EloGameLike, playerId: string) {
 }
 
 function getTotalPrestige(game: EloGameLike, playerId: string): number {
-  const totals = getPlayerTotals(game, playerId);
-  if (!totals) return 0;
-
-  const explicit = toFiniteNumber(totals.totalPrestige ?? totals.prestige);
-  if (explicit !== null) {
-    return explicit;
-  }
-
-  return Math.max(
-    0,
-    num(totals.directPrestige) +
-      num(totals.objectivePrestige) +
-      num(totals.assistPrestigeReceived)
-  );
+  return getTotalPrestigeFromTotals(getPlayerTotals(game, playerId));
 }
 
 function getEndScore(game: EloGameLike, playerId: string): number {
@@ -117,21 +108,13 @@ function getEndScore(game: EloGameLike, playerId: string): number {
   );
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
 /**
  * Replay a game turn by turn and record every player's running score after each
  * turn. Players who did not act on a turn carry their previous total forward, so
  * the result is a full grid: one standing for every player at every turn.
  *
- * Only the fields the server also persists on game_rounds are replayed, so this
- * stays in step with private.refresh_all_elo_snapshots. Anything the rounds
- * table cannot see (head-to-head mission bonuses, turn meta types) is absent
- * from both sides.
+ * The engine applies a turn's linked results before taking a snapshot, so
+ * recorded losses cannot carry a negative prestige balance into later turns.
  */
 function replayRounds(
   game: EloGameLike,
@@ -150,40 +133,34 @@ function replayRounds(
     score[playerId] = [];
   }
 
-  for (const rawRound of rounds) {
-    const round = asRecord(rawRound);
-    const actorId = String(round.playerId ?? "");
+  for (const turn of groupRoundsByTurn(normalizeReplayRounds(rounds))) {
+    applyTurnPrestige(prestigeTotals, turn);
 
-    if (actorId && actorId in prestigeTotals) {
-      const assistsGiven = Object.values(
-        asRecord(round.assistRecipients)
-      ).filter((value) => num(value) > 0).length;
-
-      prestigeTotals[actorId] =
-        (prestigeTotals[actorId] ?? 0) +
-        num(round.prestige) +
-        num(round.objectivePrestige ?? round.objectiveCount);
-      bonusTotals[actorId] =
-        (bonusTotals[actorId] ?? 0) +
-        num(round.contracts) * 5 - num(round.failures) * 4 + assistsGiven * 3;
+    for (const round of turn) {
+      const assistsGiven = isPlayableTurnMetaType(round.metaType)
+        ? Object.values(round.assistRecipients).filter((value) => value > 0).length
+        : 0;
+      bonusTotals[round.playerId] =
+        (bonusTotals[round.playerId] ?? 0) +
+        round.contracts * 5 - round.failures * 4 + assistsGiven * 3 +
+        (round.headToHeadScoreBonus ?? 0);
     }
 
-    for (const [recipientId, amount] of Object.entries(
-      asRecord(round.assistPrestigeRecipients)
-    )) {
-      if (recipientId in prestigeTotals) {
-        prestigeTotals[recipientId] = (prestigeTotals[recipientId] ?? 0) + num(amount);
-      }
-    }
-
+    const playable = isPlayableTurnMetaType(turn[0]?.metaType);
     for (const playerId of playerIds) {
       const prestigeTrail = prestige[playerId];
       const scoreTrail = score[playerId];
       if (!prestigeTrail || !scoreTrail) continue;
 
-      const runningPrestige = Math.max(0, prestigeTotals[playerId] ?? 0);
-      prestigeTrail.push(runningPrestige);
-      scoreTrail.push(runningPrestige + (bonusTotals[playerId] ?? 0));
+      const runningPrestige = prestigeTotals[playerId] ?? 0;
+      const runningScore = runningPrestige + (bonusTotals[playerId] ?? 0);
+      if (playable) {
+        prestigeTrail.push(runningPrestige);
+        scoreTrail.push(runningScore);
+      } else if (prestigeTrail.length) {
+        prestigeTrail[prestigeTrail.length - 1] = runningPrestige;
+        scoreTrail[scoreTrail.length - 1] = runningScore;
+      }
     }
   }
 

@@ -1,3 +1,5 @@
+import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
+
 export const ELO_CHART_MODE_OPTIONS = [
   { key: "elo", label: "ELO" },
   { key: "eloDelta", label: "Delta" },
@@ -170,12 +172,7 @@ function getTotalsWinnerCandidates(
         rawTotals && typeof rawTotals === "object" && !Array.isArray(rawTotals)
           ? (rawTotals as Record<string, unknown>)
           : {};
-      const totalPrestige =
-        toNumber(entry.totalPrestige) ||
-        toNumber(entry.prestige) ||
-        toNumber(entry.directPrestige) +
-          toNumber(entry.assistPrestigeReceived) +
-          toNumber(entry.objectivePrestige ?? entry.objectiveCount);
+      const totalPrestige = getTotalPrestigeFromTotals(entry);
 
       return {
         id,

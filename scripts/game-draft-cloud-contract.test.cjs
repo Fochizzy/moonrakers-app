@@ -7,6 +7,8 @@ const projectRoot = path.resolve(__dirname, "..");
 
 const migrationPath =
   path.join(projectRoot, "supabase/migrations/20260525164000_moonrakers_user_game_drafts.sql");
+const v2MigrationPath =
+  path.join(projectRoot, "supabase/migrations/20261204113505_moonrakers_safe_game_corrections_and_drafts.sql");
 const saveHelperPath =
   path.join(projectRoot, "lib/cloud/game-drafts/saveUserGameDraft.ts");
 
@@ -21,8 +23,13 @@ assert.match(migration, /payload jsonb not null/i);
 assert.match(migration, /alter table public\.user_game_drafts enable row level security/i);
 
 const saveSource = fs.readFileSync(saveHelperPath, "utf8");
-assert.match(saveSource, /\.from\("user_game_drafts"\)/);
-assert.match(saveSource, /upsert\(/);
-assert.match(saveSource, /onConflict:\s*"profile_id"/);
+assert.match(saveSource, /supabase\.rpc\("write_game_draft_v2"/);
+assert.match(saveSource, /expected_draft_id:\s*expected\?\.draftId \?\? null/);
+assert.match(saveSource, /expected_revision:\s*expected\?\.revision \?\? null/);
+
+const v2Migration = fs.readFileSync(v2MigrationPath, "utf8");
+assert.match(v2Migration, /if expected_draft_id is null then[\s\S]*on conflict \(profile_id\) do nothing/i);
+assert.match(v2Migration, /where d\.profile_id = target_profile_id and d\.draft_id = expected_draft_id\s+and d\.revision = expected_revision/i);
+assert.match(v2Migration, /alter policy user_game_drafts_select_self[\s\S]*and not \(payload \? 'draftFormat'\)/i);
 
 console.log("game-draft-cloud-contract.test.cjs passed");

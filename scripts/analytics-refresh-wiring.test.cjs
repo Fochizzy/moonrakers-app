@@ -13,8 +13,8 @@ const importSource = read(path.join("lib", "migration", "importLegacyPayload.ts"
 
 assert.match(
   saveSource,
-  /rpc\("save_completed_game"/,
-  "expected saveCompletedGame to persist completed games through the save_completed_game RPC",
+  /rpc\("save_completed_game_v2"/,
+  "expected saveCompletedGame to persist completed games through the versioned RPC",
 );
 
 assert.doesNotMatch(

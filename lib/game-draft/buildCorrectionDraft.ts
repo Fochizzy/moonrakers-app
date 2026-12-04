@@ -1,4 +1,10 @@
-import { buildTotals, type Round } from "@/engine/gameEngine.ts";
+import {
+  buildTotals,
+  getScoreForAssist,
+  getScoreForContracts,
+  getScoreForFailures,
+  type Round,
+} from "@/engine/gameEngine.ts";
 import { createUuid } from "@/lib/ids/uuid.ts";
 import { isPlayableTurnMetaType } from "@/utils/headToHeadMission.ts";
 
@@ -7,6 +13,7 @@ import type { GameDraft } from "./types.ts";
 type CorrectableGame = {
   id: string;
   createdAt?: number;
+  correctionVersion?: string | null;
   groupId?: string;
   groupName?: string;
   players?: Array<{
@@ -19,6 +26,7 @@ type CorrectableGame = {
     startOrder?: number;
   }>;
   rounds?: Round[];
+  totals?: NonNullable<GameDraft["gameplay"]>["totals"];
 };
 
 function finiteOr(value: unknown, fallback: number) {
@@ -71,6 +79,21 @@ export function buildCorrectionDraft({
     throw new Error("This game has no round-by-round detail to correct.");
   }
 
+  if (rounds.every((round) => !round.metaType && !round.headToHeadScoreBonus)) {
+    // Legacy saves kept placement bonuses in each player's score but omitted
+    // the attribution. Carry the saved bonus on their last available row.
+    for (const playerId of orderedIds) {
+      const saved = game.totals?.[playerId];
+      if (!saved || !Number.isFinite(saved.score) || !Number.isFinite(saved.totalPrestige)) continue;
+      const baseline = Number(saved.totalPrestige) + getScoreForContracts(saved.contracts ?? 0) +
+        getScoreForAssist(saved.assists ?? 0) - getScoreForFailures(saved.failures ?? 0);
+      const bonus = Number(saved.score) - baseline;
+      if (bonus <= 0) continue;
+      const lastRound = rounds.slice().reverse().find((round) => round.playerId === playerId);
+      if (lastRound) lastRound.headToHeadScoreBonus = bonus;
+    }
+  }
+
   const playedTurns = rounds.filter((round) => isPlayableTurnMetaType(round.metaType)).length;
 
   return {
@@ -108,13 +131,14 @@ export function buildCorrectionDraft({
         headToHeadFirstPlaceId: null,
         headToHeadSecondPlaceId: null,
       },
-      roundCount: rounds.length,
+      roundCount: playedTurns,
       // The winner is recomputed from the corrected scores when finishing.
       selectedWinnerId: null,
     },
     correction: {
       gameId,
       gameCreatedAt: finiteOr(game.createdAt, now),
+      ...("correctionVersion" in game ? { expectedCorrectedAt: game.correctionVersion ?? null } : {}),
     },
   };
 }

@@ -20,6 +20,7 @@ import {
 } from "@/utils/appRoutes";
 import { buildReplayTimeline } from "@/utils/buildReplayTimeline";
 import { formatDate } from "@/utils/formatters";
+import { getGameTurnCount, getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { toNumber } from "@/utils/numbers";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
@@ -58,6 +59,7 @@ type Game = {
   createdAt?: number;
   players?: Player[];
   rounds?: Round[];
+  timeline?: Round[];
   totals?: Record<string, Totals>;
   winnerId?: string;
   selectedWinnerId?: string;
@@ -67,15 +69,6 @@ type Game = {
 function getWinnerId(game?: Game): string | undefined {
   if (!game) return undefined;
   return game.winnerId ?? game.selectedWinnerId ?? game.manualWinnerId;
-}
-
-function getTotalPrestige(totals?: Totals): number {
-  const explicit = totals?.totalPrestige ?? totals?.prestige;
-  if (typeof explicit === "number" && Number.isFinite(explicit)) {
-    return explicit;
-  }
-
-  return toNumber(totals?.directPrestige) + toNumber(totals?.assistPrestigeReceived);
 }
 
 function safeDivide(numerator: number, denominator: number) {
@@ -157,7 +150,8 @@ export default function GameTrendsScreen() {
   const sectionOffsets = useRef<Record<string, number>>({});
 
   const players = game?.players ?? [];
-  const rounds = game?.rounds ?? [];
+  const rounds = game?.rounds?.length ? game.rounds : game?.timeline ?? [];
+  const roundsCount = getGameTurnCount(game);
   const totals = game?.totals ?? {};
   const winnerId = getWinnerId(game);
   const winner = players.find((player) => player.id === winnerId);
@@ -176,32 +170,21 @@ export default function GameTrendsScreen() {
     });
   }, [players]);
 
-  const prestigeTrendRows = useMemo(() => {
-    const running: Record<string, number> = {};
-    players.forEach((player) => {
-      running[player.id] = 0;
-    });
-
-    return rounds.map((round, index) => {
-      // Prestige never drops below 0, even when a larger loss is recorded.
-      running[round.playerId] = Math.max(
-        0,
-        (running[round.playerId] ?? 0) + toNumber(round.prestige),
-      );
-
-      return {
-        round: index + 1,
-        leaderId: [...players].sort((a, b) => (running[b.id] ?? 0) - (running[a.id] ?? 0))[0]
-          ?.id,
-        values: { ...running },
-      };
-    });
-  }, [players, rounds]);
-
   const replayTimeline = useMemo(
     () => buildReplayTimeline(rounds, players),
     [rounds, players],
   );
+
+  const prestigeTrendRows = useMemo(() => replayTimeline.map(({ round, snapshot }) => {
+    const values = Object.fromEntries(
+      players.map((player) => [player.id, snapshot[player.id]?.totalPrestige ?? 0]),
+    );
+    return {
+      round,
+      leaderId: [...players].sort((a, b) => (values[b.id] ?? 0) - (values[a.id] ?? 0))[0]?.id,
+      values,
+    };
+  }), [players, replayTimeline]);
 
   const turnOrderEffectRows = useMemo(() => {
     return orderedPlayers.map((player, index) => {
@@ -214,7 +197,7 @@ export default function GameTrendsScreen() {
           typeof player.startOrder === "number" && Number.isFinite(player.startOrder)
             ? player.startOrder + 1
             : index + 1,
-        totalPrestige: getTotalPrestige(stat),
+        totalPrestige: getTotalPrestigeFromTotals(stat),
         directPrestige: toNumber(stat?.directPrestige),
         assistPrestige: toNumber(stat?.assistPrestigeReceived),
         score: toNumber(stat?.score),
@@ -287,7 +270,7 @@ export default function GameTrendsScreen() {
         id: player.id,
         name: player.name,
         color: player.color,
-        totalPrestige: getTotalPrestige(stat),
+        totalPrestige: getTotalPrestigeFromTotals(stat),
         directPrestige: toNumber(stat?.directPrestige),
         assistPrestige: toNumber(stat?.assistPrestigeReceived),
         score: toNumber(stat?.score),
@@ -351,7 +334,7 @@ export default function GameTrendsScreen() {
         <HeroCard
           eyebrow="Postgame"
           title="Game Trends & Breakdown"
-          subtitle={`${formatDate(game.createdAt)} | ${rounds.length} rounds | Winner ${winner?.name ?? "Unknown"}`}
+          subtitle={`${formatDate(game.createdAt)} | ${roundsCount} rounds | Winner ${winner?.name ?? "Unknown"}`}
           size="compact"
           variant="stat"
           actions={
@@ -373,7 +356,7 @@ export default function GameTrendsScreen() {
         >
           <View style={styles.summaryGrid}>
             <StatPill label="Players" value={players.length} />
-            <StatPill label="Rounds" value={rounds.length} />
+            <StatPill label="Rounds" value={roundsCount} />
             <StatPill label="Winner" value={winner?.name ?? "-"} />
             <StatPill
               label="Top Prestige"

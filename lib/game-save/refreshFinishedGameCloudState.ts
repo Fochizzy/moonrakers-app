@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 type Input = {
   gameId: string;
   participantProfileIds: string[];
+  correction?: boolean;
 };
 
 /**
@@ -76,7 +77,8 @@ export async function refreshFinishedGameCloudState(input: Input) {
     );
   }
 
-  await callWithRetry("refresh_elo_rollups", () =>
-    supabase.rpc("refresh_elo_rollups"),
+  const eloRefresh = input.correction ? "reconcile_stale_rollup" : "refresh_elo_rollups";
+  await callWithRetry(eloRefresh, () =>
+    supabase.rpc(eloRefresh),
   );
 }

@@ -147,7 +147,10 @@ export default function HomeScreen() {
   const [playerAccessError, setPlayerAccessError] = useState<string | null>(null);
   const [playerAccessNotice, setPlayerAccessNotice] = useState<string | null>(null);
   const [checkingGroupId, setCheckingGroupId] = useState<string | null>(null);
-  const selectionDraftId = useRef(gameDraft?.draftId ?? createUuid()).current;
+  const selectionDraftIdRef = useRef(createUuid());
+  const ordinaryDraft = gameDraft?.correction ? null : gameDraft;
+  const selectionDraftId = ordinaryDraft?.draftId ?? selectionDraftIdRef.current;
+  const previousDraftId = useRef(gameDraft?.draftId);
 
   const startPulse = useRef(new Animated.Value(1)).current;
   const startGlowOpacity = useRef(new Animated.Value(0)).current;
@@ -415,27 +418,36 @@ export default function HomeScreen() {
   }, [visibleGroups]);
 
   useEffect(() => {
-    if (!gameDraft || !canResumeDraft(gameDraft) || !gameDraft.selectedPlayerIds.length) {
+    const previous = previousDraftId.current;
+    previousDraftId.current = gameDraft?.draftId;
+    if (!gameDraft && previous) {
+      selectionDraftIdRef.current = createUuid();
+      setSelectedIds(ensureRequiredPlayerSelection([], signedInPlayerId));
+      setSelectedGroup(null);
+      setAuthorizedPlayerIds([]);
+      setPlayerAccessNotice(null);
+    }
+    if (!ordinaryDraft || !canResumeDraft(ordinaryDraft) || !ordinaryDraft.selectedPlayerIds.length) {
       return;
     }
 
     setSelectedIds((current) => {
       const next = ensureRequiredPlayerSelection(
-        gameDraft.selectedPlayerIds,
+        ordinaryDraft.selectedPlayerIds,
         signedInPlayerId,
       );
       return sameOrderedIds(current, next) ? current : next;
     });
 
-    if (!gameDraft.selectedGroupId) {
+    if (!ordinaryDraft.selectedGroupId) {
       setSelectedGroup(null);
       return;
     }
 
     const restoredGroup =
-      visibleGroups.find((group) => group.id === gameDraft.selectedGroupId) ?? null;
+      visibleGroups.find((group) => group.id === ordinaryDraft.selectedGroupId) ?? null;
     setSelectedGroup(restoredGroup);
-  }, [gameDraft, signedInPlayerId, visibleGroups]);
+  }, [gameDraft, ordinaryDraft, signedInPlayerId, visibleGroups]);
 
   useEffect(() => {
     if (canStart && !prevCanStart.current) {
@@ -645,7 +657,7 @@ export default function HomeScreen() {
 
       if (!idsNeedingAccess.length) {
         await authorizeSharedGroupForFastSetup({
-          draftId: gameDraft?.draftId ?? selectionDraftId,
+          draftId: selectionDraftId,
           groupId: group.id,
         });
         setSelectedGroup(group);
@@ -669,7 +681,7 @@ export default function HomeScreen() {
 
   const finishPendingGroupAuthorization = async (group: GroupLike) => {
     await authorizeSharedGroupForFastSetup({
-      draftId: gameDraft?.draftId ?? selectionDraftId,
+      draftId: selectionDraftId,
       groupId: group.id,
     });
 
@@ -695,7 +707,7 @@ export default function HomeScreen() {
 
     try {
       const verified = await verifyPlayerForGame({
-        draftId: gameDraft?.draftId ?? selectionDraftId,
+        draftId: selectionDraftId,
         profileId: pendingAccessPlayer.id,
         passcode,
       });
@@ -761,7 +773,7 @@ export default function HomeScreen() {
     try {
       const guest = await createGuestProfile(input);
       const verified = await verifyPlayerForGame({
-        draftId: gameDraft?.draftId ?? selectionDraftId,
+        draftId: selectionDraftId,
         profileId: guest.id,
         passcode: input.passcode,
       });
@@ -871,11 +883,11 @@ export default function HomeScreen() {
     const selectedPlayerIds = effectiveGroup ? effectiveGroup.playerIds : selectedIds;
     const timestamp = Date.now();
 
-    await replaceDraft({
+    const prepared = await replaceDraft({
       profileId: authSession.user.id,
-      draftId: gameDraft?.draftId ?? selectionDraftId,
+      draftId: selectionDraftId,
       phase: "setup",
-      revision: gameDraft?.revision ?? 0,
+      revision: ordinaryDraft?.revision ?? 0,
       updatedAt: timestamp,
       deviceUpdatedAt: timestamp,
       selectedPlayerIds,
@@ -894,7 +906,9 @@ export default function HomeScreen() {
       gameplay: null,
     });
 
-    router.push(APP_ROUTES.gameSetup);
+    if (prepared && useStore.getState().gameDraft?.draftId === selectionDraftId) {
+      router.push(APP_ROUTES.gameSetup);
+    }
   };
 
   const startGame = () => {

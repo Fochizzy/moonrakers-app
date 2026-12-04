@@ -1,3 +1,6 @@
+import { isLinkedTurnMetaType } from "@/utils/headToHeadMission";
+import { countPlayableTurns } from "@/utils/roundReplay";
+
 import type {
   ArchiveGame,
   ArchiveGamePlayer,
@@ -94,6 +97,7 @@ function toArchiveGamePlayer(value: unknown, index: number): ArchiveGamePlayer {
 
 function toArchiveRound(value: unknown, index: number): ArchiveRound {
   const round = asRecord(value);
+  const metaType = toOptionalText(round.metaType);
 
   return {
     assistPrestigeRecipients: toNumericRecord(round.assistPrestigeRecipients),
@@ -101,7 +105,12 @@ function toArchiveRound(value: unknown, index: number): ArchiveRound {
     contracts: toNumber(round.contracts),
     createdAt: toNumber(round.createdAt),
     failures: toNumber(round.failures),
+    headToHeadScoreBonus: toNumber(round.headToHeadScoreBonus),
     id: toText(round.id) || `round-${index}`,
+    linkedTurnId: toOptionalText(round.linkedTurnId) ?? undefined,
+    metaType: metaType === "main" || isLinkedTurnMetaType(metaType)
+      ? metaType as ArchiveRound["metaType"]
+      : undefined,
     objectiveCount: toNumber(round.objectiveCount),
     objectivePrestige: toNumber(round.objectivePrestige),
     playerId: toText(round.playerId),
@@ -135,9 +144,10 @@ export function toArchiveGame(value: unknown): ArchiveGame | null {
     id,
     players,
     roundCount:
+      !rounds.some((round) => isLinkedTurnMetaType(round.metaType)) &&
       typeof roundCount === "number" && Number.isFinite(roundCount)
         ? roundCount
-        : rounds.length,
+        : countPlayableTurns(rounds),
     rounds,
     totals,
     winnerId:

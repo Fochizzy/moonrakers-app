@@ -42,8 +42,8 @@ assert.doesNotMatch(
 );
 assert.match(
   historySource,
-  /args\.hydrateCloudSnapshot\(await loadHydratedCloudState\(activeSession as AuthSession\)\)/,
-  "expected history refresh to pass the shared helper payload straight into hydration",
+  /const snapshot = await loadHydratedCloudState\(activeSession as AuthSession\);\s*if \(useStore\.getState\(\)\.authSession\?\.user\?\.id === activeSession\.user\.id\) \{\s*args\.hydrateCloudSnapshot\(snapshot\);/,
+  "expected history refresh to hydrate the shared snapshot only for the same signed-in account",
 );
 assert.doesNotMatch(
   historySource,

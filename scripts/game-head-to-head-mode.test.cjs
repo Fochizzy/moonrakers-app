@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const { readGameScreenSource } = require("./support/game-screen-source.cjs");
 
 const source = readGameScreenSource();
@@ -9,16 +11,11 @@ assert.match(
   "expected an active head-to-head mission to count as a valid turn mode even without contract or failure buttons",
 );
 
+const picker = fs.readFileSync(path.join(__dirname, "../app/head-to-head-mission.tsx"), "utf8");
 assert.match(
-  source,
-  /function syncHeadToHeadMissionMode\(\) \{[\s\S]*assistRecipients\[player\.id\] = 0;[\s\S]*assistPrestigeRecipients\[player\.id\] = 0;[\s\S]*setStayAtBaseSelected\(false\);[\s\S]*setContractChoice\(0\);[\s\S]*setFailureChoice\(0\);[\s\S]*setHiddenAssistPlayers\(nextHidden\);[\s\S]*prestige: 0,[\s\S]*contracts: 0,[\s\S]*failures: 0,[\s\S]*headToHeadFirstPlaceId: current\.headToHeadFirstPlaceId \?\? null,[\s\S]*headToHeadSecondPlaceId: current\.headToHeadSecondPlaceId \?\? null,[\s\S]*\}/s,
-  "expected head-to-head mode activation to clear assists and reset the direct-prestige fields into mission mode",
-);
-
-assert.match(
-  source,
-  /useEffect\(\(\) => \{[\s\S]*if \(!headToHeadMissionActive\) return;[\s\S]*syncHeadToHeadMissionMode\(\);[\s\S]*\}, \[\s*headToHeadMissionActive,\s*current\.headToHeadFirstPlaceId,\s*current\.headToHeadSecondPlaceId,\s*\]\);/s,
-  "expected the game screen to re-apply mission mode whenever the active head-to-head selection changes so assists reset back to none",
+  picker,
+  /\.\.\.\(nextSelection\.firstPlaceId && nextSelection\.secondPlaceId && \{[\s\S]*prestige: 0,[\s\S]*contracts: 0,[\s\S]*failures: 0,[\s\S]*assistRecipients: \{\},[\s\S]*assistPrestigeRecipients: \{\},[\s\S]*prestigeLossByPlayer: \{\},[\s\S]*stayAtBase: false,/,
+  "expected choosing placements to reset regular mission inputs in the saved draft",
 );
 
 assert.match(

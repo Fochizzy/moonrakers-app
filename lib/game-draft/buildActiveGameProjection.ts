@@ -55,5 +55,6 @@ export function buildActiveGameProjection(draft: GameDraft): ActiveGame {
     showTieBreaker: false,
     roundCount: draft.gameplay?.roundCount ?? 0,
     correctingGameId: draft.correction?.gameId || undefined,
+    expectedCorrectedAt: draft.correction?.expectedCorrectedAt,
   };
 }

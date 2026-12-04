@@ -12,8 +12,8 @@ const source = read(path.join("lib", "game-draft", "useSyncedGameDraft.ts"));
 
 assert.match(
   source,
-  /const saveInFlightRef = useRef<Promise<void> \| null>\(null\);/,
-  "expected useSyncedGameDraft to track an in-flight draft save promise",
+  /let saveInFlight(?:\s*:\s*Promise<void>)? = Promise\.resolve/,
+  "expected queued writes and explicit discard to share the in-flight save promise",
 );
 
 assert.match(
@@ -24,44 +24,20 @@ assert.match(
 
 assert.match(
   source,
-  /async function waitForDraftSaveIdle\(\)/,
-  "expected useSyncedGameDraft to expose a helper that waits for queued or in-flight draft saves",
-);
-
-assert.match(
-  source,
-  /clearTimeout\(saveTimerRef\.current\);[\s\S]*saveTimerRef\.current = null;/,
-  "expected waitForDraftSaveIdle to cancel queued draft saves before discard starts",
-);
-
-assert.match(
-  source,
-  /const inFlightSave = saveInFlightRef\.current;[\s\S]*await inFlightSave;/,
-  "expected waitForDraftSaveIdle to wait for an already-running draft save before deleting the cloud row",
-);
-
-assert.match(
-  source,
   /async function discardUnfinishedGame\(profileIdOverride\?: string \| null\)/,
   "expected useSyncedGameDraft to expose a dedicated explicit discard helper",
 );
 
 assert.match(
   source,
-  /await waitForDraftSaveIdle\(\);/,
-  "expected explicit discard to coordinate with draft-save lifecycle before cloud deletion",
+  /draftsBeingRemoved\.add\(draft\.draftId\)[\s\S]*await saveInFlight;[\s\S]*await deleteUserGameDraft\(normalizedProfileId, current\.draftId, current\.revision\);/,
+  "expected discard to suppress new writes, wait for an in-flight save, and delete exactly the current draft revision",
 );
 
 assert.match(
   source,
-  /await deleteUserGameDraft\(normalizedProfileId\);/,
-  "expected explicit discard to delete the Supabase unfinished draft before clearing local state",
-);
-
-assert.match(
-  source,
-  /clearActiveGame\(\);[\s\S]*clearGameDraft\(\);[\s\S]*await remove\("gameDraft"\);/,
-  "expected explicit discard to clear activeGame, gameDraft, and the local draft shadow after successful delete",
+  /if \(isCurrentProfile\(normalizedProfileId\) && useStore\.getState\(\)\.gameDraft\?\.draftId === draft\?\.draftId\) \{\s*clearGameDraft\(\);\s*await writeShadow\(\(\) => remove\("gameDraft"\)\);/,
+  "expected explicit discard to clear local state only for the matching profile and draft",
 );
 
 assert.match(

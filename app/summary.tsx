@@ -10,15 +10,19 @@ import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
+import { groupRoundsByTurn } from "@/engine/gameEngine";
 import { usePlayers } from "@/store/useStore";
 import { useResolvedGame } from "@/lib/cloud/useResolvedGame";
 import { COLORS } from "@/utils/colors";
 import { formatDate } from "@/utils/formatters";
 import { buildGameTrendsRoute } from "@/utils/appRoutes";
 import {
+  getGameTurnCount,
   getResolvedTotalsForPlayer,
+  getTotalPrestigeFromTotals,
   getWinnerIdFromGame,
 } from "@/utils/gameTotals";
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
 import { toNumber } from "@/utils/numbers";
 import { buildReplayAssistSummary } from "@/utils/replayAssists";
 import { buildGameResultShareText } from "@/utils/shareGameResult";
@@ -50,6 +54,7 @@ type PlayerTotals = {
 
 type RoundLike = {
   id?: string;
+  linkedTurnId?: string;
   playerId?: string;
   prestige?: number;
   score?: number;
@@ -57,6 +62,8 @@ type RoundLike = {
   assists?: number;
   failures?: number;
   objectivePrestige?: number;
+  objectiveCount?: number;
+  headToHeadScoreBonus?: number;
   directPrestige?: number;
   assistPrestigeReceived?: number;
   turnOrder?: number;
@@ -92,23 +99,6 @@ function getWinnerId(game?: StoredGame): string | undefined {
   return getWinnerIdFromGame(game);
 }
 
-function getRoundsCount(game?: StoredGame): number {
-  if (!game) return 0;
-  if (
-    typeof game.roundCount === "number" &&
-    Number.isFinite(game.roundCount)
-  ) {
-    return game.roundCount;
-  }
-  if (Array.isArray(game.rounds) && game.rounds.length > 0) {
-    return game.rounds.length;
-  }
-  if (Array.isArray(game.timeline) && game.timeline.length > 0) {
-    return game.timeline.length;
-  }
-  return 0;
-}
-
 function getPlayerName(
   playerId: string | undefined,
   gamePlayers: Array<{ id: string; name?: string }> | undefined,
@@ -135,31 +125,24 @@ function getPlayerColor(
   return COLORS.accent;
 }
 
-function getTotalPrestige(totals?: PlayerTotals): number {
-  const explicit = totals?.totalPrestige ?? totals?.prestige;
-  if (typeof explicit === "number" && Number.isFinite(explicit)) {
-    return explicit;
-  }
-
-  return (
-    toNumber(totals?.directPrestige) +
-    toNumber(totals?.assistPrestigeReceived) +
-    toNumber(totals?.objectivePrestige)
-  );
-}
-
 function buildReplayRows(game?: StoredGame) {
   if (!game) return [];
 
-  const source =
-    Array.isArray(game.timeline) && game.timeline.length > 0
-      ? game.timeline
-      : Array.isArray(game.rounds)
-        ? game.rounds
-        : [];
+  const source = game.rounds?.length ? game.rounds : game.timeline ?? [];
+  const turns = groupRoundsByTurn(source).filter(([item]) =>
+    item && isPlayableTurnMetaType(item.metaType),
+  );
 
-  return source.map((item, index) => {
+  return turns.map(([item, ...linked], index) => {
     const assistSummary = buildReplayAssistSummary(item);
+    const prestigeLosses = linked.filter((round) => round.metaType === "prestigeLoss");
+    const awards = linked.flatMap((round) => {
+      const objective = toNumber(round.objectiveCount ?? round.objectivePrestige);
+      const score = toNumber(round.headToHeadScoreBonus);
+      if (objective) return [{ round, label: `+${objective} objective prestige` }];
+      if (score) return [{ round, label: `+${score} head-to-head score` }];
+      return [];
+    });
 
     return {
       key: item?.id ?? `turn-${index}`,
@@ -168,7 +151,9 @@ function buildReplayRows(game?: StoredGame) {
       directPrestige: toNumber(item?.directPrestige ?? item?.prestige ?? item?.score),
       assistPrestige: assistSummary.assistPrestige,
       assistShares: assistSummary.shares,
-      objectivePrestige: toNumber(item?.objectivePrestige),
+      objectivePrestige: toNumber(item?.objectivePrestige ?? item?.objectiveCount),
+      prestigeLosses,
+      awards,
       contracts: toNumber(item?.contracts),
       assists: assistSummary.assistCount,
       failures: toNumber(item?.failures),
@@ -235,7 +220,7 @@ export default function SummaryScreen() {
     () => getPlayerName(winnerId, game?.players, players),
     [game?.players, players, winnerId],
   );
-  const roundsCount = useMemo(() => getRoundsCount(game), [game]);
+  const roundsCount = useMemo(() => getGameTurnCount(game), [game]);
 
   const gameTitle = game?.groupName
     ? game.groupName
@@ -254,7 +239,7 @@ export default function SummaryScreen() {
           id: player.id,
           name: getPlayerName(player.id, game.players, players),
           color: getPlayerColor(player.id, game.players, players),
-          totalPrestige: getTotalPrestige(totals),
+          totalPrestige: getTotalPrestigeFromTotals(totals),
           directPrestige: toNumber(totals?.directPrestige),
           assistPrestigeReceived: toNumber(totals?.assistPrestigeReceived),
           assistPrestigeSent: toNumber(totals?.assistPrestigeSent),
@@ -282,12 +267,7 @@ export default function SummaryScreen() {
 
   const pace = useMemo(() => {
     if (!game) return null;
-    const source =
-      Array.isArray(game.timeline) && game.timeline.length > 0
-        ? game.timeline
-        : Array.isArray(game.rounds)
-          ? game.rounds
-          : [];
+    const source = game.rounds?.length ? game.rounds : game.timeline ?? [];
 
     return buildGamePace(source as never, (game.players ?? []) as never);
   }, [game]);
@@ -614,7 +594,9 @@ export default function SummaryScreen() {
                     </View>
 
                     <View style={styles.turnChip}>
-                      <Text style={styles.turnChipText}>+{row.directPrestige}</Text>
+                      <Text style={styles.turnChipText}>
+                        {row.directPrestige >= 0 ? "+" : ""}{row.directPrestige}
+                      </Text>
                     </View>
                   </View>
 
@@ -629,6 +611,38 @@ export default function SummaryScreen() {
                     <ReplayMetric label="Assists" value={row.assists} />
                     <ReplayMetric label="Failures" value={row.failures} />
                   </View>
+
+                  {row.prestigeLosses.length > 0 ? (
+                    <View style={styles.assistBlock}>
+                      <Text style={styles.assistBlockLabel}>Mission prestige lost</Text>
+                      <View style={styles.assistChipRow}>
+                        {row.prestigeLosses.map((loss, index) => (
+                          <View key={loss.id ?? index} style={styles.assistChip}>
+                            <Text style={styles.assistChipName} numberOfLines={1}>
+                              {getPlayerName(loss.playerId, game.players, players)}
+                            </Text>
+                            <Text style={styles.assistChipValue}>{toNumber(loss.prestige)}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {row.awards.length > 0 ? (
+                    <View style={styles.assistBlock}>
+                      <Text style={styles.assistBlockLabel}>Awards</Text>
+                      <View style={styles.assistChipRow}>
+                        {row.awards.map(({ round, label }, index) => (
+                          <View key={round.id ?? index} style={styles.assistChip}>
+                            <Text style={styles.assistChipName} numberOfLines={1}>
+                              {getPlayerName(round.playerId, game.players, players)}
+                            </Text>
+                            <Text style={styles.assistChipValue}>{label}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  ) : null}
 
                   {row.assistShares.length > 0 ? (
                     <View style={styles.assistBlock}>

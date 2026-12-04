@@ -44,9 +44,14 @@ assert.match(
 );
 
 assert.match(
+  controllerSource,
+  /correction: Boolean\(correctingGameId\)/,
+  "expected the follow-up to distinguish correction from new game",
+);
+assert.match(
   refreshHelperSource,
-  /rpc\("refresh_elo_rollups"/,
-  "expected the post-save refresh helper to refresh the ELO leaderboard through a dedicated RPC",
+  /const eloRefresh = input\.correction \? "reconcile_stale_rollup" : "refresh_elo_rollups";[\s\S]*supabase\.rpc\(eloRefresh\)/,
+  "expected new games to refresh Elo and corrections to reconcile only if the database result is stale",
 );
 
 console.log("finish-game-post-save-refresh.test.cjs passed");

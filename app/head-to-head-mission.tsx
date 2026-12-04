@@ -14,6 +14,7 @@ import Text from "@/components/ui/Text";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
 import { useActiveGame } from "@/store/useStore";
 import { APP_ROUTES } from "@/utils/appRoutes";
+import { countPlayableTurns } from "@/utils/roundReplay";
 import {
   hasHeadToHeadSelection,
   sanitizeHeadToHeadSelection,
@@ -121,10 +122,19 @@ export default function HeadToHeadMissionScreen() {
       current: {
         ...EMPTY_CURRENT_STATE,
         ...current,
+        ...(nextSelection.firstPlaceId && nextSelection.secondPlaceId && {
+          prestige: 0,
+          contracts: 0,
+          failures: 0,
+          assistRecipients: {},
+          assistPrestigeRecipients: {},
+          prestigeLossByPlayer: {},
+          stayAtBase: false,
+        }),
         headToHeadFirstPlaceId: nextSelection.firstPlaceId,
         headToHeadSecondPlaceId: nextSelection.secondPlaceId,
       },
-      roundCount: activeGame.roundCount ?? (activeGame.rounds ?? []).length,
+      roundCount: countPlayableTurns(activeGame.rounds ?? []),
       selectedWinnerId: activeGame.selectedWinnerId ?? null,
     };
 

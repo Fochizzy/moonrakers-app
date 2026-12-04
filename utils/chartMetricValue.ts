@@ -1,3 +1,6 @@
+import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
+import { readFiniteNumber } from "@/utils/numbers";
+
 type UnknownRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): UnknownRecord {
@@ -53,12 +56,14 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
     toChartNumber(source.turnCount) ||
     1;
 
-  const totalPrestige =
-    toChartNumber(source.totalPrestige) ||
-    toChartNumber(source.prestige) ||
-    directPrestige + assistPrestigeReceived + objectivePrestige;
+  const totalPrestige = getTotalPrestigeFromTotals({
+    ...source,
+    directPrestige,
+    assistPrestigeReceived,
+    objectiveCount: objectivePrestige,
+  });
 
-  const score = toChartNumber(source.score) || totalPrestige;
+  const score = readFiniteNumber(source.score) ?? totalPrestige;
 
   switch (statKey) {
     case 'score':
@@ -66,7 +71,7 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
     case 'totalPrestige':
       return totalPrestige;
     case 'prestige':
-      return toChartNumber(source.prestige) || totalPrestige;
+      return totalPrestige;
     case 'directPrestige':
       return directPrestige;
     case 'assistPrestigeReceived':
@@ -92,7 +97,7 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
       return attempts > 0 ? (contracts / attempts) * 100 : 0;
     }
     case 'netPrestige':
-      return directPrestige + assistPrestigeReceived + objectivePrestige;
+      return totalPrestige;
     case 'supportBalance':
       return assistPrestigeReceived - directPrestige;
     default:

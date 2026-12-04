@@ -86,7 +86,8 @@ export async function loadCloudGameById(gameId: string) {
     games: [data],
   });
 
-  return snapshot.games[0] ?? null;
+  const game = snapshot.games[0];
+  return game ? { ...game, correctionVersion: data.corrected_at ?? null } : null;
 }
 
 export default loadCloudGameById;

@@ -5,14 +5,12 @@ const { readGameScreenSource } = require("./support/game-screen-source.cjs");
 const source = readGameScreenSource();
 
 // End Turn must enable when the required fields are complete regardless of tap
-// order. Two defects allowed order-dependence before: the gate read only the
-// synced draft while the chips rendered local state, and updateGameplay
-// silently dropped writes made before the draft existed.
+// order. The chips and gate read the same draft, including on remount.
 
 assert.match(
   source,
-  /const hasOutcomeSelection =\s*current\.contracts === 1 \|\|\s*current\.failures === 1 \|\|\s*contractChoice === 1 \|\|\s*failureChoice === 1;/,
-  "expected the End Turn gate to accept an outcome from either the synced draft or the local tap state",
+  /const contractChoice:\s*BinaryChoice =[^\n]*current\.contracts === 1[^\n]*\n\s*const failureChoice:\s*BinaryChoice =[^\n]*current\.failures === 1[\s\S]*const hasOutcomeSelection = contractChoice === 1 \|\| failureChoice === 1;/,
+  "expected the End Turn gate and both chips to share the draft outcome",
 );
 
 assert.match(

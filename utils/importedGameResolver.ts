@@ -1,4 +1,7 @@
 import { Game } from "@/store/useStore";
+import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
+import { readFiniteNumber } from "@/utils/numbers";
 
 export type ResolvedChartPlayer = {
   id: string;
@@ -27,6 +30,8 @@ type ResolvedTotals = {
   directPrestige?: number;
   assistPrestigeReceived?: number;
   assistPrestigeSent?: number;
+  prestigeLost?: number;
+  prestigeFloorAdjustment?: number;
   assistPrestigeBySource?: Record<string, number>;
   assistPrestigeByPlayer?: Record<string, number>;
   assistPrestigeFromPlayers?: Record<string, number>;
@@ -65,16 +70,6 @@ function getInitials(player: unknown): string {
     return source.initials.trim().charAt(0).toUpperCase();
   }
   return String(source.name ?? "").trim().charAt(0).toUpperCase() || "?";
-}
-
-function totalPrestigeFromTotals(totals: ResolvedTotals) {
-  return (
-    safeNumber(totals.totalPrestige) ||
-    safeNumber(totals.prestige) ||
-    safeNumber(totals.directPrestige) +
-      safeNumber(totals.assistPrestigeReceived) +
-      safeNumber(totals.objectivePrestige ?? totals.objectiveCount)
-  );
 }
 
 function normalizeAssistMap(value: unknown): Record<string, number> {
@@ -123,7 +118,7 @@ function buildResolvedPlayer(
   totals: ResolvedTotals,
   turns: number
 ): ResolvedChartPlayer {
-  const totalPrestige = totalPrestigeFromTotals(totals);
+  const totalPrestige = getTotalPrestigeFromTotals(totals);
   const source = ensureObject(player);
 
   return {
@@ -140,9 +135,9 @@ function buildResolvedPlayer(
       typeof source.artIndex === "number" && Number.isFinite(source.artIndex)
         ? source.artIndex
         : null,
-    score: safeNumber(totals.score) || totalPrestige,
+    score: readFiniteNumber(totals.score) ?? totalPrestige,
     totalPrestige,
-    prestige: safeNumber(totals.prestige) || totalPrestige,
+    prestige: totalPrestige,
     directPrestige: safeNumber(totals.directPrestige),
     assistPrestigeReceived: safeNumber(totals.assistPrestigeReceived),
     objectivePrestige: safeNumber(
@@ -169,7 +164,7 @@ function mergeTotalsEntry(
     safeNumber(a.objectivePrestige ?? a.objectiveCount) +
     safeNumber(b.objectivePrestige ?? b.objectiveCount);
   const turns = safeNumber(a.turns ?? a.turnCount) + safeNumber(b.turns ?? b.turnCount);
-  const totalPrestige = directPrestige + assistPrestigeReceived + objectivePrestige;
+  const totalPrestige = getTotalPrestigeFromTotals(a) + getTotalPrestigeFromTotals(b);
 
   return {
     ...a,
@@ -181,6 +176,8 @@ function mergeTotalsEntry(
     assistPrestigeReceived,
     assistPrestigeSent:
       safeNumber(a.assistPrestigeSent) + safeNumber(b.assistPrestigeSent),
+    prestigeLost: safeNumber(a.prestigeLost) + safeNumber(b.prestigeLost),
+    prestigeFloorAdjustment: safeNumber(a.prestigeFloorAdjustment) + safeNumber(b.prestigeFloorAdjustment),
     objectivePrestige,
     objectiveCount: objectivePrestige,
     assists: safeNumber(a.assists) + safeNumber(b.assists),
@@ -215,10 +212,7 @@ function normalizeTotalsEntry(
   const objectivePrestige = safeNumber(
     entry?.objectivePrestige ?? entry?.objectiveCount
   );
-  const totalPrestige =
-    safeNumber(entry?.totalPrestige) ||
-    safeNumber(entry?.prestige) ||
-    directPrestige + assistPrestigeReceived + objectivePrestige;
+  const totalPrestige = getTotalPrestigeFromTotals(entry);
   const turns = safeNumber(entry?.turns ?? entry?.turnCount);
 
   const remappedAssistMap = remapAssistMap(
@@ -233,9 +227,9 @@ function normalizeTotalsEntry(
     ...entry,
     rawPlayerId,
     canonicalPlayerId,
-    score: safeNumber(entry?.score) || totalPrestige,
+    score: readFiniteNumber(entry?.score) ?? totalPrestige,
     totalPrestige,
-    prestige: safeNumber(entry?.prestige) || totalPrestige,
+    prestige: totalPrestige,
     directPrestige,
     assistPrestigeReceived,
     assistPrestigeSent: safeNumber(entry?.assistPrestigeSent),
@@ -298,17 +292,17 @@ function findTotalsEntry(
 
 function inferTurnsForPlayer(game: unknown, rawPlayerId: string, canonicalPlayerId: string): number {
   const source = ensureObject(game);
-  const playerTotals = ensureObject(ensureObject(source.totals)[canonicalPlayerId]);
-  const totalsTurns = safeNumber(playerTotals.turns ?? playerTotals.turnCount);
-  if (totalsTurns > 0) return totalsTurns;
-
   const rounds = Array.isArray(source.rounds) ? source.rounds : [];
-  const roundTurns = rounds.filter((round) => {
-    const roundPlayerId = String(ensureObject(round).playerId ?? "").trim();
-    return roundPlayerId === canonicalPlayerId || roundPlayerId === rawPlayerId;
-  }).length;
-
-  return roundTurns;
+  if (rounds.length) {
+    return rounds.filter((entry) => {
+      const round = ensureObject(entry);
+      const roundPlayerId = String(round.playerId ?? "").trim();
+      return (roundPlayerId === canonicalPlayerId || roundPlayerId === rawPlayerId) &&
+        isPlayableTurnMetaType(typeof round.metaType === "string" ? round.metaType : undefined);
+    }).length;
+  }
+  const playerTotals = ensureObject(ensureObject(source.totals)[canonicalPlayerId]);
+  return safeNumber(playerTotals.turns ?? playerTotals.turnCount);
 }
 
 function buildCanonicalPlayerMap(games: Game[]): ResolvedChartPlayer[] {

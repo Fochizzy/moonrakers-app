@@ -8,50 +8,22 @@ const controllerSource = fs.readFileSync(
   "utf8",
 );
 
-const savedGameIdIndex = controllerSource.indexOf(
-  // A correction (reopened from History) and a new save share this assignment.
-  "const savedGameId = correctingGameId",
-);
-const refreshTryIndex = controllerSource.indexOf(
-  "try {\n        publishAppStatus({\n          scope: \"cloud_refresh\",",
-);
-const earlyDraftCleanupIndex = controllerSource.indexOf("await args.onDraftFinished?.();");
-
-assert.notEqual(
+const savedGameIdIndex = controllerSource.indexOf("const savedGameId = correctingGameId");
+const navigateIndex = controllerSource.indexOf("args.router.replace(buildHomeRoute())", savedGameIdIndex);
+const cleanupIndex = controllerSource.indexOf(
+  "await runFinishedGameCleanup(profileId, args.activeGame.id)",
   savedGameIdIndex,
-  -1,
-  "expected the finish-game controller to keep the cloud save call in place",
 );
+const refreshIndex = controllerSource.indexOf("await refreshFinishedGameCloudState(", savedGameIdIndex);
 
-assert.notEqual(
-  refreshTryIndex,
-  -1,
-  "expected the finish-game controller to keep the post-save cloud refresh block in place",
-);
-
-assert.ok(
-  earlyDraftCleanupIndex === -1 ||
-    earlyDraftCleanupIndex < savedGameIdIndex ||
-    earlyDraftCleanupIndex > refreshTryIndex,
-  "expected the finish-game controller to stop awaiting draft cleanup between the cloud save and navigation/refresh path",
-);
-
+assert.ok(savedGameIdIndex >= 0, "expected the finish-game controller to execute a cloud save");
+assert.ok(navigateIndex > savedGameIdIndex, "expected navigation only after saving succeeds");
+assert.ok(cleanupIndex > navigateIndex, "expected cleanup after navigation starts");
+assert.ok(refreshIndex > cleanupIndex, "expected draft cleanup to finish before the follow-up stats refresh");
 assert.match(
   controllerSource,
-  /async function runFinishedGameCleanup\(\)\s*\{\s*try\s*\{\s*await args\.onDraftFinished\?\.\(\);/s,
-  "expected the finish-game controller to run draft cleanup after navigation starts",
-);
-
-assert.match(
-  controllerSource,
-  /finally\s*\{\s*args\.clearActiveGame\(\);\s*\}\s*\}/s,
-  "expected the finish-game controller to clear the local active game only after cleanup work runs",
-);
-
-assert.match(
-  controllerSource,
-  /args\.router\.replace\(buildHomeRoute\(\)\);\s*await runFinishedGameCleanup\(\);/s,
-  "expected the finish-game controller to trigger navigation before running local active-game cleanup",
+  /if \(current\.authSession\?\.user\?\.id === profileId && current\.activeGame\?\.id === gameId &&\s*!current\.gameDraft\) args\.clearActiveGame\(\);/,
+  "expected cleanup to clear the finished game only while the same account and game are still current",
 );
 
 assert.doesNotMatch(

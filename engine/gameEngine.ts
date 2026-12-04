@@ -7,7 +7,7 @@ export type PlayerLike = {
   startOrder?: number;
 };
 
-export type CurrentTurnStats = {
+export type TurnInputs = {
   prestige: number;
   contracts: number;
   failures: number;
@@ -16,6 +16,14 @@ export type CurrentTurnStats = {
   objectiveCount: number;
   headToHeadFirstPlaceId?: string | null;
   headToHeadSecondPlaceId?: string | null;
+  objectiveAwardsByPlayer?: Record<string, number>;
+  prestigeLossByPlayer?: Record<string, number>;
+  stayAtBase?: boolean;
+};
+
+export type CurrentTurnStats = TurnInputs & {
+  editingRoundId?: string | null;
+  suspendedTurn?: TurnInputs | null;
 };
 
 export type Round = {
@@ -350,34 +358,13 @@ export function getLeadingPlayerIds(
     .map((entry) => entry.id);
 }
 
-function roundPrestigeDeltas(round: Round): Record<string, number> {
-  const deltas: Record<string, number> = {};
-  const add = (playerId: string, amount: number) => {
-    if (!playerId || amount === 0) return;
-    deltas[playerId] = n(deltas[playerId]) + amount;
-  };
-
-  add(
-    round.playerId,
-    n(round.prestige) + objectiveCount(round.objectiveCount ?? round.objectivePrestige)
-  );
-
-  if (isPlayableTurnMetaType(round.metaType)) {
-    for (const [recipientId, rawAssistPrestige] of Object.entries(
-      round.assistPrestigeRecipients ?? {}
-    )) {
-      add(recipientId, nonNegativeNumber(rawAssistPrestige));
-    }
-  }
-
-  return deltas;
-}
-
-/** Groups rounds into turns: each main round followed by its linked side rounds. */
-function groupRoundsByTurn(rounds: Round[]): Round[][] {
-  const roundIds = new Set(rounds.map((round) => round.id));
-  const linkedByTurn = new Map<string, Round[]>();
-  const turns: Round[] = [];
+/** Groups rounds into turns in their recorded order, including linked side rows. */
+export function groupRoundsByTurn<T extends { id?: string; linkedTurnId?: string }>(
+  rounds: readonly T[],
+): T[][] {
+  const roundIds = new Set(rounds.map((round) => round.id).filter(Boolean));
+  const linkedByTurn = new Map<string, T[]>();
+  const turns: T[] = [];
 
   for (const round of rounds) {
     if (round.linkedTurnId && roundIds.has(round.linkedTurnId)) {
@@ -389,15 +376,47 @@ function groupRoundsByTurn(rounds: Round[]): Round[][] {
     }
   }
 
-  return turns.map((turn) => [turn, ...(linkedByTurn.get(turn.id) ?? [])]);
+  return turns.map((turn) => [turn, ...(linkedByTurn.get(turn.id ?? "") ?? [])]);
 }
 
-function applyTurn(totals: Record<string, number>, turn: Round[]) {
+type PrestigeRound = Pick<
+  Round,
+  "playerId" | "prestige" | "objectiveCount" | "objectivePrestige" |
+  "assistPrestigeRecipients" | "metaType"
+>;
+
+/** Apply mission results and floor prestige before awarding this turn's objectives. */
+export function applyTurnPrestige(
+  running: Record<string, number>,
+  turn: readonly PrestigeRound[],
+): Record<string, number> {
   for (const round of turn) {
-    for (const [playerId, delta] of Object.entries(roundPrestigeDeltas(round))) {
-      totals[playerId] = n(totals[playerId]) + delta;
+    const prestige = round.metaType === "prestigeLoss"
+      ? Math.min(0, n(round.prestige))
+      : n(round.prestige);
+    running[round.playerId] = n(running[round.playerId]) + prestige;
+
+    if (isPlayableTurnMetaType(round.metaType)) {
+      for (const [playerId, assist] of Object.entries(round.assistPrestigeRecipients ?? {})) {
+        running[playerId] = n(running[playerId]) + nonNegativeNumber(assist);
+      }
     }
   }
+
+  const adjustments: Record<string, number> = {};
+  for (const [playerId, prestige] of Object.entries(running)) {
+    if (prestige < 0) {
+      adjustments[playerId] = -prestige;
+      running[playerId] = 0;
+    }
+  }
+
+  for (const round of turn) {
+    running[round.playerId] = n(running[round.playerId]) +
+      objectiveCount(round.objectiveCount ?? round.objectivePrestige);
+  }
+
+  return adjustments;
 }
 
 /**
@@ -410,12 +429,8 @@ export function getPrestigeFloorAdjustments(rounds: Round[]): Record<string, num
   const adjustments: Record<string, number> = {};
 
   for (const turn of groupRoundsByTurn(rounds)) {
-    applyTurn(running, turn);
-    for (const [playerId, prestige] of Object.entries(running)) {
-      if (prestige < 0) {
-        adjustments[playerId] = n(adjustments[playerId]) - prestige;
-        running[playerId] = 0;
-      }
+    for (const [playerId, adjustment] of Object.entries(applyTurnPrestige(running, turn))) {
+      adjustments[playerId] = n(adjustments[playerId]) + adjustment;
     }
   }
 

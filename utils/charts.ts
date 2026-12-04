@@ -1,3 +1,10 @@
+import type { Round } from "@/engine/gameEngine";
+import { buildReplayTimeline } from "@/utils/buildReplayTimeline";
+import { buildRunningPrestige } from "@/utils/elo";
+import { getGameTurnCount, getTotalPrestigeFromTotals as totalPrestigeFromTotals } from "@/utils/gameTotals";
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
+import { readFiniteNumber } from "@/utils/numbers";
+import { readRoundMetaType } from "@/utils/roundReplay";
 import { computeSeatAdvantageSpread } from "@/utils/seatAdvantage";
 
 export type SimpleMetricKey =
@@ -53,6 +60,8 @@ export type PlayerTotals = {
   directPrestige?: number;
   assistPrestigeReceived?: number;
   assistPrestigeSent?: number;
+  prestigeLost?: number;
+  prestigeFloorAdjustment?: number;
   objectivePrestige?: number;
   objectiveCount?: number;
   assists?: number;
@@ -103,6 +112,9 @@ export type NormalizedRound = {
   createdAt: number;
   assistRecipients: Record<string, number>;
   assistPrestigeRecipients: Record<string, number>;
+  metaType?: Round["metaType"];
+  linkedTurnId?: string;
+  headToHeadScoreBonus?: number;
 };
 
 export type NormalizedGame = {
@@ -319,18 +331,6 @@ function normalizeAssistMap(input: unknown): Record<string, number> {
   return out;
 }
 
-function totalPrestigeFromTotals(totals?: PlayerTotals | null): number {
-  if (!totals) return 0;
-
-  return (
-    toNumber(totals.totalPrestige) ||
-    toNumber(totals.prestige) ||
-    toNumber(totals.directPrestige) +
-      toNumber(totals.assistPrestigeReceived) +
-      toNumber(totals.objectivePrestige ?? totals.objectiveCount)
-  );
-}
-
 function getGameWinnerId(game?: NormalizedGame | null): string | null {
   const winnerId =
     game?.winnerId ?? game?.selectedWinnerId ?? game?.manualWinnerId ?? null;
@@ -400,14 +400,6 @@ function getGameRounds(game?: NormalizedGame | null): NormalizedRound[] {
   return Array.isArray(game?.timeline) ? game.timeline : [];
 }
 
-function getRoundTotalPrestige(round: NormalizedRound | null | undefined): number {
-  return (
-    toNumber(round?.directPrestige ?? round?.prestige) +
-    toNumber(round?.assistPrestigeReceived) +
-    toNumber(round?.objectivePrestige)
-  );
-}
-
 function getFinalLeaderIds(game: NormalizedGame | null | undefined): Set<string> {
   const totals = Object.entries(game?.totals ?? {});
   if (!totals.length) {
@@ -439,31 +431,25 @@ function getLeaderIdsAtFraction(
     return getFinalLeaderIds(game);
   }
 
+  const playerIds = [...new Set([
+    ...(game?.players ?? []).map((player) => player.id),
+    ...rounds.map((round) => round.playerId),
+  ])].filter(Boolean);
+  const trails = buildRunningPrestige({ rounds }, playerIds);
   const cappedFraction = Math.max(0, Math.min(1, fraction));
-  const targetIndex = Math.max(
-    0,
-    Math.min(rounds.length - 1, Math.floor((rounds.length - 1) * cappedFraction))
-  );
-  const totalsByPlayer = new Map<string, number>();
+  const totalsByPlayer = playerIds.map((playerId) => {
+    const trail = trails[playerId] ?? [];
+    const targetIndex = Math.floor((trail.length - 1) * cappedFraction);
+    return [playerId, trail[targetIndex] ?? 0] as const;
+  });
 
-  for (let index = 0; index <= targetIndex; index += 1) {
-    const round = rounds[index];
-    const playerId = normalizeId(round?.playerId);
-    if (!playerId) continue;
-
-    totalsByPlayer.set(
-      playerId,
-      (totalsByPlayer.get(playerId) ?? 0) + getRoundTotalPrestige(round)
-    );
-  }
-
-  const bestValue = Math.max(...totalsByPlayer.values(), 0);
+  const bestValue = Math.max(...totalsByPlayer.map(([, value]) => value), 0);
   if (bestValue <= 0) {
     return new Set<string>();
   }
 
   return new Set(
-    [...totalsByPlayer.entries()]
+    totalsByPlayer
       .filter(([, value]) => value === bestValue)
       .map(([playerId]) => playerId)
   );
@@ -675,7 +661,7 @@ function getMetricValue(
       return attempts > 0 ? (contracts / attempts) * 100 : 0;
     }
     case "netPrestige":
-      return directPrestige + assistPrestigeReceived + objectivePrestige;
+      return totalPrestige;
     case "supportBalance":
       return assistPrestigeReceived - directPrestige;
     case "avgStartSeat":
@@ -720,6 +706,9 @@ function normalizeRound(round: unknown, fallbackIndex: number): NormalizedRound 
     createdAt: toNumber(source.createdAt),
     assistRecipients: normalizeAssistMap(source.assistRecipients),
     assistPrestigeRecipients: normalizeAssistMap(source.assistPrestigeRecipients),
+    metaType: readRoundMetaType(source.metaType),
+    linkedTurnId: typeof source.linkedTurnId === "string" ? source.linkedTurnId : undefined,
+    headToHeadScoreBonus: toNumber(source.headToHeadScoreBonus),
   };
 }
 
@@ -787,7 +776,7 @@ export function normalizeStoreGames(store: FlexibleStore): NormalizedGame[] {
           typeof game.selectedWinnerId === "string" ? game.selectedWinnerId : undefined,
         manualWinnerId:
           typeof game.manualWinnerId === "string" ? game.manualWinnerId : undefined,
-        roundCount: toNumber(game.roundCount) || rounds.length || timeline.length,
+        roundCount: getGameTurnCount({ ...game, rounds, timeline }),
       } as NormalizedGame;
     })
     .filter((game) => game.players.length > 0 || Object.keys(game.totals).length > 0);
@@ -1271,10 +1260,7 @@ function normalizeTotalsEntry(
   const directPrestige = toNumber(entry?.directPrestige);
   const assistPrestigeReceived = toNumber(entry?.assistPrestigeReceived);
   const objectivePrestige = toNumber(entry?.objectivePrestige ?? entry?.objectiveCount);
-  const totalPrestige =
-    toNumber(entry?.totalPrestige) ||
-    toNumber(entry?.prestige) ||
-    directPrestige + assistPrestigeReceived + objectivePrestige;
+  const totalPrestige = totalPrestigeFromTotals(entry);
 
   const turns = toNumber(entry?.turns ?? entry?.turnCount);
 
@@ -1291,9 +1277,9 @@ function normalizeTotalsEntry(
 
   return {
     ...entry,
-    score: toNumber(entry?.score) || totalPrestige,
+    score: readFiniteNumber(entry?.score) ?? totalPrestige,
     totalPrestige,
-    prestige: toNumber(entry?.prestige) || totalPrestige,
+    prestige: totalPrestige,
     directPrestige,
     assistPrestigeReceived,
     assistPrestigeSent: toNumber(entry?.assistPrestigeSent),
@@ -1345,7 +1331,7 @@ function mergeTotalsEntry(existing: PlayerTotals | undefined, incoming: PlayerTo
     toNumber(a.objectivePrestige ?? a.objectiveCount) +
     toNumber(b.objectivePrestige ?? b.objectiveCount);
   const turns = toNumber(a.turns ?? a.turnCount) + toNumber(b.turns ?? b.turnCount);
-  const totalPrestige = directPrestige + assistPrestigeReceived + objectivePrestige;
+  const totalPrestige = totalPrestigeFromTotals(a) + totalPrestigeFromTotals(b);
 
   return {
     ...a,
@@ -1358,6 +1344,8 @@ function mergeTotalsEntry(existing: PlayerTotals | undefined, incoming: PlayerTo
     directPrestige,
     assistPrestigeReceived,
     assistPrestigeSent: toNumber(a.assistPrestigeSent) + toNumber(b.assistPrestigeSent),
+    prestigeLost: toNumber(a.prestigeLost) + toNumber(b.prestigeLost),
+    prestigeFloorAdjustment: toNumber(a.prestigeFloorAdjustment) + toNumber(b.prestigeFloorAdjustment),
     objectivePrestige,
     objectiveCount: objectivePrestige,
     assists: toNumber(a.assists) + toNumber(b.assists),
@@ -1531,15 +1519,16 @@ export function canonicalizeGames(
 }
 
 function inferTurnsFromGame(game: NormalizedGame, playerId: string): number {
+  const rounds = getGameRounds(game);
+  if (rounds.length) {
+    return rounds.filter((round) =>
+      round.playerId === playerId && isPlayableTurnMetaType(round.metaType)
+    ).length;
+  }
   const totalsTurns = toNumber(
     game?.totals?.[playerId]?.turns ?? game?.totals?.[playerId]?.turnCount
   );
-  if (totalsTurns > 0) return totalsTurns;
-
-  const roundTurns = (game.rounds ?? []).filter(
-    (round) => String(round?.playerId) === String(playerId)
-  ).length;
-  return roundTurns;
+  return totalsTurns;
 }
 
 export function buildRadarStatsForPlayer(
@@ -1740,7 +1729,7 @@ export function buildUnifiedSnapshots(
           inferredTurns > 0 ? directPrestige / inferredTurns : 0,
         contractSuccessRate:
           contracts + failures > 0 ? (contracts / (contracts + failures)) * 100 : 0,
-        netPrestige: directPrestige + assistPrestigeReceived + objectivePrestige,
+        netPrestige: totalPrestige,
         supportBalance: assistPrestigeReceived - directPrestige,
         startSeat: currentSeat,
         seat: currentSeat,
@@ -1769,168 +1758,71 @@ export function buildReplaySnapshotsFromGame(
 ): SnapshotPoint[] {
   if (!game) return [];
 
-  const replayRounds =
-    Array.isArray(game?.rounds) && game.rounds.length > 0
-      ? game.rounds
-      : Array.isArray(game?.timeline)
-        ? game.timeline
-        : [];
-
+  const replayRounds = getGameRounds(game);
   if (!replayRounds.length) return [];
 
-  const running: Record<string, Record<string, number | string>> = {};
+  const playersById = new Map((game.players ?? []).map((player) => [player.id, player]));
+  const replayPlayers = [...new Set([
+    ...playersById.keys(),
+    ...replayRounds.map((round) => round.playerId).filter(Boolean),
+  ])].map((id) => playersById.get(id) ?? { id, name: "Player" });
   const replayPhase1Metrics = buildReplayPhase1MetricMap(game);
   const winnerId = getGameWinnerId(game) ?? undefined;
+  const playable = replayRounds.filter((round) => isPlayableTurnMetaType(round.metaType));
+  const tagged = replayRounds.some((round) => round.metaType);
+  const countsByPlayer: Record<string, { turns: number; contracts: number; failures: number; assists: number }> = {};
 
-  for (const player of game.players ?? []) {
-    const playerId = String(player?.id ?? "").trim();
-    if (!playerId) continue;
-
-    const phase1Metrics = replayPhase1Metrics[playerId] ?? {
-      avgStartSeat: 0,
-      startSeat: 0,
-      seat: 0,
-      turnOrder: 0,
-      leadConversion: 0,
-      lateLeadConversion: 0,
-    };
-
-    running[playerId] = {
-      playerId,
-      playerName: String(player?.name ?? "Player"),
-      label: String(player?.name ?? "Player"),
-      color: String(player?.color ?? ""),
-      score: 0,
-      totalPrestige: 0,
-      prestige: 0,
-      directPrestige: 0,
-      assistPrestigeReceived: 0,
-      objectivePrestige: 0,
-      assists: 0,
-      contracts: 0,
-      failures: 0,
-      turns: 0,
-      efficiency: 0,
-      assistEfficiency: 0,
-      directEfficiency: 0,
-      contractSuccessRate: 0,
-      netPrestige: 0,
-      supportBalance: 0,
-      ...phase1Metrics,
-    };
-  }
-
-  return replayRounds.map((round, index) => {
-    const playerId = String(round?.playerId ?? "").trim();
-    if (!playerId) {
-      return {
-        round: index + 1,
-        gameIndex: index + 1,
-        label: `Round ${index + 1}`,
-        winnerId,
-        selectedWinnerId: game?.selectedWinnerId,
-        manualWinnerId: game?.manualWinnerId,
-        snapshot: { ...running },
+  return buildReplayTimeline(replayRounds, replayPlayers).map(({ round, snapshot }, index) => {
+    const played = playable[index];
+    if (played) {
+      const counts = countsByPlayer[played.playerId] ??= {
+        turns: 0, contracts: 0, failures: 0, assists: 0,
       };
+      counts.turns += 1;
+      counts.contracts += toNumber(played.contracts);
+      counts.failures += toNumber(played.failures);
+      counts.assists += toNumber(played.assists);
     }
 
-    const player = (game?.players ?? []).find(
-      (candidate) => String(candidate?.id ?? "").trim() === playerId
-    );
-    const existing = running[playerId] ?? {
-      playerId,
-      playerName: String(player?.name ?? "Player"),
-      label: String(player?.name ?? "Player"),
-      color: String(player?.color ?? ""),
-      score: 0,
-      totalPrestige: 0,
-      prestige: 0,
-      directPrestige: 0,
-      assistPrestigeReceived: 0,
-      objectivePrestige: 0,
-      assists: 0,
-      contracts: 0,
-      failures: 0,
-      turns: 0,
-    };
-
-    const directPrestige = toNumber(round?.directPrestige ?? round?.prestige);
-    const assistPrestigeReceived = toNumber(round?.assistPrestigeReceived);
-    const objectivePrestige = toNumber(round?.objectivePrestige);
-    const totalPrestige =
-      directPrestige + assistPrestigeReceived + objectivePrestige;
-    const contracts = toNumber(round?.contracts);
-    const failures = toNumber(round?.failures);
-    const assists = toNumber(round?.assists);
-    const turns = toNumber(existing.turns) + 1;
-    const phase1Metrics = replayPhase1Metrics[playerId] ?? {
-      avgStartSeat: 0,
-      startSeat: 0,
-      seat: 0,
-      turnOrder: 0,
-      leadConversion: 0,
-      lateLeadConversion: 0,
-    };
-
-    running[playerId] = {
-      playerId,
-      playerName: String(player?.name ?? existing.playerName ?? "Player"),
-      label: String(player?.name ?? existing.label ?? "Player"),
-      color: String(player?.color ?? existing.color ?? ""),
-      score: toNumber(existing.score) + totalPrestige,
-      totalPrestige: toNumber(existing.totalPrestige) + totalPrestige,
-      prestige: toNumber(existing.prestige) + totalPrestige,
-      directPrestige: toNumber(existing.directPrestige) + directPrestige,
-      assistPrestigeReceived:
-        toNumber(existing.assistPrestigeReceived) + assistPrestigeReceived,
-      objectivePrestige:
-        toNumber(existing.objectivePrestige) + objectivePrestige,
-      assists: toNumber(existing.assists) + assists,
-      contracts: toNumber(existing.contracts) + contracts,
-      failures: toNumber(existing.failures) + failures,
-      turns,
-      efficiency: turns > 0 ? (toNumber(existing.score) + totalPrestige) / turns : 0,
-      assistEfficiency:
-        turns > 0
-          ? (toNumber(existing.assistPrestigeReceived) + assistPrestigeReceived) /
-            turns
-          : 0,
-      directEfficiency:
-        turns > 0
-          ? (toNumber(existing.directPrestige) + directPrestige) / turns
-          : 0,
-      contractSuccessRate:
-        toNumber(existing.contracts) + contracts + toNumber(existing.failures) + failures >
-        0
-          ? ((toNumber(existing.contracts) + contracts) /
-              (toNumber(existing.contracts) +
-                contracts +
-                toNumber(existing.failures) +
-                failures)) *
-            100
-          : 0,
-      netPrestige:
-        toNumber(existing.directPrestige) +
-        directPrestige +
-        toNumber(existing.assistPrestigeReceived) +
-        assistPrestigeReceived +
-        toNumber(existing.objectivePrestige) +
-        objectivePrestige,
-      supportBalance:
-        toNumber(existing.assistPrestigeReceived) +
-        assistPrestigeReceived -
-        (toNumber(existing.directPrestige) + directPrestige),
-      ...phase1Metrics,
-    };
-
     return {
-      round: index + 1,
-      gameIndex: index + 1,
-      label: `Round ${index + 1}`,
+      round,
+      gameIndex: round,
+      label: `Round ${round}`,
       winnerId,
-      selectedWinnerId: game?.selectedWinnerId,
-      manualWinnerId: game?.manualWinnerId,
-      snapshot: JSON.parse(JSON.stringify(running)),
+      selectedWinnerId: game.selectedWinnerId,
+      manualWinnerId: game.manualWinnerId,
+      snapshot: Object.fromEntries(Object.entries(snapshot).map(([playerId, total]) => {
+        const player = playersById.get(playerId);
+        const { turns = 0, contracts = 0, failures = 0, assists = 0 } = countsByPlayer[playerId] ?? {};
+        const totalPrestige = total.totalPrestige;
+        const score = tagged ? total.score : totalPrestige;
+        const directPrestige = total.directPrestige;
+        const assistPrestigeReceived = total.assistPrestigeReceived;
+
+        return [playerId, {
+          playerId,
+          playerName: player?.name ?? "Player",
+          label: player?.name ?? "Player",
+          color: player?.color ?? "",
+          score,
+          totalPrestige,
+          prestige: totalPrestige,
+          directPrestige,
+          assistPrestigeReceived,
+          objectivePrestige: total.objectivePrestige,
+          assists: tagged ? total.assists : assists,
+          contracts,
+          failures,
+          turns,
+          efficiency: turns > 0 ? score / turns : 0,
+          assistEfficiency: turns > 0 ? assistPrestigeReceived / turns : 0,
+          directEfficiency: turns > 0 ? directPrestige / turns : 0,
+          contractSuccessRate: contracts + failures > 0 ? (contracts / (contracts + failures)) * 100 : 0,
+          netPrestige: totalPrestige,
+          supportBalance: assistPrestigeReceived - directPrestige,
+          ...replayPhase1Metrics[playerId],
+        }];
+      })),
     };
   });
 }

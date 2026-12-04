@@ -10,7 +10,7 @@ import { refreshFinishedGameCloudState } from "@/lib/game-save/refreshFinishedGa
 import { correctCompletedGame } from "@/lib/game-save/correctCompletedGame";
 import { saveCompletedGame } from "@/lib/game-save/saveCompletedGame";
 import { formatSupabaseConfigError } from "@/lib/supabase";
-import type { AuthSession } from "@/store/useStore";
+import { useStore, type AuthSession } from "@/store/useStore";
 import { buildHomeRoute } from "@/utils/appRoutes";
 
 import { prepareFinishGameState, type SessionRound } from "./gameSessionController.ts";
@@ -56,13 +56,15 @@ export function useGameSessionController(args: HookArgs) {
   // runs when the app is backgrounded, whereas a requestAnimationFrame callback
   // is throttled or dropped entirely. Stranding it there would leave the draft
   // row in Supabase and the finished game resumable on the next launch.
-  async function runFinishedGameCleanup() {
+  async function runFinishedGameCleanup(profileId: string, gameId: unknown) {
     try {
       await args.onDraftFinished?.();
     } catch (cleanupError) {
       console.error("Finished game cleanup failed:", cleanupError);
     } finally {
-      args.clearActiveGame();
+      const current = useStore.getState();
+      if (current.authSession?.user?.id === profileId && current.activeGame?.id === gameId &&
+          !current.gameDraft) args.clearActiveGame();
     }
   }
 
@@ -93,6 +95,9 @@ export function useGameSessionController(args: HookArgs) {
         Alert.alert("Login required", "Log in before saving a cloud game.");
         return;
       }
+      const profileId = args.authSession.user.id;
+      const stillSignedIn = () => useStore.getState().authSession?.user?.id === profileId;
+      if (!stillSignedIn() || useStore.getState().activeGame?.id !== args.activeGame.id) return;
 
       const winnerId = String(
         args.winnerId ??
@@ -157,18 +162,28 @@ export function useGameSessionController(args: HookArgs) {
         };
       }
 
+      if (!stillSignedIn() || useStore.getState().activeGame?.id !== args.activeGame.id) return;
+      const correctionVersion = args.activeGame.expectedCorrectedAt;
       const savedGameId = correctingGameId
         ? await correctCompletedGame({
             gameId: correctingGameId,
-            hostProfileId: args.authSession.user.id!,
+            expectedCorrectedAt: typeof correctionVersion === 'string' || correctionVersion === null
+              ? correctionVersion : undefined,
+            hostProfileId: profileId,
             activeGame: cloudGame,
             winnerId: cloudSave.winnerId,
           })
         : await saveCompletedGame({
-            hostProfileId: args.authSession.user.id!,
+            hostProfileId: profileId,
             activeGame: cloudGame,
             winnerId: cloudSave.winnerId,
           });
+
+      if (!stillSignedIn()) return;
+      const shouldNavigate = useStore.getState().activeGame?.id === args.activeGame.id;
+      if (shouldNavigate) args.router.replace(buildHomeRoute());
+      await runFinishedGameCleanup(profileId, args.activeGame.id);
+      if (!stillSignedIn()) return;
 
       try {
         publishAppStatus({
@@ -180,12 +195,14 @@ export function useGameSessionController(args: HookArgs) {
 
         await refreshFinishedGameCloudState({
           gameId: String(savedGameId),
+          correction: Boolean(correctingGameId),
           participantProfileIds: (cloudGame.players ?? [])
             .map((player) => String((player as { id?: string | null })?.id ?? "").trim())
             .filter(Boolean),
         });
 
         const hydratedSnapshot = await loadHydratedCloudState(args.authSession as AuthSession);
+        if (!stillSignedIn()) return;
         args.hydrateCloudSnapshot(hydratedSnapshot);
 
         publishAppStatus({
@@ -199,25 +216,21 @@ export function useGameSessionController(args: HookArgs) {
         // The rollup is now known to be behind this save; make sure the
         // once-per-session reconcile re-checks instead of trusting its earlier run.
         markRollupPossiblyStale();
+        if (!stillSignedIn()) return;
         publishAppStatus({
           scope: "cloud_refresh",
           state: "success_with_warning",
           title: "Game saved with refresh pending",
           detail: "The game was saved to Supabase, but the local view could not refresh yet.",
         });
-        args.router.replace(buildHomeRoute());
-        await runFinishedGameCleanup();
         Alert.alert(
           "Game saved",
           "The game was saved to Supabase, but the local view could not refresh yet.",
         );
-        return;
       }
-
-      args.router.replace(buildHomeRoute());
-      await runFinishedGameCleanup();
     } catch (error) {
       console.error("Finish Game failed:", error);
+      if (useStore.getState().authSession?.user?.id !== args.authSession?.user?.id) return;
       const detail =
         formatSupabaseConfigError(error) || "Something went wrong finishing the game.";
       publishAppStatus({

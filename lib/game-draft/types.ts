@@ -1,3 +1,4 @@
+import type { CurrentTurnStats } from "@/engine/gameEngine";
 import type {
   StoredGamePlayer,
   StoredPlayerTotals,
@@ -19,16 +20,7 @@ export type GameDraftGameplay = {
   turnIndex: number;
   rounds: StoredRound[];
   totals: Record<string, StoredPlayerTotals>;
-  current: {
-    prestige: number;
-    contracts: number;
-    failures: number;
-    assistRecipients: Record<string, number>;
-    assistPrestigeRecipients: Record<string, number>;
-    objectiveCount: number;
-    headToHeadFirstPlaceId?: string | null;
-    headToHeadSecondPlaceId?: string | null;
-  };
+  current: CurrentTurnStats;
   roundCount: number;
   selectedWinnerId?: string | null;
 };
@@ -37,6 +29,7 @@ export type GameDraftGameplay = {
 export type GameDraftCorrection = {
   gameId: string;
   gameCreatedAt?: number | null;
+  expectedCorrectedAt?: string | null;
 };
 
 export type GameDraft = {

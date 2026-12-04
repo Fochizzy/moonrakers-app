@@ -44,8 +44,19 @@ assert.match(
 
 assert.match(
   gameSource,
-  /finishDisabled=\{isFinishingGame\}/,
-  "expected app/game.tsx to wire the shared finish-game loading state into ActionsSection",
+  /finishDisabled=\{isFinishingGame \|\| Boolean\(editingRoundId\)\}/,
+  "expected Finish Game to disable during a save or while editing a turn",
+);
+
+assert.match(
+  gameSource,
+  /pointerEvents=\{isFinishingGame \? 'none' : 'auto'\}/,
+  "expected gameplay inputs to stop accepting taps while Finish saves",
+);
+assert.match(
+  gameSource,
+  /function commitGameplayPatch[\s\S]*if \(!activeGame \|\| finishPendingRef\.current\)/,
+  "expected queued input callbacks to leave the submitted draft unchanged",
 );
 
 assert.doesNotMatch(

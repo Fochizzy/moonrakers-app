@@ -40,7 +40,10 @@ const ROUND_SELECT = `
   assist_prestige_recipients,
   objective_count,
   objective_prestige,
-  created_at
+  created_at,
+  meta_type,
+  linked_round_index,
+  head_to_head_score_bonus
 `;
 
 type SupabaseClient = {
@@ -94,6 +97,9 @@ type FallbackRoundRow = {
   objective_count?: number | null;
   objective_prestige?: number | null;
   created_at?: string | null;
+  meta_type?: string | null;
+  linked_round_index?: number | null;
+  head_to_head_score_bonus?: number | null;
 };
 
 type FallbackGameRow = {
