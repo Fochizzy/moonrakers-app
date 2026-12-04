@@ -239,3 +239,17 @@ Where the build differs from the design above:
 - **Not yet done:**
   - Excluding conceded players and called games from end-of-game averages (average final score, personal bests, margin, game length) in the large rollup functions.
   - The history and summary badges in the app. The data is already there: `get_game_history` returns `endReason`, `targetPrestige` and each player's concession fields. The app's cloud snapshot query does not select the new columns yet, because an app build that selects them before the migration lands would fail to load.
+
+### Applied to production (2026-12-04)
+
+The migration is applied to the Moonrakers Supabase project as version
+`20261204065655`, and the repo file carries that version. Production had moved
+ahead of this repo: guest profiles and a rewritten zero-start quarterly ELO
+engine had been applied directly. The save function was therefore restated from the
+live definition, keeping the "unknown participant" check and the
+guest-excluding `playersRegistered` count. All eight ELO fragments matched
+the rewritten engine unchanged. The whole migration, followed by a full ELO
+rebuild, was dry-run in a rolled-back transaction before it was applied.
+`public.correct_completed_game` does not touch the concession columns, so a
+correction keeps them. The table constraint refuses a correction that would
+make a conceded player the winner.

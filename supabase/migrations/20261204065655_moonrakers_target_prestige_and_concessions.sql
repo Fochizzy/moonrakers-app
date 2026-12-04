@@ -62,6 +62,8 @@ alter table public.game_participants
 -- ---------------------------------------------------------------------------
 -- public.save_completed_game (host and player authorization) is unchanged; it
 -- calls this function, which now also stores and validates the new fields.
+-- Restated from the live definition (guest profiles: every participant is a
+-- known profile, and guests are not counted as registered players).
 
 create or replace function private.save_completed_game_unverified(payload jsonb)
 returns uuid
@@ -105,7 +107,20 @@ begin
     from jsonb_array_elements(coalesce(payload->'participants','[]'::jsonb)) as r(item)
     where nullif(r.item->>'profile_id','') is null
   ) then
-    raise exception 'all new-game participants are registered';
+    raise exception 'every participant must be a player or a guest profile';
+  end if;
+
+  if exists (
+    select 1
+    from jsonb_array_elements(coalesce(payload->'participants','[]'::jsonb)) as r(item)
+    where not exists (
+      select 1
+      from public.profiles
+      where public.profiles.id = (r.item->>'profile_id')::uuid
+        and public.profiles.deleted_at is null
+    )
+  ) then
+    raise exception 'unknown participant';
   end if;
 
   if requested_client_game_id is not null then
@@ -335,7 +350,12 @@ begin
   insert into public.global_stats_rollups as global_rollup (key, payload, updated_at)
   values ('overview', jsonb_build_object(
     'gamesPlayed',       (select count(*) from public.games where public.games.status='finished'),
-    'playersRegistered', (select count(*) from public.profiles where public.profiles.deleted_at is null),
+    'playersRegistered', (
+      select count(*)
+      from public.profiles
+      where public.profiles.deleted_at is null
+        and not public.profiles.is_guest
+    ),
     'lastGameId',        new_game_id
   ), now())
   on conflict (key) do update
