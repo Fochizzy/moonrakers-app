@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
-import { View, ScrollView, Alert, Pressable } from 'react-native';
+import { View, ScrollView, Alert, Pressable, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -17,6 +17,7 @@ import {
 import ScreenBackground from '@/components/ui/ScreenBackground';
 import Text from '@/components/ui/Text';
 import { useSyncedGameDraft } from '@/lib/game-draft/useSyncedGameDraft';
+import { useWebWakeLockOnReturn } from '@/lib/web/useWebWakeLockOnReturn';
 import {
   buildEditRoundCandidate,
   buildSubmitRoundCandidate,
@@ -125,8 +126,16 @@ export default function Game() {
   const insets = useSafeAreaInsets();
 
   // The phone sits on the table as the scoreboard for the whole session, so
-  // hold the screen on for as long as this route is mounted.
-  useKeepAwake();
+  // hold the screen on for as long as this route is mounted. A browser that
+  // cannot take the lock (no Screen Wake Lock API, or the tab was hidden) makes
+  // the release on unmount reject unhandled, so swallow that rejection on web.
+  useKeepAwake(
+    undefined,
+    Platform.OS === 'web' ? { suppressDeactivateWarnings: true } : undefined,
+  );
+  // Browsers drop that lock whenever the tab is hidden (the user checked
+  // another app); on web, take it again when they come back. No-op on native.
+  useWebWakeLockOnReturn();
 
   const activeGame = useActiveGame();
   const clearActiveGame = useClearActiveGame();

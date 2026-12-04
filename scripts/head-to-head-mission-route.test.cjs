@@ -94,13 +94,13 @@ if (fs.existsSync(missionScreenPath)) {
 
   assert.match(
     missionSource,
-    /if \(!savedDraft\) \{[\s\S]*Alert\.alert\([\s\S]*return;\s*\}\s*router\.back\(\);/s,
+    /if \(!savedDraft\) \{[\s\S]*Alert\.alert\([\s\S]*return;\s*\}\s*goBackOrReplace\(router, APP_ROUTES\.game\);/s,
     "expected a failed draft write to surface an alert instead of silently returning with the placements dropped",
   );
 
   assert.match(
     missionSource,
-    /router\.back\(\);/,
+    /goBackOrReplace\(router, APP_ROUTES\.game\);/,
     "expected saving a mission selection to close back to the main game screen",
   );
 

@@ -12,6 +12,10 @@ import PageShell from "@/components/ui/PageShell";
 import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
+import {
+  goBackOrReplace,
+  resolveDefinitionsBackFallback,
+} from "@/lib/navigation/backNavigation";
 import { buttonSystem } from "@/utils/buttonSystem";
 import { buildDefinitionsRoute, buildHomeRoute } from "@/utils/appRoutes";
 import {
@@ -200,7 +204,9 @@ export default function DefinitionsScreen() {
             sourceLabel ? (
               <Pressable
                 style={styles.commandButton}
-                onPress={() => router.back()}
+                onPress={() =>
+                  goBackOrReplace(router, resolveDefinitionsBackFallback(sourceLabel))
+                }
               >
                 <Text style={styles.commandButtonText}>{`Back to ${sourceLabel}`}</Text>
               </Pressable>

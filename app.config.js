@@ -69,6 +69,23 @@ module.exports = {
         backgroundColor: '#02030A'
       }
     },
+    // Browser build (scripts/build-web.mjs, served by wrangler.jsonc). Expo SDK
+    // 57 reads only these web keys; the page title comes from `name` above and
+    // the home-screen install details live in public/manifest.webmanifest.
+    web: {
+      // One index.html for every route. Cloudflare's single-page-application
+      // fallback serves it for deep links.
+      output: 'single',
+      // The launcher artwork with transparent corners; icon.png's black
+      // corners show as a dark square in light browser tab strips.
+      favicon: './public/icons/icon-512.png',
+      lang: 'en',
+      // Expo pastes these two into <meta> tags without escaping them, so they
+      // must not contain double quotes or angle brackets.
+      themeColor: '#02030A',
+      description:
+        'Track games of Moonrakers turn by turn and explore your group’s stats, with the same account and data as the Android app.'
+    },
     extra: {
       EXPO_PUBLIC_SUPABASE_URL: supabaseUrl,
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,

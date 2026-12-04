@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -32,6 +32,7 @@ export default function ResetPasswordScreen() {
   const [hasRecoverySession, setHasRecoverySession] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const confirmPasswordInputRef = useRef<TextInput>(null);
 
   const passwordsMatch = password.length > 0 && password === confirmPassword;
   const canSubmit = useMemo(() => {
@@ -151,7 +152,8 @@ export default function ResetPasswordScreen() {
     <PageShell
       preset="auth"
       density="compact"
-      viewport="fit"
+      // Scrolls on web, where the window can be shorter than the form.
+      viewport={Platform.OS === "web" ? "scroll" : "fit"}
       edges={["top", "left", "right", "bottom"]}
       contentContainerStyle={styles.pageContent}
     >
@@ -174,9 +176,11 @@ export default function ResetPasswordScreen() {
           >
             <TextInput
               autoCapitalize="none"
+              autoComplete="new-password"
               autoCorrect={false}
               placeholder="New password (6+ characters)"
               placeholderTextColor={theme.colors.text.muted}
+              returnKeyType="next"
               secureTextEntry
               style={[
                 styles.input,
@@ -186,15 +190,20 @@ export default function ResetPasswordScreen() {
                   color: theme.colors.text.primary,
                 },
               ]}
+              submitBehavior="submit"
               value={password}
               onChangeText={setPassword}
+              onSubmitEditing={() => confirmPasswordInputRef.current?.focus()}
             />
 
             <TextInput
+              ref={confirmPasswordInputRef}
               autoCapitalize="none"
+              autoComplete="new-password"
               autoCorrect={false}
               placeholder="Confirm new password"
               placeholderTextColor={theme.colors.text.muted}
+              returnKeyType="go"
               secureTextEntry
               style={[
                 styles.input,
@@ -206,6 +215,7 @@ export default function ResetPasswordScreen() {
               ]}
               value={confirmPassword}
               onChangeText={setConfirmPassword}
+              onSubmitEditing={handleSavePassword}
             />
 
             {message ? (

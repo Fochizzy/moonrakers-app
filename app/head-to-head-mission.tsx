@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScreenBackground from "@/components/ui/ScreenBackground";
 import Text from "@/components/ui/Text";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { useActiveGame } from "@/store/useStore";
 import { APP_ROUTES } from "@/utils/appRoutes";
 import {
@@ -142,7 +143,7 @@ export default function HeadToHeadMissionScreen() {
       return;
     }
 
-    router.back();
+    goBackOrReplace(router, APP_ROUTES.game);
   }
 
   async function applySelection() {
@@ -239,7 +240,10 @@ export default function HeadToHeadMissionScreen() {
         </View>
 
         <View style={styles.actionRow}>
-          <Pressable onPress={() => router.back()} style={styles.secondaryAction}>
+          <Pressable
+            onPress={() => goBackOrReplace(router, APP_ROUTES.game)}
+            style={styles.secondaryAction}
+          >
             <Text style={styles.secondaryActionText}>Cancel</Text>
           </Pressable>
           <Pressable onPress={clearSelection} style={styles.clearAction}>

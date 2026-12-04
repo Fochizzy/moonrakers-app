@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <!--
+      viewport-fit=cover runs the page under notches and the home indicator;
+      screens pad themselves by the safe-area insets that
+      react-native-safe-area-context reads from env(safe-area-inset-*).
+      interactive-widget=resizes-content makes Android Chrome shrink the layout
+      for the on-screen keyboard, so a focused input stays above it.
+    -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <script>
+      // iOS and iPadOS zoom into a focused input whose text is under 16px and
+      // stay zoomed after it blurs. maximum-scale=1 stops that, and iOS still
+      // allows pinch-zoom with it. Android keeps full zoom for accessibility.
+      (function () {
+        var ua = navigator.userAgent;
+        var isIOS =
+          /iPhone|iPad|iPod/.test(ua) ||
+          (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        var viewport = document.querySelector('meta[name="viewport"]');
+        if (isIOS && viewport) {
+          viewport.setAttribute(
+            "content",
+            viewport.getAttribute("content") + ", maximum-scale=1"
+          );
+        }
+      })();
+    </script>
+    <title>%WEB_TITLE%</title>
+    <!-- Expo adds the theme-color and description tags from app.config.js. -->
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Moonraker’s" />
+    <!-- Draws under the iOS status bar; every screen pads by the top inset. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      /* These styles make the body full-height */
+      html,
+      body {
+        height: 100%;
+      }
+      /* These styles disable body scrolling if you are using <ScrollView> */
+      body {
+        overflow: hidden;
+      }
+      /* These styles make the root element full-height */
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <style>
+      /* Track the visible viewport as mobile browser toolbars come and go. */
+      @supports (height: 100dvh) {
+        html,
+        body {
+          height: 100dvh;
+        }
+      }
+      html {
+        color-scheme: dark;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /* Dark from the first paint: no white flash or white overscroll edges.
+         No pull-to-refresh or rubber-band bounce in the middle of a game. */
+      html,
+      body {
+        background-color: #02030a;
+        overscroll-behavior: none;
+      }
+      body {
+        margin: 0;
+      }
+      /* Let text fields shrink inside a row, as they do in the Android app.
+         react-native-web gives every View min-width: 0 but not TextInput, so a
+         browser keeps an empty field about 20 characters wide. On a phone that
+         pushed the login screen's show-password button out of the field. */
+      input,
+      textarea {
+        min-width: 0;
+      }
+
+      /* Static splash while the app bundle downloads. React replaces it. */
+      .boot {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        padding: 24px;
+        box-sizing: border-box;
+        text-align: center;
+        color: #dce8ff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+      }
+      .boot-title {
+        margin: 0;
+        color: #ffffff;
+        font-size: 22px;
+        font-weight: 800;
+      }
+      .boot-spinner {
+        width: 28px;
+        height: 28px;
+        box-sizing: border-box;
+        border: 3px solid rgba(96, 165, 250, 0.2);
+        border-top-color: #60a5fa;
+        border-radius: 50%;
+        animation: boot-spin 0.9s linear infinite;
+      }
+      .boot-message {
+        margin: 0;
+        max-width: 320px;
+        font-size: 15px;
+        line-height: 22px;
+      }
+      .boot-retry {
+        width: 100%;
+        max-width: 320px;
+        min-height: 52px;
+        border: 1px solid rgba(96, 165, 250, 0.34);
+        border-radius: 16px;
+        background-color: rgba(168, 85, 247, 0.28);
+        color: #f8fbff;
+        font: inherit;
+        font-size: 16px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .boot [hidden],
+      .boot[data-state="error"] .boot-spinner {
+        display: none;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-spinner {
+          animation: none;
+        }
+      }
+    </style>
+    <noscript>
+      <style>
+        .boot-spinner,
+        #boot-message {
+          display: none;
+        }
+      </style>
+    </noscript>
+    <script>
+      // A failed bundle download (flaky mobile data) or a crash before React
+      // mounts would leave the splash spinning forever, and a home-screen app
+      // has no reload button. Offer a retry instead. React replaces the splash
+      // when it mounts, so errors after that find nothing to change.
+      window.addEventListener(
+        "error",
+        function (event) {
+          var target = event.target;
+          if (target !== window && !(target && target.tagName === "SCRIPT")) {
+            return;
+          }
+          var splash = document.getElementById("boot-splash");
+          var retry = document.getElementById("boot-retry");
+          if (!splash || !retry || splash.getAttribute("data-state") === "error") {
+            return;
+          }
+          splash.setAttribute("data-state", "error");
+          document.getElementById("boot-message").textContent =
+            "Moonraker’s Analytics didn’t load. Check your connection, then try again.";
+          retry.hidden = false;
+          retry.focus();
+          retry.onclick = function () {
+            retry.disabled = true;
+            // Refetch the bundle past the browser cache first. Its URL is
+            // cached as immutable, so a bad response would otherwise come back
+            // on every reload.
+            var entry = document.querySelector('script[src*="/_expo/static/js/web/entry-"]');
+            var refresh =
+              entry && window.fetch
+                ? fetch(entry.src, { cache: "reload" }).catch(function () {})
+                : Promise.resolve();
+            refresh.then(function () {
+              location.reload();
+            });
+          };
+        },
+        true
+      );
+    </script>
+  </head>
+
+  <body>
+    <!-- The root element for your Expo app. -->
+    <div id="root">
+      <div class="boot" id="boot-splash">
+        <h1 class="boot-title">Moonraker’s Analytics</h1>
+        <div class="boot-spinner" aria-hidden="true"></div>
+        <p class="boot-message" id="boot-message" role="status">Loading…</p>
+        <button class="boot-retry" id="boot-retry" type="button" hidden>Try again</button>
+        <noscript>
+          <p class="boot-message">
+            Moonraker’s Analytics needs JavaScript. Turn it on in your browser
+            settings, then reload this page.
+          </p>
+        </noscript>
+      </div>
+    </div>
+  </body>
+</html>

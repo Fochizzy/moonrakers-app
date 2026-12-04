@@ -35,6 +35,19 @@ function isBrowserRuntime() {
   return typeof window !== "undefined" && typeof document !== "undefined";
 }
 
+// Left unset, supabase-js uses a navigator.locks lock in a browser that every
+// tab shares, so two open tabs cannot both spend the same refresh token (the
+// loser would be signed out). processLock only serializes one JS runtime,
+// which is all React Native, Node and a browser without Web Locks have.
+function usesBrowserAuthLock() {
+  return (
+    isBrowserRuntime() &&
+    !isReactNativeRuntime() &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.locks?.request === "function"
+  );
+}
+
 function loadExpoExtraSupabaseEnv(): SupabaseEnvSource {
   if (!isReactNativeRuntime() && !isBrowserRuntime()) {
     return {};
@@ -253,7 +266,7 @@ export function createSupabaseClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
-      lock: processLock,
+      ...(usesBrowserAuthLock() ? {} : { lock: processLock }),
       ...(nativeBindings && nativeBindings.platformOs !== "web"
         ? { storage: nativeBindings.AsyncStorage }
         : {}),

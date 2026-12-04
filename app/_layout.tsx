@@ -3,11 +3,15 @@ import "react-native-gesture-handler";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   Dimensions,
+  Platform,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   View,
+  type DimensionValue,
 } from "react-native";
 import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
@@ -18,6 +22,9 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import MissingPasscodePrompt from "@/components/auth/MissingPasscodePrompt";
 import RootErrorBoundary from "@/components/status/RootErrorBoundary";
 import Text from "@/components/ui/Text";
+import WebAlertHost from "@/components/web/WebAlertHost";
+import WebAppFrame from "@/components/web/WebAppFrame";
+import WebUpdateBanner from "@/components/web/WebUpdateBanner";
 import { installErrorReporting } from "@/lib/telemetry/errorReporting";
 import {
   hasAuthCallbackPayload,
@@ -28,12 +35,30 @@ import { reconcileStaleRollupOnForeground } from "@/lib/cloud/analytics/reconcil
 import { loadRegisteredProfiles } from "@/lib/cloud/loadRegisteredProfiles";
 import { setMyPlayerPasscode } from "@/lib/cloud/playerAccess";
 import { formatSupabaseConfigError } from "@/lib/supabase";
+import { installWebAlert } from "@/lib/web/webAlert";
 import { useStore } from "@/store/useStore";
 import { ThemeProvider, useTheme } from "@/theme";
 import { APP_ROUTES } from "@/utils/appRoutes";
 import { mergeRegisteredProfilesIntoPlayers } from "@/utils/registeredProfilePlayer";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const IS_WEB = Platform.OS === "web";
+
+// Native places the background glows from the window size read once at
+// startup. A browser window can be resized or rotated at any time, so on web
+// the same offsets are percentages of the full-window shell and follow it.
+function heightOffset(fraction: number): DimensionValue {
+  return IS_WEB ? `${fraction * 100}%` as `${number}%` : SCREEN_HEIGHT * fraction;
+}
+
+function widthOffset(fraction: number): DimensionValue {
+  return IS_WEB ? `${fraction * 100}%` as `${number}%` : SCREEN_WIDTH * fraction;
+}
+
+// STAR_POSITIONS covers one phone screen; on web the pattern repeats in tiles
+// of this size until it fills the window.
+const STAR_TILE_WIDTH = 372;
+const STAR_TILE_HEIGHT = 1100;
 
 const STAR_POSITIONS = [
   { top: 28, left: 24, size: 2, opacity: 0.55 },
@@ -78,25 +103,57 @@ const STAR_POSITIONS = [
   { top: 1072, left: 182, size: 2, opacity: 0.9 },
 ];
 
+function renderStars(keyPrefix: string, offsetLeft = 0, offsetTop = 0) {
+  return STAR_POSITIONS.map((star, index) => (
+    <View
+      key={`${keyPrefix}-${index}`}
+      style={[
+        styles.star,
+        {
+          top: star.top + offsetTop,
+          left: star.left + offsetLeft,
+          width: star.size,
+          height: star.size,
+          borderRadius: star.size / 2,
+          opacity: star.opacity,
+        },
+      ]}
+    />
+  ));
+}
+
 function StarField() {
   return (
     <View style={styles.starField} pointerEvents="none">
-      {STAR_POSITIONS.map((star, index) => (
-        <View
-          key={`star-${index}`}
-          style={[
-            styles.star,
-            {
-              top: star.top,
-              left: star.left,
-              width: star.size,
-              height: star.size,
-              borderRadius: star.size / 2,
-              opacity: star.opacity,
-            },
-          ]}
-        />
-      ))}
+      {renderStars("star")}
+    </View>
+  );
+}
+
+function WebStarField() {
+  const { width, height } = useWindowDimensions();
+  const columns = Math.max(1, Math.ceil(width / STAR_TILE_WIDTH));
+  const rows = Math.max(1, Math.ceil(height / STAR_TILE_HEIGHT));
+
+  const stars = useMemo(() => {
+    const tiles: React.ReactNode[] = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        tiles.push(
+          renderStars(
+            `star-${row}-${column}`,
+            column * STAR_TILE_WIDTH,
+            row * STAR_TILE_HEIGHT,
+          ),
+        );
+      }
+    }
+    return tiles;
+  }, [columns, rows]);
+
+  return (
+    <View style={styles.starField} pointerEvents="none">
+      {stars}
     </View>
   );
 }
@@ -105,7 +162,7 @@ function AppBackground() {
   return (
     <>
       <View style={styles.baseBg} pointerEvents="none" />
-      <StarField />
+      {IS_WEB ? <WebStarField /> : <StarField />}
       <View style={styles.nebulaPurple} pointerEvents="none" />
       <View style={styles.nebulaBlue} pointerEvents="none" />
       <View style={styles.topGlow} pointerEvents="none" />
@@ -294,21 +351,23 @@ function AppNavigator() {
 
       <StatusBar style="light" />
 
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: "fade",
-          contentStyle: {
-            backgroundColor: "transparent",
-          },
-        }}
-      >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="login" />
-        <Stack.Screen name="register" />
-        <Stack.Screen name="auth/callback" />
-        <Stack.Screen name="reset-password" />
-      </Stack>
+      <WebAppFrame>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: "fade",
+            contentStyle: {
+              backgroundColor: "transparent",
+            },
+          }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="register" />
+          <Stack.Screen name="auth/callback" />
+          <Stack.Screen name="reset-password" />
+        </Stack>
+      </WebAppFrame>
 
       {showBlockingOverlay ? (
         <LoadingOverlay
@@ -338,12 +397,20 @@ function AppNavigator() {
           setDismissedPasscodePromptFor(authSession?.user?.id ?? null);
         }}
       />
+
+      {Platform.OS === "web" ? <WebAlertHost /> : null}
     </View>
   );
 }
 
 // Crash telemetry hooks the global handler once, before the first render.
 installErrorReporting();
+
+// React Native Web's Alert.alert does nothing, so every confirm in the app
+// would silently skip its callbacks; route it to WebAlertHost instead.
+if (Platform.OS === "web") {
+  installWebAlert(Alert);
+}
 
 export default function RootLayout() {
   return (
@@ -353,6 +420,8 @@ export default function RootLayout() {
           <RootErrorBoundary>
             <AppNavigator />
           </RootErrorBoundary>
+          {/* Outside the error boundary, so a crashed tab can still load a fix. */}
+          {Platform.OS === "web" ? <WebUpdateBanner /> : null}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -383,8 +452,8 @@ const styles = StyleSheet.create({
   },
   nebulaPurple: {
     position: "absolute",
-    top: SCREEN_HEIGHT * 0.12,
-    left: SCREEN_WIDTH * 0.08,
+    top: heightOffset(0.12),
+    left: widthOffset(0.08),
     width: 280,
     height: 280,
     borderRadius: 180,
@@ -393,7 +462,7 @@ const styles = StyleSheet.create({
   },
   nebulaBlue: {
     position: "absolute",
-    top: SCREEN_HEIGHT * 0.48,
+    top: heightOffset(0.48),
     right: -40,
     width: 240,
     height: 240,
@@ -436,7 +505,7 @@ const styles = StyleSheet.create({
     borderRadius: 250,
     borderWidth: 1,
     borderColor: "rgba(0,191,255,0.16)",
-    top: SCREEN_HEIGHT * 0.2,
+    top: heightOffset(0.2),
     left: -150,
     transform: [{ rotate: "25deg" }],
   },
@@ -447,7 +516,7 @@ const styles = StyleSheet.create({
     borderRadius: 170,
     borderWidth: 1,
     borderColor: "rgba(192,132,252,0.14)",
-    bottom: SCREEN_HEIGHT * 0.08,
+    bottom: heightOffset(0.08),
     right: -90,
     transform: [{ rotate: "-18deg" }],
   },
