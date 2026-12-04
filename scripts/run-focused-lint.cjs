@@ -21,6 +21,7 @@ const focusedFiles = [
   "app/game-trends.tsx",
   "app/game.tsx",
   "app/head-to-head-mission.tsx",
+  "app/history.tsx",
   "app/insights.tsx",
   "app/login.tsx",
   "app/player-cards.tsx",

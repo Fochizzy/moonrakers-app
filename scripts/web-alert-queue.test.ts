@@ -6,6 +6,7 @@ import {
   dismissCancelableWebAlert,
   getWebAlertQueue,
   installWebAlert,
+  isSameAlert,
   normalizeAlertButtons,
   pickInitialFocusIndex,
   pressWebAlertButton,
@@ -148,6 +149,39 @@ assert.equal(getWebAlertQueue().length, 0);
   }
   assert.deepEqual(order, ["first", "second", "third"]);
   assert.deepEqual(snapshots.at(-1), [], "the host hears every change, down to an empty queue");
+}
+
+// A double press raises the same alert twice: keep one pending copy, so the
+// player can't decline a delete and then confirm the duplicate by habit.
+{
+  const deletes: string[] = [];
+  const raiseDelete = () =>
+    showWebAlert("Delete Game", "This removes the game for everyone.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => deletes.push("deleted") },
+    ]);
+  raiseDelete();
+  raiseDelete();
+  assert.equal(getWebAlertQueue().length, 1, "an identical pending alert is not queued twice");
+  pressWebAlertButton(front().id, 0);
+  assert.equal(getWebAlertQueue().length, 0);
+  assert.deepEqual(deletes, []);
+
+  raiseDelete();
+  assert.equal(getWebAlertQueue().length, 1, "once answered, the same alert can be raised again");
+  pressWebAlertButton(front().id, 0);
+
+  showWebAlert("Saved");
+  showWebAlert("Saved", "With details");
+  showWebAlert("Saved", undefined, [{ text: "Great" }]);
+  assert.equal(getWebAlertQueue().length, 3, "a different message or different buttons is a new alert");
+  while (getWebAlertQueue().length) {
+    pressWebAlertButton(front().id, 0);
+  }
+
+  const base = { title: "T", message: null, buttons: [{ text: "OK" }] };
+  assert.equal(isSameAlert(base, { ...base, buttons: [{ text: "OK", style: "default" }] }), true);
+  assert.equal(isSameAlert(base, { ...base, buttons: [{ text: "OK", style: "destructive" }] }), false);
 }
 
 // Escape semantics.

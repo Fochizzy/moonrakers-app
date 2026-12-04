@@ -150,8 +150,35 @@ export function showWebAlert(
     return;
   }
 
+  // A double tap or key repeat on one button raises the same alert twice; a
+  // second "Delete game?" right after the user chose Cancel invites deleting
+  // by habit. Keep one copy while it is still waiting for an answer.
+  if (alertQueue.some((pending) => isSameAlert(pending, request))) {
+    return;
+  }
+
   alertQueue = [...alertQueue, request];
   emitQueue();
+}
+
+/** Same title, message and buttons (labels and styles): a duplicate raise. */
+export function isSameAlert(
+  a: Pick<WebAlertRequest, "title" | "message" | "buttons">,
+  b: Pick<WebAlertRequest, "title" | "message" | "buttons">,
+) {
+  return (
+    a.title === b.title &&
+    a.message === b.message &&
+    a.buttons.length === b.buttons.length &&
+    a.buttons.every((button, index) => {
+      const other = b.buttons[index];
+      return (
+        other !== undefined &&
+        alertButtonLabel(button) === alertButtonLabel(other) &&
+        (button.style ?? "default") === (other.style ?? "default")
+      );
+    })
+  );
 }
 
 function takeRequest(id: number) {

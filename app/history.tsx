@@ -3,6 +3,7 @@ import {
   View,
   Alert,
   findNodeHandle,
+  Platform,
   StyleSheet,
   Pressable,
   TextInput,
@@ -410,6 +411,33 @@ export default function HistoryScreen() {
     }
 
     const rowNode = gameRowRefs.current[focusedGameId];
+
+    // react-native-web's findNodeHandle always throws, which took the whole
+    // screen down whenever History opened on a game (for example Back to
+    // History after reloading a summary). In the browser the row ref is the
+    // DOM element itself, so measure it against the scroll container.
+    if (Platform.OS === 'web') {
+      if (!rowNode || snappedGameIdRef.current === focusedGameId) {
+        return;
+      }
+
+      const scrollElement = (
+        scrollViewRef.current as unknown as { getScrollableNode?: () => HTMLElement | null } | null
+      )?.getScrollableNode?.();
+      const rowElement = rowNode as unknown as HTMLElement;
+      if (!scrollElement || typeof rowElement.getBoundingClientRect !== 'function') {
+        return;
+      }
+
+      const y =
+        rowElement.getBoundingClientRect().top -
+        scrollElement.getBoundingClientRect().top +
+        scrollElement.scrollTop;
+      scrollViewRef.current?.scrollTo({ y: Math.max(y - 18, 0), animated: true });
+      snappedGameIdRef.current = focusedGameId;
+      return;
+    }
+
     const scrollNode = scrollViewRef.current ? findNodeHandle(scrollViewRef.current) : null;
     if (!rowNode || !scrollNode || snappedGameIdRef.current === focusedGameId) {
       return;
