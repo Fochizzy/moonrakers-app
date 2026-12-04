@@ -44,15 +44,11 @@ import { mergeRegisteredProfilesIntoPlayers } from "@/utils/registeredProfilePla
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const IS_WEB = Platform.OS === "web";
 
-// Native places the background glows from the window size read once at
+// Native places the background elements from the window size read once at
 // startup. A browser window can be resized or rotated at any time, so on web
 // the same offsets are percentages of the full-window shell and follow it.
 function heightOffset(fraction: number): DimensionValue {
   return IS_WEB ? `${fraction * 100}%` as `${number}%` : SCREEN_HEIGHT * fraction;
-}
-
-function widthOffset(fraction: number): DimensionValue {
-  return IS_WEB ? `${fraction * 100}%` as `${number}%` : SCREEN_WIDTH * fraction;
 }
 
 // STAR_POSITIONS covers one phone screen; on web the pattern repeats in tiles
@@ -161,13 +157,17 @@ function WebStarField() {
 function AppBackground() {
   return (
     <>
-      <View style={styles.baseBg} pointerEvents="none" />
+      <View nativeID={IS_WEB ? "web-nebula" : undefined} style={styles.baseBg} pointerEvents="none" />
       {IS_WEB ? <WebStarField /> : <StarField />}
-      <View style={styles.nebulaPurple} pointerEvents="none" />
-      <View style={styles.nebulaBlue} pointerEvents="none" />
-      <View style={styles.topGlow} pointerEvents="none" />
-      <View style={styles.sideGlow} pointerEvents="none" />
-      <View style={styles.bottomGlow} pointerEvents="none" />
+      {!IS_WEB ? (
+        <>
+          <View style={styles.nebulaPurple} pointerEvents="none" />
+          <View style={styles.nebulaBlue} pointerEvents="none" />
+          <View style={styles.topGlow} pointerEvents="none" />
+          <View style={styles.sideGlow} pointerEvents="none" />
+          <View style={styles.bottomGlow} pointerEvents="none" />
+        </>
+      ) : null}
       <View style={styles.orbitRing} pointerEvents="none" />
       <View style={styles.orbitRingSecondary} pointerEvents="none" />
       <View style={styles.gridFade} pointerEvents="none" />
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   nebulaPurple: {
     position: "absolute",
     top: heightOffset(0.12),
-    left: widthOffset(0.08),
+    left: 0.08 * SCREEN_WIDTH,
     width: 280,
     height: 280,
     borderRadius: 180,

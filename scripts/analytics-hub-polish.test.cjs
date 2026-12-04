@@ -7,7 +7,7 @@ const source = fs.readFileSync(path.join(projectRoot, "app", "analytics.tsx"), "
 
 assert.match(
   source,
-  /<View style=\{styles\.grid\}>[\s\S]*style=\{styles\.gridRow\}/,
+  /<View style=\{\[styles\.grid, Platform\.OS === "web" && styles\.webGridMinimum\]\}>[\s\S]*style=\{\[styles\.gridRow,/,
   "expected the analytics destinations to render as rows inside the page-filling grid",
 );
 

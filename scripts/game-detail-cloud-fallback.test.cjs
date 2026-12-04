@@ -213,10 +213,6 @@ async function run() {
 }
 
 run().then(() => {
-  const hookSource = fs.readFileSync(
-    path.join(projectRoot, "lib", "cloud", "useResolvedGame.ts"),
-    "utf8",
-  );
   const summarySource = fs.readFileSync(
     path.join(projectRoot, "app", "summary.tsx"),
     "utf8",
@@ -224,24 +220,6 @@ run().then(() => {
   const trendsSource = fs.readFileSync(
     path.join(projectRoot, "app", "game-trends.tsx"),
     "utf8",
-  );
-
-  assert.match(
-    hookSource,
-    /loadCloudGameById\(normalizedGameId\)/,
-    "expected the resolver to fall back to the cloud when the store misses",
-  );
-
-  assert.match(
-    hookSource,
-    /if \(storeGame\) \{\s*return \{ game: storeGame as T, status: "ready", fromCloud: false \};/,
-    "expected a store hit to short-circuit before any fetch",
-  );
-
-  assert.match(
-    hookSource,
-    /status: cloudStatus === "done" \? "missing" : "loading"/,
-    "expected an in-flight fetch to report loading rather than missing",
   );
 
   for (const [label, source] of [

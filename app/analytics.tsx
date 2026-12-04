@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard";
@@ -256,9 +256,12 @@ export default function AnalyticsScreen() {
       </View>
 
       {analyticsSectionState === "ready" ? (
-        <View style={styles.grid}>
+        <View style={[styles.grid, Platform.OS === "web" && styles.webGridMinimum]}>
           {standardRows.map((row, rowIndex) => (
-            <View key={`analytics-row-${rowIndex}`} style={styles.gridRow}>
+            <View
+              key={`analytics-row-${rowIndex}`}
+              style={[styles.gridRow, Platform.OS === "web" && styles.webGridMinimum]}
+            >
               {row.map((card) => {
                 const tone = ANALYTICS_CARD_TONES[card.key] ?? ANALYTICS_CARD_TONES.charts;
                 if (!tone) return null;
@@ -277,7 +280,7 @@ export default function AnalyticsScreen() {
           ))}
 
           {insightsCard && insightsTone ? (
-            <View style={styles.gridRow}>
+            <View style={[styles.gridRow, Platform.OS === "web" && styles.webGridMinimum]}>
               <AnalyticsCard
                 accent={insightsTone.accent}
                 card={insightsCard}
@@ -332,6 +335,9 @@ const styles = StyleSheet.create({
   grid: {
     flex: 1,
     gap: 8,
+  },
+  webGridMinimum: {
+    minHeight: "auto",
   },
   gridRow: {
     flex: 1,

@@ -37,7 +37,7 @@ The mobile and web clients share a Supabase-backed source of truth. Analytical m
 - CI runs full-tree typechecking, focused linting, and 400+ automated guards.
 - The dashboard has unit and end-to-end suites through Vitest and Playwright.
 - Android releases use versioned EAS builds, store submission profiles, and runtime-scoped over-the-air updates.
-- Every verified push to `master` redeploys the web app, and open browser tabs notice the new build and offer to reload.
+- When the current `master` commit passes verification, CI deploys the web app and open browser tabs offer to reload.
 - Design notes under `docs/superpowers/specs/` preserve the problem, constraints, decisions, and verification plan for significant changes.
 
 ## Development
@@ -57,6 +57,6 @@ Copy `.env.example` to `.env` and provide the documented Supabase values for loc
 
 ## Deployment
 
-The authenticated dashboard is deployed at [moonrakersapp.org](https://www.moonrakersapp.org). The Android application is built and distributed through EAS and Google Play. The web version of the app is served from [app.moonrakersapp.org](https://app.moonrakersapp.org) by a Cloudflare Worker and redeploys after `verify` passes on `master`; [docs/web-app.md](docs/web-app.md) covers how it works and the one-time setup.
+The authenticated dashboard is deployed at [moonrakersapp.org](https://www.moonrakersapp.org). The Android application is built and distributed through EAS and Google Play. The Expo web app is configured for `app.moonrakersapp.org` on Cloudflare Workers. The [web setup guide](docs/web-app.md) covers the first deployment and automatic updates from `master`.
 
 This is an independently built, fan-made companion and is not affiliated with the publisher of Moonrakers.

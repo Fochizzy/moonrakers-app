@@ -1,6 +1,6 @@
 # Moonraker's Analytics on the web
 
-The same Expo app that runs on Android also runs in any modern browser at **https://app.moonrakersapp.org**. It has the same screens, the same sign-in and the same data, because both clients talk to the same Supabase project. Phones are the main target: the site works in mobile browsers, follows the notch and keyboard, and can be added to the home screen. On a laptop or desktop it shows a centered, phone-width column.
+The same Expo app that runs on Android can run in a modern browser. Both clients use the same screens, sign-in and Supabase project. Phones are the main target. The site adapts to the notch and keyboard and can be added to the home screen. On a laptop or desktop it shows a centered, phone-width column.
 
 This is separate from the analytics dashboard at www.moonrakersapp.org (`apps/dashboard`), which is its own Next.js app.
 
@@ -13,38 +13,38 @@ This is separate from the analytics dashboard at www.moonrakersapp.org (`apps/da
 | Home-screen install | `public/manifest.webmanifest`, `public/icons/` | Name, colors and icons used by "Add to Home Screen" and "Install app". |
 | Hosting | `wrangler.jsonc` (repo root) | An assets-only Cloudflare Worker named `moonrakers-app`. Cloudflare serves the files directly, with no Worker code running per request. Any path without a file (a deep link such as `/player-profile/abc`, or a reload) gets `index.html`, and Expo Router takes over in the browser. |
 | Headers | `public/_headers` | Hashed bundles and assets are cached for a year; `index.html` and `version.json` are always fresh. Security headers apply everywhere, and the workers.dev fallback URL is kept out of search results. |
-| Deploys | `.github/workflows/deploy-web.yml` | After the `verify` workflow passes on a push to `master`, builds that exact commit and runs `wrangler deploy`. |
+| Deploys | `.github/workflows/deploy-web.yml` | Builds the exact commit that passed `verify` on a push to `master` and deploys it if it is still the head of `master`. |
 
-The site answers on `app.moonrakersapp.org` and on a fallback URL, `moonrakers-app.<account-subdomain>.workers.dev`, where `<account-subdomain>` is the account's workers.dev subdomain from **Workers & Pages** in the Cloudflare dashboard.
+After the first deploy, the site will be available at `app.moonrakersapp.org` and at `moonrakers-app.<account-subdomain>.workers.dev`. Find `<account-subdomain>` on **Workers & Pages** in the Cloudflare dashboard.
 
 ## How updates reach the website
 
 1. A change merges to `master`.
 2. `verify` runs: typecheck, lint and the test suites.
-3. If `verify` passes, `deploy-web` builds the commit `verify` tested and deploys it. The website runs the new code a few minutes after the merge.
+3. If `verify` passes, `deploy-web` builds the commit it tested. Deployments run one at a time. Right before publishing, the workflow checks that the commit is still the head of `master` and skips the deploy if a newer commit has landed.
 4. Tabs that are already open notice the new build:
    - when do they check? 15 seconds after the page loads, every 10 minutes while the tab is visible, and when the user comes back to the tab;
    - what does the user see? A small banner reading "A new version is ready", with **Update** (reloads the page) and dismiss;
    - when does it apply by itself? Only if the tab sat in the background for at least 10 minutes and the user comes back to a read-only screen (history, stats, profiles and the like) while nothing is being typed. It never reloads during a game, game setup or any form.
 
-The website and the Android app update independently. The website always runs the newest verified `master`. The Android app still updates through EAS: run `npm run update:production` for an over-the-air update, or ship a new build. Data doesn't need syncing: games, players, groups and saved game drafts live in Supabase, so anything recorded on one device shows up on the other.
+The website and the Android app update independently. For Android, run `npm run update:production` for an over-the-air update, or ship a new build. Games, players, groups and synced game drafts are shared through Supabase.
 
 ## One-time setup
 
 ### 1. Allow the web address in Supabase sign-in emails
 
-Email confirmation and password-reset links send people back to `/auth/callback` on the site that requested them (password resets add `?type=recovery`). Supabase only redirects to allow-listed URLs. In the Supabase dashboard, go to **Authentication → URL Configuration → Redirect URLs** and add:
+Email confirmation and password reset return to `/auth/callback` on the site that requested the link. In the Supabase dashboard, go to **Authentication → URL Configuration → Redirect URLs** and add both URLs, including their query strings. [Supabase redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls)
 
-- `https://app.moonrakersapp.org/**`
-- `https://moonrakers-app.<account-subdomain>.workers.dev/**`, if people will sign up or reset passwords on the fallback URL
+- `https://app.moonrakersapp.org/auth/callback?type=email`
+- `https://app.moonrakersapp.org/auth/callback?type=recovery`
 
-Keep the existing entries, including the Android app's `moonrakers://` callback. Don't change the **Site URL**: other clients rely on it.
+If people will use those flows on the workers.dev fallback, add the same two paths and query strings for that hostname as well. Keep the existing redirect entries, including the Android app's `moonrakers://` callback, and retain the current **Site URL**.
 
 ### 2. Do the first deploy
 
-The first deploy creates the `moonrakers-app` Worker and attaches `app.moonrakersapp.org`. Cloudflare then adds the DNS record and edge certificate itself. The `moonrakersapp.org` zone must be in the same Cloudflare account. Cloudflare refuses a custom domain on a hostname that already has a CNAME record, so `app.moonrakersapp.org` must not have one (today it has no DNS record at all).
+The first deploy creates the `moonrakers-app` Worker and adds `app.moonrakersapp.org` as a Custom Domain. The Cloudflare account must own the active `moonrakersapp.org` zone. Check for an existing CNAME at `app.moonrakersapp.org` before attaching the hostname. Cloudflare creates the DNS record and issues the certificate when it attaches the domain. [Cloudflare Custom Domains guide](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
 
-The simplest path is to deploy once from your own computer:
+Sign in to Wrangler with an account that can create Workers and configure the Custom Domain. Then run the initial deployment from the repo root. [Cloudflare Workers permissions](https://developers.cloudflare.com/workers/authorization/workers/#wrangler)
 
 ```bash
 npx wrangler login
@@ -54,15 +54,15 @@ npx wrangler login
 npm run web:deploy
 ```
 
-Creating a Worker and attaching a custom domain need more access than routine deploys. Your own login has that access, so the CI token in the next step can stay narrow.
+After deployment, open `https://app.moonrakersapp.org` and check `https://app.moonrakersapp.org/version.json` for the deployed commit.
 
-### 3. Let CI deploy every verified push
+### 3. Let CI deploy verified updates to master
 
-1. In the Cloudflare dashboard, go to **Manage account → Account API tokens** and select **Create Token**. Pick the **Edit Cloudflare Workers** template and scope it to this account and the `moonrakersapp.org` zone. Keep the template's **Zone → Workers Routes → Edit** permission: Cloudflare requires it on a zone for any deploy that adds or changes a custom domain there.
+1. In the Cloudflare dashboard, go to **Manage account → Account API tokens** and select **Create Token**. Choose the **Edit Cloudflare Workers** template and scope it to the deployment account and the `moonrakersapp.org` zone. [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#api-token)
 2. In GitHub, go to **Settings → Secrets and variables → Actions** and add the following repository secrets:
    - `CLOUDFLARE_API_TOKEN`: the token from step 1;
-   - `CLOUDFLARE_ACCOUNT_ID`: the account ID from the Cloudflare dashboard. This one may be left empty if the token covers a single account.
-3. From now on, every push to `master` that passes `verify` deploys the site. To redeploy by hand, open **Actions → deploy-web → Run workflow** and pick the branch to deploy. Note that a manual run deploys that branch to production.
+   - `CLOUDFLARE_ACCOUNT_ID`: the account ID from the Cloudflare dashboard.
+3. To deploy by hand, open **Actions → deploy-web → Run workflow**. The selected branch deploys to production.
 
 Until the token secret exists, `deploy-web` skips itself with a notice instead of failing. GitHub runs `deploy-web` only once the workflow file is on `master`.
 

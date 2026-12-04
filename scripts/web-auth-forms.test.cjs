@@ -95,6 +95,7 @@ assertProps(
   registerUsername,
   [
     "ref={playerNameInputRef}",
+    'autoComplete={Platform.OS === "web" ? (profileMode === "claim-guest" ? "off" : "nickname") : undefined}',
     'returnKeyType={profileMode === "claim-guest" ? "next" : "done"}',
   ],
   "register username",

@@ -80,7 +80,7 @@ assert.match(
 assert.match(
   layoutSource,
   /IS_WEB \? `\$\{fraction \* 100\}%` as `\$\{number\}%` : SCREEN_HEIGHT \* fraction/,
-  "expected web to place the glows by percentage while native keeps its startup pixel offsets",
+  "expected the orbit rings to follow the browser height while native keeps its startup pixel offsets",
 );
 assert.doesNotMatch(
   layoutSource,
@@ -92,6 +92,8 @@ assert.match(
   /\{IS_WEB \? <WebStarField \/> : <StarField \/>\}/,
   "expected native to keep the single star tile and web to tile it across the window",
 );
+assert.match(layoutSource, /nativeID=\{IS_WEB \? "web-nebula" : undefined\}/);
+assert.match(read("public", "index.html"), /#web-nebula\s*\{\s*background-image:\s*radial-gradient/);
 
 // Existing guards this wiring must not disturb.
 assert.match(layoutSource, /installErrorReporting\(\)/);
@@ -113,10 +115,12 @@ assert.match(
 );
 assert.match(
   frameSource,
-  /<View style=\{\[styles\.column, framed && styles\.framed\]\}>/,
+  /<View ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed\]\}>/,
   "expected one element at every width so crossing the breakpoint never remounts the navigator",
 );
 assert.match(frameSource, /useWindowDimensions\(\)/, "expected the column to follow window resizes");
+assert.match(frameSource, /event\.target === frame && scrollFromGutter\(event, column\)/);
+assert.match(frameSource, /frame\.removeEventListener\("wheel", onWheel\)/);
 
 const bannerSource = read("components", "web", "WebUpdateBanner.tsx");
 assert.match(bannerSource, /export default function WebUpdateBanner\(\)/);

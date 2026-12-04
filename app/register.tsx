@@ -405,6 +405,7 @@ export default function RegisterScreen() {
             <TextInput
               ref={playerNameInputRef}
               autoCapitalize="none"
+              autoComplete={Platform.OS === "web" ? (profileMode === "claim-guest" ? "off" : "nickname") : undefined}
               autoCorrect={false}
               placeholder={
                 profileMode === "claim-guest" ? "Guest username" : "Username"

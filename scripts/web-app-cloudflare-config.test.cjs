@@ -247,7 +247,7 @@ assert.ok(
   "expected the job to deploy only manual runs and verify runs that passed for a push",
 );
 assert.match(workflow, /\npermissions:\n {2}contents: read\n/);
-assert.match(workflow, /\nconcurrency:\n {2}group: deploy-web\n {2}cancel-in-progress: false\n/);
+assert.match(workflow, /\nconcurrency:\n {2}group: deploy-web\n {2}queue: max\n/);
 assert.match(
   workflow,
   /\n {6}WEB_BUILD_COMMIT: \$\{\{ github\.event\.workflow_run\.head_sha \|\| github\.sha \}\}\n/,
@@ -271,7 +271,7 @@ assert.match(skipStep, /run: echo "::notice[^"]*CLOUDFLARE_API_TOKEN/);
 for (const step of deploySteps) {
   assert.match(
     step,
-    /\n {8}if: env\.HAS_CLOUDFLARE_TOKEN == 'true'\n/,
+    /\n {8}if: env\.HAS_CLOUDFLARE_TOKEN == 'true'(?: && [^\n]+)?\n/,
     `expected this step to be skipped without the Cloudflare token:\n${step}`,
   );
 }
@@ -285,12 +285,18 @@ assert.match(stepWith(/uses: actions\/checkout@/), /ref: \$\{\{ env\.WEB_BUILD_C
 assert.match(stepWith(/uses: actions\/setup-node@/), /node-version: 24\n/);
 const installStep = stepWith(/run: npm ci\n?$/);
 const buildStep = stepWith(/run: npm run web:build\n?$/);
+const masterTipStep = stepWith(/id: master-tip\n/);
 const deployStep = stepWith(/run: npx wrangler deploy\b/);
 assert.ok(
   deploySteps.indexOf(installStep) < deploySteps.indexOf(buildStep) &&
-    deploySteps.indexOf(buildStep) < deploySteps.indexOf(deployStep),
-  "expected install, then build, then deploy",
+    deploySteps.indexOf(buildStep) < deploySteps.indexOf(masterTipStep) &&
+    deploySteps.indexOf(masterTipStep) < deploySteps.indexOf(deployStep),
+  "expected the master tip check to run immediately before deploying the build",
 );
+assert.match(masterTipStep, /&& github\.event_name == 'workflow_run'/);
+assert.match(masterTipStep, /gh api "repos\/\$\{GITHUB_REPOSITORY\}\/git\/ref\/heads\/master" --jq \.object\.sha/);
+assert.match(masterTipStep, /if \[\[ "\$WEB_BUILD_COMMIT" == "\$master_sha" \]\]; then\s+echo "current=true" >> "\$GITHUB_OUTPUT"/);
+assert.match(deployStep, /&& \(github\.event_name == 'workflow_dispatch' \|\| steps\.master-tip\.outputs\.current == 'true'\)/);
 assert.match(deployStep, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
 assert.match(deployStep, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
 assert.equal(
