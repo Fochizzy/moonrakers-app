@@ -65,9 +65,13 @@ Conceded and called games **count** toward ELO and stats, and they are **flagged
   2. Otherwise, the one player who reached it, such as a player pushed over by an assist on someone else's turn.
   3. Otherwise, among players who reached it, the one with the most prestige, then the existing leaderboard tiebreaks.
 - The check runs only on the end-of-turn totals, so prestige that goes over the target and drops back during a turn doesn't count.
-- The turn does not advance. A "Game over: Kai wins at 13 / 12" sheet opens, with **Finish and save** as the main action and **Undo last turn** as the escape hatch for a mistyped turn. The game saves with `end_reason = 'played_out'`.
-- Editing an earlier turn (`saveEdit`) runs the same check. If an edit means someone reached the target before the latest turn, the sheet explains which turn ended the game and offers to end the game there or cancel the edit. It never silently drops the later turns.
-- Before the target is reached, the manual "Finish game" button becomes "Call game" (section 3), because ending early is a call by definition. Games without a target (drafts started before this ships) keep the current manual Finish.
+- **Confirm on End Turn.** When a submitted turn reaches the target, tapping End Turn opens a confirm dialog before anything is committed: "Kai reaches 13 / 12 and wins. End the game?"
+  - **End game** commits the turn and saves the game with `end_reason = 'played_out'`.
+  - **Go back** commits nothing and returns to the turn editor with its inputs intact, so a mistyped prestige value can be fixed without undoing anything.
+  - If two or more players reached the target, the dialog names them all and says why the winner won ("Kai wins on their own turn").
+- Editing an earlier turn (`saveEdit`) runs the same check. If an edit means someone reached the target before the latest turn, the confirm dialog explains which turn ended the game and offers to end the game there or cancel the edit. It never silently drops the later turns.
+- **No manual Finish button.** Reaching the target is the only normal way a game ends, so the existing "Finish game" button (`onFinishGame` / `confirmFinishGame` in `app/game.tsx`) is replaced by a **Concessions** button (section 3). Every other way to end a game goes through it.
+- Drafts started before this ships have no target. When one is opened, the app asks for a target before play continues, so no game is left without a way to end.
 
 ### 2. Data model (migration)
 
@@ -99,9 +103,18 @@ alter table public.game_participants
 
 ### 3. Live game behavior (mobile)
 
+**The Concessions button**
+
+The Concessions button takes the old Finish button's place and opens a sheet with two choices:
+
+- **A player concedes**: pick the player, then confirm.
+- **Call the game**: the whole table stops here.
+
+There is no other entry point, such as a per-seat menu, so every early ending is found in one place and can't be tapped by accident.
+
 **Conceding a player**
 
-- Entry point: a "Concede" action in each seat's overflow menu on `app/game.tsx`, plus a confirm dialog that names the player.
+- Chosen from the Concessions sheet. A confirm dialog names the player and their prestige against the target ("Mira concedes at 4 / 12").
 - The concession is recorded as a timeline event: a `SessionRound` with `metaType: "concession"`, zero prestige, and the conceder's `playerId`. Undo, sync, and the timeline view all work with no new plumbing. Undoing the event un-concedes the player.
 - If the conceder is the active player, their uncommitted turn input is discarded and the turn passes. The dialog says so.
 - After the concession:
@@ -113,7 +126,7 @@ alter table public.game_participants
 
 **Calling the game**
 
-- Entry point: "Call game" in the game menu, next to "Finish game".
+- Chosen from the Concessions sheet.
 - The sheet shows the current standings using the existing `getLeaderboard` / `getLeadingPlayerIds`, along with the proposed winner. If two or more active players are tied, the existing manual-winner picker opens, limited to the tied leaders.
 - Confirming goes through the normal `commitFinishGame` path with `end_reason = 'called'`.
 - "Call game" is available only after every active player has completed at least one turn. Before that, the existing discard flow is the right tool.
@@ -193,7 +206,9 @@ Rollups change in one place: each rollup that reads end-of-game totals gains `an
 - Unit (`lib/game-session`, `engine`):
   - Target check: nobody reached it, so play continues; only the active player reached it; only a non-active player reached it through an assist; two players reached it including the active player, so the active player wins even with less prestige; two non-active players reached it, so most prestige wins; a conceded player's prestige is ignored; prestige that drops back below the target during the turn doesn't count.
   - Editing an earlier turn so the target is reached earlier triggers the end-here prompt.
-  - Undo from the game-over sheet restores the turn and turn order.
+  - Choosing Go back in the End Turn confirm commits nothing and keeps the turn inputs.
+  - The game screen has no manual Finish action. The Concessions button opens the sheet with both choices.
+  - Opening a draft that has no target prompts for one before play continues.
   - Turn rotation skips conceded seats, including wrap-around and the active player conceding.
   - Undoing a concession restores the seat and turn order.
   - Conceders are filtered out of the assist, head-to-head, objective, and winner pickers.
