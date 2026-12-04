@@ -494,7 +494,7 @@ export default function EloScreen() {
       ]),
     );
 
-    return analyticsPlayers.map((player, index) => {
+    const rows = analyticsPlayers.map((player) => {
       const playerId = normalizeId(player.id);
       const serverRow = serverLeaderboardRowByPlayerId.get(playerId);
       const playerRows = gameRowsByPlayer[playerId] ?? [];
@@ -510,10 +510,7 @@ export default function EloScreen() {
         : Math.max(0, playerRows.length - localWins);
 
       return {
-        // analyticsPlayers is already ordered by server rank, so number the rows
-        // positionally. Falling back to index + 1 only for players the server did
-        // not rank produces duplicates against the real server ranks.
-        rank: index + 1,
+        rank: 0,
         playerId,
         name: serverRow?.name ?? player.name ?? "Unknown",
         currentElo: serverRow?.currentElo ?? DEFAULT_ELO,
@@ -525,6 +522,13 @@ export default function EloScreen() {
         isSelected: playerId === normalizeId(selectedPlayerId),
       };
     });
+
+    // Players with no rated games have no rating to rank, only the starting
+    // value, so they stay off the board. analyticsPlayers is already ordered by
+    // server rank, so number the remaining rows positionally.
+    return rows
+      .filter((row) => row.gamesPlayed > 0)
+      .map((row, index) => ({ ...row, rank: index + 1 }));
   }, [analyticsPlayers, gameRowsByPlayer, rawLeaderboardRows, selectedPlayerId]);
 
   const featuredCard = topCards[0];

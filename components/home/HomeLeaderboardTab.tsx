@@ -98,7 +98,10 @@ export function HomeLeaderboardTab({
         ? leaderboardQuery.payload.leaderboardRows
         : [];
 
-    return rows.map((row) => ({
+    // Players with no rated games only carry the starting rating; keep them off the board.
+    return rows
+      .filter((row) => n(row?.gamesPlayed) > 0)
+      .map((row) => ({
       id: normalizeId(row?.playerId ?? row?.id),
       name: normalizeName(row?.name) || "Unknown",
       color: normalizeName(row?.color) || undefined,
