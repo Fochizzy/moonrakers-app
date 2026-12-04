@@ -29,7 +29,7 @@ const PUBLIC_AUTH_ROUTES = new Set<string>([
 export function useSharedCloudBootstrap() {
   const router = useRouter();
   const pathname = usePathname();
-  const { restoreDraftForSession, clearGameDraft } = useSyncedGameDraft();
+  const { restoreDraftForSession } = useSyncedGameDraft();
 
   const authSession = useStore((state) => state.authSession);
   const authProfile = useStore((state) => state.authProfile);
@@ -92,10 +92,10 @@ export function useSharedCloudBootstrap() {
             : normalizeAuthSession((await supabase.auth.getSession()).data.session);
 
         if (!session?.user?.id) {
-          clearGameDraft();
+          clearAuthState();
           await remove("gameDraft");
           await clearCachedSnapshot();
-          clearAuthState();
+          if (!active || requestId !== bootstrapIdRef.current) return;
           setPlayers([]);
           setGroups([]);
           setGames([]);
@@ -140,6 +140,7 @@ export function useSharedCloudBootstrap() {
         hydrateCloudSnapshot(hydratedSnapshot);
         cloudHydratedRef.current = true;
         await restoreDraftForSession(session.user.id);
+        if (!active || requestId !== bootstrapIdRef.current) return;
         setPasswordRecoveryPending(pendingIntent === "recovery-ready");
       } catch (error) {
         if (!active || requestId !== bootstrapIdRef.current) {
@@ -165,7 +166,6 @@ export function useSharedCloudBootstrap() {
     };
   }, [
     clearAuthState,
-    clearGameDraft,
     hydrateAuthBootstrap,
     hydrateCachedSnapshot,
     hydrateCloudSnapshot,
@@ -347,13 +347,12 @@ export function useSharedCloudBootstrap() {
     } catch {
       // Best effort. We still want to clear local auth routing state.
     } finally {
-      clearGameDraft();
+      setAuthSession(null);
       await remove("gameDraft");
       await clearCachedSnapshot();
       await clearPendingAuthIntent();
       cloudHydratedRef.current = false;
       setPasswordRecoveryPending(false);
-      setAuthSession(null);
       setAuthProfile(null);
       setStatsSnapshot(null);
       setAuthError(null);

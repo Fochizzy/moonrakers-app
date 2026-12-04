@@ -1,3 +1,5 @@
+import type { Round } from "@/engine/gameEngine";
+
 export type ArchivePlayerTotals = {
   assistPrestigeBySource: Record<string, number>;
   assistPrestigeReceived: number;
@@ -33,6 +35,9 @@ export type ArchiveRound = {
   objectivePrestige: number;
   playerId: string;
   prestige: number;
+  metaType?: Round["metaType"];
+  linkedTurnId?: string;
+  headToHeadScoreBonus?: number;
 };
 
 export type ArchiveGame = {

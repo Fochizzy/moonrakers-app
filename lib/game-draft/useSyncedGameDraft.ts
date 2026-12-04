@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { normalizeTargetPrestige } from "@/engine/concessions";
 import { publishAppStatus } from "@/lib/app-status/store";
 import { deleteUserGameDraft } from "@/lib/cloud/game-drafts/deleteUserGameDraft";
-import { loadUserGameDraft } from "@/lib/cloud/game-drafts/loadUserGameDraft";
+import { hasFinishedGameDraft, loadUserGameDraft } from "@/lib/cloud/game-drafts/loadUserGameDraft";
 import { saveUserGameDraft } from "@/lib/cloud/game-drafts/saveUserGameDraft";
 import { resolveCloudGameSaveState } from "@/lib/game-save/resolveCloudGameSave";
 import { useStore, type ActiveGame } from "@/store/useStore";
@@ -21,6 +21,35 @@ import type {
 
 function nowTimestamp() {
   return Date.now();
+}
+
+// Home, Setup, and Game share the same draft even while screens unmount.
+let pendingSave: ReturnType<typeof setTimeout> | null = null;
+let saveInFlight: Promise<void> = Promise.resolve();
+let shadowWrite: Promise<unknown> = Promise.resolve();
+const draftsBeingRemoved = new Set<string>();
+
+function isCurrentProfile(profileId: string) {
+  return useStore.getState().authSession?.user?.id === profileId;
+}
+
+function writeShadow(write: () => Promise<unknown>) {
+  const next = shadowWrite.then(write, write);
+  shadowWrite = next;
+  return next;
+}
+
+function persistDraftShadow(draft: GameDraft, syncState: GameDraftSyncState) {
+  return writeShadow(() => {
+    if (!isCurrentProfile(draft.profileId)) return Promise.resolve();
+    return save("gameDraft", {
+      profileId: draft.profileId,
+      draft,
+      dirty: syncState.dirty,
+      syncState: syncState.state,
+      lastSyncedAt: syncState.lastSyncedAt ?? null,
+    });
+  });
 }
 
 type DiscardUnfinishedGameResult =
@@ -59,49 +88,14 @@ export function useSyncedGameDraft() {
   const hydrateGameDraft = useStore((state) => state.hydrateGameDraft);
   const setGameDraftSyncState = useStore((state) => state.setGameDraftSyncState);
   const clearGameDraft = useStore((state) => state.clearGameDraft);
-  const clearActiveGame = useStore((state) => state.clearActiveGame);
 
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const saveInFlightRef = useRef<Promise<void> | null>(null);
   const [isDiscardingUnfinishedGame, setIsDiscardingUnfinishedGame] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
-    };
-  }, []);
-
-  async function persistDraftShadow(args: {
-    profileId: string;
-    draft: GameDraft | null;
-    dirty: boolean;
-    syncStatus: GameDraftSyncState["state"];
-    lastSyncedAt?: number | null;
-  }) {
-    const profileId = String(args.profileId ?? "").trim();
-    if (!profileId) {
-      return;
-    }
-
-    await save("gameDraft", {
-      profileId,
-      draft: args.draft,
-      dirty: args.dirty,
-      syncState: args.syncStatus,
-      lastSyncedAt: args.lastSyncedAt ?? null,
-    });
-  }
 
   async function restoreDraftForSession(profileId: string) {
     const normalizedProfileId = String(profileId ?? "").trim();
-    if (!normalizedProfileId) {
-      clearGameDraft();
-      await remove("gameDraft");
-      return null;
-    }
+    if (!isCurrentProfile(normalizedProfileId)) return null;
 
+    const initialDraft = useStore.getState().gameDraft;
     publishAppStatus({
       scope: "game_draft",
       state: "running",
@@ -109,15 +103,30 @@ export function useSyncedGameDraft() {
     });
     setGameDraftSyncState({
       state: "restoring",
-      dirty: false,
-      conflictMessage: null,
     });
 
+    await shadowWrite;
     const localShadow = await load("gameDraft", null);
-    const remoteDraft = await loadUserGameDraft(normalizedProfileId);
+    let remoteLoaded = true;
+    const remoteDraft = await loadUserGameDraft(normalizedProfileId).catch(() => {
+      remoteLoaded = false;
+      return null;
+    });
+    if (!isCurrentProfile(normalizedProfileId)) return null;
+    if (useStore.getState().gameDraft !== initialDraft) {
+      return useStore.getState().gameDraft;
+    }
 
-    const localDraft =
-      localShadow?.profileId === normalizedProfileId ? localShadow.draft : null;
+    let localDraft = localShadow?.profileId === normalizedProfileId &&
+      (!remoteLoaded || remoteDraft || localShadow.lastSyncedAt == null)
+      ? localShadow.draft as GameDraft | null
+      : null;
+    if (remoteLoaded && !remoteDraft && localDraft && !localDraft.correction &&
+        (localDraft.phase === "in_progress" || localDraft.phase === "ready_to_finish")) {
+      const finished = await hasFinishedGameDraft(normalizedProfileId, localDraft.draftId).catch(() => false);
+      if (!isCurrentProfile(normalizedProfileId) || useStore.getState().gameDraft !== initialDraft) return null;
+      if (finished) localDraft = null;
+    }
     const hasLocalUnsyncedChanges = Boolean(
       localShadow?.profileId === normalizedProfileId &&
         localShadow?.dirty &&
@@ -126,7 +135,8 @@ export function useSyncedGameDraft() {
 
     const remoteRevision = Number(remoteDraft?.revision ?? -1);
     const localRevision = Number(localDraft?.revision ?? -1);
-    const remoteWins = shouldRemoteDraftWin({
+    const remoteWins = Boolean(remoteDraft && localDraft && remoteDraft.draftId !== localDraft.draftId) ||
+      shouldRemoteDraftWin({
       hasRemoteDraft: Boolean(remoteDraft),
       hasLocalUnsyncedChanges,
       remoteRevision,
@@ -138,60 +148,36 @@ export function useSyncedGameDraft() {
       remoteDraft &&
       localDraft &&
       hasLocalUnsyncedChanges &&
-      remoteRevision > localRevision
+      remoteWins
         ? "This draft changed on another device while this device still had unsynced edits."
         : null;
 
-    hydrateGameDraft({
-      draft: effectiveDraft,
-      syncState: {
-        state: effectiveDraft ? (hasLocalUnsyncedChanges ? "pending" : "saved") : "idle",
-        dirty: hasLocalUnsyncedChanges,
-        lastSyncedAt: remoteDraft?.updatedAt ?? null,
-        conflictMessage,
-      },
-    });
+    const dirty = !remoteWins && hasLocalUnsyncedChanges;
+    const syncState: GameDraftSyncState = {
+      state: !remoteLoaded ? "failed" : effectiveDraft ? (dirty ? "pending" : "saved") : "idle",
+      dirty,
+      lastSyncedAt: remoteDraft?.updatedAt ?? (remoteLoaded ? null : localShadow?.lastSyncedAt ?? null),
+      conflictMessage,
+    };
+    hydrateGameDraft({ draft: effectiveDraft, syncState });
 
     if (effectiveDraft) {
-      await persistDraftShadow({
-        profileId: normalizedProfileId,
-        draft: effectiveDraft,
-        dirty: hasLocalUnsyncedChanges,
-        syncStatus: hasLocalUnsyncedChanges ? "pending" : "saved",
-        lastSyncedAt: remoteDraft?.updatedAt ?? effectiveDraft.updatedAt ?? null,
-      });
+      await persistDraftShadow(effectiveDraft, syncState);
+      if (dirty && remoteLoaded && useStore.getState().gameDraft === effectiveDraft) queueRemoteSave(effectiveDraft);
     } else {
-      await remove("gameDraft");
+      await writeShadow(() => remove("gameDraft"));
     }
 
     publishAppStatus({
       scope: "game_draft",
-      state: effectiveDraft ? (hasLocalUnsyncedChanges ? "stale" : "success") : "idle",
-      title: effectiveDraft ? "Draft restored" : "No unfinished draft",
+      state: !remoteLoaded ? "stale" : effectiveDraft ? (dirty ? "stale" : "success") : "idle",
+      title: !remoteLoaded ? "Draft sync unavailable" : effectiveDraft ? "Draft restored" : "No unfinished draft",
       detail: effectiveDraft
         ? `Resume on ${resolveDraftResumeRoute(effectiveDraft.phase)}.`
         : null,
     });
 
     return effectiveDraft;
-  }
-
-  async function waitForDraftSaveIdle() {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-
-    const inFlightSave = saveInFlightRef.current;
-    if (!inFlightSave) {
-      return;
-    }
-
-    try {
-      await inFlightSave;
-    } catch {
-      // Save failures are already reflected in sync state and should not block explicit discard.
-    }
   }
 
   async function ensureDraftForLegacyActiveGame(activeGame: ActiveGame | null) {
@@ -229,76 +215,46 @@ export function useSyncedGameDraft() {
     return convertedDraft;
   }
 
-  function queueRemoteSave(nextDraft: GameDraft) {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-    }
+  function queueRemoteSave({ profileId, draftId }: GameDraft) {
+    if (pendingSave) clearTimeout(pendingSave);
+    pendingSave = setTimeout(() => {
+      pendingSave = null;
+      saveInFlight = saveInFlight.then(async () => {
+        const { gameDraft: draft, gameDraftSyncState } = useStore.getState();
+        if (!isCurrentProfile(profileId) || draft?.draftId !== draftId ||
+            draft.profileId !== profileId || draftsBeingRemoved.has(draftId) ||
+            !gameDraftSyncState.dirty) return;
 
-    saveTimerRef.current = setTimeout(() => {
-      saveTimerRef.current = null;
-
-      const savePromise = (async () => {
         setGameDraftSyncState({ state: "saving" });
-
         try {
-          const savedDraft = await saveUserGameDraft(nextDraft);
-
-          hydrateGameDraft({
-            draft: savedDraft,
-            syncState: {
-              state: savedDraft ? "saved" : "idle",
-              dirty: false,
-              lastSyncedAt: savedDraft?.updatedAt ?? null,
-              conflictMessage: null,
-            },
-          });
-
-          await persistDraftShadow({
-            profileId: nextDraft.profileId,
-            draft: savedDraft,
-            dirty: false,
-            syncStatus: "saved",
-            lastSyncedAt: savedDraft?.updatedAt ?? null,
-          });
-
-          publishAppStatus({
-            scope: "game_draft",
-            state: "success",
-            title: "Draft saved",
-          });
+          const saved = await saveUserGameDraft(draft, gameDraftSyncState.lastSyncedAt != null ? draft : null);
+          const current = useStore.getState().gameDraft;
+          if (!isCurrentProfile(profileId) || current?.draftId !== draftId || current.revision > saved.revision) return;
+          const dirty = current !== draft;
+          const updated = dirty ? { ...current, revision: saved.revision } : saved;
+          const syncState: GameDraftSyncState = {
+            state: dirty ? "pending" : "saved",
+            dirty,
+            lastSyncedAt: saved.updatedAt,
+            conflictMessage: null,
+          };
+          hydrateGameDraft({ draft: updated, syncState });
+          await persistDraftShadow(updated, syncState);
         } catch (error) {
-          const message =
-            error instanceof Error
-              ? error.message
-              : String(error ?? "Unable to save the unfinished draft.");
-
+          const current = useStore.getState().gameDraft;
+          if (!isCurrentProfile(profileId) || current?.draftId !== draftId) return;
           setGameDraftSyncState({
             state: "failed",
             dirty: true,
-            conflictMessage: message,
+            conflictMessage: error instanceof Error ? error.message : String(error),
           });
-
-          await persistDraftShadow({
-            profileId: nextDraft.profileId,
-            draft: nextDraft,
-            dirty: true,
-            syncStatus: "failed",
-            lastSyncedAt: nextDraft.updatedAt,
-          });
-
+          await persistDraftShadow(current, useStore.getState().gameDraftSyncState);
           publishAppStatus({
             scope: "game_draft",
             state: "stale",
-            title: "Continuing locally",
-            detail: "Draft sync could not be saved yet. Local gameplay can continue on this device.",
+            title: "Draft sync paused",
+            detail: useStore.getState().gameDraftSyncState.conflictMessage,
           });
-        }
-      })();
-
-      saveInFlightRef.current = savePromise;
-      void savePromise.finally(() => {
-        if (saveInFlightRef.current === savePromise) {
-          saveInFlightRef.current = null;
         }
       });
     }, 250);
@@ -309,6 +265,20 @@ export function useSyncedGameDraft() {
     queueSave?: boolean;
     syncState?: Partial<GameDraftSyncState>;
   }) {
+    const current = useStore.getState();
+    const existing = current.gameDraft;
+    if (nextDraft && (
+      !isCurrentProfile(nextDraft.profileId) ||
+      draftsBeingRemoved.has(nextDraft.draftId) ||
+      (existing && (existing.profileId !== nextDraft.profileId ||
+        existing.draftId !== nextDraft.draftId ||
+        (existing.correction && existing.correction.gameId !== nextDraft.correction?.gameId) ||
+        ((existing.phase === "in_progress" || existing.phase === "ready_to_finish") &&
+          (nextDraft.phase === "setup" || nextDraft.phase === "player_selection"))))
+    )) return false;
+    if (existing && nextDraft) nextDraft = { ...nextDraft, revision: existing.revision };
+
+    const lastSyncedAt = existing ? current.gameDraftSyncState.lastSyncedAt ?? null : null;
     const dirty = options?.markDirty ?? Boolean(nextDraft);
     const nextState: GameDraftSyncState = {
       state: nextDraft
@@ -317,7 +287,7 @@ export function useSyncedGameDraft() {
           : "saved"
         : "idle",
       dirty,
-      lastSyncedAt: options?.syncState?.lastSyncedAt ?? nextDraft?.updatedAt ?? null,
+      lastSyncedAt,
       conflictMessage: options?.syncState?.conflictMessage ?? null,
       ...options?.syncState,
     };
@@ -327,62 +297,77 @@ export function useSyncedGameDraft() {
       syncState: nextState,
     });
 
-    const profileId =
-      String(nextDraft?.profileId ?? authSession?.user?.id ?? "").trim();
-
     if (!nextDraft) {
       clearGameDraft();
-      await remove("gameDraft");
-      return;
+      await writeShadow(() => remove("gameDraft"));
+      return true;
     }
 
-    await persistDraftShadow({
-      profileId,
-      draft: nextDraft,
-      dirty: nextState.dirty,
-      syncStatus: nextState.state,
-      lastSyncedAt: nextState.lastSyncedAt ?? null,
-    });
-
+    const persisted = persistDraftShadow(nextDraft, nextState);
     if (options?.queueSave !== false) {
       queueRemoteSave(nextDraft);
     }
+    await persisted;
+    return true;
+  }
+
+  async function openCorrection(draft: GameDraft, isActive: () => boolean) {
+    if (!isCurrentProfile(draft.profileId) || useStore.getState().gameDraft ||
+        useStore.getState().activeGame) {
+      throw new Error("Finish or discard the current draft before reopening a saved game.");
+    }
+    const saved = await saveUserGameDraft(draft, null);
+    if (!isCurrentProfile(draft.profileId)) return false;
+    if (!isActive()) {
+      await deleteUserGameDraft(saved.profileId, saved.draftId, saved.revision);
+      return false;
+    }
+    if (useStore.getState().gameDraft || useStore.getState().activeGame) {
+      await deleteUserGameDraft(saved.profileId, saved.draftId, saved.revision);
+      throw new Error("A game was started while History was opening. Resume the current draft.");
+    }
+    return replaceDraft(saved, {
+      markDirty: false,
+      queueSave: false,
+      syncState: { lastSyncedAt: saved.updatedAt },
+    });
   }
 
   async function beginGameplay(options?: { targetPrestige?: number | null }) {
-    if (!gameDraft) {
+    const current = useStore.getState().gameDraft;
+    if (!current || current.draftId !== gameDraft?.draftId ||
+        current.profileId !== gameDraft.profileId || current.phase !== "setup" || current.correction) {
       return null;
     }
 
     const timestamp = nowTimestamp();
     const nextDraft: GameDraft = {
-      ...gameDraft,
+      ...current,
       phase: "in_progress",
       gameplay: createInitialGameplay(normalizeTargetPrestige(options?.targetPrestige)),
       updatedAt: timestamp,
       deviceUpdatedAt: timestamp,
     };
 
-    await replaceDraft(nextDraft);
-    return nextDraft;
+    return await replaceDraft(nextDraft) ? nextDraft : null;
   }
 
   async function updateGameplay(gameplay: GameDraftGameplay, phase: GameDraft["phase"] = "in_progress") {
-    if (!gameDraft) {
+    const current = useStore.getState().gameDraft;
+    if (!gameDraft || current?.draftId !== gameDraft.draftId || current.profileId !== gameDraft.profileId) {
       return null;
     }
 
-    const timestamp = nowTimestamp();
+    const timestamp = Math.max(nowTimestamp(), current.deviceUpdatedAt + 1);
     const nextDraft: GameDraft = {
-      ...gameDraft,
+      ...current,
       phase,
-      gameplay: carryForwardGameEndState(gameplay, gameDraft.gameplay),
+      gameplay: carryForwardGameEndState(gameplay, current.gameplay),
       updatedAt: timestamp,
       deviceUpdatedAt: timestamp,
     };
 
-    await replaceDraft(nextDraft);
-    return nextDraft;
+    return await replaceDraft(nextDraft) ? nextDraft : null;
   }
 
   async function discardUnfinishedGame(profileIdOverride?: string | null): Promise<DiscardUnfinishedGameResult> {
@@ -390,9 +375,13 @@ export function useSyncedGameDraft() {
       return { ok: false, message: "An unfinished-game discard is already running." };
     }
 
-    const normalizedProfileId = String(
-      profileIdOverride ?? gameDraft?.profileId ?? authSession?.user?.id ?? "",
-    ).trim();
+    const snapshot = useStore.getState();
+    const draft = snapshot.gameDraft;
+    const normalizedProfileId = profileIdOverride ?? snapshot.authSession?.user?.id ?? "";
+    if (draft && (draft.profileId !== normalizedProfileId || draftsBeingRemoved.has(draft.draftId))) {
+      return { ok: false, message: "The active draft changed. Try again." };
+    }
+    if (draft) draftsBeingRemoved.add(draft.draftId);
 
     setIsDiscardingUnfinishedGame(true);
     publishAppStatus({
@@ -402,15 +391,23 @@ export function useSyncedGameDraft() {
     });
 
     try {
-      await waitForDraftSaveIdle();
+      await saveInFlight;
 
-      if (normalizedProfileId) {
-        await deleteUserGameDraft(normalizedProfileId);
+      if (!isCurrentProfile(normalizedProfileId)) {
+        return { ok: false, message: "The signed-in account changed." };
+      }
+      const current = useStore.getState().gameDraft;
+      if (current && current.draftId !== draft?.draftId) {
+        return { ok: false, message: "The active draft changed. Try again." };
+      }
+      if (current) {
+        await deleteUserGameDraft(normalizedProfileId, current.draftId, current.revision);
       }
 
-      clearActiveGame();
-      clearGameDraft();
-      await remove("gameDraft");
+      if (isCurrentProfile(normalizedProfileId) && useStore.getState().gameDraft?.draftId === draft?.draftId) {
+        clearGameDraft();
+        await writeShadow(() => remove("gameDraft"));
+      }
 
       publishAppStatus({
         scope: "game_draft",
@@ -434,8 +431,17 @@ export function useSyncedGameDraft() {
 
       return { ok: false, message };
     } finally {
+      if (draft) draftsBeingRemoved.delete(draft.draftId);
       setIsDiscardingUnfinishedGame(false);
     }
+  }
+
+  async function completeFinishedDraft(draft: GameDraft | null) {
+    if (!draft || !isCurrentProfile(draft.profileId) ||
+        useStore.getState().gameDraft?.draftId !== draft.draftId) return;
+    clearGameDraft();
+    // The database deleted this draft in the transaction that saved the game.
+    await writeShadow(() => remove("gameDraft"));
   }
 
   return {
@@ -443,7 +449,8 @@ export function useSyncedGameDraft() {
     syncState,
     restoreDraftForSession,
     replaceDraft,
-    queueRemoteSave,
+    openCorrection,
+    completeFinishedDraft,
     beginGameplay,
     updateGameplay,
     ensureDraftForLegacyActiveGame,
@@ -452,7 +459,5 @@ export function useSyncedGameDraft() {
     clearGameDraft,
     hydrateGameDraft,
     setGameDraftSyncState,
-    deleteUserGameDraft,
-    waitForDraftSaveIdle,
   };
 }

@@ -194,7 +194,9 @@ export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
             </p>
             <h2 className="panel-title">Turn-by-turn flow</h2>
           </div>
-          <span className="panel-count">{summary.replayRows.length} turns</span>
+          <span className="panel-count">
+            {summary.replayRows.at(-1)?.step ?? 0} turns
+          </span>
         </div>
 
         {summary.replayRows.length === 0 ? (
@@ -233,6 +235,7 @@ export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
                         }}
                       />
                       {row.playerName}
+                      {row.isMissionLoss ? " · Mission loss" : null}
                     </td>
                     <td>{row.prestige}</td>
                     <td>{row.objectivePrestige}</td>

@@ -40,8 +40,8 @@ assert.match(
 
 assert.match(
   source,
-  /title: "Continuing locally"/,
-  "expected failed draft sync to publish a local-continuation warning instead of a hard failure title",
+  /state: "stale",\s*title: "Draft sync paused"/,
+  "expected failed draft sync to keep the draft and publish a stale status",
 );
 
 assert.match(

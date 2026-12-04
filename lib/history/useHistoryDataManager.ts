@@ -4,7 +4,7 @@ import { publishAppStatus, useClearAppStatus, useCurrentAppStatus } from "@/lib/
 import { loadHydratedCloudState } from "@/lib/cloud/loadHydratedCloudState";
 import { deleteCompletedGame } from "@/lib/game-save/deleteCompletedGame";
 import { formatSupabaseConfigError } from "@/lib/supabase";
-import type { AuthSession } from "@/store/useStore";
+import { useStore, type AuthSession } from "@/store/useStore";
 
 type AuthSessionLike = {
   user?: {
@@ -31,7 +31,10 @@ export function useHistoryDataManager(args: HookArgs) {
       return;
     }
 
-    args.hydrateCloudSnapshot(await loadHydratedCloudState(activeSession as AuthSession));
+    const snapshot = await loadHydratedCloudState(activeSession as AuthSession);
+    if (useStore.getState().authSession?.user?.id === activeSession.user.id) {
+      args.hydrateCloudSnapshot(snapshot);
+    }
   }
 
   async function removeGame(gameId: string, activeSession: AuthSessionLike = args.authSession) {

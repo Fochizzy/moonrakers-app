@@ -13,6 +13,7 @@ const PARTICIPANT_SELECT = `
   game_id,
   id,
   profile_id,
+  is_unlinked_snapshot,
   player_name_snapshot,
   display_name_snapshot,
   color_snapshot,
@@ -40,7 +41,10 @@ const ROUND_SELECT = `
   assist_prestige_recipients,
   objective_count,
   objective_prestige,
-  created_at
+  created_at,
+  meta_type,
+  linked_round_index,
+  head_to_head_score_bonus
 `;
 
 type SupabaseClient = {
@@ -66,6 +70,7 @@ type FallbackParticipantRow = {
   game_id?: string | null;
   id?: string | null;
   profile_id?: string | null;
+  is_unlinked_snapshot?: boolean | null;
   player_name_snapshot?: string | null;
   display_name_snapshot?: string | null;
   color_snapshot?: string | null;
@@ -94,6 +99,9 @@ type FallbackRoundRow = {
   objective_count?: number | null;
   objective_prestige?: number | null;
   created_at?: string | null;
+  meta_type?: string | null;
+  linked_round_index?: number | null;
+  head_to_head_score_bonus?: number | null;
 };
 
 type FallbackGameRow = {
@@ -175,6 +183,7 @@ async function loadGameIdsBySnapshotLabel(
   const { data, error } = await supabase
     .from("game_participants")
     .select(`game_id, ${column}`)
+    .eq("is_unlinked_snapshot", false)
     .ilike(column, `%${playerLabel}%`);
 
   if (error) {

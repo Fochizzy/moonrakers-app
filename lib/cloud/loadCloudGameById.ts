@@ -38,6 +38,7 @@ export async function loadCloudGameById(gameId: string) {
         game_participants (
           id,
           profile_id,
+          is_unlinked_snapshot,
           player_name_snapshot,
           display_name_snapshot,
           color_snapshot,
@@ -91,7 +92,8 @@ export async function loadCloudGameById(gameId: string) {
     games: [data],
   });
 
-  return snapshot.games[0] ?? null;
+  const game = snapshot.games[0];
+  return game ? { ...game, correctionVersion: data.corrected_at ?? null } : null;
 }
 
 export default loadCloudGameById;

@@ -51,6 +51,17 @@ assert.match(
   "expected app/game.tsx to wire the shared finish-game loading state into ActionsSection",
 );
 
+assert.match(
+  gameSource,
+  /pointerEvents=\{isFinishingGame \? 'none' : 'auto'\}/,
+  "expected gameplay inputs to stop accepting taps while Finish saves",
+);
+assert.match(
+  gameSource,
+  /function commitGameplayPatch[\s\S]*if \(!activeGame \|\| finishPendingRef\.current\)/,
+  "expected queued input callbacks to leave the submitted draft unchanged",
+);
+
 assert.doesNotMatch(
   gameSource,
   /onFinishGame/,

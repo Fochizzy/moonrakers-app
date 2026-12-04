@@ -1,3 +1,4 @@
+import { getTotalPrestigeFromTotals as totalPrestige } from "@/utils/gameTotals";
 type SnapshotEntry = Record<string, number | string | null | undefined>;
 
 export type HeadToHeadPlayer = {
@@ -73,16 +74,6 @@ function getColor(color?: string | null, index = 0) {
 
 function playerName(player?: HeadToHeadPlayer | null) {
   return String(player?.name || "Unknown").trim() || "Unknown";
-}
-
-function totalPrestige(row?: SnapshotEntry) {
-  return (
-    n(row?.totalPrestige) ||
-    n(row?.prestige) ||
-    n(row?.directPrestige) +
-      n(row?.assistPrestigeReceived) +
-      n(row?.objectivePrestige)
-  );
 }
 
 function totalScore(row?: SnapshotEntry) {

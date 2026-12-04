@@ -1,4 +1,7 @@
+import { isUnlinkedSnapshotId } from '@/lib/ids/playerSnapshotId';
 import { StoredGame } from '@/utils/compareTypes';
+import { getGameTurnCount, getTotalPrestigeFromTotals } from '@/utils/gameTotals';
+import { readFiniteNumber } from '@/utils/numbers';
 import { computeSeatAdvantageSpreadFromArrays } from '@/utils/seatAdvantage';
 
 export type PlayerLike = {
@@ -190,7 +193,7 @@ function normalizeId(value: unknown): string {
 
 function getAliasIdsFromPlayer(player?: PlayerLike): string[] {
   const aliases = Array.isArray(player?.legacyIds) ? player!.legacyIds : [];
-  return aliases.map(normalizeId).filter(Boolean);
+  return aliases.map(normalizeId).filter((id) => id && !isUnlinkedSnapshotId(id));
 }
 
 function getAliasNamesFromPlayer(player?: PlayerLike): string[] {
@@ -241,6 +244,8 @@ function matchesPlayer(
 ): boolean {
   const entryId = normalizeId(getPlayerId(entry));
   const targetId = normalizeId(playerId);
+  if (entryId && entryId === targetId) return true;
+  if (isUnlinkedSnapshotId(entryId) || isUnlinkedSnapshotId(targetId)) return false;
   const entryLegacyIds = getLegacyIds(entry);
   const allTargetIds = new Set([targetId, ...aliasIds.map(normalizeId)].filter(Boolean));
 
@@ -292,18 +297,19 @@ function getWinnerId(game: StoredGame): string {
 }
 
 function getPrestige(entry: GamePlayerStats, totals?: UnknownRecord | null): number {
-  return (
-    n(entry.totalPrestige) ||
-    n(entry.finalPrestige) ||
-    n(entry.prestige) ||
-    n(totals?.totalPrestige) ||
-    n(totals?.prestige) ||
-    (getDirectPrestige(entry, totals) + getAssistReceived(entry, totals) + n(entry.objectivePrestige) + n(totals?.objectivePrestige))
-  );
+  return readFiniteNumber(entry.totalPrestige) ??
+    readFiniteNumber(entry.finalPrestige) ??
+    readFiniteNumber(entry.prestige) ??
+    getTotalPrestigeFromTotals({
+      ...totals,
+      directPrestige: getDirectPrestige(entry, totals),
+      assistPrestigeReceived: getAssistReceived(entry, totals),
+      objectivePrestige: getObjectivePrestige(entry, totals),
+    });
 }
 
 function getScore(entry: GamePlayerStats, totals?: UnknownRecord | null): number {
-  return n(entry.score) || n(totals?.score) || getPrestige(entry, totals);
+  return readFiniteNumber(entry.score) ?? readFiniteNumber(totals?.score) ?? getPrestige(entry, totals);
 }
 
 function getObjectivePrestige(entry: GamePlayerStats, totals?: UnknownRecord | null): number {
@@ -334,7 +340,7 @@ function getTurns(entry: GamePlayerStats, game: StoredGame, totals?: UnknownReco
     n(totals?.turns) ||
     n(totals?.turnCount) ||
     n(source.turnCount) ||
-    (Array.isArray(source.rounds) ? source.rounds.length : 0)
+    getGameTurnCount(game)
   );
 }
 

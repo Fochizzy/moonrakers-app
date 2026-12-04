@@ -25,13 +25,19 @@ assert.match(
 
 assert.match(
   homeSource,
-  /const\s+selectionDraftId\s*=\s*useRef\(gameDraft\?\.draftId\s*\?\?\s*createUuid\(\)\)\.current/,
+  /const selectionDraftIdRef = useRef\(createUuid\(\)\);\s*const ordinaryDraft = gameDraft\?\.correction \? null : gameDraft;\s*const selectionDraftId = ordinaryDraft\?\.draftId \?\? selectionDraftIdRef\.current;/,
   "expected player authorization to receive a stable UUID before the draft is saved",
 );
 assert.match(
   homeSource,
-  /draftId:\s*gameDraft\?\.draftId\s*\?\?\s*selectionDraftId/,
+  /await replaceDraft\(\{\s*profileId: authSession\.user\.id,\s*draftId: selectionDraftId,/,
   "expected the saved draft to reuse the UUID used for player authorization",
+);
+
+assert.match(
+  homeSource,
+  /await verifyPlayerForGame\(\{\s*draftId: selectionDraftId,/,
+  "expected player authorization and the saved ordinary draft to use the same UUID",
 );
 
 assert.match(

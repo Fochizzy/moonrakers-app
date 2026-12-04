@@ -1,4 +1,7 @@
 import { File, Paths } from 'expo-file-system';
+import type { Round as EngineRound } from '@/engine/gameEngine';
+import { getGameTurnCount, getTotalPrestigeFromTotals } from '@/utils/gameTotals';
+import { readRoundMetaType } from '@/utils/roundReplay';
 
 export const BACKUP_FILE_NAME = 'moonrakers_backup.json';
 
@@ -38,7 +41,11 @@ export type Round = {
   assistRecipients: Record<string, number>;
   assistPrestigeRecipients: Record<string, number>;
   objectivePrestige: number;
+  objectiveCount?: number;
   createdAt: number;
+  metaType?: EngineRound['metaType'];
+  linkedTurnId?: string;
+  headToHeadScoreBonus?: number;
 };
 
 export type EloSnapshot = Record<string, number>;
@@ -49,6 +56,8 @@ export type PlayerGameTotals = {
   directPrestige: number;
   assistPrestigeReceived: number;
   assistPrestigeSent: number;
+  prestigeLost?: number;
+  prestigeFloorAdjustment?: number;
   assistPrestigeBySource: Record<string, number>;
   assistCountBySource: Record<string, number>;
   objectivePrestige: number;
@@ -216,8 +225,12 @@ function safeRound(raw: unknown): Round | null {
             Object.entries(value.assistPrestigeRecipients as Record<string, unknown>).map(([k, v]) => [String(k).trim(), safeNumber(v)])
           )
         : {},
-    objectivePrestige: safeNumber(value.objectivePrestige),
+    objectivePrestige: safeNumber(value.objectivePrestige ?? value.objectiveCount),
+    objectiveCount: safeNumber(value.objectiveCount ?? value.objectivePrestige),
     createdAt: safeNumber(value.createdAt) || Date.now(),
+    metaType: readRoundMetaType(value.metaType),
+    linkedTurnId: safeOptionalString(value.linkedTurnId),
+    headToHeadScoreBonus: safeNumber(value.headToHeadScoreBonus),
   };
 }
 
@@ -252,12 +265,7 @@ function normalizePlayerTotals(raw: unknown): PlayerGameTotals {
   const assistPrestigeReceived = safeNumber(value.assistPrestigeReceived);
   const objectivePrestige = safeNumber(value.objectivePrestige);
 
-  const totalPrestige =
-    typeof value.totalPrestige === 'number' && Number.isFinite(value.totalPrestige)
-      ? value.totalPrestige
-      : typeof value.prestige === 'number' && Number.isFinite(value.prestige)
-        ? value.prestige
-        : directPrestige + assistPrestigeReceived + objectivePrestige;
+  const totalPrestige = getTotalPrestigeFromTotals(value);
 
   return {
     prestige: totalPrestige,
@@ -265,6 +273,8 @@ function normalizePlayerTotals(raw: unknown): PlayerGameTotals {
     directPrestige,
     assistPrestigeReceived,
     assistPrestigeSent: safeNumber(value.assistPrestigeSent),
+    prestigeLost: safeNumber(value.prestigeLost),
+    prestigeFloorAdjustment: safeNumber(value.prestigeFloorAdjustment),
     assistPrestigeBySource: safeNumberMap(value.assistPrestigeBySource),
     assistCountBySource: safeNumberMap(value.assistCountBySource),
     objectivePrestige,
@@ -403,10 +413,7 @@ function safeGame(raw: unknown): Game | null {
     totals,
     rounds: normalizedRounds,
     timeline: normalizedTimeline,
-    roundCount:
-      typeof value.roundCount === 'number' && Number.isFinite(value.roundCount)
-        ? value.roundCount
-        : normalizedRounds.length,
+    roundCount: getGameTurnCount({ ...value, rounds: normalizedRounds }),
     eloSnapshot: safeEloSnapshot(value.eloSnapshot),
     objectiveStatsEligible:
       typeof value.objectiveStatsEligible === 'boolean'

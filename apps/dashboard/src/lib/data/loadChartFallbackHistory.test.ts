@@ -395,6 +395,13 @@ describe("loadChartFallbackHistory", () => {
       ["player_name_snapshot", "%Fochizzy%"],
       ["display_name_snapshot", "%Fochizzy%"],
     ]);
+    expect(
+      calls.filter((call) =>
+        call.table === "game_participants" &&
+        call.method === "eq" &&
+        call.args[0] === "is_unlinked_snapshot" &&
+        call.args[1] === false),
+    ).toHaveLength(2);
     expect(pending).toHaveLength(0);
   });
 

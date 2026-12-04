@@ -44,9 +44,14 @@ assert.match(
 );
 
 assert.match(
+  controllerSource,
+  /eloAlreadyRefreshed: Boolean\(correctingGameId\)/,
+  "expected corrections to identify the ELO refresh handled by the save transaction",
+);
+assert.match(
   refreshHelperSource,
-  /rpc\("refresh_elo_rollups"/,
-  "expected the post-save refresh helper to refresh the ELO leaderboard through a dedicated RPC",
+  /if \(input\.eloAlreadyRefreshed\)\s*\{\s*return;\s*\}\s*await callWithRetry\("refresh_elo_rollups",[\s\S]*supabase\.rpc\("refresh_elo_rollups"\)/,
+  "expected only new games to request a separate ELO rebuild",
 );
 
 console.log("finish-game-post-save-refresh.test.cjs passed");

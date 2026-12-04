@@ -1,3 +1,5 @@
+import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
+
 import type { NormalizedGame, PlayerTotals } from "@/utils/charts";
 
 export type AssistNetworkImpactCard = {
@@ -64,11 +66,7 @@ function getResolvedWinnerId(game: NormalizedGame): string {
 }
 
 function getTotalsMetrics(totals?: PlayerTotals | null) {
-  const totalPrestige =
-    toNumber(totals?.totalPrestige ?? totals?.prestige) ||
-    toNumber(totals?.directPrestige) +
-      toNumber(totals?.assistPrestigeReceived) +
-      toNumber(totals?.objectivePrestige ?? totals?.objectiveCount);
+  const totalPrestige = getTotalPrestigeFromTotals(totals);
 
   const turns = toNumber(totals?.turns ?? totals?.turnCount);
   const efficiency =

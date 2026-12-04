@@ -1,3 +1,4 @@
+import { getTotalPrestigeFromTotals as totalPrestige } from "@/utils/gameTotals";
 import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -44,16 +45,6 @@ function n(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function totalPrestige(row?: Record<string, number>) {
-  return (
-    n(row?.totalPrestige) ||
-    n(row?.prestige) ||
-    n(row?.directPrestige) +
-      n(row?.assistPrestigeReceived) +
-      n(row?.objectivePrestige)
-  );
-}
-
 function signed(value: number) {
   return `${value > 0 ? "+" : ""}${value.toFixed(1)}`;
 }
@@ -77,7 +68,7 @@ function gamesToSnapshots(games: GameLike[] = []): SnapshotPoint[] {
       snapshot[String(playerId)] = {
         score: n(totals?.score),
         totalPrestige: totalPrestige(totals),
-        prestige: n(totals?.prestige) || totalPrestige(totals),
+        prestige: totalPrestige(totals),
         directPrestige: n(totals?.directPrestige),
         assistPrestigeReceived: n(totals?.assistPrestigeReceived),
         objectivePrestige: n(totals?.objectivePrestige),

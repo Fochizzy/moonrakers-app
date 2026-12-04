@@ -73,5 +73,6 @@ const finishState = prepareFinishGameState({
 assert.equal(finishState.winnerId, "captain-1");
 assert.equal(finishState.cloudGame.players.length, 2);
 assert.equal(finishState.cloudGame.rounds.length, 2);
+assert.equal(finishState.cloudGame.roundCount, 1, "objective rows are part of a turn");
 
 console.log("game-session-controller.test.cjs passed");

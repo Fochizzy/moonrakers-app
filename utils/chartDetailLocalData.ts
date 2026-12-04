@@ -1,3 +1,4 @@
+import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import {
   buildMetricDataMap,
   buildRadarStatsForPlayer,
@@ -192,7 +193,9 @@ function buildCanonicalChartPlayers(
       continue;
     }
 
-    const nameKey = normalizeChartPlayerNameKey(player?.name) || playerId;
+    const nameKey = isUnlinkedSnapshotId(playerId)
+      ? `id:${playerId}`
+      : `name:${normalizeChartPlayerNameKey(player?.name) || playerId}`;
     if (!groupedByName.has(nameKey)) {
       groupedByName.set(nameKey, []);
     }

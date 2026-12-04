@@ -1,4 +1,5 @@
 import type { ArchiveGame } from "@/lib/data/gameArchiveTypes";
+import { buildReplayTimeline } from "@/utils/buildReplayTimeline";
 
 export type TrendSeatRow = {
   assistPrestigeReceived: number;
@@ -102,20 +103,16 @@ export function buildGameTrends(game: ArchiveGame): GameTrends {
     })
     .sort((left, right) => left.name.localeCompare(right.name));
 
-  const running: Record<string, number> = Object.fromEntries(
-    game.players.map((player) => [player.id, 0]),
-  );
   const prestigeTrend: TrendPrestigePoint[] = [];
   const predictionRows: TrendPredictionRow[] = [];
+  const replayPlayers = game.players.map(({ id, name }) => ({ id, name }));
 
-  game.rounds.forEach((round, index) => {
-    running[round.playerId] = (running[round.playerId] ?? 0) + round.prestige;
-
-    const ranked = game.players
+  for (const { round, snapshot } of buildReplayTimeline(game.rounds, replayPlayers)) {
+    const ranked = replayPlayers
       .map((player) => ({
         id: player.id,
         name: player.name,
-        total: running[player.id] ?? 0,
+        total: snapshot[player.id]?.totalPrestige ?? 0,
       }))
       .sort((left, right) => right.total - left.total);
 
@@ -124,8 +121,8 @@ export function buildGameTrends(game: ArchiveGame): GameTrends {
 
     prestigeTrend.push({
       leaderId: leader?.id ?? null,
-      round: index + 1,
-      values: { ...running },
+      round,
+      values: Object.fromEntries(ranked.map((player) => [player.id, player.total])),
     });
 
     predictionRows.push({
@@ -134,9 +131,9 @@ export function buildGameTrends(game: ArchiveGame): GameTrends {
       projectedTotal: leader?.total ?? 0,
       projectedWinnerId: leader?.id ?? null,
       projectedWinnerName: leader?.name ?? "—",
-      round: index + 1,
+      round,
     });
-  });
+  }
 
   return {
     contractRows,

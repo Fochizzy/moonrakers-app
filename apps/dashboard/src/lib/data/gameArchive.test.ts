@@ -61,6 +61,24 @@ describe("toGameArchive", () => {
     expect(archive.groups).toEqual([]);
   });
 
+  it("preserves linked round metadata and counts only turns", () => {
+    const [game] = toGameArchive({
+      games: [{
+        id: "game-1",
+        roundCount: 3,
+        rounds: [
+          { id: "r1", playerId: "p1", metaType: "main" },
+          { id: "r2", playerId: "p2", metaType: "prestigeLoss", linkedTurnId: "r1", prestige: -2 },
+          { id: "r3", playerId: "p1", metaType: "headToHeadFirstPlace", linkedTurnId: "r1", headToHeadScoreBonus: 5 },
+        ],
+      }],
+    }).games;
+
+    expect(game?.roundCount).toBe(1);
+    expect(game?.rounds[1]).toMatchObject({ metaType: "prestigeLoss", linkedTurnId: "r1", prestige: -2 });
+    expect(game?.rounds[2]?.headToHeadScoreBonus).toBe(5);
+  });
+
   it("resolves the winner from legacy selected and manual winner fields", () => {
     const [game] = toGameArchive({
       games: [
