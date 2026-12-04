@@ -8,7 +8,7 @@ const supported = Platform.OS === "ios" || Platform.OS === "android";
 
 function run(effect: () => Promise<void>) {
   if (!supported) return;
-  effect().catch(() => {});
+  return effect().catch(() => {});
 }
 
 /** Light tick for incrementing a counter, toggling a chip, cycling a choice. */
@@ -18,7 +18,12 @@ export function selectionFeedback() {
 
 /** Medium thud for a committed action: saving a turn, confirming an edit. */
 export function commitFeedback() {
-  run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
+  void commitFeedbackAsync();
+}
+
+/** Wait for commit feedback before starting an animation or transition. */
+export async function commitFeedbackAsync() {
+  return run(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium));
 }
 
 /** Heavy notification for finishing a game. */

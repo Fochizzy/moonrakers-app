@@ -1,8 +1,8 @@
 name: deploy-web
 
 # Publishes the browser build to the moonrakers-app Cloudflare Worker
-# (wrangler.jsonc, app.moonrakersapp.org) each time verify passes on a push to
-# master, so the website always runs the latest verified commit. Open tabs poll
+# (wrangler.jsonc, app.moonrakersapp.org) when verify passes for the current
+# master commit. Open tabs poll
 # the new dist-web/version.json and offer a reload.
 #
 # GitHub only offers these triggers once this file is on master.
@@ -18,12 +18,11 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, and a running deploy is never cancelled halfway
-# through. If several queue up, GitHub keeps only the newest waiting run, so the
-# latest commit still ships.
+# One deploy at a time. Keep waiting runs so a stale verification finishing
+# late cannot replace the current master's pending deploy.
 concurrency:
   group: deploy-web
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:
@@ -67,11 +66,24 @@ jobs:
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         run: npm run web:build
 
+      - name: Check that the verified commit is still on top of master
+        id: master-tip
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          master_sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/master" --jq .object.sha)
+          if [[ "$WEB_BUILD_COMMIT" == "$master_sha" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Web deploy skipped::A newer commit is on master."
+          fi
+
       # Only this step gets the Cloudflare secrets. An empty
       # CLOUDFLARE_ACCOUNT_ID is fine: Wrangler then uses the token's only
       # account.
       - name: Deploy to Cloudflare
-        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && (github.event_name == 'workflow_dispatch' || steps.master-tip.outputs.current == 'true')
         run: npx wrangler deploy --message "deploy-web ${WEB_BUILD_COMMIT}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

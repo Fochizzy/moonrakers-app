@@ -174,6 +174,14 @@ assert.doesNotMatch(browserShareSource, /"dismissed"/, "expected closing the sha
 const shareHelperSource = read("utils/files/shareTextInBrowser.ts");
 assertFirstAwait(shareHelperSource, "export async function shareTextInBrowser", "apis.share(", "the browser share helper");
 
+const gameSetupSource = read("app/game-setup.tsx");
+assert.doesNotMatch(gameSetupSource, /from ["']expo-haptics["']/);
+assert.match(
+  gameSetupSource,
+  /await commitFeedbackAsync\(\);\s*Animated\.parallel\(/,
+  "expected game setup to await the guarded haptic before animating",
+);
+
 // --- keep-awake -----------------------------------------------------------------------------
 const gameSource = read("app/game.tsx");
 assert.equal(count(gameSource, "useKeepAwake("), 1, "expected a single keep-awake hook on the game screen");

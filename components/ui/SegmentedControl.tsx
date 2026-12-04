@@ -17,6 +17,7 @@ type SegmentedItem<T extends string> = {
 type SegmentedControlProps<T extends string> = {
   items: readonly SegmentedItem<T>[];
   onChange: (next: T) => void;
+  segmentStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   value: T;
 };
@@ -24,6 +25,7 @@ type SegmentedControlProps<T extends string> = {
 export default function SegmentedControl<T extends string>({
   items,
   onChange,
+  segmentStyle,
   style,
   value,
 }: SegmentedControlProps<T>) {
@@ -66,6 +68,7 @@ export default function SegmentedControl<T extends string>({
                     backgroundColor: "transparent",
                     borderColor: "transparent",
                   },
+              segmentStyle,
             ]}
           >
             <Text

@@ -93,6 +93,16 @@
         min-width: 0;
       }
 
+      /* Feather the glow across desktop gutters so resizing does not expose
+         the hard edges of the phone-sized shapes. */
+      #web-nebula {
+        background-image:
+          radial-gradient(ellipse 86% 40% at 52% -8%, rgba(0, 191, 255, 0.22), transparent),
+          radial-gradient(ellipse 320px 280px at 12% 24%, rgba(168, 85, 247, 0.19), transparent),
+          radial-gradient(ellipse 340px 320px at 100% 49%, rgba(96, 81, 229, 0.23), transparent),
+          radial-gradient(ellipse 82% 32% at 52% 110%, rgba(168, 85, 247, 0.20), transparent);
+      }
+
       /* Static splash while the app bundle downloads. React replaces it. */
       .boot {
         flex: 1;
