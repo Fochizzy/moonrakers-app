@@ -49,9 +49,19 @@ function runButton(button: AlertButton | null | undefined) {
   (button?.onPress as (() => void) | undefined)?.();
 }
 
+function isDestructive(button: AlertButton | null | undefined) {
+  return button?.style === "destructive";
+}
+
+/** The label a button shows; React Native falls back to "OK" as well. */
+export function alertButtonLabel(button: AlertButton | null | undefined) {
+  return String(button?.text ?? "").trim() || "OK";
+}
+
 /**
  * Last-resort path for an alert raised before the in-app dialog host mounts:
  * the browser's own dialogs, mapped onto React Native's button semantics.
+ * The browser's Cancel never runs a destructive button.
  */
 export function resolveWithBrowserDialogs(
   request: Pick<WebAlertRequest, "title" | "message" | "buttons">,
@@ -66,13 +76,58 @@ export function resolveWithBrowserDialogs(
     return;
   }
 
+  const firstButton = buttons[0] ?? null;
   const cancelButton =
-    buttons.find((button) => button.style === "cancel") ?? buttons[0] ?? null;
+    buttons.find((button) => button.style === "cancel") ??
+    (isDestructive(firstButton) ? null : firstButton);
   const confirmButton =
     [...buttons].reverse().find((button) => button !== cancelButton) ?? null;
   const confirmed = dialogs.confirm ? dialogs.confirm(text) : false;
 
   runButton(confirmed ? confirmButton : cancelButton);
+}
+
+/**
+ * Which button takes keyboard focus when the dialog opens, so Enter does the
+ * safe thing: the cancel button, else a lone non-destructive button, else the
+ * first non-destructive one. -1 when every choice is destructive.
+ */
+export function pickInitialFocusIndex(buttons: readonly AlertButton[]): number {
+  const cancelIndex = buttons.findIndex((button) => button.style === "cancel");
+  if (cancelIndex >= 0) {
+    return cancelIndex;
+  }
+
+  return buttons.findIndex((button) => !isDestructive(button));
+}
+
+// Rough advance of one character of the dialog's 15px heavy button label,
+// plus the padding and border around it. Good enough to tell "Cancel" from
+// "Submit Results" on a 320px phone.
+const BUTTON_CHAR_WIDTH = 9;
+const BUTTON_CHROME_WIDTH = 30;
+export const ALERT_BUTTON_GAP = 10;
+
+/**
+ * Side-by-side buttons only while every label fits on one line; otherwise
+ * (and for three or more) they stack full width, as Android does.
+ */
+export function shouldStackAlertButtons(
+  labels: readonly string[],
+  rowWidth: number,
+): boolean {
+  if (labels.length <= 1) {
+    return false;
+  }
+
+  if (labels.length > 2) {
+    return true;
+  }
+
+  const slotWidth = (rowWidth - ALERT_BUTTON_GAP * (labels.length - 1)) / labels.length;
+  return labels.some(
+    (label) => label.length * BUTTON_CHAR_WIDTH + BUTTON_CHROME_WIDTH > slotWidth,
+  );
 }
 
 /** Drop-in for Alert.alert on web; installed by installWebAlert(). */
@@ -127,7 +182,7 @@ export function cancelWebAlert(id: number) {
     return;
   }
 
-  if (request.buttons.length === 1) {
+  if (request.buttons.length === 1 && !isDestructive(request.buttons[0])) {
     pressWebAlertButton(id, 0);
     return;
   }

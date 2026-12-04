@@ -1,17 +1,25 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type AlertButton,
+  type ViewProps,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Text from "@/components/ui/Text";
 import {
+  ALERT_BUTTON_GAP,
+  alertButtonLabel,
   cancelWebAlert,
   dismissCancelableWebAlert,
+  pickInitialFocusIndex,
   pressWebAlertButton,
+  shouldStackAlertButtons,
   subscribeWebAlerts,
   type WebAlertRequest,
 } from "@/lib/web/webAlert";
@@ -38,47 +46,97 @@ const BUTTON_TONES = {
   },
 } as const;
 
+const CARD_MAX_WIDTH = 400;
+const CARD_PADDING = 22;
+const SIDE_GUTTER = 16;
+const VERTICAL_GUTTER = 24;
+
+// react-native-web passes onClick through to the DOM node. A Pressable would
+// always carry a tabIndex, and the modal's focus trap would then park keyboard
+// focus on this invisible layer instead of a button.
+const BackdropLayer = View as unknown as React.ComponentType<
+  ViewProps & { onClick?: () => void }
+>;
+
 function buttonTone(button: AlertButton) {
   return BUTTON_TONES[button.style ?? "default"] ?? BUTTON_TONES.default;
 }
 
 function WebAlertDialog({ request }: { request: WebAlertRequest }) {
-  const stacked = request.buttons.length > 2;
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const focusButtonRef = useRef<View>(null);
+  const [shown, setShown] = useState(false);
+
+  const labels = request.buttons.map(alertButtonLabel);
+  const cardWidth = Math.min(
+    CARD_MAX_WIDTH,
+    windowWidth - insets.left - insets.right - SIDE_GUTTER * 2,
+  );
+  const stacked = shouldStackAlertButtons(labels, cardWidth - CARD_PADDING * 2);
+  const focusIndex = pickInitialFocusIndex(request.buttons);
+
+  // The modal's focus trap activates when the fade-in ends (onShow) and grabs
+  // the first focusable element. This effect runs after it in the same commit
+  // and moves focus to the safe choice, so Enter means Cancel, not Delete.
+  useEffect(() => {
+    if (shown) {
+      focusButtonRef.current?.focus();
+    }
+  }, [shown]);
 
   return (
     <Modal
       transparent
       visible
       animationType="fade"
+      onShow={() => setShown(true)}
       onRequestClose={() => cancelWebAlert(request.id)}
     >
-      <View style={styles.backdrop}>
-        <Pressable
-          accessible={false}
-          focusable={false}
-          onPress={() => dismissCancelableWebAlert(request.id)}
+      <View
+        style={[
+          styles.backdrop,
+          {
+            paddingTop: VERTICAL_GUTTER + insets.top,
+            paddingBottom: VERTICAL_GUTTER + insets.bottom,
+            paddingLeft: SIDE_GUTTER + insets.left,
+            paddingRight: SIDE_GUTTER + insets.right,
+          },
+        ]}
+      >
+        <BackdropLayer
           style={StyleSheet.absoluteFill}
+          onClick={() => dismissCancelableWebAlert(request.id)}
         />
         <View
           accessibilityRole="alert"
           accessibilityLabel={request.title}
           style={styles.card}
         >
-          {request.title ? (
-            <Text style={styles.title}>{request.title}</Text>
-          ) : null}
-          {request.message ? (
-            <Text style={styles.message}>{request.message}</Text>
-          ) : null}
+          {/* A long message scrolls inside the card; the buttons stay put. */}
+          <ScrollView
+            style={styles.body}
+            contentContainerStyle={styles.bodyContent}
+          >
+            {request.title ? (
+              <Text style={styles.title}>{request.title}</Text>
+            ) : null}
+            {request.message ? (
+              <Text selectable style={styles.message}>
+                {request.message}
+              </Text>
+            ) : null}
+          </ScrollView>
 
           <View style={[styles.actions, stacked && styles.actionsStacked]}>
             {request.buttons.map((button, index) => {
               const tone = buttonTone(button);
-              const label = button.text?.trim() || "OK";
+              const label = alertButtonLabel(button);
 
               return (
                 <Pressable
                   key={`${request.id}-${index}`}
+                  ref={index === focusIndex ? focusButtonRef : undefined}
                   accessibilityRole="button"
                   accessibilityLabel={label}
                   onPress={() => pressWebAlertButton(request.id, index)}
@@ -108,7 +166,9 @@ function WebAlertDialog({ request }: { request: WebAlertRequest }) {
 export default function WebAlertHost() {
   const [queue, setQueue] = useState<readonly WebAlertRequest[]>([]);
 
-  useEffect(() => subscribeWebAlerts(setQueue), []);
+  // Layout phase, so the host is listening before any screen's mount effects
+  // can raise an alert (which would otherwise fall back to window.confirm).
+  useLayoutEffect(() => subscribeWebAlerts(setQueue), []);
 
   const current = queue[0] ?? null;
   if (!current) {
@@ -125,18 +185,24 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 24,
     backgroundColor: "rgba(2, 4, 12, 0.72)",
   },
   card: {
     width: "100%",
-    maxWidth: 400,
+    maxWidth: CARD_MAX_WIDTH,
+    maxHeight: "100%",
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.28)",
     backgroundColor: "rgba(6,10,22,0.98)",
-    paddingHorizontal: 22,
-    paddingVertical: 22,
+    padding: CARD_PADDING,
+    gap: 12,
+  },
+  body: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  bodyContent: {
     gap: 12,
   },
   title: {
@@ -151,7 +217,7 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: "row",
-    gap: 10,
+    gap: ALERT_BUTTON_GAP,
     marginTop: 6,
   },
   actionsStacked: {
@@ -164,6 +230,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   buttonInRow: {
     flex: 1,

@@ -1,6 +1,4 @@
-﻿import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
-import {
+﻿import {
   buildPlayerMetrics,
   type MetricKey,
   type SourcePlayerLike,
@@ -10,6 +8,8 @@ import {
   getWinnerIdFromGame,
   getTotalPrestigeFromTotals,
 } from '@/utils/gameTotals';
+import { shareTextFile } from '@/utils/files/textFiles';
+import type { ExportedTextFile } from '@/utils/files/textFileTypes';
 
 const CSV_COLUMNS: MetricKey[] = [
   'score',
@@ -239,10 +239,14 @@ export function buildHybridExportPayload(input: ExportInput) {
   };
 }
 
+/**
+ * Writes the backup JSON and opens the share sheet on native; downloads it in
+ * a browser.
+ */
 export async function exportGamesToCSV(
   input: ExportInput,
   fileName = 'MoonrakersBackup.json'
-): Promise<string> {
+): Promise<ExportedTextFile> {
   const trimmedName = String(fileName ?? '').trim();
   const normalizedFileName = trimmedName
     ? trimmedName.toLowerCase().endsWith('.json')
@@ -250,20 +254,13 @@ export async function exportGamesToCSV(
       : `${trimmedName}.json`
     : 'MoonrakersBackup.json';
 
-  const file = new File(Paths.cache, normalizedFileName);
   const payload = buildHybridExportPayload(input);
 
-  file.create({ intermediates: true, overwrite: true });
-  file.write(JSON.stringify(payload, null, 2));
-
-  const sharingAvailable = await Sharing.isAvailableAsync();
-  if (sharingAvailable) {
-    await Sharing.shareAsync(file.uri, {
-      mimeType: 'application/json',
-      dialogTitle: 'Choose where to export your backup',
-      UTI: 'public.json',
-    });
-  }
-
-  return file.uri;
+  return shareTextFile({
+    fileName: normalizedFileName,
+    contents: JSON.stringify(payload, null, 2),
+    mimeType: 'application/json',
+    uti: 'public.json',
+    dialogTitle: 'Choose where to export your backup',
+  });
 }

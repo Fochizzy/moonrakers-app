@@ -1,7 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
 
 import { parseBackupPayload } from "@/utils/backup";
+import { readPickedTextFile } from "@/utils/files/textFiles";
 import { buildLegacyMigrationPayload } from "./buildLegacyMigrationPayload";
 import { importLegacyPayload } from "./importLegacyPayload";
 
@@ -19,6 +19,9 @@ export async function importBackupFromPicker(input: {
     type: ["application/json", "text/json"],
     copyToCacheDirectory: true,
     multiple: false,
+    // Web only (native pickers ignore it): hand back the picked File without
+    // first reading the whole backup into a base64 data URL.
+    base64: false,
   });
 
   if (result.canceled) {
@@ -30,8 +33,7 @@ export async function importBackupFromPicker(input: {
     throw new Error("Selected backup did not include a readable file URI.");
   }
 
-  // copyToCacheDirectory gives us a plain file:// URI the File API can read.
-  const raw = await new File(asset.uri).text();
+  const raw = await readPickedTextFile(asset);
   const backup = parseBackupPayload(JSON.parse(raw));
   const payload = buildLegacyMigrationPayload({
     signedInProfileId: input.signedInProfileId,

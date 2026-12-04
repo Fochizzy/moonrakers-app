@@ -25,7 +25,7 @@
   4. **TO DO:** `Share.share` in `app/summary.tsx` (`handleShareResult`) rejects with "Share is not supported in this browser" when `navigator.share` is missing. The catch block swallows it, so the user sees nothing.
   5. **Fine as-is:** expo-haptics (has a web implementation, and `utils/haptics.ts` already skips web), expo-keep-awake (activation errors are caught), expo-document-picker, AsyncStorage (uses localStorage), AppState (maps to page visibility), BackHandler (no-op), Expo Router deep links.
   6. **Auth is fine on web:** sign-in is email/password only (the `@react-native-google-signin` package is installed but never imported). The client uses the implicit flow with `detectSessionInUrl: false`. `buildSupabaseRedirectUrl()` uses `window.location.origin` on web, so links come back to `${origin}/auth/callback`. That screen reads the hash through `Linking.getInitialURL()`/`useURL()`, which return `window.location.href` on web.
-  7. **Optional:** `lib/telemetry/errorReporting.ts` hooks `ErrorUtils`, which doesn't exist on web, so web crashes go unreported.
+  7. **Optional:** `lib/telemetry/errorReporting.ts` hooks `ErrorUtils`. Metro's web bundle defines a global `ErrorUtils` too, but browsers never route uncaught errors through it, so web crashes go unreported.
 - All network traffic goes to Supabase (no other origins, no edge functions called from the client), so there is no CORS work.
 
 ## Decisions
@@ -39,8 +39,8 @@
 ## Files changed so far
 
 - Modified: `lib/supabase.ts`. Adds `isReactNativeRuntime()` and `isBrowserRuntime()`; `loadExpoExtraSupabaseEnv()` now runs in either. Node tests are unaffected because Node has no `window` or `document`.
-- Created: `lib/web/webAlert.ts`. A pure alert queue (type-only RN imports, so Node tests can load it). Pressing a button dismisses the dialog, then runs that button's `onPress`. Escape presses a lone OK button or an explicit cancel button, and otherwise closes only `cancelable` alerts. A backdrop press closes only `cancelable` alerts. If no host is mounted it falls back to `window.alert`/`window.confirm`. Exports `installWebAlert(Alert)`, `subscribeWebAlerts`, `pressWebAlertButton`, `cancelWebAlert` and `dismissCancelableWebAlert`.
-- Created: `components/web/WebAlertHost.tsx`. Themed modal UI that matches the root layout's `LoadingOverlay` card. It uses RN `Modal`: react-native-web turns Escape into `onRequestClose` for the topmost modal and traps focus. The backdrop Pressable is `focusable={false}`, so focus lands on the first button (usually Cancel), a safe default.
+- Created: `lib/web/webAlert.ts`. A pure alert queue (type-only RN imports, so Node tests can load it). Pressing a button dismisses the dialog, then runs that button's `onPress`. Escape presses a lone non-destructive button or an explicit cancel button, and otherwise closes only `cancelable` alerts. A backdrop press closes only `cancelable` alerts. If no host is mounted it falls back to `window.alert`/`window.confirm`. In the browser-dialog fallback, Cancel never runs a destructive button. Exports `installWebAlert(Alert)`, `subscribeWebAlerts`, `pressWebAlertButton`, `cancelWebAlert` and `dismissCancelableWebAlert`.
+- Created: `components/web/WebAlertHost.tsx`. Themed modal UI that matches the root layout's `LoadingOverlay` card. It uses RN `Modal`: react-native-web turns Escape into `onRequestClose` for the topmost modal and traps focus. react-native-web's Pressable ignores `focusable={false}` (it always renders a tabIndex), so the backdrop is a plain View with onClick, outside the tab order. After Modal's onShow the dialog focuses the cancel button, or else the first non-destructive button.
 
 ## Remaining tasks
 
@@ -96,7 +96,7 @@
 - [ ] In the docs, offer Cloudflare Workers Builds as an alternative: connect the repo to the `moonrakers-app` Worker with root directory `/`, build command `npm run web:build`, deploy command `npx wrangler deploy`, production branch `master`.
 
 ### Task 9 (optional): Web crash telemetry and keep-awake
-- [ ] In `installErrorReporting()`, when `ErrorUtils` is missing but `window.addEventListener` exists, report `error` events (uncaught exceptions only; the existing cap is 10 per session).
+- [ ] In `installErrorReporting()`, on web (`Platform.OS === "web"`; Metro's web bundle defines `ErrorUtils`, but browsers never route uncaught errors through it), listen for window `error` events and report them (uncaught exceptions only; the existing cap is 10 per session).
 - [ ] Consider `useKeepAwake(undefined, { suppressDeactivateWarnings: true })` in `app/game.tsx`. In browsers without wake-lock support, the unmount deactivate otherwise rejects unhandled.
 
 ### Task 10: Guard tests (repo convention: `scripts/*.test.cjs` and `scripts/*.test.ts`, each run as its own Node process)
