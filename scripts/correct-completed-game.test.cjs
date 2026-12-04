@@ -179,7 +179,7 @@ assert.equal(reloaded.correctedAt, Date.parse("2026-12-01T00:00:00.000Z"));
       "..",
       "supabase",
       "migrations",
-      "20261204120000_moonrakers_correct_completed_game.sql",
+      "20261204064452_moonrakers_correct_completed_game.sql",
     ),
     "utf8",
   );
