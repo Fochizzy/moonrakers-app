@@ -103,6 +103,8 @@ export type Game = {
   timeline?: StoredRound[];
   roundCount?: number;
   objectiveStatsEligible?: boolean;
+  /** When the host last corrected this game after finishing it. */
+  correctedAt?: number;
 };
 
 export type AuthSession = {
@@ -149,6 +151,8 @@ export type ActiveGame = {
   selectedWinnerId?: string;
   showTieBreaker?: boolean;
   roundCount: number;
+  /** Cloud id of the finished game being corrected, when reopened from History. */
+  correctingGameId?: string;
 };
 
 type UnknownRecord = Record<string, unknown>;
@@ -513,6 +517,10 @@ function normalizeImportedGame(rawInput: unknown): Game {
       typeof raw.objectiveStatsEligible === 'boolean'
         ? raw.objectiveStatsEligible
         : false,
+    correctedAt:
+      typeof raw.correctedAt === 'number' && Number.isFinite(raw.correctedAt)
+        ? raw.correctedAt
+        : undefined,
   };
 }
 

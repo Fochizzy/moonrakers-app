@@ -54,6 +54,7 @@ export async function loadCloudSnapshot(profileId: string) {
           group_name_snapshot,
           created_at,
           winner_profile_id,
+          corrected_at,
           game_participants (
             id,
             profile_id,
@@ -82,7 +83,10 @@ export async function loadCloudSnapshot(profileId: string) {
             assist_prestige_recipients,
             objective_count,
             objective_prestige,
-            created_at
+            created_at,
+            meta_type,
+            linked_round_index,
+            head_to_head_score_bonus
           )
         `,
       )

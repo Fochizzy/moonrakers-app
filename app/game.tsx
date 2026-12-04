@@ -43,6 +43,7 @@ import {
 import { sanitizeHeadToHeadSelection } from '@/utils/headToHeadMission';
 import { toNumber } from '@/utils/numbers';
 import { formatDuration } from '@/utils/turnPace';
+import { formatDate } from '@/utils/formatters';
 import { remove } from '@/utils/storage/storage';
 import type { StoredPlayerTotals } from '@/utils/storage/storageKeys';
 import {
@@ -900,6 +901,33 @@ export default function Game() {
       return;
     }
 
+    if (activeGame?.correctingGameId) {
+      if (!rounds.length || !finishWinnerId) {
+        warningFeedback();
+        Alert.alert('No turns saved', 'A corrected game needs at least one turn.');
+        return;
+      }
+
+      Alert.alert(
+        'Save corrections?',
+        'This replaces the saved game with these turns and recalculates the winner and stats.',
+        [
+          { text: 'Keep editing', style: 'cancel' },
+          {
+            text: 'Save Corrections',
+            style: 'destructive',
+            onPress: () => {
+              void (async () => {
+                successFeedback();
+                await commitFinishGame();
+              })();
+            },
+          },
+        ]
+      );
+      return;
+    }
+
     if (!rounds.length || !finishWinnerId) {
       warningFeedback();
       Alert.alert('No turns saved', 'Save at least one turn before finishing.');
@@ -1026,6 +1054,23 @@ export default function Game() {
         ]}
       >
         <CompactPlayerStrip entries={leaderboardEntries} activePlayerId={currentPlayer.id} />
+
+        {activeGame.correctingGameId ? (
+          <View
+            accessibilityRole="summary"
+            style={[
+              styles.sectionCard,
+              { borderColor: withAlpha(UI.success, 0.45), backgroundColor: withAlpha(UI.success, 0.1) },
+            ]}
+          >
+            <Text style={styles.sectionTitle}>
+              Correcting game from {formatDate(activeGame.createdAt)}
+            </Text>
+            <Text style={styles.previousRoundMetric}>
+              Use Edit Previous Turn to fix turns, then Finish Game to save over the original.
+            </Text>
+          </View>
+        ) : null}
 
         <AppStatusBanner
           status={currentStatus}

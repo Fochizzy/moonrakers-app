@@ -7,6 +7,7 @@ import { loadHydratedCloudState } from "@/lib/cloud/loadHydratedCloudState";
 import { createSharedGroup } from "@/lib/cloud/sharedGroups";
 import { resolveCloudGameSaveState } from "@/lib/game-save/resolveCloudGameSave";
 import { refreshFinishedGameCloudState } from "@/lib/game-save/refreshFinishedGameCloudState";
+import { correctCompletedGame } from "@/lib/game-save/correctCompletedGame";
 import { saveCompletedGame } from "@/lib/game-save/saveCompletedGame";
 import { formatSupabaseConfigError } from "@/lib/supabase";
 import type { AuthSession } from "@/store/useStore";
@@ -136,8 +137,13 @@ export function useGameSessionController(args: HookArgs) {
         return;
       }
 
+      const correctingGameId = String(
+        (args.activeGame as Record<string, unknown>)?.correctingGameId ?? "",
+      ).trim();
+
       let cloudGame = cloudSave.activeGame;
-      if (cloudSave.createGroupRequest) {
+      // A correction keeps the game's original group, so never create one here.
+      if (cloudSave.createGroupRequest && !correctingGameId) {
         const sharedGroup = await createSharedGroup({
           createdBy: args.authSession.user.id!,
           name: cloudSave.createGroupRequest.name,
@@ -151,11 +157,18 @@ export function useGameSessionController(args: HookArgs) {
         };
       }
 
-      const savedGameId = await saveCompletedGame({
-        hostProfileId: args.authSession.user.id!,
-        activeGame: cloudGame,
-        winnerId: cloudSave.winnerId,
-      });
+      const savedGameId = correctingGameId
+        ? await correctCompletedGame({
+            gameId: correctingGameId,
+            hostProfileId: args.authSession.user.id!,
+            activeGame: cloudGame,
+            winnerId: cloudSave.winnerId,
+          })
+        : await saveCompletedGame({
+            hostProfileId: args.authSession.user.id!,
+            activeGame: cloudGame,
+            winnerId: cloudSave.winnerId,
+          });
 
       try {
         publishAppStatus({
@@ -178,7 +191,7 @@ export function useGameSessionController(args: HookArgs) {
         publishAppStatus({
           scope: "cloud_save",
           state: "success",
-          title: "Game saved",
+          title: correctingGameId ? "Corrections saved" : "Game saved",
           detail: "Supabase save, analytics refresh, and local hydration are up to date.",
         });
       } catch (refreshError) {

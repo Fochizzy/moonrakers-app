@@ -9,7 +9,8 @@ const controllerSource = fs.readFileSync(
 );
 
 const savedGameIdIndex = controllerSource.indexOf(
-  "const savedGameId = await saveCompletedGame({",
+  // A correction (reopened from History) and a new save share this assignment.
+  "const savedGameId = correctingGameId",
 );
 const refreshTryIndex = controllerSource.indexOf(
   "try {\n        publishAppStatus({\n          scope: \"cloud_refresh\",",

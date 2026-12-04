@@ -33,6 +33,12 @@ export type GameDraftGameplay = {
   selectedWinnerId?: string | null;
 };
 
+/** Set when the draft reopens a finished game from History to correct it. */
+export type GameDraftCorrection = {
+  gameId: string;
+  gameCreatedAt?: number | null;
+};
+
 export type GameDraft = {
   profileId: string;
   draftId: string;
@@ -46,6 +52,7 @@ export type GameDraft = {
   turnOrder: string[];
   playerSnapshots: GameDraftPlayerSnapshot[];
   gameplay?: GameDraftGameplay | null;
+  correction?: GameDraftCorrection | null;
 };
 
 export type GameDraftSyncStatus =

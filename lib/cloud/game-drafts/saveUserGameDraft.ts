@@ -32,6 +32,7 @@ export async function saveUserGameDraft(draft: GameDraft): Promise<GameDraft | n
           turnOrder: Array.isArray(draft.turnOrder) ? draft.turnOrder : [],
           playerSnapshots: Array.isArray(draft.playerSnapshots) ? draft.playerSnapshots : [],
           gameplay: draft.gameplay ?? null,
+          correction: draft.correction ?? null,
         },
       },
       { onConflict: "profile_id" },

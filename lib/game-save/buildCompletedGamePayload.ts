@@ -16,6 +16,7 @@ type Input = {
       startOrder?: number;
     }>;
     rounds?: Array<{
+      id?: string;
       playerId: string;
       prestige?: number;
       contracts?: number;
@@ -25,6 +26,9 @@ type Input = {
       objectiveCount?: number;
       objectivePrestige?: number;
       createdAt?: number;
+      metaType?: string;
+      linkedTurnId?: string;
+      headToHeadScoreBonus?: number;
     }>;
     totals?: Record<
       string,
@@ -64,6 +68,11 @@ function toNonNegativeRecord(value: Record<string, number> | undefined) {
 
 export function buildCompletedGamePayload(input: Input) {
   const clientGameId = coerceUuid(input.activeGame.id);
+  const rounds = input.activeGame.rounds ?? [];
+  const roundIndexById = new Map<string, number>();
+  rounds.forEach((round, index) => {
+    if (round.id) roundIndexById.set(round.id, index);
+  });
 
   return {
     host_profile_id: input.hostProfileId,
@@ -97,7 +106,7 @@ export function buildCompletedGamePayload(input: Input) {
         contracts: toNumber(totals.contracts),
       };
     }),
-    rounds: (input.activeGame.rounds ?? []).map((round, index) => ({
+    rounds: rounds.map((round, index) => ({
       participant_id: round.playerId,
       round_index: index,
       prestige: toNumber(round.prestige),
@@ -112,6 +121,13 @@ export function buildCompletedGamePayload(input: Input) {
       created_at: round.createdAt
         ? new Date(round.createdAt).toISOString()
         : undefined,
+      // Turn structure, so a reopened game shows side rounds under their turn.
+      meta_type: round.metaType ?? null,
+      linked_round_index:
+        round.linkedTurnId !== undefined
+          ? roundIndexById.get(round.linkedTurnId) ?? null
+          : null,
+      head_to_head_score_bonus: toNumber(round.headToHeadScoreBonus),
     })),
   };
 }
