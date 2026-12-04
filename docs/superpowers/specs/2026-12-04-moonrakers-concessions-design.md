@@ -121,7 +121,7 @@ The table constraints repeat the checks they can express, as defense in depth.
 ### 4. ELO
 
 - **Rank:** non-conceders are ranked exactly as they are today. Conceders are placed below every non-conceder. Among conceders, a later concession ranks higher (`concession_order desc`), with prestige then end score as tiebreaks. This changes only the ordering key in the rank CTE, so ELO stays zero-sum.
-- **Multiplier:** this is still one number per game. For `called` games, the timing half of closeness is not meaningful because the game was cut off, so closeness uses the existing spread-only fallback, the same path untrustworthy-round games already take.
+- **Multiplier:** this is still one number per game. For `called` games, it is also scaled by game completeness (see Recommendations, item 1), and the timing half of closeness is not meaningful because the game was cut off, so closeness uses the existing spread-only fallback, the same path untrustworthy-round games already take.
 - **Trajectory:** a conceder's running score stays flat after they leave, which the "every scored player gets a row at every turn" window already produces. No change is needed.
 
 ### 5. Stats and rollups
@@ -168,8 +168,8 @@ Rollups change in one place: each rollup that reads end-of-game totals gains `an
 - Rollups: a fixture with one conceder leaves average final score unchanged and raises their games played and losses.
 - Playwright (dashboard): badges render on history and the ELO inspector.
 
-## Open Questions
+## Recommendations (formerly open questions)
 
-1. **Very early calls.** Should a game called before, say, a third of the usual game length count toward ELO at a reduced weight, or not at all? The current design counts it, protected only by the "everyone took one turn" gate.
-2. **Concession reason.** Is it worth capturing "left the table" vs "conceded" (a strategic concession)? It is cheap to add as a nullable column now and hard to backfill later.
-3. **Dropout by agreement in a called game.** When a game is called, should anyone who already conceded stay ranked below the active players (as designed), or should the call treat everyone as finishing at their standings?
+1. **Very early calls: count them, scaled by how complete the game was.** Multiply the game's single ELO multiplier by `completeness = clamp(rounds_played / reference_rounds, 0.25, 1)`. `reference_rounds` is the median turn count of `played_out` games with the same player count. Use 1 if there are fewer than 3 such games. The multiplier is still one number per game, so ELO stays zero-sum. A game called after two turns moves ratings a little; one called near the end counts almost fully. This is better than a hard cutoff, which would make "call it just before the threshold" a tactic.
+2. **Concession reason: add it now, for display only.** Add a nullable `game_participants.concession_reason text check (concession_reason in ('conceded', 'left_table'))`. The dialog defaults to "Conceded", and "Had to leave" is one tap away. Both count as a loss, so nobody can avoid a loss by choosing the friendlier reason. The reason drives badge wording ("Kai left the table") and lets the profile separate strategic concessions from interruptions later. Old rows stay null.
+3. **Players who conceded before a call stay ranked below active players.** One rule for every end reason is easier to explain and test. Ranking them by standing when the game was called would reward leaving while ahead and then having the table call it.
