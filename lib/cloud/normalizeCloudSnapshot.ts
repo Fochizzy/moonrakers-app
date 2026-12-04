@@ -1,4 +1,10 @@
 import type { AuthProfile, Game, Group, Player } from "@/store/useStore";
+import {
+  normalizeConcessions,
+  normalizeGameEndReason,
+  normalizeTargetPrestige,
+  type GameConcession,
+} from "@/engine/concessions";
 import { normalizeGameWithComputedTotals } from "@/utils/gameTotals";
 
 export type CloudSnapshot = {
@@ -46,6 +52,9 @@ type RawParticipant = {
   failures?: number | null;
   contracts?: number | null;
   is_winner?: boolean | null;
+  conceded_after_round?: number | null;
+  concession_order?: number | null;
+  concession_reason?: string | null;
 };
 
 type RawRound = {
@@ -68,6 +77,8 @@ type RawGame = {
   group_name_snapshot?: string | null;
   created_at?: string | null;
   winner_profile_id?: string | null;
+  end_reason?: string | null;
+  target_prestige?: number | null;
   game_participants?: RawParticipant[] | null;
   game_rounds?: RawRound[] | null;
 };
@@ -155,6 +166,26 @@ function resolveMemberProfile(member: RawGroupMember) {
   }
 
   return member.profile ?? null;
+}
+
+/**
+ * The saved participant rows carry each concession's order, turn count and
+ * reason. A player's prestige stops moving once they concede, so their final
+ * total is their prestige at concession. The order stands in for the
+ * timestamp the cloud does not keep, which keeps the sequence intact.
+ */
+function buildCloudConcessions(participants: RawParticipant[]): GameConcession[] {
+  return normalizeConcessions(
+    participants
+      .filter((participant) => typeof participant.concession_order === "number")
+      .map((participant) => ({
+        playerId: resolvePlayerId(participant),
+        turnsPlayed: toNumber(participant.conceded_after_round),
+        prestigeAtConcession: toNumber(participant.total_prestige),
+        reason: participant.concession_reason === "left_table" ? "left_table" : "conceded",
+        createdAt: toNumber(participant.concession_order),
+      })),
+  );
 }
 
 export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
@@ -316,10 +347,17 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
       roundCount: rounds.length,
     });
 
+    const endReason = normalizeGameEndReason(game.end_reason);
+    const targetPrestige = normalizeTargetPrestige(game.target_prestige);
+    const concessions = buildCloudConcessions(participants);
+
     return {
       ...normalizedGame,
       selectedWinnerId: normalizedGame.winnerId,
       manualWinnerId: normalizedGame.winnerId,
+      ...(endReason ? { endReason } : {}),
+      ...(targetPrestige !== null ? { targetPrestige } : {}),
+      ...(concessions.length > 0 ? { concessions } : {}),
     } as unknown as Game;
   });
 

@@ -54,6 +54,8 @@ export async function loadCloudSnapshot(profileId: string) {
           group_name_snapshot,
           created_at,
           winner_profile_id,
+          end_reason,
+          target_prestige,
           game_participants (
             id,
             profile_id,
@@ -70,7 +72,10 @@ export async function loadCloudSnapshot(profileId: string) {
             assists,
             failures,
             contracts,
-            is_winner
+            is_winner,
+            conceded_after_round,
+            concession_order,
+            concession_reason
           ),
           game_rounds (
             participant_id,

@@ -330,3 +330,57 @@ export function describeTargetWinReason(reason: TargetWinReason, winnerName: str
       return "";
   }
 }
+
+// ---------------------------------------------------------------------------
+// Saved-game labels (history and summary)
+// ---------------------------------------------------------------------------
+
+export type GameEndBadge = {
+  /** Short label for a chip, e.g. "Played to 15" or "Called at 9 / 12". */
+  label: string;
+  tone: "neutral" | "warning" | "danger";
+};
+
+/**
+ * How a saved game ended, as a short chip. Returns null for a game with no
+ * target that was played out, which is every game saved before targets
+ * existed: there is nothing to say about it.
+ */
+export function describeGameEnd(input: {
+  endReason?: GameEndReason | null;
+  targetPrestige?: number | null;
+  /** The best prestige among players who did not concede. */
+  leaderPrestige?: number | null;
+}): GameEndBadge | null {
+  const target = normalizeTargetPrestige(input.targetPrestige);
+  const reason = normalizeGameEndReason(input.endReason) ?? "played_out";
+
+  if (reason === "called") {
+    const leader = Number(input.leaderPrestige);
+    return {
+      label:
+        target && Number.isFinite(leader)
+          ? `Called at ${Math.max(0, leader)} / ${target}`
+          : target
+            ? `Called early · Play to ${target}`
+            : "Called early",
+      tone: "warning",
+    };
+  }
+
+  if (reason === "last_standing") {
+    return {
+      label: target ? `Won by concession · Play to ${target}` : "Won by concession",
+      tone: "danger",
+    };
+  }
+
+  return target ? { label: `Played to ${target}`, tone: "neutral" } : null;
+}
+
+/** "Conceded after 4 turns" / "Had to leave after 1 turn". */
+export function describeConcession(concession: Pick<GameConcession, "reason" | "turnsPlayed">): string {
+  const turns = Math.max(0, Math.floor(n(concession.turnsPlayed)));
+  const verb = concession.reason === "left_table" ? "Had to leave" : "Conceded";
+  return `${verb} after ${turns} turn${turns === 1 ? "" : "s"}`;
+}

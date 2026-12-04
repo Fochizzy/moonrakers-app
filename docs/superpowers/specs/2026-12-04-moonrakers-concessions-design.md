@@ -238,7 +238,6 @@ Where the build differs from the design above:
 - **Statistics are a new read RPC.** `public.get_concession_stats(focus_player_id)` feeds a "How Games End" section on the stats screen's Games tab. It shows concessions, concession rate, had-to-leave count, average progress toward the target when conceding, wins at the target, called-game wins, wins by concession, results by target, and league-wide end reasons.
 - **Not yet done:**
   - Excluding conceded players and called games from end-of-game averages (average final score, personal bests, margin, game length) in the large rollup functions.
-  - The history and summary badges in the app. The data is already there: `get_game_history` returns `endReason`, `targetPrestige` and each player's concession fields. The app's cloud snapshot query does not select the new columns yet, because an app build that selects them before the migration lands would fail to load.
 
 ### Applied to production (2026-12-04)
 
@@ -253,3 +252,10 @@ rebuild, was dry-run in a rolled-back transaction before it was applied.
 `public.correct_completed_game` does not touch the concession columns, so a
 correction keeps them. The table constraint refuses a correction that would
 make a conceded player the winner.
+
+### History and summary badges, and the target backfill
+
+- The cloud loaders select `end_reason`, `target_prestige` and the three participant concession columns. `normalizeCloudSnapshot` rebuilds `Game.concessions` from the participant rows. The order stands in for the timestamp, and the final prestige stands in for prestige at concession.
+- `GameEndBadge` shows "Played to 15", "Called at 9 / 12" or "Won by concession" on history rows and the summary overview. It shows nothing for a played-out game with no target.
+- The summary ranks the winner first, then everyone who stayed in, then those who conceded with the latest concession first, which is the ELO order. Each conceder gets a Conceded or Left pill and "Conceded after N turns". The share text adds the end label and marks conceders.
+- `20261204070720_moonrakers_backfill_target_prestige` gives each earlier game the highest of 10, 12 and 15 that its winner reached. The table plays to those three and never above 15. Result: 29 games at 15, 2 at 12 (won on 12 and on 14), and 1 at 10.

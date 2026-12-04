@@ -104,6 +104,12 @@ export type Game = {
   timeline?: StoredRound[];
   roundCount?: number;
   objectiveStatsEligible?: boolean;
+  /** How the game ended. Absent on games saved before targets existed. */
+  endReason?: GameEndReason;
+  /** The prestige the game was played to, when one was set. */
+  targetPrestige?: number | null;
+  /** Players who conceded or left, in the order they did. */
+  concessions?: GameConcession[];
 };
 
 export type AuthSession = {

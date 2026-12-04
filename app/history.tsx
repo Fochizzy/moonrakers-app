@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Swipeable } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import GameEndBadge from '@/components/game/GameEndBadge';
 import AppStatusBanner from '@/components/status/AppStatusBanner';
 import {
   useAuthSession,
@@ -36,6 +37,7 @@ import { APP_ROUTES, buildHomeRoute, buildSummaryRoute } from '@/utils/appRoutes
 import {
   getWinnerIdFromGame,
 } from '@/utils/gameTotals';
+import { describeConcession, normalizeConcessions, type GameEndReason } from '@/engine/concessions';
 import { COLORS } from '@/utils/colors';
 import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
@@ -82,6 +84,9 @@ type StoredGame = {
   timeline?: Round[];
   roundCount?: number;
   totals?: Record<string, PlayerTotals>;
+  endReason?: GameEndReason;
+  targetPrestige?: number | null;
+  concessions?: unknown;
   [key: string]: unknown;
 };
 
@@ -725,6 +730,7 @@ export default function HistoryScreen() {
                               {game.groupName ? `   ${game.groupName}` : ''}
                             </Text>
                             <Text style={styles.gameDateText}>{formatDate(game.createdAt)}</Text>
+                            <GameEndBadge game={game} style={styles.gameEndBadge} />
                             {roundDetailUnavailable ? (
                               <Text style={styles.importedGameNote}>
                                 Imported game — no round-by-round detail
@@ -748,6 +754,12 @@ export default function HistoryScreen() {
                           <Text style={styles.cardSummary}>
                             Winner confirmed{game.groupName ? ` in ${game.groupName}` : ''}.
                           </Text>
+                          {normalizeConcessions(game.concessions).map((concession) => (
+                            <Text key={concession.playerId} style={styles.concessionLine}>
+                              {players.find((p) => p.id === concession.playerId)?.name ?? 'A player'}:{' '}
+                              {describeConcession(concession).toLowerCase()}
+                            </Text>
+                          ))}
 
                           <View style={styles.metricGridDense}>
                             <ScalePressable style={styles.metricCardDense} onPress={() => handleOpenGameSummary(game)}>
@@ -1028,6 +1040,14 @@ const styles = StyleSheet.create({
   gameDateText: {
     color: COLORS.muted,
     fontSize: 10,
+    marginTop: 2,
+  },
+  gameEndBadge: {
+    marginTop: 4,
+  },
+  concessionLine: {
+    color: COLORS.textMuted,
+    fontSize: 12,
     marginTop: 2,
   },
   importedGameNote: {

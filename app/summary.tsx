@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import GameEndBadge from "@/components/game/GameEndBadge";
 import ActionButton from "@/components/ui/ActionButton";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
 import DefinitionTermText from "@/components/ui/DefinitionTermText";
@@ -12,6 +13,12 @@ import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { usePlayers } from "@/store/useStore";
 import { useResolvedGame } from "@/lib/cloud/useResolvedGame";
+import {
+  describeConcession,
+  describeGameEnd,
+  normalizeConcessions,
+  type GameEndReason,
+} from "@/engine/concessions";
 import { COLORS } from "@/utils/colors";
 import { formatDate } from "@/utils/formatters";
 import { buildGameTrendsRoute } from "@/utils/appRoutes";
@@ -86,6 +93,9 @@ type StoredGame = {
   timeline?: RoundLike[];
   roundCount?: number;
   totals?: Record<string, PlayerTotals>;
+  endReason?: GameEndReason;
+  targetPrestige?: number | null;
+  concessions?: unknown;
 };
 
 function getWinnerId(game?: StoredGame): string | undefined {
@@ -243,6 +253,11 @@ export default function SummaryScreen() {
       ? formatDate(game.createdAt)
       : "Completed Match";
 
+  const concessionsByPlayer = useMemo(
+    () => new Map(normalizeConcessions(game?.concessions).map((c) => [c.playerId, c])),
+    [game?.concessions],
+  );
+
   const rankedPlayers = useMemo(() => {
     if (!game?.players?.length) return [];
 
@@ -265,9 +280,19 @@ export default function SummaryScreen() {
           contracts: toNumber(totals?.contracts),
           efficiency: toNumber(totals?.efficiency),
           performance: toNumber(totals?.performance),
+          concession: concessionsByPlayer.get(player.id) ?? null,
         };
       })
       .sort((left, right) => {
+        // Winner, then everyone who stayed in, then those who conceded with
+        // the latest concession first: the same order ELO ranks them in.
+        const leftWon = left.id === winnerId ? 1 : 0;
+        const rightWon = right.id === winnerId ? 1 : 0;
+        if (rightWon !== leftWon) return rightWon - leftWon;
+        const leftOrder = left.concession?.order ?? 0;
+        const rightOrder = right.concession?.order ?? 0;
+        if ((leftOrder === 0) !== (rightOrder === 0)) return leftOrder === 0 ? -1 : 1;
+        if (rightOrder !== leftOrder) return rightOrder - leftOrder;
         if (right.totalPrestige !== left.totalPrestige) {
           return right.totalPrestige - left.totalPrestige;
         }
@@ -276,7 +301,7 @@ export default function SummaryScreen() {
         }
         return left.name.localeCompare(right.name);
       });
-  }, [game, players]);
+  }, [concessionsByPlayer, game, players, winnerId]);
 
   const replayRows = useMemo(() => buildReplayRows(game), [game]);
 
@@ -306,8 +331,15 @@ export default function SummaryScreen() {
         winnerName,
         roundsCount,
         durationLabel: pace ? formatDuration(pace.gameDurationMs) : null,
+        endLabel:
+          describeGameEnd({
+            endReason: game?.endReason,
+            targetPrestige: game?.targetPrestige,
+            leaderPrestige: rankedPlayers.find((player) => !player.concession)?.totalPrestige ?? null,
+          })?.label ?? null,
         standings: rankedPlayers.map((player) => ({
           name: player.name,
+          conceded: Boolean(player.concession),
           totalPrestige: player.totalPrestige,
           contracts: player.contracts,
           assists: player.assists,
@@ -420,6 +452,7 @@ export default function SummaryScreen() {
           <View style={styles.overviewTextWrap}>
             <Text style={styles.overviewGameName}>{gameTitle}</Text>
             <Text style={styles.overviewDate}>{formatDate(game.createdAt)}</Text>
+            <GameEndBadge game={game} style={styles.gameEndBadge} />
           </View>
 
           <View style={styles.winnerChip}>
@@ -542,12 +575,23 @@ export default function SummaryScreen() {
                     <Text style={styles.rankMeta}>
                       {player.totalPrestige} Prestige
                     </Text>
+                    {player.concession ? (
+                      <Text style={styles.concessionMeta}>
+                        {describeConcession(player.concession)}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
 
                 {winnerId === player.id ? (
                   <View style={styles.smallWinnerPill}>
                     <Text style={styles.smallWinnerPillText}>Winner</Text>
+                  </View>
+                ) : player.concession ? (
+                  <View style={styles.smallConcededPill}>
+                    <Text style={styles.smallConcededPillText}>
+                      {player.concession.reason === "left_table" ? "Left" : "Conceded"}
+                    </Text>
                   </View>
                 ) : null}
               </View>
@@ -1010,6 +1054,29 @@ const styles = StyleSheet.create({
     color: "#B8C2D9",
     fontSize: 12,
     fontWeight: "700",
+  },
+  gameEndBadge: {
+    marginTop: 6,
+  },
+  concessionMeta: {
+    color: "#FCA5A5",
+    fontSize: 11,
+    fontWeight: "700",
+    marginTop: 2,
+  },
+  smallConcededPill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: COLORS.dangerSoft,
+    borderWidth: 1,
+    borderColor: "rgba(239,68,68,0.35)",
+  },
+  smallConcededPillText: {
+    color: "#FCA5A5",
+    fontSize: 11,
+    fontWeight: "900",
+    textTransform: "uppercase",
   },
   smallWinnerPill: {
     borderRadius: 999,
