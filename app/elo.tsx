@@ -25,7 +25,11 @@ import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { getEloScreen } from "@/lib/cloud/analytics/getEloScreen";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
-import { buildHomeRoute, buildPlayerProfileRoute } from "@/utils/appRoutes";
+import {
+  buildHomeRoute,
+  buildPlayerProfileRoute,
+  buildQuarterlyTrendsRoute,
+} from "@/utils/appRoutes";
 import {
   buildGameRowsByPlayer,
   describeRecentForm,
@@ -748,6 +752,13 @@ export default function EloScreen() {
             message="No players match that search."
           />
         )}
+
+        <ActionButton
+          variant="ghost"
+          title="Quarterly trends"
+          subtitle="This quarter vs all time, in plain sentences"
+          onPress={() => router.push(buildQuarterlyTrendsRoute(selectedPlayerId))}
+        />
       </HeroCard>
 
       {activeTab === "Context" ? (

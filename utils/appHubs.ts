@@ -51,6 +51,15 @@ const ANALYTICS_HUB_CARDS: HubCard[] = [
     bestFor: "Ratings",
   },
   {
+    key: "quarterly-trends",
+    title: "Trends",
+    description: "Quarter vs all time",
+    route: APP_ROUTES.quarterlyTrends,
+    iconKey: "history",
+    eyebrow: "Quarter",
+    bestFor: "Form reads",
+  },
+  {
     key: "insights",
     title: "Insights",
     description: "Meta signals",

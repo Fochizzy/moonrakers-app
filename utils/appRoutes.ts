@@ -18,6 +18,7 @@ export const APP_ROUTES = {
   elo: "/elo",
   insights: "/insights",
   pace: "/pace",
+  quarterlyTrends: "/quarterly-trends",
   definitions: "/definitions",
   dataBackup: "/data-backup",
   roster: "/add-players",
@@ -54,6 +55,14 @@ export function buildHomeRoute(initialTab: HomeTab = "game") {
   return {
     pathname: APP_ROUTES.home,
     params: { initialTab },
+  } as const;
+}
+
+export function buildQuarterlyTrendsRoute(playerId?: string | null) {
+  const id = String(playerId ?? "").trim();
+  return {
+    pathname: APP_ROUTES.quarterlyTrends,
+    ...(id ? { params: { playerId: id } } : {}),
   } as const;
 }
 
@@ -196,6 +205,7 @@ export function resolveDefinitionSourceLabel(pathname: string | null | undefined
   if (normalized.startsWith("/analytics")) return "Analytics";
   if (normalized.startsWith("/stats")) return "Stats";
   if (normalized.startsWith("/elo")) return "ELO";
+  if (normalized.startsWith("/quarterly-trends")) return "Trends";
   if (normalized.startsWith("/insights")) return "Insights";
   if (normalized.startsWith("/player-cards")) return "Player Cards";
   if (normalized.startsWith("/player-profile")) return "Player Profile";
