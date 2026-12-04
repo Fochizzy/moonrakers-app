@@ -16,7 +16,7 @@ for (const snippet of [
   "- Assist: +3 score per assist given",
   "- Failure: -4 score per failure",
   "- Head-to-Head Mission bonus: add any linked mission score bonus",
-  "Each player starts at 1000",
+  "Each player starts at 0",
   "expected win chance against the field",
   "current + 32 * (actual - expected)",
   "actual starts at 1 for a win, 0 for a loss, and 0.5 if no winner is recorded",

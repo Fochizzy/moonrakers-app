@@ -80,6 +80,7 @@ export type EnrichedPlayer = {
   initials?: string;
   assignedCardArtIndex?: number | null;
   elo: number;
+  peakElo?: number;
   wins: number;
   gamesPlayed: number;
   score: number;

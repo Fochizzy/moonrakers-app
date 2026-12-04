@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { STARTING_ELO } from "@/utils/ratingDisplay";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -213,7 +214,7 @@ export default function PlayerCardsScreen() {
         elo: resolvePlayerCardElo(
           String(player.id),
           eloMap,
-          toNumber(player.elo ?? player.rating) || 1000,
+          player.elo ?? player.rating ?? STARTING_ELO,
         ),
       }))
       .sort((left, right) => {

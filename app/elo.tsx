@@ -1,6 +1,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
+  ScrollView,
   StyleSheet,
   TextInput,
   View,
@@ -24,7 +25,11 @@ import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { getEloScreen } from "@/lib/cloud/analytics/getEloScreen";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
-import { buildHomeRoute, buildPlayerProfileRoute } from "@/utils/appRoutes";
+import {
+  buildHomeRoute,
+  buildPlayerProfileRoute,
+  buildQuarterlyTrendsRoute,
+} from "@/utils/appRoutes";
 import {
   buildGameRowsByPlayer,
   describeRecentForm,
@@ -48,11 +53,52 @@ import {
 import { toNumber } from "@/utils/numbers";
 import { normalizeId } from "@/utils/strings";
 import { resolvePreferredChartPlayerId } from "@/utils/charts";
+import {
+  ALL_TIME_PERIOD_KEY,
+  STARTING_ELO,
+  buildEloPeriods,
+  formatElo,
+  getEloColor,
+} from "@/utils/ratingDisplay";
 
 type EloMetricTab = VisibleEloMetricTab;
 type StorePlayer = { id: string; name?: string; color?: string };
 
-const DEFAULT_ELO = 1000;
+const DEFAULT_ELO = STARTING_ELO;
+
+/** Card keys whose value is an ELO rating: shown signed and colored by band. */
+const ELO_VALUE_CARD_KEYS = new Set([
+  "current-elo",
+  "peak-elo",
+  "quarter-elo",
+  "leader-current",
+  "leader-peak",
+  "current",
+  "peak",
+  "context-current",
+  "current-proj",
+  "next-win",
+  "next-loss",
+]);
+
+/** 0 is a real rating now, so fall back only when the value is missing. */
+function eloOr(value: unknown, fallback: number): number {
+  if (value === null || value === undefined || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function formatEloCardValue(key: string, value: string): string {
+  if (!ELO_VALUE_CARD_KEYS.has(key)) return value;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? formatElo(parsed) : value;
+}
+
+function eloCardColor(card: { key: string; value: string }): string | null {
+  if (!ELO_VALUE_CARD_KEYS.has(card.key)) return null;
+  const parsed = Number(card.value);
+  return Number.isFinite(parsed) ? getEloColor(parsed) : null;
+}
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -97,6 +143,7 @@ export default function EloScreen() {
   const deferredPlayerSearchQuery = useDeferredValue(playerSearchQuery);
   const [activeTab, setActiveTab] =
     useState<EloMetricTab>("Leaderboard");
+  const [leaderboardPeriodKey, setLeaderboardPeriodKey] = useState<string>(ALL_TIME_PERIOD_KEY);
   const eloQuery = useLiveAnalyticsQuery({
     enabled: Boolean(profileId),
     queryKey: `elo-screen:${profileId || "anon"}:${selectedPlayerId || "all"}:${selectedOpponentId || "none"}`,
@@ -168,8 +215,8 @@ export default function EloScreen() {
           name:
             String(row.name ?? row.label ?? row.displayName ?? "").trim() ||
             "Unknown",
-          currentElo: toNumber(row.currentElo) || DEFAULT_ELO,
-          peakElo: toNumber(row.peakElo) || toNumber(row.currentElo) || DEFAULT_ELO,
+          currentElo: eloOr(row.currentElo, DEFAULT_ELO),
+          peakElo: eloOr(row.peakElo, eloOr(row.currentElo, DEFAULT_ELO)),
           confidence: toNumber(row.confidence),
           gamesPlayed: toNumber(row.gamesPlayed),
           wins: toNumber(row.wins),
@@ -361,11 +408,11 @@ export default function EloScreen() {
       name:
         String(summary.name ?? selectedPlayer?.name ?? "Unknown").trim() ||
         "Unknown",
-      currentElo: toNumber(summary.currentElo) || DEFAULT_ELO,
-      peakElo:
-        toNumber(summary.peakElo) ||
-        toNumber(summary.currentElo) ||
-        DEFAULT_ELO,
+      currentElo: eloOr(summary.currentElo, DEFAULT_ELO),
+      peakElo: eloOr(summary.peakElo, eloOr(summary.currentElo, DEFAULT_ELO)),
+      quarterKey: typeof summary.quarterKey === "string" ? summary.quarterKey : undefined,
+      quarterElo: eloOr(summary.quarterElo, DEFAULT_ELO),
+      quarterGamesPlayed: toNumber(summary.quarterGamesPlayed),
       confidence: toNumber(summary.confidence),
       gamesPlayed: toNumber(summary.gamesPlayed),
       wins: toNumber(summary.wins),
@@ -386,7 +433,7 @@ export default function EloScreen() {
       return {
         key: String(card.key ?? ""),
         label: String(card.label ?? ""),
-        value: String(card.value ?? "0"),
+        value: formatEloCardValue(String(card.key ?? ""), String(card.value ?? "0")),
         sub:
           typeof card.sub === "string" && card.sub.trim() ? card.sub.trim() : undefined,
         tone:
@@ -423,7 +470,7 @@ export default function EloScreen() {
             value:
               String(card.key ?? "") === "recent-form"
                 ? describeRecentForm(String(card.value ?? ""))
-                : String(card.value ?? "0"),
+                : formatEloCardValue(String(card.key ?? ""), String(card.value ?? "0")),
             sub:
               typeof card.sub === "string" && card.sub.trim()
                 ? card.sub.trim()
@@ -483,6 +530,21 @@ export default function EloScreen() {
 
   const hasData = selectedSummary.gamesPlayed > 0;
 
+  const quarterlyLeaderboards = useMemo(
+    () =>
+      Array.isArray(payload?.quarterlyLeaderboards)
+        ? (payload.quarterlyLeaderboards as Array<Record<string, unknown>>)
+        : [],
+    [payload?.quarterlyLeaderboards],
+  );
+  const periods = useMemo(() => buildEloPeriods(quarterlyLeaderboards), [quarterlyLeaderboards]);
+  const activePeriodKey = periods.some((period) => period.key === leaderboardPeriodKey)
+    ? leaderboardPeriodKey
+    : ALL_TIME_PERIOD_KEY;
+  const currentQuarterLabel =
+    periods.find((period) => period.isCurrent)?.label.replace(/ \(Now\)$/, "") ?? "This quarter";
+
+
   const leaderboardRows = useMemo(() => {
     const serverLeaderboardRowByPlayerId = new Map(
       rawLeaderboardRows.map((row, index) => [
@@ -494,7 +556,7 @@ export default function EloScreen() {
       ]),
     );
 
-    return analyticsPlayers.map((player, index) => {
+    const rows = analyticsPlayers.map((player) => {
       const playerId = normalizeId(player.id);
       const serverRow = serverLeaderboardRowByPlayerId.get(playerId);
       const playerRows = gameRowsByPlayer[playerId] ?? [];
@@ -510,10 +572,7 @@ export default function EloScreen() {
         : Math.max(0, playerRows.length - localWins);
 
       return {
-        // analyticsPlayers is already ordered by server rank, so number the rows
-        // positionally. Falling back to index + 1 only for players the server did
-        // not rank produces duplicates against the real server ranks.
-        rank: index + 1,
+        rank: 0,
         playerId,
         name: serverRow?.name ?? player.name ?? "Unknown",
         currentElo: serverRow?.currentElo ?? DEFAULT_ELO,
@@ -525,10 +584,61 @@ export default function EloScreen() {
         isSelected: playerId === normalizeId(selectedPlayerId),
       };
     });
+
+    // Players with no rated games have no rating to rank, only the starting
+    // value, so they stay off the board. analyticsPlayers is already ordered by
+    // server rank, so number the remaining rows positionally.
+    return rows
+      .filter((row) => row.gamesPlayed > 0)
+      .map((row, index) => ({ ...row, rank: index + 1 }));
   }, [analyticsPlayers, gameRowsByPlayer, rawLeaderboardRows, selectedPlayerId]);
 
+  // A quarter's board comes straight from the server: it only holds players who
+  // played that quarter, already ranked.
+  const quarterLeaderboardRows = useMemo(() => {
+    if (activePeriodKey === ALL_TIME_PERIOD_KEY) return null;
+    const quarter = quarterlyLeaderboards.find((entry) => entry.key === activePeriodKey);
+    const source = Array.isArray(quarter?.rows) ? quarter.rows : [];
+    return source
+      .map((raw: unknown, index: number) => {
+        const row = asRecord(raw);
+        const playerId = normalizeId(row.playerId ?? row.id);
+        return {
+          rank: toNumber(row.rank) || index + 1,
+          playerId,
+          name: String(row.name ?? "").trim() || "Unknown",
+          currentElo: eloOr(row.currentElo, DEFAULT_ELO),
+          peakElo: eloOr(row.peakElo, eloOr(row.currentElo, DEFAULT_ELO)),
+          confidence: toNumber(row.confidence),
+          gamesPlayed: toNumber(row.gamesPlayed),
+          wins: toNumber(row.wins),
+          losses: toNumber(row.losses),
+          isSelected: playerId === normalizeId(selectedPlayerId),
+        };
+      })
+      .filter((row) => Boolean(row.playerId) && row.gamesPlayed > 0);
+  }, [activePeriodKey, quarterlyLeaderboards, selectedPlayerId]);
+  const visibleLeaderboardRows = quarterLeaderboardRows ?? leaderboardRows;
+
   const featuredCard = topCards[0];
-  const secondaryCards = topCards.slice(1, 3);
+  const secondaryCards = useMemo<EloMetricCard[]>(() => {
+    const cards = topCards.slice(1, 3);
+    if (!payload?.summary || typeof selectedSummary.quarterKey !== "string") {
+      return cards;
+    }
+    const quarterGames = selectedSummary.quarterGamesPlayed ?? 0;
+    // Quarterly rating next to the all-time one; it starts over at 0 each quarter.
+    return [
+      {
+        key: "quarter-elo",
+        label: `${currentQuarterLabel} ELO`,
+        value: formatElo(selectedSummary.quarterElo ?? DEFAULT_ELO),
+        sub: `${quarterGames} game${quarterGames === 1 ? "" : "s"} this quarter`,
+        tone: "default",
+      },
+      ...cards,
+    ];
+  }, [currentQuarterLabel, payload?.summary, selectedSummary, topCards]);
   const emptyStateDescription =
     error ||
     (typeof asRecord(payload?.emptyState).description === "string" &&
@@ -548,7 +658,11 @@ export default function EloScreen() {
   const sharedSectionState =
     baseSectionState === "ready" && !hasData ? "empty" : baseSectionState;
   const leaderboardSectionState =
-    baseSectionState === "ready" && !leaderboardRows.length ? "empty" : baseSectionState;
+    baseSectionState === "ready" && !visibleLeaderboardRows.length ? "empty" : baseSectionState;
+  const emptyQuarterBoard =
+    leaderboardSectionState === "empty" &&
+    baseSectionState === "ready" &&
+    activePeriodKey !== ALL_TIME_PERIOD_KEY;
   const emptyStateTitle =
     recoveryState.kind === "no-players"
       ? "No tracked players yet"
@@ -638,6 +752,13 @@ export default function EloScreen() {
             message="No players match that search."
           />
         )}
+
+        <ActionButton
+          variant="ghost"
+          title="Quarterly trends"
+          subtitle="This quarter vs all time, in plain sentences"
+          onPress={() => router.push(buildQuarterlyTrendsRoute(selectedPlayerId))}
+        />
       </HeroCard>
 
       {activeTab === "Context" ? (
@@ -801,7 +922,7 @@ export default function EloScreen() {
                 <Text
                   style={[
                     styles.featuredSignalValue,
-                    { color: toneStyles(featuredCard.tone).value },
+                    { color: eloCardColor(featuredCard) ?? toneStyles(featuredCard.tone).value },
                   ]}
                 >
                   {featuredCard.value}
@@ -848,7 +969,7 @@ export default function EloScreen() {
                     <Text
                       style={[
                         styles.metricValueCompact,
-                        { color: tone.value },
+                        { color: eloCardColor(card) ?? tone.value },
                       ]}
                     >
                       {card.value}
@@ -876,22 +997,58 @@ export default function EloScreen() {
       {activeTab === "Leaderboard" ? (
         <AnalyticsStateSection
           title="Leaderboard"
-          subtitle="All players ranked by current ELO"
+          subtitle={
+            activePeriodKey === ALL_TIME_PERIOD_KEY
+              ? "Players ranked by all-time ELO"
+              : "Ranked by this quarter's games only, starting from 0"
+          }
           state={leaderboardSectionState}
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
             "This leaderboard uses the same published ELO source as the home leaderboard tab.",
           )}
-          messageTitle={emptyStateTitle}
-          messageBody={loading ? "Loading server-authored leaderboard." : emptyStateBody}
+          messageTitle={emptyQuarterBoard ? "No games this quarter yet" : emptyStateTitle}
+          messageBody={
+            loading
+              ? "Loading server-authored leaderboard."
+              : emptyQuarterBoard
+                ? "Quarterly ELO starts at 0 each quarter. Finish a game to put players on this board."
+                : emptyStateBody
+          }
           primaryAction={freshness.retryAction}
           tone={error ? "danger" : leaderboardSectionState === "ready" ? "info" : "warning"}
           helpCategory="elo"
         >
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.periodRow}
+          >
+            {periods.map((period) => {
+              const active = activePeriodKey === period.key;
+              return (
+                <Pressable
+                  key={period.key}
+                  onPress={() => setLeaderboardPeriodKey(period.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  style={({ pressed }) => [
+                    styles.periodChip,
+                    active && styles.periodChipActive,
+                    pressed && { opacity: 0.85 },
+                  ]}
+                >
+                  <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>
+                    {period.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
           {leaderboardSectionState === "ready" ? (
             <View style={styles.leaderboardList}>
-              {leaderboardRows.map((row) => (
+              {visibleLeaderboardRows.map((row) => (
                 <Pressable
                   key={row.playerId}
                   style={({ pressed }) => [
@@ -924,17 +1081,19 @@ export default function EloScreen() {
                     <View>
                       <Text style={styles.leaderboardName}>{row.name}</Text>
                       <Text style={styles.leaderboardMeta}>
-                        Peak {Math.round(row.peakElo)}   Conf{" "}
+                        Peak {formatElo(row.peakElo)}   Conf{" "}
                         {formatPercentFromDecimal(row.confidence)}
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.leaderboardRight}>
-                    <Text style={styles.leaderboardElo}>
-                      {Math.round(row.currentElo)}
+                    <Text style={[styles.leaderboardElo, { color: getEloColor(row.currentElo) }]}>
+                      {formatElo(row.currentElo)}
                     </Text>
-                    <Text style={styles.leaderboardMeta}>Current ELO</Text>
+                    <Text style={styles.leaderboardMeta}>
+                      {activePeriodKey === ALL_TIME_PERIOD_KEY ? "All-Time ELO" : "Quarter ELO"}
+                    </Text>
                   </View>
                 </Pressable>
               ))}
@@ -1138,6 +1297,30 @@ const styles = StyleSheet.create({
   },
   secondarySignalHeader: {
     gap: 4,
+  },
+  periodRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingBottom: 10,
+  },
+  periodChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  periodChipActive: {
+    borderColor: COLORS.accent,
+    backgroundColor: COLORS.accentSoft,
+  },
+  periodChipText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: COLORS.muted,
+  },
+  periodChipTextActive: {
+    color: COLORS.text,
   },
   leaderboardList: {
     gap: 4,

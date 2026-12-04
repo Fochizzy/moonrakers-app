@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
+import { ELO_BAND_COLORS, formatElo, getEloBand } from '@/utils/ratingDisplay';
 
 type Props = {
   rating: number;
@@ -9,58 +10,14 @@ type Props = {
   uppercase?: boolean;
 };
 
-type Tier = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond';
-
-function getTier(rating: number): Tier {
-  if (rating >= 1400) return 'diamond';
-  if (rating >= 1300) return 'platinum';
-  if (rating >= 1200) return 'gold';
-  if (rating >= 1100) return 'silver';
-  return 'bronze';
-}
-
-const TIERS: Record<Tier, { bg: string; border: string; text: string; glow: string }> = {
-  bronze: {
-    bg: 'rgba(15,118,110,0.16)',
-    border: 'rgba(20,184,166,0.5)',
-    text: '#99F6E4',
-    glow: 'rgba(45,212,191,0.24)',
-  },
-  silver: {
-    bg: 'rgba(201,212,232,0.15)',
-    border: 'rgba(201,212,232,0.5)',
-    text: '#E7EEF9',
-    glow: 'rgba(201,212,232,0.2)',
-  },
-  gold: {
-    bg: 'rgba(45,212,191,0.16)',
-    border: 'rgba(94,234,212,0.6)',
-    text: '#CCFBF1',
-    glow: 'rgba(94,234,212,0.25)',
-  },
-  platinum: {
-    bg: 'rgba(125,196,255,0.14)',
-    border: 'rgba(125,196,255,0.55)',
-    text: '#DDF2FF',
-    glow: 'rgba(125,196,255,0.22)',
-  },
-  diamond: {
-    bg: 'rgba(181,124,255,0.16)',
-    border: 'rgba(181,124,255,0.65)',
-    text: '#F1E3FF',
-    glow: 'rgba(181,124,255,0.28)',
-  },
-};
-
 export default function RankBadge({
   rating,
   size = 'md',
   label,
   uppercase = true,
 }: Props) {
-  const tier = getTier(rating);
-  const palette = TIERS[tier];
-  const display = (label ?? tier).replace(/^@/, '');
+  const palette = ELO_BAND_COLORS[getEloBand(rating)];
+  const display = (label ?? `ELO ${formatElo(rating)}`).replace(/^@/, '');
   const text = uppercase ? display.toUpperCase() : display;
 
   return (
@@ -71,7 +28,7 @@ export default function RankBadge({
         {
           backgroundColor: palette.bg,
           borderColor: palette.border,
-          shadowColor: palette.glow,
+          shadowColor: palette.text,
         },
       ]}
     >

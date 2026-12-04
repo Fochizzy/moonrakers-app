@@ -1,6 +1,6 @@
 import type { StoredGame } from '@/utils/advancedStats';
 
-export const BASE_ELO = 1000;
+export const BASE_ELO = 0;
 export const DEFAULT_K = 32;
 export const ELO_RESULT_WEIGHT = 0.6;
 export const ELO_PERFORMANCE_WEIGHT = 0.4;

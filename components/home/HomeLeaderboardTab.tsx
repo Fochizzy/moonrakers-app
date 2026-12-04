@@ -17,6 +17,12 @@ import { formatSupabaseConfigError } from "@/lib/supabase";
 import { useStore } from "@/store/useStore";
 import { buildAnalyticsFreshnessPresentation } from "@/utils/analyticsFreshness";
 import { buildPlayerProfileRoute } from "@/utils/appRoutes";
+import {
+  ALL_TIME_PERIOD_KEY,
+  STARTING_ELO,
+  buildEloPeriods,
+  formatElo,
+} from "@/utils/ratingDisplay";
 import { useAnalyticsRecovery } from "@/utils/useAnalyticsRecovery";
 import { getInitials, n, normalizeId, normalizeName, sortLabel } from "./homeUtils";
 import type { EnrichedPlayer, SortMetric } from "./homeTypes";
@@ -54,6 +60,7 @@ export function HomeLeaderboardTab({
   const players = useStore((state) => (Array.isArray(state?.players) ? state.players : []));
   const games = useStore((state) => (Array.isArray(state?.games) ? state.games : []));
   const [sortBy, setSortBy] = useState<SortMetric>("elo");
+  const [periodKey, setPeriodKey] = useState<string>(ALL_TIME_PERIOD_KEY);
   const leaderboardQuery = useLiveAnalyticsQuery({
     enabled: Boolean(profileId),
     queryKey: `home-leaderboard:${profileId || "anon"}:${sortBy}`,
@@ -91,14 +98,27 @@ export function HomeLeaderboardTab({
       leaderboardQuery.staleMessage,
     ],
   );
+  const periods = useMemo(
+    () => buildEloPeriods(leaderboardQuery.payload?.quarterlyLeaderboards),
+    [leaderboardQuery.payload?.quarterlyLeaderboards],
+  );
+  const activePeriodKey = periods.some((period) => period.key === periodKey)
+    ? periodKey
+    : ALL_TIME_PERIOD_KEY;
   const sorted = useMemo<EnrichedPlayer[]>(() => {
+    const payload = leaderboardQuery.payload;
+    const quarter =
+      activePeriodKey === ALL_TIME_PERIOD_KEY
+        ? null
+        : (payload?.quarterlyLeaderboards ?? []).find((entry) => entry.key === activePeriodKey);
+    const source = quarter ? quarter.rows : payload?.leaderboardRows;
     // Older payload rows carried `id` instead of `playerId`; keep reading both.
-    const rows: Array<EloLeaderboardRow & { id?: string }> =
-      Array.isArray(leaderboardQuery.payload?.leaderboardRows)
-        ? leaderboardQuery.payload.leaderboardRows
-        : [];
+    const rows: Array<EloLeaderboardRow & { id?: string }> = Array.isArray(source) ? source : [];
 
-    return rows.map((row) => ({
+    // Players with no rated games only carry the starting rating; keep them off the board.
+    return rows
+      .filter((row) => n(row?.gamesPlayed) > 0)
+      .map((row) => ({
       id: normalizeId(row?.playerId ?? row?.id),
       name: normalizeName(row?.name) || "Unknown",
       color: normalizeName(row?.color) || undefined,
@@ -108,7 +128,8 @@ export function HomeLeaderboardTab({
         Number.isFinite(row.assignedCardArtIndex)
           ? row.assignedCardArtIndex
           : null,
-      elo: n(row?.currentElo) || 1000,
+      elo: Number.isFinite(Number(row?.currentElo)) ? n(row?.currentElo) : STARTING_ELO,
+      peakElo: Number.isFinite(Number(row?.peakElo)) ? n(row?.peakElo) : undefined,
       wins: n(row?.wins),
       gamesPlayed: n(row?.gamesPlayed),
       score: n(row?.score),
@@ -116,7 +137,7 @@ export function HomeLeaderboardTab({
       efficiency: n(row?.efficiency),
       avgPrestige: n(row?.avgPrestige),
     }));
-  }, [leaderboardQuery.payload?.leaderboardRows]);
+  }, [activePeriodKey, leaderboardQuery.payload]);
   const {
     recoveryState,
     messageTitle: leaderboardMessageTitle,
@@ -138,6 +159,12 @@ export function HomeLeaderboardTab({
         : recoveryState.kind === "no-players" || recoveryState.kind === "no-games" || !sorted.length
           ? "empty"
           : ("ready" as const);
+
+  const emptyQuarter =
+    leaderboardState === "empty" &&
+    activePeriodKey !== ALL_TIME_PERIOD_KEY &&
+    recoveryState.kind !== "no-players" &&
+    recoveryState.kind !== "no-games";
 
   return (
     <View style={styles.inlineLeaderboardRoot}>
@@ -165,6 +192,33 @@ export function HomeLeaderboardTab({
           })}
         </View>
 
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.periodRow}
+        >
+          {periods.map((period) => {
+            const active = activePeriodKey === period.key;
+            return (
+              <Pressable
+                key={period.key}
+                onPress={() => setPeriodKey(period.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.periodChip,
+                  active && styles.periodChipActive,
+                  pressed && styles.pressScaleSm,
+                ]}
+              >
+                <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>
+                  {period.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <AnalyticsStateSection
           eyebrow="Home"
           title="Leaderboard"
@@ -174,8 +228,12 @@ export function HomeLeaderboardTab({
           sourceCaption={freshness.sourceCaption(
             "This leaderboard uses the same published ELO feed as the dedicated analytics surfaces.",
           )}
-          messageTitle={leaderboardMessageTitle}
-          messageBody={leaderboardMessageBody}
+          messageTitle={emptyQuarter ? "No games this quarter yet" : leaderboardMessageTitle}
+          messageBody={
+            emptyQuarter
+              ? "Quarterly ELO starts at 0 each quarter. Finish a game to put players on this board."
+              : leaderboardMessageBody
+          }
           primaryAction={freshness.retryAction ?? leaderboardPrimaryAction}
           secondaryAction={freshness.retryAction ? null : leaderboardSecondaryAction}
           tone={error ? "danger" : leaderboardState === "ready" ? "info" : "warning"}
@@ -208,10 +266,12 @@ export function HomeLeaderboardTab({
                   <Text style={index === 0 ? styles.metaRankTop : styles.metaRank}>
                     #{index + 1}
                   </Text>
-                  <DefinitionRichText
-                    text={`ELO ${Math.round(player.elo)}`}
-                    style={styles.metaElo}
-                  />
+                  {typeof player.peakElo === "number" ? (
+                    <DefinitionRichText
+                      text={`Peak ${formatElo(player.peakElo)}`}
+                      style={styles.metaElo}
+                    />
+                  ) : null}
                   <DefinitionRichText
                     text={`Score ${Math.round(player.score)}`}
                     style={styles.metaScore}
@@ -243,6 +303,30 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 24,
     gap: 10,
+  },
+  periodRow: {
+    flexDirection: "row",
+    gap: 8,
+    paddingVertical: 2,
+  },
+  periodChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  periodChipActive: {
+    borderColor: "rgba(99,102,241,0.6)",
+    backgroundColor: "rgba(99,102,241,0.18)",
+  },
+  periodChipText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#94A3B8",
+  },
+  periodChipTextActive: {
+    color: "#FFFFFF",
   },
   toggleRow: {
     flexDirection: "row",

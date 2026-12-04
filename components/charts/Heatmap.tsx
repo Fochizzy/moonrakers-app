@@ -264,7 +264,12 @@ function resolveMetricValue(
     case "supportBalance":
       return assistPrestigeReceived - assistPrestigeSent;
     case "elo":
-      return n(record?.elo) || n(record?.rating) || 1200;
+      // Ratings start at 0, so 0 is a real value; fall back only when missing.
+      return Number.isFinite(Number(record?.elo))
+        ? n(record?.elo)
+        : Number.isFinite(Number(record?.rating))
+          ? n(record?.rating)
+          : 0;
     case "eloDelta":
       return n(record?.eloDelta);
     case "closeGames":

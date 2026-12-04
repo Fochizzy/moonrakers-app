@@ -1,4 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { STARTING_ELO, formatElo, getEloColor } from "@/utils/ratingDisplay";
 import {
   type LayoutChangeEvent,
   type NativeScrollEvent,
@@ -729,7 +730,7 @@ export default function PlayerProfileDetailScreen() {
         selectedOpponentName ??
         "Focused"
       : "All";
-  const currentElo = typeof hero.currentElo === "number" ? hero.currentElo : 1000;
+  const currentElo = typeof hero.currentElo === "number" ? hero.currentElo : STARTING_ELO;
   const peakElo = typeof hero.peakElo === "number" ? hero.peakElo : currentElo;
   const totalGames = typeof hero.totalGames === "number" ? hero.totalGames : 0;
   const totalWins = typeof hero.totalWins === "number" ? hero.totalWins : 0;
@@ -1107,8 +1108,8 @@ export default function PlayerProfileDetailScreen() {
               </View>
               <DefinitionsJumpLink label="Definition" metric="elo_current" />
             </View>
-            <Text style={[styles.metricValue, { color: COLORS.accent }]}>
-              {Math.round(effectiveCurrentElo)}
+            <Text style={[styles.metricValue, { color: getEloColor(effectiveCurrentElo) }]}>
+              {formatElo(effectiveCurrentElo)}
             </Text>
             <Text style={styles.metricSub}>Live rating</Text>
           </View>
@@ -1132,8 +1133,8 @@ export default function PlayerProfileDetailScreen() {
               </View>
               <DefinitionsJumpLink label="Definition" metric="elo_peak" />
             </View>
-            <Text style={[styles.metricValue, { color: COLORS.blue }]}>
-              {Math.round(effectivePeakElo)}
+            <Text style={[styles.metricValue, { color: getEloColor(effectivePeakElo) }]}>
+              {formatElo(effectivePeakElo)}
             </Text>
             <Text style={styles.metricSub}>Best rating reached</Text>
           </View>
