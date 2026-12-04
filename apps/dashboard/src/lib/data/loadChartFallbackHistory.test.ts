@@ -55,7 +55,8 @@ function createSupabaseMock(sequence: QueryDescriptor[]) {
   });
 
   return {
-    supabase: { from },
+    // The mock implements the query chain used by this loader.
+    supabase: { from } as unknown as Parameters<typeof loadChartFallbackHistory>[0]["supabase"],
     calls,
     pending,
   };
