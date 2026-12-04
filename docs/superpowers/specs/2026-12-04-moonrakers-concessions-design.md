@@ -7,7 +7,7 @@ Status: Draft for review
 
 Games sometimes end in a way the app cannot record today. A player leaves the table halfway through, or the table runs out of time and agrees to stop with someone clearly ahead. The only way to save those games now is to fake a normal finish: keep logging empty turns for the missing player, or pick a winner and pretend the game ran its course. Both leave analytics that look trustworthy but aren't.
 
-This design adds two ways for a game to end early:
+This design records each game's **target prestige** on the setup screen and ends the game automatically when a player reaches it. It also adds two ways for a game to end before anyone gets there:
 
 - **Individual concession.** One player drops out. Their seat freezes, turn order skips them, and everyone else plays on to a normal finish.
 - **Called game.** The whole table agrees to stop. The game is finished at its current standings, and the leader wins.
@@ -20,6 +20,9 @@ Conceded and called games **count** toward ELO and stats, and they are **flagged
 - A conceded game counts as a loss for the conceder and a normal result for everyone else.
 - Concessions and called games carry an explicit flag that analytics read. They are never inferred from scores.
 - A player who has conceded cannot be the winner.
+- The target prestige is chosen on the setup screen. The game ends automatically at the end of the turn in which any player reaches it.
+- If more than one player reaches the target on the same turn, the player whose turn it is wins.
+- Every conceded or called game shows the target it was meant to be played to.
 
 ## Goals
 
@@ -45,12 +48,35 @@ Conceded and called games **count** toward ELO and stats, and they are **flagged
 
 ## Design
 
-### 1. Data model (migration)
+### 1. Target prestige and automatic end
+
+**Setup**
+
+- `app/game-setup.tsx` gets a "Play to" control above the turn order, with a stepper and common presets. It defaults to the last target this host used, so a group that always plays to the same number never has to touch it. "Start Game" stays disabled until a target is set, and its subtitle shows the target ("Play to 12 · Kai goes first").
+- The target is stored on the active game and synced draft as `targetPrestige`, so it survives app restarts and syncs to other devices like the rest of the draft.
+- The target can be changed mid-game from the game menu, for a table that agrees to play longer or shorter. The change is recorded as a timeline event (`metaType: "targetChange"`), so it can be undone, and the saved game keeps the final target.
+
+**Automatic end**
+
+- In `saveRoundAndAdvance`, after `nextTotals` is calculated and before the turn advances, the app checks every active (not conceded) player's total prestige against the target. Total prestige counts direct, assist, objective and head-to-head prestige.
+- If nobody has reached the target, play continues as it does today.
+- If anyone has reached it, the game is over. The winner is chosen in this order:
+  1. The player whose turn it is, if they reached the target.
+  2. Otherwise, the one player who reached it, such as a player pushed over by an assist on someone else's turn.
+  3. Otherwise, among players who reached it, the one with the most prestige, then the existing leaderboard tiebreaks.
+- The check runs only on the end-of-turn totals, so prestige that goes over the target and drops back during a turn doesn't count.
+- The turn does not advance. A "Game over: Kai wins at 13 / 12" sheet opens, with **Finish and save** as the main action and **Undo last turn** as the escape hatch for a mistyped turn. The game saves with `end_reason = 'played_out'`.
+- Editing an earlier turn (`saveEdit`) runs the same check. If an edit means someone reached the target before the latest turn, the sheet explains which turn ended the game and offers to end the game there or cancel the edit. It never silently drops the later turns.
+- Before the target is reached, the manual "Finish game" button becomes "Call game" (section 3), because ending early is a call by definition. Games without a target (drafts started before this ships) keep the current manual Finish.
+
+### 2. Data model (migration)
 
 Add these columns with defaults, so old rows and old clients stay valid:
 
 ```sql
 alter table public.games
+  add column target_prestige int
+    check (target_prestige between 1 and 99),   -- null = not recorded (older games)
   add column end_reason text not null default 'played_out'
     check (end_reason in ('played_out', 'called', 'last_standing'));
 
@@ -63,7 +89,7 @@ alter table public.game_participants
     check (not (is_winner and conceded_after_round is not null));
 ```
 
-- `played_out`: the game reached its natural end. Individual concessions can still be present.
+- `played_out`: someone reached the target, or, for older games, the table finished normally. Individual concessions can still be present.
 - `called`: the table stopped the game early by agreement.
 - `last_standing`: concessions left only one active player, who wins.
 
@@ -71,7 +97,7 @@ alter table public.game_participants
 
 `conceded_after_round` is the number of the conceder's own turns they had taken. That is enough to explain the stat line ("conceded after 6 turns") and to bound their trajectory.
 
-### 2. Live game behavior (mobile)
+### 3. Live game behavior (mobile)
 
 **Conceding a player**
 
@@ -92,12 +118,13 @@ alter table public.game_participants
 - Confirming goes through the normal `commitFinishGame` path with `end_reason = 'called'`.
 - "Call game" is available only after every active player has completed at least one turn. Before that, the existing discard flow is the right tool.
 
-### 3. Save payload and server validation
+### 4. Save payload and server validation
 
 `prepareFinishGameState` / `resolveCloudGameSaveState` add these fields:
 
 ```jsonc
 {
+  "target_prestige": 12,
   "end_reason": "played_out" | "called" | "last_standing",
   "participants": [
     { "profile_id": "…", "conceded_after_round": 6, "concession_order": 1, … }
@@ -109,7 +136,8 @@ The client derives them from the `concession` events in the timeline. The events
 
 `private.save_completed_game_unverified` validates:
 
-- A missing `end_reason` defaults to `played_out`, so older app versions save exactly as before.
+- A missing `end_reason` defaults to `played_out`, and a missing `target_prestige` is stored as null, so older app versions save exactly as before.
+- With a target, `played_out` means the winner's total prestige is at least the target, and `called` means no participant reached it.
 - The winner is not a conceder.
 - At least one participant has not conceded.
 - `last_standing` means exactly one non-conceder, and that player is the winner.
@@ -118,13 +146,13 @@ The client derives them from the `concession` events in the timeline. The events
 
 The table constraints repeat the checks they can express, as defense in depth.
 
-### 4. ELO
+### 5. ELO
 
 - **Rank:** non-conceders are ranked exactly as they are today. Conceders are placed below every non-conceder. Among conceders, a later concession ranks higher (`concession_order desc`), with prestige then end score as tiebreaks. This changes only the ordering key in the rank CTE, so ELO stays zero-sum.
 - **Multiplier:** this is still one number per game. For `called` games, it is also scaled by game completeness (see Recommendations, item 1), and the timing half of closeness is not meaningful because the game was cut off, so closeness uses the existing spread-only fallback, the same path untrustworthy-round games already take.
 - **Trajectory:** a conceder's running score stays flat after they leave, which the "every scored player gets a row at every turn" window already produces. No change is needed.
 
-### 5. Stats and rollups
+### 6. Stats and rollups
 
 Rule: a conceded or called game counts wherever the question is about **results**. It is left out wherever the question is about **what a full game looks like**.
 
@@ -137,26 +165,35 @@ Rule: a conceded or called game counts wherever the question is about **results*
 
 Add these metrics:
 
+- Game: **target prestige**, so groups can compare 10-point and 15-point games and filter by target.
+
 - Profile: **concessions** (count and rate) and **games won by concession or call**.
 - Group: **called-game rate**.
 
 Rollups change in one place: each rollup that reads end-of-game totals gains `and gp.conceded_after_round is null and g.end_reason <> 'called'`. List every such function in the migration header, the way earlier rollup migrations do.
 
-### 6. Display
+### 7. Display
 
-- History list and game summary (mobile `app/history.tsx` / `app/summary.tsx`, plus the dashboard equivalents) show a small badge: "Called after round N" or "Kai conceded · turn 6". A last-standing game shows "Won by concession".
+- History list and game summary (mobile `app/history.tsx` / `app/summary.tsx`, plus the dashboard equivalents) show the target on every game ("Played to 12"). Conceded and called games put it next to how far the game got:
+  - Called: "Called at 9 / 12 · Kai led".
+  - Conceded: "Mira conceded at 4 / 12 · turn 6". Their prestige when they left is shown against the target.
+  - Last standing: "Won by concession · Kai at 8 / 12".
+  - Older games with no target: "Target not recorded".
 - The ELO chart's per-game inspector shows the same badge, so a large swing has an explanation next to it.
 - Definitions (`app/definitions.tsx` and the web definitions page) gain short entries for "Conceded" and "Called game", including which stats exclude them.
 
 ## Rollout
 
-1. **Migration** (server first): add the columns and constraints, update the save RPC validation, the ELO rank and closeness changes, and the rollup filters. It is fully backward compatible because old clients send no new fields.
+1. **Migration** (server first): add the target and end-reason columns and constraints, update the save RPC validation, the ELO rank and closeness changes, and the rollup filters. It is fully backward compatible because old clients send no new fields.
 2. **Client over the air** (EAS Update, no native change): add the concede and call-game UI, timeline events, turn skipping, and payload fields.
 3. **Dashboard deploy:** add badges, definitions, and the new metrics.
 
 ## Verification
 
 - Unit (`lib/game-session`, `engine`):
+  - Target check: nobody reached it, so play continues; only the active player reached it; only a non-active player reached it through an assist; two players reached it including the active player, so the active player wins even with less prestige; two non-active players reached it, so most prestige wins; a conceded player's prestige is ignored; prestige that drops back below the target during the turn doesn't count.
+  - Editing an earlier turn so the target is reached earlier triggers the end-here prompt.
+  - Undo from the game-over sheet restores the turn and turn order.
   - Turn rotation skips conceded seats, including wrap-around and the active player conceding.
   - Undoing a concession restores the seat and turn order.
   - Conceders are filtered out of the assist, head-to-head, objective, and winner pickers.
@@ -170,6 +207,6 @@ Rollups change in one place: each rollup that reads end-of-game totals gains `an
 
 ## Recommendations (formerly open questions)
 
-1. **Very early calls: count them, scaled by how complete the game was.** Multiply the game's single ELO multiplier by `completeness = clamp(rounds_played / reference_rounds, 0.25, 1)`. `reference_rounds` is the median turn count of `played_out` games with the same player count. Use 1 if there are fewer than 3 such games. The multiplier is still one number per game, so ELO stays zero-sum. A game called after two turns moves ratings a little; one called near the end counts almost fully. This is better than a hard cutoff, which would make "call it just before the threshold" a tactic.
+1. **Very early calls: count them, scaled by how complete the game was.** Multiply the game's single ELO multiplier by `completeness = clamp(leader_prestige / target_prestige, 0.25, 1)`, using the leader's prestige when the game was called. The recorded target makes this a direct measure instead of a guess from typical game lengths. The multiplier is still one number per game, so ELO stays zero-sum. A game called at 3 / 12 moves ratings a little; one called at 11 / 12 counts almost fully. This is better than a hard cutoff, which would make "call it just before the threshold" a tactic.
 2. **Concession reason: add it now, for display only.** Add a nullable `game_participants.concession_reason text check (concession_reason in ('conceded', 'left_table'))`. The dialog defaults to "Conceded", and "Had to leave" is one tap away. Both count as a loss, so nobody can avoid a loss by choosing the friendlier reason. The reason drives badge wording ("Kai left the table") and lets the profile separate strategic concessions from interruptions later. Old rows stay null.
 3. **Players who conceded before a call stay ranked below active players.** One rule for every end reason is easier to explain and test. Ranking them by standing when the game was called would reward leaving while ahead and then having the table call it.
