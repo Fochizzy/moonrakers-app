@@ -19,19 +19,18 @@ function normalizeId(value: unknown) {
 /**
  * Resolves a saved game by id for the screens that open one.
  *
- * The local store is not persisted, so it holds games only after the shared
- * cloud bootstrap has run. Server-authored links (the profile's recent games)
- * can arrive first, which used to render "Game Not Found" for games that exist.
- * When the store misses, this falls back to fetching the single game.
+ * The store can still be empty while the shared cloud bootstrap runs. Some
+ * games are also outside its snapshot. When the store misses, this fetches
+ * the single game.
  */
 export function useResolvedGame<T = unknown>(gameId: unknown): ResolvedGame<T> {
   const games = useGames();
   const normalizedGameId = normalizeId(gameId);
 
-  const [cloudGame, setCloudGame] = useState<T | null>(null);
-  const [cloudStatus, setCloudStatus] = useState<"idle" | "loading" | "done">(
-    "idle",
-  );
+  const [cloudResult, setCloudResult] = useState<{
+    gameId: string;
+    game: T | null;
+  } | null>(null);
 
   const storeGame = useMemo(() => {
     if (!normalizedGameId) return undefined;
@@ -42,33 +41,25 @@ export function useResolvedGame<T = unknown>(gameId: unknown): ResolvedGame<T> {
   const shouldLoadFromCloud = Boolean(normalizedGameId) && !storeGame;
 
   useEffect(() => {
-    setCloudGame(null);
-    setCloudStatus("idle");
-  }, [normalizedGameId]);
-
-  useEffect(() => {
-    if (!shouldLoadFromCloud || cloudStatus !== "idle") {
+    setCloudResult(null);
+    if (!shouldLoadFromCloud) {
       return undefined;
     }
 
-    let cancelled = false;
-    setCloudStatus("loading");
+    let active = true;
 
     void loadCloudGameById(normalizedGameId)
+      .catch(() => null)
       .then((game) => {
-        if (!cancelled) setCloudGame((game as T) ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setCloudGame(null);
-      })
-      .finally(() => {
-        if (!cancelled) setCloudStatus("done");
+        if (active) {
+          setCloudResult({ gameId: normalizedGameId, game: game as T | null });
+        }
       });
 
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, [cloudStatus, normalizedGameId, shouldLoadFromCloud]);
+  }, [normalizedGameId, shouldLoadFromCloud]);
 
   if (!normalizedGameId) {
     return { game: undefined, status: "idle", fromCloud: false };
@@ -78,15 +69,15 @@ export function useResolvedGame<T = unknown>(gameId: unknown): ResolvedGame<T> {
     return { game: storeGame as T, status: "ready", fromCloud: false };
   }
 
-  if (cloudGame) {
-    return { game: cloudGame, status: "ready", fromCloud: true };
+  if (cloudResult?.gameId !== normalizedGameId) {
+    return { game: undefined, status: "loading", fromCloud: false };
   }
 
-  return {
-    game: undefined,
-    status: cloudStatus === "done" ? "missing" : "loading",
-    fromCloud: false,
-  };
+  if (cloudResult.game) {
+    return { game: cloudResult.game, status: "ready", fromCloud: true };
+  }
+
+  return { game: undefined, status: "missing", fromCloud: false };
 }
 
 export default useResolvedGame;

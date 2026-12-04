@@ -977,7 +977,8 @@ export default function HomeScreen() {
       <SegmentedControl
         value={tab}
         onChange={(next) => setTab(normalizeHomeTab(next))}
-        style={styles.homeTabControl}
+        segmentStyle={Platform.OS === "web" ? styles.webHomeSegment : undefined}
+        style={[styles.homeTabControl, Platform.OS === "web" && styles.webHomeTabControl]}
         items={[
           { key: "game", label: tabLabel("game") },
           { key: "leaderboard", label: tabLabel("leaderboard") },
@@ -985,7 +986,10 @@ export default function HomeScreen() {
         ]}
       />
 
-      <View style={styles.homeTabContent}>
+      <View style={[
+        styles.homeTabContent,
+        Platform.OS === "web" && tab === "hubs" && styles.webHubMinimum,
+      ]}>
 
         {tab === "game" && (
           <View style={styles.gameTabWrap}>
@@ -1254,9 +1258,12 @@ export default function HomeScreen() {
         )}
 
         {tab === "hubs" && (
-          <View style={styles.hubsPanel}>
+          <View style={[styles.hubsPanel, Platform.OS === "web" && styles.webHubMinimum]}>
             {bridgeRows.map((row, rowIndex) => (
-              <View key={`hub-row-${rowIndex}`} style={styles.hubGridRow}>
+              <View
+                key={`hub-row-${rowIndex}`}
+                style={[styles.hubGridRow, Platform.OS === "web" && styles.webHubMinimum]}
+              >
                 {row.map((card, columnIndex) => (
                   <HubTileCard
                     key={card.key}
@@ -1434,8 +1441,19 @@ const styles = StyleSheet.create({
     marginTop: 2,
     alignSelf: "center",
   },
+  webHomeTabControl: {
+    width: "100%",
+    maxWidth: 340,
+  },
+  webHomeSegment: {
+    flexBasis: "auto",
+  },
   homeTabContent: {
     flex: 1,
+  },
+  webHubMinimum: {
+    // Let the browser measure the artwork and text before shrinking the rows.
+    minHeight: "auto",
   },
   gameTabWrap: {
     flex: 1,

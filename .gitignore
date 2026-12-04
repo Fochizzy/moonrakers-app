@@ -4,6 +4,8 @@ node_modules/
 .superpowers/
 dist/
 dist-web/
+# Wrangler's local state and caches (wrangler dev, web:preview)
+.wrangler/
 build/
 *.log
 .env

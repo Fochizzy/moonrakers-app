@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -79,6 +79,9 @@ export default function RegisterScreen() {
   );
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const passwordInputRef = useRef<TextInput>(null);
+  const playerNameInputRef = useRef<TextInput>(null);
+  const guestPasscodeInputRef = useRef<TextInput>(null);
 
   const needsProfileOnly =
     Boolean(authSession?.user?.id) && !authProfile?.player_name;
@@ -337,7 +340,9 @@ export default function RegisterScreen() {
     <PageShell
       preset="authHero"
       density="compact"
-      viewport={needsProfileOnly ? "scroll" : "fit"}
+      // Scrolls on web too, where the window can be shorter than the form;
+      // the fit styles below still center it whenever it fits.
+      viewport={needsProfileOnly || Platform.OS === "web" ? "scroll" : "fit"}
       edges={["top", "left", "right", "bottom"]}
       contentContainerStyle={
         needsProfileOnly ? styles.pageContentScroll : styles.pageContentFit
@@ -378,10 +383,12 @@ export default function RegisterScreen() {
               <>
                 <TextInput
                   autoCapitalize="none"
+                  autoComplete="email"
                   autoCorrect={false}
                   keyboardType="email-address"
                   placeholder="Email"
                   placeholderTextColor={theme.colors.text.muted}
+                  returnKeyType="next"
                   style={[
                     styles.input,
                     {
@@ -390,15 +397,21 @@ export default function RegisterScreen() {
                       color: theme.colors.text.primary,
                     },
                   ]}
+                  submitBehavior="submit"
+                  textContentType="emailAddress"
                   value={email}
                   onChangeText={setEmail}
+                  onSubmitEditing={() => passwordInputRef.current?.focus()}
                 />
 
                 <TextInput
+                  ref={passwordInputRef}
                   autoCapitalize="none"
+                  autoComplete="new-password"
                   autoCorrect={false}
                   placeholder="Password (6+ characters)"
                   placeholderTextColor={theme.colors.text.muted}
+                  returnKeyType="next"
                   secureTextEntry
                   style={[
                     styles.input,
@@ -408,19 +421,26 @@ export default function RegisterScreen() {
                       color: theme.colors.text.primary,
                     },
                   ]}
+                  submitBehavior="submit"
                   value={password}
                   onChangeText={setPassword}
+                  onSubmitEditing={() => playerNameInputRef.current?.focus()}
                 />
               </>
             ) : null}
 
+            {/* A new player picks a color next, so return just closes the
+                keyboard; claiming a guest moves on to its passcode. */}
             <TextInput
+              ref={playerNameInputRef}
               autoCapitalize="none"
+              autoComplete={Platform.OS === "web" ? (profileMode === "claim-guest" ? "off" : "nickname") : undefined}
               autoCorrect={false}
               placeholder={
                 profileMode === "claim-guest" ? "Guest username" : "Username"
               }
               placeholderTextColor={theme.colors.text.muted}
+              returnKeyType={profileMode === "claim-guest" ? "next" : "done"}
               style={[
                 styles.input,
                 {
@@ -429,8 +449,16 @@ export default function RegisterScreen() {
                   color: theme.colors.text.primary,
                 },
               ]}
+              submitBehavior={
+                profileMode === "claim-guest" ? "submit" : "blurAndSubmit"
+              }
               value={playerName}
               onChangeText={setPlayerName}
+              onSubmitEditing={
+                profileMode === "claim-guest"
+                  ? () => guestPasscodeInputRef.current?.focus()
+                  : undefined
+              }
             />
 
             {profileMode === "claim-guest" ? (
@@ -472,11 +500,16 @@ export default function RegisterScreen() {
 
             {profileMode === "claim-guest" ? (
               <>
+                {/* The guest's passcode, not this account's password, so
+                    autofill should leave it alone. */}
                 <TextInput
+                  ref={guestPasscodeInputRef}
                   autoCapitalize="none"
+                  autoComplete="off"
                   autoCorrect={false}
                   placeholder="Guest passcode"
                   placeholderTextColor={theme.colors.text.muted}
+                  returnKeyType="go"
                   secureTextEntry
                   style={[
                     styles.input,
@@ -488,6 +521,7 @@ export default function RegisterScreen() {
                   ]}
                   value={guestPasscode}
                   onChangeText={setGuestPasscode}
+                  onSubmitEditing={handleRegister}
                 />
                 <Text style={styles.message}>
                   The guest's games, stats, color, and card art move with the profile.

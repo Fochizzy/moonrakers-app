@@ -3,6 +3,7 @@ import {
   View,
   Alert,
   findNodeHandle,
+  Platform,
   StyleSheet,
   Pressable,
   TextInput,
@@ -374,6 +375,9 @@ export default function HistoryScreen() {
     selectedGroupName,
     signedInPlayerId,
   ]);
+  const focusedGameIndex = displayedGames.findIndex(
+    (game) => normalizeHistoryId(game?.id) === focusedGameId,
+  );
 
   useEffect(() => {
     if (historyFilter !== 'group') {
@@ -410,7 +414,7 @@ export default function HistoryScreen() {
       return;
     }
 
-    if (!displayedGames.some((game) => normalizeHistoryId(game?.id) === focusedGameId)) {
+    if (focusedGameIndex < 0) {
       return;
     }
 
@@ -418,16 +422,46 @@ export default function HistoryScreen() {
       setSelectedGameId(focusedGameId);
       snappedGameIdRef.current = '';
     }
-  }, [displayedGames, focusedGameId, selectedGameId]);
+  }, [focusedGameId, focusedGameIndex, selectedGameId]);
 
   useEffect(() => {
-    if (!focusedGameId || selectedGameId !== focusedGameId) {
+    if (!focusedGameId || focusedGameIndex < 0 || selectedGameId !== focusedGameId) {
       return;
     }
 
     const rowNode = gameRowRefs.current[focusedGameId];
+    // A direct cloud result can be shown before the full History list loads.
+    // Once the snapshot puts the game in its sorted position, scroll again.
+    const focusKey = `${focusedGameId}:${focusedGameIndex}`;
+
+    // react-native-web's findNodeHandle always throws, which took the whole
+    // screen down whenever History opened on a game (for example Back to
+    // History after reloading a summary). In the browser the row ref is the
+    // DOM element itself, so measure it against the scroll container.
+    if (Platform.OS === 'web') {
+      if (!rowNode || snappedGameIdRef.current === focusKey) {
+        return;
+      }
+
+      const scrollElement = (
+        scrollViewRef.current as unknown as { getScrollableNode?: () => HTMLElement | null } | null
+      )?.getScrollableNode?.();
+      const rowElement = rowNode as unknown as HTMLElement;
+      if (!scrollElement || typeof rowElement.getBoundingClientRect !== 'function') {
+        return;
+      }
+
+      const y =
+        rowElement.getBoundingClientRect().top -
+        scrollElement.getBoundingClientRect().top +
+        scrollElement.scrollTop;
+      scrollViewRef.current?.scrollTo({ y: Math.max(y - 18, 0), animated: true });
+      snappedGameIdRef.current = focusKey;
+      return;
+    }
+
     const scrollNode = scrollViewRef.current ? findNodeHandle(scrollViewRef.current) : null;
-    if (!rowNode || !scrollNode || snappedGameIdRef.current === focusedGameId) {
+    if (!rowNode || !scrollNode || snappedGameIdRef.current === focusKey) {
       return;
     }
 
@@ -438,11 +472,11 @@ export default function HistoryScreen() {
           y: Math.max(y - 18, 0),
           animated: true,
         });
-        snappedGameIdRef.current = focusedGameId;
+        snappedGameIdRef.current = focusKey;
       },
       () => {}
     );
-  }, [focusedGameId, focusedLayoutVersion, selectedGameId]);
+  }, [focusedGameId, focusedGameIndex, focusedLayoutVersion, selectedGameId]);
 
   const handleDeleteGame = (game: StoredGame, index: number) => {
     const normalizedGameId = normalizeHistoryId(game?.id);

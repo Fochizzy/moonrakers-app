@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import GameEndBadge from "@/components/game/GameEndBadge";
@@ -20,9 +20,11 @@ import {
   normalizeConcessions,
   type GameEndReason,
 } from "@/engine/concessions";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { COLORS } from "@/utils/colors";
 import { formatDate } from "@/utils/formatters";
-import { buildGameTrendsRoute } from "@/utils/appRoutes";
+import { buildGameTrendsRoute, buildHistoryRoute } from "@/utils/appRoutes";
+import { shareTextInBrowser } from "@/utils/files/shareTextInBrowser";
 import {
   getGameTurnCount,
   getResolvedTotalsForPlayer,
@@ -171,6 +173,24 @@ function buildReplayRows(game?: StoredGame) {
       roundNumber: toNumber(item?.roundNumber),
     };
   });
+}
+
+// Browser share: the share sheet where the browser has one, else the
+// clipboard, else the text in a dialog so it can be copied by hand.
+async function shareResultInBrowser(message: string) {
+  const outcome = await shareTextInBrowser(message);
+
+  if (outcome === "shared") {
+    commitFeedback();
+  } else if (outcome === "copied") {
+    commitFeedback();
+    Alert.alert(
+      "Copied",
+      "The game result is on your clipboard. Paste it into a message or group chat.",
+    );
+  } else if (outcome === "manual") {
+    Alert.alert("Copy this result", message);
+  }
 }
 
 function MetricPill({
@@ -327,6 +347,11 @@ export default function SummaryScreen() {
         })),
       });
 
+      if (Platform.OS === "web") {
+        await shareResultInBrowser(message);
+        return;
+      }
+
       const result = await Share.share({ message });
       if (result.action === Share.sharedAction) {
         commitFeedback();
@@ -335,6 +360,12 @@ export default function SummaryScreen() {
       console.error("Share result failed:", error);
       warningFeedback();
     }
+  }
+
+  // After a browser refresh or an opened link there is no screen to go back
+  // to, so land on History with this game selected.
+  function handleBackToHistory() {
+    goBackOrReplace(router, buildHistoryRoute({ gameId: routeGameId }));
   }
 
   const topPerformer = rankedPlayers[0] ?? null;
@@ -357,7 +388,7 @@ export default function SummaryScreen() {
             <ActionButton
               title="Back to History"
               variant="secondary"
-              onPress={() => router.back()}
+              onPress={handleBackToHistory}
             />
           }
         />
@@ -383,7 +414,7 @@ export default function SummaryScreen() {
             <ActionButton
               title="Back to History"
               variant="secondary"
-              onPress={() => router.back()}
+              onPress={handleBackToHistory}
             />
           }
         />
@@ -411,7 +442,7 @@ export default function SummaryScreen() {
             <ActionButton
               title="Back to History"
               variant="secondary"
-              onPress={() => router.back()}
+              onPress={handleBackToHistory}
             />
           </View>
         }
@@ -743,7 +774,7 @@ export default function SummaryScreen() {
         <View style={styles.actionsRow}>
           <Pressable
             style={[styles.actionButton, styles.secondaryAction]}
-            onPress={() => router.back()}
+            onPress={handleBackToHistory}
           >
             <Text style={styles.actionButtonText}>Back to History</Text>
           </Pressable>

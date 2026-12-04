@@ -41,7 +41,12 @@ run("Auth screens opt into the compact above-the-fold shell", () => {
   const resetSource = read("app/reset-password.tsx");
 
   expectIncludes(loginSource, 'density="compact"', "compact login shell");
-  expectIncludes(loginSource, 'viewport="fit"', "fit login shell");
+  // Native fits the screen; the browser build scrolls when the window is short.
+  expectIncludes(
+    loginSource,
+    'viewport={Platform.OS === "web" ? "scroll" : "fit"}',
+    "fit login shell on native"
+  );
   expectNotIncludes(
     loginSource,
     "One registered host can launch a table and add other registered players by player name.",
@@ -51,7 +56,7 @@ run("Auth screens opt into the compact above-the-fold shell", () => {
   expectIncludes(registerSource, 'density="compact"', "compact register shell");
   expectIncludes(
     registerSource,
-    'viewport={needsProfileOnly ? "scroll" : "fit"}',
+    'viewport={needsProfileOnly || Platform.OS === "web" ? "scroll" : "fit"}',
     "conditional register shell viewport"
   );
   expectNotIncludes(
@@ -61,7 +66,11 @@ run("Auth screens opt into the compact above-the-fold shell", () => {
   );
 
   expectIncludes(resetSource, 'density="compact"', "compact reset shell");
-  expectIncludes(resetSource, 'viewport="fit"', "fit reset shell");
+  expectIncludes(
+    resetSource,
+    'viewport={Platform.OS === "web" ? "scroll" : "fit"}',
+    "fit reset shell on native"
+  );
   expectNotIncludes(resetSource, 'subtitle="Set a new password."', "reset header subtitle");
   expectNotIncludes(
     resetSource,

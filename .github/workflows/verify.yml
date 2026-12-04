@@ -2,8 +2,13 @@ name: verify
 
 on:
   push:
-    branches: [master]
+    branches:
+      - master
+      - claude/exciting-rubin-w6goeq
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   verify:
@@ -31,3 +36,88 @@ jobs:
 
       - name: Lint (focused)
         run: npm run lint
+
+  deploy-web:
+    needs: verify
+    if: github.event_name == 'push' && github.ref_name == vars.WEB_PRODUCTION_BRANCH
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: moonrakers-web-production
+      queue: max
+    environment:
+      name: web-production
+      url: https://app.moonrakersapp.org
+    env:
+      WEB_BUILD_COMMIT: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.WEB_BUILD_COMMIT }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web app
+        run: npm run web:build
+
+      - name: Upload Worker version
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the web-production environment."
+            exit 1
+          fi
+
+          export WRANGLER_OUTPUT_FILE_PATH="$(mktemp)"
+          trap 'rm -f "$WRANGLER_OUTPUT_FILE_PATH"' EXIT
+          npx --no-install wrangler versions upload --message "deploy-web $WEB_BUILD_COMMIT"
+          version_id=$(jq -ers '
+            map(select(.type == "version-upload" and .worker_name == "moonrakers-app"))
+            | if length == 1 then .[0].version_id else error("Expected one moonrakers-app version upload") end
+            | select(type == "string" and test("^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$"))
+          ' "$WRANGLER_OUTPUT_FILE_PATH")
+          printf 'version_id=%s\n' "$version_id" >> "$GITHUB_OUTPUT"
+
+      - name: Activate the version if the verified commit is still at the branch tip
+        id: activate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_VERSION_ID: ${{ steps.upload.outputs.version_id }}
+        run: |
+          branch_tip=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/${GITHUB_REF_NAME}" --jq .object.sha)
+          if [[ "$WEB_BUILD_COMMIT" != "$branch_tip" ]]; then
+            echo "::notice title=Web deployment skipped::A newer commit is on $GITHUB_REF_NAME."
+            exit 0
+          fi
+
+          npx --no-install wrangler versions deploy "${WORKER_VERSION_ID}@100%" --yes --message "deploy-web $WEB_BUILD_COMMIT"
+          echo "activated=true" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the live build
+        if: steps.activate.outputs.activated == 'true'
+        run: |
+          for attempt in {1..12}; do
+            url="https://app.moonrakersapp.org/version.json?deploy=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+            if response=$(curl --fail --silent --show-error --max-time 10 --header 'Cache-Control: no-cache' "$url") &&
+              jq -e --arg sha "$WEB_BUILD_COMMIT" '.commit == $sha' <<< "$response" >/dev/null; then
+              echo "Web is serving $WEB_BUILD_COMMIT."
+              exit 0
+            fi
+            if (( attempt < 12 )); then
+              sleep 5
+            fi
+          done
+          echo "::error::Production version.json did not report $WEB_BUILD_COMMIT."
+          exit 1

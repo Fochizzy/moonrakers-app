@@ -60,6 +60,49 @@ type ErrorUtilsLike = {
   setGlobalHandler?: (handler: GlobalErrorHandler) => void;
 };
 
+type BrowserErrorEvent = {
+  error?: unknown;
+};
+
+type BrowserWindowLike = {
+  addEventListener?: (
+    type: "error",
+    listener: (event: BrowserErrorEvent) => void,
+  ) => void;
+  location?: { pathname?: string };
+};
+
+/**
+ * The browser build's counterpart: every uncaught exception reaches window as
+ * an "error" event. Unhandled promise rejections are left out on purpose:
+ * React Native's handler never sees them either, and in a browser most are
+ * benign (fetches failing while offline, a refused wake lock), so they would
+ * spend the per-session cap on noise.
+ */
+function installBrowserErrorReporting() {
+  const target = (globalThis as { window?: BrowserWindowLike }).window;
+  if (typeof target?.addEventListener !== "function") {
+    return;
+  }
+
+  target.addEventListener("error", (event) => {
+    // "Script error." from cross-origin scripts and ResizeObserver loop
+    // notices arrive without an error object and carry nothing to triage.
+    if (event?.error == null) {
+      return;
+    }
+
+    void reportError(event.error, {
+      isFatal: false,
+      context: {
+        source: "window",
+        // Path only: an auth callback carries tokens in its hash and query.
+        route: clip(target.location?.pathname).slice(0, 200),
+      },
+    });
+  });
+}
+
 /**
  * Hooks React Native's global error handler. Reports the error, then hands it
  * to the previous handler so dev-mode red screens and default fatal behavior
@@ -70,6 +113,13 @@ export function installErrorReporting() {
     return;
   }
   installed = true;
+
+  // Metro's web bundle defines ErrorUtils too, but a browser never routes an
+  // uncaught error through it, so the web build listens on window instead.
+  if (Platform.OS === "web") {
+    installBrowserErrorReporting();
+    return;
+  }
 
   const errorUtils = (globalThis as { ErrorUtils?: ErrorUtilsLike }).ErrorUtils;
   if (!errorUtils?.setGlobalHandler) {

@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Platform,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -77,6 +78,9 @@ export default function PageShell({
   const compact = density === "compact";
   const resolvedViewport = viewport ?? (scroll ? "scroll" : "fit");
   const shouldScroll = resolvedViewport === "scroll";
+  // The explicit fit grids fill a phone screen, but still need an overflow
+  // path in a short browser window or in landscape.
+  const webFit = Platform.OS === "web" && viewport === "fit";
   const flattenedContentStyle =
     StyleSheet.flatten(contentContainerStyle) ?? undefined;
   const resolvedPaddingTop = resolvePaddingValue(
@@ -136,10 +140,10 @@ export default function PageShell({
         <View style={styles.shellMidGlow} />
       </View>
 
-      {shouldScroll ? (
+      {shouldScroll || webFit ? (
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={styles.scrollGrow}
+          contentContainerStyle={webFit ? styles.webFitContent : styles.scrollGrow}
           showsVerticalScrollIndicator={showsVerticalScrollIndicator}
         >
           {content}
@@ -177,6 +181,9 @@ const styles = StyleSheet.create({
   },
   scrollGrow: {
     flexGrow: 1,
+  },
+  webFitContent: {
+    flex: 1,
   },
   shellContentInset: {
     minHeight: "100%",

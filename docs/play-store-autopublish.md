@@ -120,11 +120,13 @@ already covers) and add the path to the submit profile in `eas.json`:
 
 ## 5. Ship
 
+For a new app version, run `npm run release:patch` before committing the release. Push the commit to the production app branch and wait for the web deployment to finish. The release command checks the live web commit before starting the Android build. [Shared release process](web-app.md#how-updates-reach-the-website)
+
 ```bash
 npm run release:android
 ```
 
-Bumps the patch version, builds the AAB on EAS, and submits it to the
+Builds the AAB on EAS and submits it to the
 **production** track with no prompts. Production submissions go through full
 Play review and, once approved, make the app publicly available — the app sat on
 Closed testing until this was set. Change `track` in `eas.json` to `internal`,

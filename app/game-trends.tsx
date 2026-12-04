@@ -12,6 +12,7 @@ import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { useResolvedGame } from "@/lib/cloud/useResolvedGame";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import {
   buildHomeRoute,
   buildHistoryRoute,
@@ -339,10 +340,17 @@ export default function GameTrendsScreen() {
           variant="stat"
           actions={
             <View style={styles.heroActions}>
+              {/* Trends opens from the game's summary, so Back lands there
+                  when a refresh or an opened link left no history. */}
               <ActionButton
                 title="Back"
                 variant="secondary"
-                onPress={() => router.back()}
+                onPress={() =>
+                  goBackOrReplace(
+                    router,
+                    gameId ? buildSummaryRoute(gameId) : buildHistoryRoute(),
+                  )
+                }
                 style={styles.heroAction}
               />
               <ActionButton

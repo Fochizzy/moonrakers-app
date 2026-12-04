@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { File, Paths } from "expo-file-system";
-import * as Sharing from "expo-sharing";
 
 import ActionButton from "@/components/ui/ActionButton";
 import AppHeader from "@/components/ui/AppHeader";
@@ -21,6 +19,7 @@ import {
 import { loadHydratedCloudState } from "@/lib/cloud/loadHydratedCloudState";
 import { importBackupFromPicker } from "@/lib/migration/importBackupFromPicker";
 import { buildPlayersCsv, exportGamesToCSV } from "@/utils/csv/exportCSV";
+import { shareTextFile } from "@/utils/files/textFiles";
 import { supabase } from "@/lib/supabase";
 import { commitFeedback, warningFeedback } from "@/utils/haptics";
 import { buildHomeRoute } from "@/utils/appRoutes";
@@ -55,6 +54,12 @@ function timestampSlug(date: Date) {
     pad(date.getMonth() + 1),
     pad(date.getDate()),
   ].join("-");
+}
+
+// In a browser an export is a plain download with no share sheet, so say
+// where the file went: phones put it in the Downloads folder.
+function describeDownload(fileName: string, contents: string) {
+  return `Downloaded ${fileName} (${contents}). Find it in your Downloads folder.`;
 }
 
 export default function DataBackupScreen() {
@@ -112,7 +117,7 @@ export default function DataBackupScreen() {
     setBusy("backup");
     try {
       const fileName = `Moonrakers-backup-${timestampSlug(new Date())}.json`;
-      await exportGamesToCSV(
+      const exported = await exportGamesToCSV(
         {
           players: players as never,
           groups,
@@ -126,7 +131,12 @@ export default function DataBackupScreen() {
       );
       commitFeedback();
       setLastResult(
-        `Exported ${summary.games} games, ${summary.players} players and ${summary.groups} groups.`,
+        exported.delivery === "download"
+          ? describeDownload(
+              exported.fileName,
+              `${summary.games} games, ${summary.players} players and ${summary.groups} groups`,
+            )
+          : `Exported ${summary.games} games, ${summary.players} players and ${summary.groups} groups.`,
       );
     } catch (error) {
       console.error("Export backup failed:", error);
@@ -151,23 +161,20 @@ export default function DataBackupScreen() {
 
     setBusy("players");
     try {
-      const file = new File(
-        Paths.cache,
-        `Moonrakers-players-${timestampSlug(new Date())}.csv`,
-      );
-      file.create({ intermediates: true, overwrite: true });
-      file.write(buildPlayersCsv(players as never));
-
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, {
-          mimeType: "text/csv",
-          dialogTitle: "Choose where to send your roster CSV",
-          UTI: "public.comma-separated-values-text",
-        });
-      }
+      const exported = await shareTextFile({
+        fileName: `Moonrakers-players-${timestampSlug(new Date())}.csv`,
+        contents: buildPlayersCsv(players as never),
+        mimeType: "text/csv",
+        uti: "public.comma-separated-values-text",
+        dialogTitle: "Choose where to send your roster CSV",
+      });
 
       commitFeedback();
-      setLastResult(`Exported ${summary.players} players as CSV.`);
+      setLastResult(
+        exported.delivery === "download"
+          ? describeDownload(exported.fileName, `${summary.players} players`)
+          : `Exported ${summary.players} players as CSV.`,
+      );
     } catch (error) {
       console.error("Export players CSV failed:", error);
       warningFeedback();

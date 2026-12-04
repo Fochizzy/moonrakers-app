@@ -21,6 +21,9 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "web:build": "npm run validate:assets && node scripts/build-web.mjs",
+    "web:preview": "npm run web:build && wrangler dev",
+    "web:deploy": "npm run web:build && wrangler deploy",
     "lint": "node scripts/run-focused-lint.cjs",
     "lint:all": "eslint . --ext .js,.cjs,.ts,.tsx",
     "typecheck": "tsc --noEmit --pretty false --skipLibCheck --incremental false",
@@ -30,10 +33,13 @@
     "test:critical-path": "node scripts/critical-path-smoke.test.cjs",
     "verify": "npm run typecheck && npm run test",
     "release:patch": "npm version patch --no-git-tag-version",
+    "prebuild:android:prod": "node scripts/check-production-web.mjs",
     "build:android:prod": "eas build -p android --profile production",
     "update:preview": "eas update --channel preview --environment preview --non-interactive",
+    "preupdate:production": "node scripts/check-production-web.mjs",
     "update:production": "eas update --channel production --environment production --non-interactive",
-    "release:android": "npm run release:patch && eas build -p android --profile production --auto-submit-with-profile production --non-interactive"
+    "prerelease:android": "node scripts/check-production-web.mjs",
+    "release:android": "eas build -p android --profile production --auto-submit-with-profile production --non-interactive"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -88,6 +94,7 @@
     "eslint-plugin-import": "^2.32.0",
     "supabase": "^2.101.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.58.0"
+    "typescript-eslint": "^8.58.0",
+    "wrangler": "^4.107.0"
   }
 }

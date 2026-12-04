@@ -1,0 +1,5 @@
+# Without this file the single-page-app fallback would answer /robots.txt with
+# index.html. The workers.dev fallback host also sends X-Robots-Tag: noindex
+# (see _headers).
+User-agent: *
+Allow: /
