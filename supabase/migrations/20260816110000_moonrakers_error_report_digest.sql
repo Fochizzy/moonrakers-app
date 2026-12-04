@@ -65,3 +65,7 @@ $$;
 
 revoke all on function public.get_error_report_digest() from public;
 grant execute on function public.get_error_report_digest() to authenticated;
+-- Same lockdown as 20260816104107_moonrakers_lock_rpc_surface, which runs
+-- before this function exists when the migrations are replayed in order.
+revoke execute on function public.get_error_report_digest() from anon;
+grant execute on function public.get_error_report_digest() to service_role;

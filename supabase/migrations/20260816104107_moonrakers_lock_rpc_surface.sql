@@ -39,6 +39,13 @@ begin
     'public.search_profiles_by_player_name(text)'
   ]
   loop
+    -- get_error_report_digest() is created by the next migration
+    -- (20260816110000), which applies the same grants. Skip it when replaying
+    -- the migrations in filename order instead of failing.
+    if to_regprocedure(fn) is null then
+      raise notice 'skipping % (not created yet)', fn;
+      continue;
+    end if;
     execute format('revoke execute on function %s from public', fn);
     execute format('revoke execute on function %s from anon', fn);
     execute format('grant execute on function %s to authenticated', fn);

@@ -123,8 +123,13 @@ begin
     new_games
   );
 
+  -- Production was patched by this migration. A database rebuilt from the
+  -- repository has the older repo definition, which does not contain these
+  -- blocks; leave it unchanged there instead of failing the replay. A later
+  -- migration restates the whole function.
   if patched = src then
-    raise exception 'games fallback block did not match - live definition drifted';
+    raise notice 'get_chart_dataset: games fallback block not found; definition left unchanged';
+    return;
   end if;
   src := patched;
 
@@ -136,7 +141,8 @@ begin
   );
 
   if patched = src then
-    raise exception 'players fallback block did not match - live definition drifted';
+    raise notice 'get_chart_dataset: players fallback block not found; definition left unchanged';
+    return;
   end if;
 
   execute patched;

@@ -409,10 +409,18 @@ as $$
       where gr_count.participant_id = gp.id
     ) as turn_counts on true
     left join lateral (
+      -- player_turn and total_turns are derived per participant, as in
+      -- 20260525164502; game_rounds has no such columns.
       select sum(gr_close.prestige)::numeric as closing_prestige
-      from public.game_rounds as gr_close
-      where gr_close.participant_id = gp.id
-        and gr_close.player_turn > gr_close.total_turns - 3
+      from (
+        select
+          gr.prestige,
+          row_number() over (order by gr.round_index asc) as player_turn,
+          count(*) over () as total_turns
+        from public.game_rounds as gr
+        where gr.participant_id = gp.id
+      ) as gr_close
+      where gr_close.player_turn > gr_close.total_turns - 3
     ) as closing_turns on true
     where gp.profile_id is not null
   ),
