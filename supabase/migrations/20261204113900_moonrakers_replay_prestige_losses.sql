@@ -9,7 +9,7 @@ declare
   replay_logic text := $replay$
   if normalized_chart_key = 'replay_chart' then
     with selected_replay_game as (
-      select g.id, g.winner_profile_id
+      select g.id, g.winner_profile_id, g.created_at, g.group_name_snapshot
       from public.games as g
       where g.id = coalesce(selected_game_id, case
         when effective_data->>'selectedGameId' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
@@ -146,21 +146,64 @@ declare
       from selected_replay_game as g
       left join turn_snapshots as t on true
       group by g.id
+    ),
+    replay_roster as (
+      select coalesce(jsonb_agg(
+        jsonb_build_object('id', player_id, 'name', player_name, 'color', color)
+        order by start_order, player_id), '[]'::jsonb) as players
+      from replay_players
+    ),
+    replay_source_game as (
+      select jsonb_build_object(
+        'id', g.id, 'createdAt', (extract(epoch from g.created_at) * 1000)::bigint,
+        'winnerId', g.winner_profile_id, 'groupName', g.group_name_snapshot,
+        'players', roster.players,
+        'rounds', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'id', round_row.id, 'playerId', player.player_id, 'metaType', round_row.meta_type,
+            'prestige', round_row.prestige, 'contracts', round_row.contracts, 'failures', round_row.failures,
+            'assistRecipients', round_row.assist_recipients,
+            'assistPrestigeRecipients', round_row.assist_prestige_recipients,
+            'objectiveCount', round_row.objective_count, 'objectivePrestige', round_row.objective_prestige,
+            'headToHeadScoreBonus', round_row.head_to_head_score_bonus,
+            'createdAt', (extract(epoch from round_row.created_at) * 1000)::bigint,
+            'linkedTurnId', (select turn.id from numbered_turns as turn
+              where turn.round_index = round_row.linked_round_index order by turn.step limit 1)
+          ) order by round_row.round_index, round_row.start_order, round_row.id), '[]'::jsonb)
+          from recorded_rounds as round_row
+          join replay_players as player on player.participant_id = round_row.participant_id
+        )
+      ) as game
+      from selected_replay_game as g cross join replay_roster as roster
     )
     select coalesce((
       select effective_data || jsonb_build_object(
-        'replay', replay,
-        'players', (select coalesce(jsonb_agg(
-          jsonb_build_object('id', player_id, 'name', player_name, 'color', color)
-          order by start_order, player_id
-        ), '[]'::jsonb) from replay_players),
-        'selectedGameId', id,
+        'replay', rp.replay,
+        'players', roster.players,
+        'sourceGames', (
+          select coalesce(jsonb_agg(
+            case when history.game->>'id' = rp.id::text then history.game || selected_source.game
+              else history.game end order by history.position), '[]'::jsonb)
+            || case when bool_or(history.game->>'id' = rp.id::text) then '[]'::jsonb
+                    else jsonb_build_array(selected_source.game) end
+          from jsonb_array_elements(case when jsonb_typeof(effective_data->'sourceGames') = 'array'
+            then effective_data->'sourceGames' else '[]'::jsonb end)
+            with ordinality as history(game, position)
+        ),
+        'selectedGameId', rp.id,
         'meta', coalesce(effective_data->'meta', '{}'::jsonb) || jsonb_build_object(
-          'selectedGameId', id, 'hasData', step_count > 0, 'pointCount', step_count, 'gameCount', step_count
+          'selectedGameId', rp.id, 'hasData', rp.step_count > 0,
+          'pointCount', rp.step_count, 'gameCount', rp.step_count
         )
       )
-      from replay_payload
-    ), effective_data) into effective_data;
+      from replay_payload as rp cross join replay_roster as roster
+      cross join replay_source_game as selected_source
+    ), effective_data),
+    case when exists (select 1 from replay_payload where step_count > 0) then
+      (case when jsonb_typeof(effective_chart) = 'object' then effective_chart else '{}'::jsonb end)
+        || jsonb_build_object('title', 'Replay Chart', 'subtitle', 'Round-by-round results.')
+      else effective_chart
+    end into effective_data, effective_chart;
   end if;
 
   $replay$;
