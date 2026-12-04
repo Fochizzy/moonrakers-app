@@ -2,14 +2,14 @@
 
 ![Moonraker's Analytics: compare your crew's strengths, pressure points and rivalries](marketing/beta-test-recruitment/carousel-moonrakers-analytics/05-compare-your-crew.png)
 
-An end-to-end companion for recording Moonrakers games and turning a group's play history into useful, trustworthy analytics. The project includes an Expo/React Native Android application and an authenticated Next.js dashboard backed by Supabase.
+An end-to-end companion for recording Moonrakers games and turning a group's play history into useful, trustworthy analytics. The project includes an Expo/React Native app that runs on Android and in the browser, and an authenticated Next.js dashboard, all backed by Supabase.
 
 ## What it does
 
 - **Tracks live games** — choose a crew, set turn order, record turns and outcomes, and save a structured game history.
 - **Builds a player directory** — manage verified players and groups while keeping profile identity separate from game-derived statistics.
 - **Explains performance** — explore ELO, leaderboards, head-to-head results, pace, trends, player profiles, and configurable charts.
-- **Supports mobile and web** — the Android application handles play at the table; the dashboard provides a larger analytics workspace.
+- **Runs on Android and the web** — the same app handles play at the table on Android or in any phone or desktop browser, with the same account and data; the dashboard provides a larger analytics workspace.
 - **Protects shared data** — authentication, row-level security, verified player access, and server-authored analytics keep authorization and business logic close to the data.
 
 ## Product tour
@@ -22,10 +22,10 @@ An end-to-end companion for recording Moonrakers games and turning a group's pla
 
 | Layer | Technology |
 | --- | --- |
-| Mobile application | Expo, React Native, Expo Router, TypeScript, Zustand |
+| App (Android and web) | Expo, React Native, React Native Web, Expo Router, TypeScript, Zustand |
 | Web dashboard | Next.js, React, Recharts, Zod |
 | Data and identity | Supabase Auth, Postgres, row-level security, RPC functions |
-| Hosting and releases | Cloudflare Workers via OpenNext, EAS Build, EAS Update, Google Play |
+| Hosting and releases | Cloudflare Workers (static assets for the web app, OpenNext for the dashboard), EAS Build, EAS Update, Google Play |
 | Quality gates | TypeScript, ESLint, Node test suites, Vitest, Playwright, GitHub Actions |
 
 The mobile and web clients share a Supabase-backed source of truth. Analytical meaning is authored by database functions and explicit contracts rather than recomputed differently on each screen. That boundary keeps rankings, comparisons, and access rules consistent across clients.
@@ -38,6 +38,7 @@ The mobile and web clients share a Supabase-backed source of truth. Analytical m
 - The dashboard's Playwright smoke test runs signed out against `next dev`, with no credentials.
 - Dependabot opens weekly, grouped minor and patch updates for npm and GitHub Actions. It leaves Expo SDK packages alone: those move together with `npx expo install --fix` and ship in a versioned build.
 - Android releases use versioned EAS builds, store submission profiles, and runtime-scoped over-the-air updates.
+- Every verified push to `master` redeploys the web app, and open browser tabs notice the new build and offer to reload.
 - Design notes under `docs/superpowers/specs/` preserve the problem, constraints, decisions, and verification plan for significant changes.
 
 ## Development
@@ -47,6 +48,8 @@ Node 24 is required (`.nvmrc`); CI reads the same file.
 ```bash
 npm install
 npm start                    # Expo development server
+npm run web                  # The app in a browser, with fast refresh
+npm run web:preview          # Production web build served locally by Wrangler
 npm run dashboard:dev        # Next.js dashboard
 npm run verify               # Typecheck + application test suites
 npm run lint:all             # ESLint across the app, scripts, and packages
@@ -60,6 +63,6 @@ Copy `.env.example` to `.env` and provide the documented Supabase values for loc
 
 ## Deployment
 
-The authenticated dashboard is deployed at [moonrakersapp.org](https://www.moonrakersapp.org). The Android application is built and distributed through EAS and Google Play.
+The authenticated dashboard is deployed at [moonrakersapp.org](https://www.moonrakersapp.org). The Android application is built and distributed through EAS and Google Play. The web version of the app is served from [app.moonrakersapp.org](https://app.moonrakersapp.org) by a Cloudflare Worker and redeploys after `verify` passes on `master`; [docs/web-app.md](docs/web-app.md) covers how it works and the one-time setup.
 
 This is an independently built, fan-made companion and is not affiliated with the publisher of Moonrakers.
