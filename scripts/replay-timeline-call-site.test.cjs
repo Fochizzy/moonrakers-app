@@ -200,6 +200,12 @@ assert.match(
 
 assert.match(
   gameTrendsSource,
+  /const winnerPredictionRows = useMemo\([\s\S]*?replayTimeline\.map\(\(\{ round, snapshot \}\)[\s\S]*?total: snapshot\[player\.id\]\?\.totalPrestige/,
+  "expected winner predictions to use the same per-turn prestige as the replay",
+);
+
+assert.match(
+  gameTrendsSource,
   /scrollToSection\("replay"\)/,
   "expected the section nav to jump to the replay",
 );

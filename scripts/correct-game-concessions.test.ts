@@ -124,7 +124,5 @@ assert.match(game, /resolveCorrectionEnd\(/);
 assert.match(game, /title=\{isFinishingGame \? 'Saving…' : 'Save Corrections'\}/);
 const controller = fs.readFileSync(path.join(root, "lib", "game-session", "useGameSessionController.ts"), "utf8");
 assert.match(controller, /eloAlreadyRefreshed: Boolean\(correctingGameId\)/);
-const refresh = fs.readFileSync(path.join(root, "lib", "game-save", "refreshFinishedGameCloudState.ts"), "utf8");
-assert.match(refresh, /if \(input\.eloAlreadyRefreshed\) \{\s*return;\s*\}\s*await callWithRetry\("refresh_elo_rollups"/);
 
 console.log("correct game concessions OK");

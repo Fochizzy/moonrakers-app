@@ -12,6 +12,7 @@ export default function GameOverPanel({
   title,
   detail,
   backLabel,
+  saveLabel = 'Save Result',
   busy,
   bottomInset,
   onSave,
@@ -20,6 +21,7 @@ export default function GameOverPanel({
   title: string;
   detail: string;
   backLabel: string;
+  saveLabel?: string;
   busy: boolean;
   bottomInset: number;
   onSave: () => void;
@@ -31,7 +33,7 @@ export default function GameOverPanel({
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.detail}>{detail}</Text>
       <ActionButton
-        title={busy ? 'Saving…' : 'Save Result'}
+        title={busy ? 'Saving…' : saveLabel}
         disabled={busy}
         onPress={onSave}
       />

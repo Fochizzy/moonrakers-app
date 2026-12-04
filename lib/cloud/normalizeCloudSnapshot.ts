@@ -317,6 +317,9 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
           return null;
         }
 
+        const objectivePrestige = toNumber(round.objective_prestige);
+        const objectiveCount = toNumber(round.objective_count);
+
         return {
           id: `${game.id}-round-${toNumber(round.round_index)}-${index}`,
           playerId,
@@ -332,8 +335,9 @@ export function normalizeCloudSnapshot(input: NormalizeInput): CloudSnapshot {
             round.assist_prestige_recipients,
             participantIdsByRowId,
           ),
-          objectiveCount: toNumber(round.objective_count),
-          objectivePrestige: toNumber(round.objective_prestige),
+          // Untagged rounds may predate reliable objective counts.
+          objectiveCount: !round.meta_type && !objectiveCount ? objectivePrestige : objectiveCount,
+          objectivePrestige,
           createdAt: toMillis(round.created_at),
           // Turn structure is only stored for games saved or corrected after it
           // was added; older games load every round as a plain turn.

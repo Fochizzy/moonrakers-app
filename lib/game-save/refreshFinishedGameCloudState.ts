@@ -46,12 +46,14 @@ async function callWithRetry(
   let lastError: unknown = null;
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const { error } = await run();
-    if (!error) {
-      return;
+    try {
+      const { error } = await run();
+      if (!error) return;
+      lastError = error;
+    } catch (error) {
+      lastError = error;
     }
 
-    lastError = error;
 
     if (attempt < MAX_ATTEMPTS) {
       // Linear backoff: these are seconds-long analytics rebuilds, not rate-limited
@@ -70,22 +72,26 @@ export async function refreshFinishedGameCloudState(input: Input) {
     throw new Error("Saved game id required to refresh finished-game cloud state.");
   }
 
+  let participantError: unknown;
   for (const profileId of uniqueIds(input.participantProfileIds)) {
-    await callWithRetry(
-      `refresh_completed_game_participant_rollup(${profileId})`,
-      () =>
-        supabase.rpc("refresh_completed_game_participant_rollup", {
-          target_game_id: gameId,
-          target_profile_id: profileId,
-        }),
+    try {
+      await callWithRetry(
+        `refresh_completed_game_participant_rollup(${profileId})`,
+        () =>
+          supabase.rpc("refresh_completed_game_participant_rollup", {
+            target_game_id: gameId,
+            target_profile_id: profileId,
+          }),
+      );
+    } catch (error) {
+      participantError ??= error;
+    }
+  }
+
+  if (!input.eloAlreadyRefreshed) {
+    await callWithRetry("refresh_elo_rollups", () =>
+      supabase.rpc("refresh_elo_rollups"),
     );
   }
-
-  if (input.eloAlreadyRefreshed) {
-    return;
-  }
-
-  await callWithRetry("refresh_elo_rollups", () =>
-    supabase.rpc("refresh_elo_rollups"),
-  );
+  if (participantError) throw participantError;
 }

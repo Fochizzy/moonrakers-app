@@ -6,9 +6,11 @@ type RoundDetailValue = {
   objectivePrestige?: unknown;
 };
 
+type RoundDetailRow = RoundDetailValue & { metaType?: unknown };
+
 type RoundDetailGame = {
-  rounds?: RoundDetailValue[] | null;
-  timeline?: RoundDetailValue[] | null;
+  rounds?: RoundDetailRow[] | null;
+  timeline?: RoundDetailRow[] | null;
   totals?: Record<string, RoundDetailValue> | null;
 };
 
@@ -37,8 +39,8 @@ function finalPrestige(value: RoundDetailValue) {
  * The April backup import preserved final totals and turn ordering, but the
  * source backup did not contain per-round prestige or assist detail. Those
  * games therefore have positive final prestige with zero prestige on every
- * round row. Later games have recorded round prestige, so this identifies the
- * eight affected imports without coupling the app to a hard-coded id list.
+ * round row. A recorded main turn identifies newer games that track per-turn
+ * detail even when all prestige came from objectives or assists.
  */
 export function hasMissingRoundByRoundDetail(
   game?: RoundDetailGame | null,
@@ -54,9 +56,9 @@ export function hasMissingRoundByRoundDetail(
   const hasFinalPrestige = Object.values(game.totals ?? {}).some(
     (value) => finalPrestige(value) > 0,
   );
-  const hasRecordedRoundPrestige = rounds.some(
-    (round) => Math.abs(finiteNumber(round.prestige)) > 0,
+  const hasRecordedDetail = rounds.some(
+    (round) => round.metaType === "main" || Math.abs(finiteNumber(round.prestige)) > 0,
   );
 
-  return hasFinalPrestige && !hasRecordedRoundPrestige;
+  return hasFinalPrestige && !hasRecordedDetail;
 }

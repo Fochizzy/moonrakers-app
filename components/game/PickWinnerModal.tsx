@@ -7,6 +7,7 @@ import Text from '@/components/ui/Text';
 /** Lets the table choose between players tied for the lead when a game is called. */
 export default function PickWinnerModal({
   visible,
+  isCorrectingGame,
   candidates,
   prestige,
   targetPrestige,
@@ -14,6 +15,7 @@ export default function PickWinnerModal({
   onCancel,
 }: {
   visible: boolean;
+  isCorrectingGame: boolean;
   candidates: Array<{ id: string; name: string }>;
   prestige: number;
   targetPrestige: number | null;
@@ -24,7 +26,7 @@ export default function PickWinnerModal({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.overlay}>
         <View style={styles.card}>
-          <Text style={styles.eyebrow}>Call the Game</Text>
+          <Text style={styles.eyebrow}>{isCorrectingGame ? 'Save Corrections' : 'Call the Game'}</Text>
           <Text style={styles.title}>Tied for the lead</Text>
           <Text style={styles.helpText}>
             {candidates.map((candidate) => candidate.name).join(', ')} are level on {prestige}
@@ -33,11 +35,11 @@ export default function PickWinnerModal({
           {candidates.map((candidate) => (
             <ActionButton
               key={candidate.id}
-              title={`${candidate.name} Wins`}
+              title={isCorrectingGame ? `Save with ${candidate.name} as Winner` : `${candidate.name} Wins`}
               onPress={() => onPick(candidate.id)}
             />
           ))}
-          <ActionButton title="Keep Playing" variant="ghost" onPress={onCancel} />
+          <ActionButton title={isCorrectingGame ? 'Keep Editing' : 'Keep Playing'} variant="ghost" onPress={onCancel} />
         </View>
       </View>
     </Modal>

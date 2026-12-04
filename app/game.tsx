@@ -149,6 +149,7 @@ export default function Game() {
   useKeepAwake();
 
   const activeGame = useActiveGame();
+  const isCorrectingGame = Boolean(activeGame?.correctingGameId);
   const clearActiveGame = useClearActiveGame();
   const hydrateCloudSnapshot = useHydrateCloudSnapshot();
   const authSession = useAuthSession();
@@ -620,9 +621,9 @@ export default function Game() {
       });
       const nextTotals = buildTotals(candidate.nextRounds, players);
 
-      // Reaching the target ends the game, but only once the table confirms:
-      // Go Back leaves the turn uncommitted so a mistyped value is fixed in place.
-      const outcome = resolveTargetOutcome({
+      // A reopened game waits for Save Corrections. During live play, Go
+      // Back leaves a target-reaching turn uncommitted for the table to fix.
+      const outcome = isCorrectingGame ? null : resolveTargetOutcome({
         targetPrestige,
         totals: nextTotals,
         activePlayerIds,
@@ -666,10 +667,9 @@ export default function Game() {
       if (!candidate) return;
       const nextTotals = buildTotals(candidate.nextRounds, players);
 
-      // An edit can put someone over the target earlier than the latest turn.
-      // Offer to end the game there; cancelling discards the edit rather than
-      // leaving a finished game running.
-      const outcome = resolveTargetOutcome({
+      // During live play, an edit can reach the target and prompt the table
+      // to finish. Historical edits stay in the draft until Save Corrections.
+      const outcome = isCorrectingGame ? null : resolveTargetOutcome({
         targetPrestige,
         totals: nextTotals,
         activePlayerIds,
@@ -856,7 +856,7 @@ export default function Game() {
       end.endReason === 'last_standing'
         ? `${winnerName} wins by concession at ${formatAgainstTarget(prestigeOf(end.winnerId))}.`
         : end.endReason === 'called'
-          ? `No one reached the target, so the game is saved as called. ${winnerName} leads at ${formatAgainstTarget(prestigeOf(end.winnerId))} and wins.`
+          ? `${winnerName} leads at ${formatAgainstTarget(prestigeOf(end.winnerId))} and wins. The game is saved as called.`
           : `${winnerName} wins at ${formatAgainstTarget(prestigeOf(end.winnerId))}.`;
     const concessionLine = concessions.length
       ? `\n\nConceded: ${concessions.map((concession) => nameOf(concession.playerId)).join(', ')}.`
@@ -1022,7 +1022,8 @@ export default function Game() {
     const remaining = players.filter((player) => !nextConcededIds.has(player.id));
     setConcessionsOpen(false);
 
-    if (remaining.length === 1) {
+    if (remaining.length === 0) return;
+    if (!isCorrectingGame && remaining.length === 1) {
       const winner = remaining[0]!;
       if (!getDisplayRounds(rounds).length) {
         // Nothing has been played, so there is no result to record.
@@ -1133,7 +1134,7 @@ export default function Game() {
     );
   }
 
-  const callGameAllowed = canCallGameNow({ rounds, activePlayerIds });
+  const callGameAllowed = !isCorrectingGame && canCallGameNow({ rounds, activePlayerIds });
 
   function callGameWithWinner(winnerId: string) {
     setTiedLeaderIds(null);
@@ -1169,7 +1170,7 @@ export default function Game() {
 
   function applyTargetPrestige(nextTarget: number) {
     if (!canCommitDecision() || latestCurrentRef.current.editingRoundId) return;
-    const outcome = resolveTargetOutcome({
+    const outcome = isCorrectingGame ? null : resolveTargetOutcome({
       targetPrestige: nextTarget,
       totals: totals as Record<string, { totalPrestige?: number; score?: number }>,
       activePlayerIds,
@@ -1225,7 +1226,9 @@ export default function Game() {
       selectedWinnerId: null,
     } as const;
 
-    if (decidedEndReason === 'last_standing') {
+    if (isCorrectingGame) {
+      commitGameplayPatch(reopen);
+    } else if (decidedEndReason === 'last_standing') {
       commitGameplayPatch({ ...reopen, concessions: concessions.slice(0, -1) });
     } else if (decidedEndReason === 'played_out') {
       const candidate = buildUndoLastTurnCandidate({
@@ -1433,7 +1436,8 @@ export default function Game() {
           <GameOverPanel
             title={gameOverCopy.title}
             detail={gameOverCopy.detail}
-            backLabel={gameOverCopy.back}
+            backLabel={isCorrectingGame ? 'Keep Editing' : gameOverCopy.back}
+            saveLabel={isCorrectingGame ? 'Save Corrections' : undefined}
             busy={isFinishingGame}
             bottomInset={insets.bottom}
             onSave={saveDecidedGame}
@@ -1526,6 +1530,7 @@ export default function Game() {
       </ScrollView>
 
       <ConcessionsSheet
+        isCorrectingGame={isCorrectingGame}
         visible={concessionsOpen}
         activePlayers={activePlayers.map((player) => ({
           id: player.id,
@@ -1552,6 +1557,7 @@ export default function Game() {
       />
 
       <PickWinnerModal
+        isCorrectingGame={isCorrectingGame}
         visible={tiedLeaders.length > 1}
         candidates={tiedLeaders}
         prestige={prestigeOf(tiedLeaders[0]?.id)}
@@ -1563,12 +1569,14 @@ export default function Game() {
       {/* A draft started before targets existed has no way to end, so it
           must get a target before play continues. */}
       <TargetPrestigeModal
-        visible={Boolean(activeGame) && !decidedEndReason && (targetModalOpen || targetPrestige === null)}
+        visible={!decidedEndReason && (targetModalOpen || (!isCorrectingGame && targetPrestige === null))}
         initialValue={targetPrestige}
-        required={targetPrestige === null}
+        required={!isCorrectingGame && targetPrestige === null}
         title={targetPrestige === null ? 'What is this game played to?' : 'Change the target'}
         message={
-          targetPrestige === null
+          isCorrectingGame
+            ? 'The corrected result uses this target when you save.'
+            : targetPrestige === null
             ? 'This game started before targets were recorded. Set one so the game can end when a player reaches it.'
             : 'The game ends when a player reaches the new target at the end of a turn.'
         }

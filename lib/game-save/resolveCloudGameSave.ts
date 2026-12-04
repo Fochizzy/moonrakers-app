@@ -47,6 +47,7 @@ type ActiveGameRound = {
 
 type ActiveGameLike = {
   id: string;
+  correctingGameId?: string;
   groupId?: string;
   groupName?: string;
   players?: ActiveGamePlayer[];
@@ -205,6 +206,7 @@ function resolveExistingGroupId(
 export function resolveCloudGameSaveState(
   input: ResolveCloudGameSaveInput,
 ): ResolveCloudGameSaveResult {
+  const isCorrection = Boolean(input.activeGame.correctingGameId);
   const registeredPlayers: RegisteredDirectoryPlayer[] = (
     Array.isArray(input.playerDirectory) ? input.playerDirectory : []
   )
@@ -243,7 +245,9 @@ export function resolveCloudGameSaveState(
     let resolvedProfile =
       (isLikelyRegisteredProfileId(currentId) ? playersById.get(currentId) : null) ?? null;
 
-    if (!resolvedProfile && currentName) {
+    // A correction already has the saved roster. Directory name matches may
+    // now refer to different accounts and cannot replace an original player.
+    if (!isCorrection && !resolvedProfile && currentName) {
       const nameMatches = playersByNameKey.get(normalizeNameKey(currentName)) ?? [];
       if (nameMatches.length === 1) {
         resolvedProfile = nameMatches[0] ?? null;
@@ -290,11 +294,13 @@ export function resolveCloudGameSaveState(
     ? normalizeId(idMap[input.winnerId] ?? input.winnerId)
     : input.winnerId ?? undefined;
   const resolvedPlayerIds = resolvedPlayers.map((player) => player.id);
-  const existingGroupId = resolveExistingGroupId(
-    input.activeGame,
-    resolvedPlayerIds,
-    Array.isArray(input.groupDirectory) ? input.groupDirectory : [],
-  );
+  const existingGroupId = isCorrection
+    ? normalizeId(input.activeGame.groupId)
+    : resolveExistingGroupId(
+        input.activeGame,
+        resolvedPlayerIds,
+        Array.isArray(input.groupDirectory) ? input.groupDirectory : [],
+      );
 
   // Concessions name players by their in-game id, which may be a local id
   // that only now resolves to a profile.
@@ -319,6 +325,7 @@ export function resolveCloudGameSaveState(
     winnerId: remappedWinnerId || undefined,
     unresolvedPlayerNames,
     createGroupRequest:
+      !isCorrection &&
       unresolvedPlayerNames.length === 0 &&
       !existingGroupId &&
       normalizeName(input.activeGame.groupName).length > 0 &&

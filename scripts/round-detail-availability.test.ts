@@ -39,4 +39,16 @@ assert.equal(
   "a genuine zero-prestige game must not be labelled as an import",
 );
 
+assert.equal(
+  hasMissingRoundByRoundDetail({
+    totals: { alpha: { totalPrestige: 2 } },
+    rounds: [
+      { prestige: 0, metaType: "main" },
+      { prestige: 0, objectivePrestige: 2, metaType: "bonusObjective" },
+    ],
+  }),
+  false,
+  "a structured game with only objective prestige still has replayable turns",
+);
+
 console.log("round-detail-availability.test.ts passed");

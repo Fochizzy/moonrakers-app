@@ -31,21 +31,27 @@ async function runReconcile() {
     const { error } = await supabase.rpc("reconcile_stale_rollup");
     if (error) {
       // Never fatal: a stale rollup still renders, just with older numbers, and the
-      // next session tries again. Failing the analytics screen over this would be a
-      // worse outcome than showing slightly stale data.
+      // next analytics read can try again.
       console.warn("reconcile_stale_rollup failed; analytics may be stale.", error);
+      return false;
     }
+    return true;
   } catch (error) {
     console.warn("reconcile_stale_rollup threw; analytics may be stale.", error);
+    return false;
   }
 }
 
-export function reconcileStaleRollupOnce() {
-  if (!reconcilePromise) {
-    reconcilePromise = runReconcile();
-  }
+function startReconcile() {
+  const request = runReconcile().then((succeeded) => {
+    if (!succeeded && reconcilePromise === request) reconcilePromise = null;
+  });
+  reconcilePromise = request;
+  return request;
+}
 
-  return reconcilePromise;
+export function reconcileStaleRollupOnce() {
+  return reconcilePromise ?? startReconcile();
 }
 
 /**
@@ -71,8 +77,7 @@ export function reconcileStaleRollupOnForeground() {
     return reconcilePromise;
   }
 
-  reconcilePromise = runReconcile();
-  return reconcilePromise;
+  return startReconcile();
 }
 
 /** Test seam: lets a suite exercise the once-per-session guard. */

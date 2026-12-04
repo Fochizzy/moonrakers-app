@@ -228,23 +228,12 @@ export default function GameTrendsScreen() {
   const winnerPredictionRows = useMemo(() => {
     if (!players.length) return [];
 
-    const running: Record<string, number> = {};
-    players.forEach((player) => {
-      running[player.id] = 0;
-    });
-
-    return rounds.map((round, index) => {
-      // Prestige never drops below 0, even when a larger loss is recorded.
-      running[round.playerId] = Math.max(
-        0,
-        (running[round.playerId] ?? 0) + toNumber(round.prestige),
-      );
-
-      const ranked = [...players]
+    return replayTimeline.map(({ round, snapshot }) => {
+      const ranked = players
         .map((player) => ({
           id: player.id,
           name: player.name,
-          total: running[player.id] ?? 0,
+          total: snapshot[player.id]?.totalPrestige ?? 0,
         }))
         .sort((a, b) => b.total - a.total);
 
@@ -253,7 +242,7 @@ export default function GameTrendsScreen() {
       const margin = leader && second ? leader.total - second.total : leader?.total ?? 0;
 
       return {
-        round: index + 1,
+        round,
         projectedWinnerId: leader?.id,
         projectedWinnerName: leader?.name ?? "-",
         projectedTotal: leader?.total ?? 0,
@@ -261,7 +250,7 @@ export default function GameTrendsScreen() {
         correct: leader?.id === winnerId,
       };
     });
-  }, [players, rounds, winnerId]);
+  }, [players, replayTimeline, winnerId]);
 
   const playerCardRows = useMemo(() => {
     return orderedPlayers.map((player) => {

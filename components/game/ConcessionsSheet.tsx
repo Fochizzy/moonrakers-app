@@ -16,6 +16,7 @@ export type ConcessionsSheetPlayer = {
  */
 export default function ConcessionsSheet({
   visible,
+  isCorrectingGame,
   activePlayers,
   targetPrestige,
   canCallGame,
@@ -29,6 +30,7 @@ export default function ConcessionsSheet({
   onClose,
 }: {
   visible: boolean;
+  isCorrectingGame: boolean;
   activePlayers: ConcessionsSheetPlayer[];
   targetPrestige: number | null;
   canCallGame: boolean;
@@ -50,9 +52,11 @@ export default function ConcessionsSheet({
         <View style={styles.card}>
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             <Text style={styles.eyebrow}>Concessions</Text>
-            <Text style={styles.title}>End early?</Text>
+            <Text style={styles.title}>{isCorrectingGame ? 'Update concessions' : 'End early?'}</Text>
             <Text style={styles.helpText}>
-              This game is played to {targetLabel} prestige. It ends by itself when someone gets there.
+              {isCorrectingGame
+                ? 'Concession changes are applied when you save corrections.'
+                : `This game is played to ${targetLabel} prestige. It ends by itself when someone gets there.`}
             </Text>
 
             <Text style={styles.sectionLabel}>A player concedes</Text>
@@ -62,7 +66,7 @@ export default function ConcessionsSheet({
                   key={player.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${player.name} concedes`}
-                  disabled={busy}
+                  disabled={busy || activePlayers.length < 2}
                   onPress={() => onConcedePlayer(player.id)}
                   style={({ pressed }) => [styles.playerRow, pressed && styles.pressed]}
                 >
@@ -78,14 +82,18 @@ export default function ConcessionsSheet({
               ))}
             </View>
 
-            <Text style={styles.sectionLabel}>The table calls the game</Text>
-            <ActionButton
-              title="Call the Game"
-              subtitle={callGameHint}
-              variant="danger"
-              disabled={busy || !canCallGame}
-              onPress={onCallGame}
-            />
+            {isCorrectingGame ? null : (
+              <>
+                <Text style={styles.sectionLabel}>The table calls the game</Text>
+                <ActionButton
+                  title="Call the Game"
+                  subtitle={callGameHint}
+                  variant="danger"
+                  disabled={busy || !canCallGame}
+                  onPress={onCallGame}
+                />
+              </>
+            )}
 
             {latestConcessionName ? (
               <ActionButton
@@ -104,7 +112,7 @@ export default function ConcessionsSheet({
               onPress={onChangeTarget}
             />
 
-            <ActionButton title="Keep Playing" variant="ghost" onPress={onClose} />
+            <ActionButton title={isCorrectingGame ? 'Keep Editing' : 'Keep Playing'} variant="ghost" onPress={onClose} />
           </ScrollView>
         </View>
       </View>

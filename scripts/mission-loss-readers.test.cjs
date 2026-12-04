@@ -2,6 +2,7 @@ const assert = require("node:assert/strict");
 
 require("./support/ts-require.cjs");
 
+const { normalizeCloudSnapshot } = require("../lib/cloud/normalizeCloudSnapshot.ts");
 const { buildReplayTimeline } = require("../utils/buildReplayTimeline.ts");
 const { getChartMetricValue } = require("../utils/chartMetricValue.ts");
 const {
@@ -61,5 +62,21 @@ assert.equal(flooredGame.winnerId, "b");
 const [flooredChartGame] = collectUnifiedGames({ games: [flooredGame] });
 const canonical = canonicalizeGames([flooredChartGame], players);
 assert.equal(buildUnifiedSnapshots(canonical, players)[0].snapshot.a.totalPrestige, 0);
+
+const legacyGame = normalizeCloudSnapshot({
+  games: [{
+    id: "legacy",
+    game_participants: [{ id: "seat-a", profile_id: "a", total_prestige: 3 }],
+    game_rounds: [{
+      participant_id: "seat-a",
+      round_index: 0,
+      prestige: 2,
+      objective_count: 0,
+      objective_prestige: 1,
+    }],
+  }],
+}).games[0];
+assert.equal(buildReplayTimeline(legacyGame.rounds, legacyGame.players)[0].snapshot.a.totalPrestige, 3);
+assert.equal(roundsReconcile(legacyGame, ["a"]), true);
 
 console.log("mission-loss-readers tests passed");

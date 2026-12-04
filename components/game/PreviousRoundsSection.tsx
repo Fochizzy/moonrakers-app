@@ -64,11 +64,19 @@ export default function PreviousRoundsSection({
               <Text style={styles.previousRoundText}>R{index + 1} {player?.name ?? 'Unknown'}</Text>
               <Text style={styles.previousRoundMetric}>{toNumber(round.prestige)} direct</Text>
               <Text style={styles.previousRoundMetric}>+{objectivePrestige} obj</Text>
-              {prestigeLosses.map((loss) => (
-                <Text key={loss.id} style={styles.previousRoundMetric}>
-                  {players.find((candidate) => candidate.id === loss.playerId)?.name ?? 'Unknown'} {toNumber(loss.prestige)} prestige
-                </Text>
-              ))}
+              {prestigeLosses.map((loss) => {
+                const name = players.find((candidate) => candidate.id === loss.playerId)?.name ?? 'Unknown';
+                const amount = -toNumber(loss.prestige);
+                return (
+                  <Text
+                    key={loss.id}
+                    style={[styles.previousRoundMetric, { color: UI.failure }]}
+                    accessibilityLabel={`${name} lost ${amount} prestige`}
+                  >
+                    {name} −{amount} lost
+                  </Text>
+                );
+              })}
             </ScaleButton>
           );
         })}

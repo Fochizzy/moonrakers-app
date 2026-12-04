@@ -218,19 +218,27 @@ export function useGameSessionController(args: HookArgs) {
           detail: "Pulling the latest Supabase snapshot and analytics into this device.",
         });
 
-        await refreshFinishedGameCloudState({
-          gameId: String(savedGameId),
-          participantProfileIds: (cloudGame.players ?? [])
-            .map((player) => String((player as { id?: string | null })?.id ?? "").trim())
-            .filter(Boolean),
-          // correct_completed_game rebuilds ELO itself, so a corrected
-          // concession or result is rated before the save returns.
-          eloAlreadyRefreshed: Boolean(correctingGameId),
-        });
+        let rollupError: unknown;
+        try {
+          await refreshFinishedGameCloudState({
+            gameId: String(savedGameId),
+            participantProfileIds: (cloudGame.players ?? [])
+              .map((player) => String((player as { id?: string | null })?.id ?? "").trim())
+              .filter(Boolean),
+            // correct_completed_game rebuilds ELO itself, so a corrected
+            // concession or result is rated before the save returns.
+            eloAlreadyRefreshed: Boolean(correctingGameId),
+          });
+        } catch (error) {
+          rollupError = error;
+        }
 
+        if (!stillSignedIn()) return;
+        if (rollupError) markRollupPossiblyStale();
         const hydratedSnapshot = await loadHydratedCloudState(args.authSession as AuthSession);
         if (!stillSignedIn()) return;
         args.hydrateCloudSnapshot(hydratedSnapshot);
+        if (rollupError) throw rollupError;
 
         publishAppStatus({
           scope: "cloud_save",
@@ -248,11 +256,11 @@ export function useGameSessionController(args: HookArgs) {
           scope: "cloud_refresh",
           state: "success_with_warning",
           title: "Game saved with refresh pending",
-          detail: "The game was saved to Supabase, but the local view could not refresh yet.",
+          detail: "The game was saved to Supabase. The latest history and stats will sync when available.",
         });
         Alert.alert(
           "Game saved",
-          "The game was saved to Supabase, but the local view could not refresh yet.",
+          "The game was saved to Supabase. The latest history and stats will sync when available.",
         );
       }
     } catch (error) {

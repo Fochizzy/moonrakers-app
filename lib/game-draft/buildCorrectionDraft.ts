@@ -1,5 +1,6 @@
 import {
   getConcededPlayerIds,
+  getNextActiveTurnIndex,
   normalizeConcessions,
   normalizeTargetPrestige,
   resolveActiveTurnIndex,
@@ -103,7 +104,7 @@ export function buildCorrectionDraft({
     }
   }
 
-  const playedTurns = rounds.filter((round) => isPlayableTurnMetaType(round.metaType)).length;
+  const playedTurns = rounds.filter((round) => isPlayableTurnMetaType(round.metaType));
 
   // The target and concessions come back with the game, so a correction can
   // add, undo or keep them. How the game ended is worked out again on save.
@@ -111,11 +112,12 @@ export function buildCorrectionDraft({
   const concessions = normalizeConcessions(game.concessions).filter((concession) =>
     orderedIds.includes(concession.playerId),
   );
-  const turnIndex = resolveActiveTurnIndex(
-    playedTurns % orderedIds.length,
-    orderedIds,
-    getConcededPlayerIds(concessions),
-  );
+  const concededIds = getConcededPlayerIds(concessions);
+  const lastTurnPlayerId = playedTurns[playedTurns.length - 1]?.playerId;
+  const lastTurnIndex = lastTurnPlayerId ? orderedIds.indexOf(lastTurnPlayerId) : -1;
+  const turnIndex = lastTurnIndex >= 0
+    ? getNextActiveTurnIndex(lastTurnIndex, orderedIds, concededIds)
+    : resolveActiveTurnIndex(playedTurns.length % orderedIds.length, orderedIds, concededIds);
 
   return {
     profileId: String(profileId ?? "").trim(),
@@ -152,7 +154,7 @@ export function buildCorrectionDraft({
         headToHeadFirstPlaceId: null,
         headToHeadSecondPlaceId: null,
       },
-      roundCount: playedTurns,
+      roundCount: playedTurns.length,
       // The winner is recomputed from the corrected scores when finishing.
       selectedWinnerId: null,
       targetPrestige,

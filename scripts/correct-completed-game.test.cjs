@@ -15,6 +15,7 @@ const { normalizeCloudSnapshot } = require("../lib/cloud/normalizeCloudSnapshot.
 const GAME_ID = "11111111-1111-4111-8111-111111111111";
 const HOST = "22222222-2222-4222-8222-222222222222";
 const GUEST = "33333333-3333-4333-8333-333333333333";
+const THIRD_PLAYER = "55555555-5555-4555-8555-555555555555";
 const CORRECTED_AT = "2026-12-01T00:00:00.123456+00:00";
 
 const finishedGame = {
@@ -95,6 +96,26 @@ assert.deepEqual(draft.correction, {
   expectedCorrectedAt: CORRECTED_AT,
 });
 assert.equal(draft.selectedGroupId, "group-1");
+
+const afterConcession = buildCorrectionDraft({
+  profileId: HOST,
+  game: {
+    ...finishedGame,
+    players: [...finishedGame.players, { id: THIRD_PLAYER, name: "Third Player", startOrder: 2 }],
+    rounds: [
+      ...finishedGame.rounds,
+      { ...finishedGame.rounds[0], id: "r3" },
+      { ...finishedGame.rounds[2], id: "r4" },
+    ],
+    concessions: [{ playerId: THIRD_PLAYER, turnsPlayed: 0 }],
+  },
+});
+assert.equal(afterConcession.gameplay.roundCount, 4);
+assert.equal(
+  afterConcession.turnOrder[afterConcession.gameplay.turnIndex],
+  HOST,
+  "the next seat follows the last playable turn and skips conceded players",
+);
 
 const projected = buildActiveGameProjection(draft);
 assert.equal(projected.correctingGameId, GAME_ID);

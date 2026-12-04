@@ -155,6 +155,36 @@ assert.deepEqual(atBase.mainRound.assistRecipients, {});
 assert.deepEqual(atBase.mainRound.assistPrestigeRecipients, {});
 assert.equal(atBase.mainRound.contracts, 0);
 
+const headToHeadInputs = turn({
+  contracts: 0,
+  headToHeadFirstPlaceId: "a",
+  headToHeadSecondPlaceId: "b",
+  assistRecipients: { b: 1 },
+  prestigeLossByPlayer: { b: 5, c: 4 },
+});
+const headToHead = buildSubmitRoundCandidate({
+  activeTurnPlayerId: "a",
+  current: headToHeadInputs,
+  existingRounds: [],
+  now,
+});
+assert.deepEqual(
+  headToHead.nextRounds.map((round) => round.metaType),
+  ["main", "headToHeadFirstPlace", "headToHeadSecondPlace", "prestigeLoss"],
+  "a head-to-head mission records a loss only for the selected assistant",
+);
+assert.equal(headToHead.nextRounds[3].playerId, "b");
+assert.equal(headToHead.nextRounds[3].prestige, -5);
+
+const editedHeadToHead = buildEditRoundCandidate({
+  editingRoundId: headToHead.mainRound.id,
+  current: { ...headToHeadInputs, prestigeLossByPlayer: { b: 2 } },
+  existingRounds: headToHead.nextRounds,
+  now,
+});
+assert.equal(editedHeadToHead.nextRounds[3].prestige, -2);
+assert.equal(editedHeadToHead.nextRounds[3].linkedTurnId, headToHead.mainRound.id);
+
 // Cloud-restored historical rows may share a timestamp. Editing must leave
 // the primary turns in their stored order, preserving their chronology.
 const restoredRounds = rounds.map((round) => ({

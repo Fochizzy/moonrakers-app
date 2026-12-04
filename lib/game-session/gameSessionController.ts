@@ -295,10 +295,11 @@ export function buildSubmitRoundCandidate(
     createRoundId: input.createRoundId,
   });
 
+  const isMission = mainRound.contracts > 0 || mainRound.failures > 0 || headToHeadRounds.length > 0;
   const prestigeLossRounds = createPrestigeLossRounds({
     linkedTurnId: mainRound.id,
     activeTurnPlayerId: input.activeTurnPlayerId,
-    missionPlayerIds: mainRound.contracts || mainRound.failures ? mainRound.assistRecipients : {},
+    missionPlayerIds: isMission ? mainRound.assistRecipients : {},
     prestigeLossByPlayer: input.prestigeLossByPlayer ?? input.current.prestigeLossByPlayer,
     now,
     createRoundId: input.createRoundId,
@@ -356,12 +357,12 @@ export function buildEditRoundCandidate(
     createRoundId: input.createRoundId,
   });
 
+  const isMission = replacementMainRound.contracts > 0 || replacementMainRound.failures > 0 ||
+    replacementHeadToHeadRounds.length > 0;
   const replacementPrestigeLossRounds = createPrestigeLossRounds({
     linkedTurnId: input.editingRoundId,
     activeTurnPlayerId: originalMainRound.playerId,
-    missionPlayerIds: replacementMainRound.contracts || replacementMainRound.failures
-      ? replacementMainRound.assistRecipients
-      : {},
+    missionPlayerIds: isMission ? replacementMainRound.assistRecipients : {},
     prestigeLossByPlayer: input.prestigeLossByPlayer ?? input.current.prestigeLossByPlayer,
     now: () => createdAt,
     createRoundId: input.createRoundId,
