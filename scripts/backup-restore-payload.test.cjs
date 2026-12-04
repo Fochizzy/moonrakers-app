@@ -68,6 +68,15 @@ assert.equal(archivalPlayer.profile_id, null, "a legacy snapshot is not a regist
 assert.equal(archivalPlayer.is_winner, true, "an unlinked player's historical win is retained");
 assert.ok(!Object.hasOwn(game, "winner_profile_id"), "the database derives the winner account from its saved roster");
 assert.deepEqual(game.rounds[0].assist_prestige_recipients, { [teammate]: 1, "guest-legacy": 2 });
+const backupWithoutDirectory = buildLegacyMigrationPayload({
+  signedInProfileId: host,
+  signedInPlayerName: "Host",
+  localPlayers: [{ id: host, name: "Host" }, { id: teammate, name: "Old handle" }],
+  localGroups: [{ id: "verified-roster", name: "Friday", playerIds: [host, teammate] }],
+  localGames: [{ id: "old-known-game", players: [{ id: host }, { id: teammate }] }],
+});
+assert.deepEqual(backupWithoutDirectory.groups[0].player_ids, [host, teammate]);
+assert.equal(backupWithoutDirectory.games[0].participants.find((player) => player.legacy_player_id === teammate).profile_id, teammate);
 assert.deepEqual(
   game.rounds.slice(1).map((round) => [round.meta_type, round.linked_round_index, round.prestige, round.head_to_head_score_bonus]),
   [["prestigeLoss", 0, -3, 0], ["headToHeadSecondPlace", 0, 0, 2]],

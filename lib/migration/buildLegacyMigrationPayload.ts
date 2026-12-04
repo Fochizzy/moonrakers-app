@@ -120,7 +120,9 @@ export function buildLegacyMigrationPayload(input: Input) {
     if (id === input.signedInProfileId || (hostName && name === hostName)) {
       return coerceUuid(input.signedInProfileId);
     }
-    return coerceUuid(resolvedProfiles[name]?.id);
+    // Backups can include a cloud ID the client has not loaded. The server
+    // checks the current group approvals and entire roster before linking it.
+    return coerceUuid(resolvedProfiles[name]?.id) ?? coerceUuid(id);
   };
 
   const groups = (input.localGroups ?? []).flatMap((group) => {

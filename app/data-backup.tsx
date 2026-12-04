@@ -24,6 +24,7 @@ import { buildPlayersCsv, exportGamesToCSV } from "@/utils/csv/exportCSV";
 import { supabase } from "@/lib/supabase";
 import { commitFeedback, warningFeedback } from "@/utils/haptics";
 import { buildHomeRoute } from "@/utils/appRoutes";
+import { coerceUuid } from "@/lib/ids/uuid";
 
 type BusyAction = "backup" | "players" | "import" | null;
 
@@ -90,7 +91,7 @@ export default function DataBackupScreen() {
     const resolved: Record<string, { id: string; player_name: string }> = {};
 
     for (const player of players as Array<Record<string, unknown>>) {
-      const id = String(player?.id ?? "").trim();
+      const id = coerceUuid(player?.id);
       const name = String(player?.name ?? "").trim();
       if (!id || !name) continue;
       resolved[name.toLowerCase()] = { id, player_name: name };
