@@ -24,8 +24,19 @@ type NativeBindings = {
   platformOs: string;
 };
 
+function isReactNativeRuntime() {
+  return typeof navigator !== "undefined" && navigator.product === "ReactNative";
+}
+
+// Expo's web export embeds the same app manifest as the native build, so the
+// browser app resolves app.config.js's public Supabase defaults exactly like
+// Android does instead of requiring EXPO_PUBLIC_* to be inlined at build time.
+function isBrowserRuntime() {
+  return typeof window !== "undefined" && typeof document !== "undefined";
+}
+
 function loadExpoExtraSupabaseEnv(): SupabaseEnvSource {
-  if (typeof navigator === "undefined" || navigator.product !== "ReactNative") {
+  if (!isReactNativeRuntime() && !isBrowserRuntime()) {
     return {};
   }
 
