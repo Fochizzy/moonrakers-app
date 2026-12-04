@@ -10,28 +10,24 @@ function read(relPath) {
 
 const historySource = read(path.join("app", "history.tsx"));
 
-assert.doesNotMatch(
-  historySource,
-  /removeGame\(game\.id\)/,
-  "expected app/history.tsx to stop removing finished games from the local store directly",
-);
+const managerSource = read(path.join("lib", "history", "useHistoryDataManager.ts"));
 
 assert.match(
   historySource,
-  /deleteCompletedGame\(/,
-  "expected app/history.tsx to delete finished games through the Supabase delete helper",
+  /useHistoryDataManager\(\{\s*authSession,\s*hydrateCloudSnapshot,\s*\}\)[\s\S]*await removeGame\(normalizedGameId, activeSession\)/,
+  "expected History to pass the chosen game and signed-in session to its cloud data manager",
 );
 
 assert.match(
-  historySource,
-  /loadHydratedCloudState|loadHydratedSharedSnapshot/,
-  "expected app/history.tsx to rehydrate through the shared helper after deleting or importing history",
+  managerSource,
+  /await deleteCompletedGame\(normalizedGameId\);[\s\S]*await refreshCloudHistoryState\(activeSession\);/,
+  "expected History to delete through Supabase before refreshing game history",
 );
 
 assert.match(
-  historySource,
-  /hydrateCloudSnapshot\(\s*hydratedSnapshot\s*\)/,
-  "expected app/history.tsx to hydrate from the shared helper payload after deleting or importing history",
+  managerSource,
+  /const snapshot = await loadHydratedCloudState\(activeSession as AuthSession\);[\s\S]*args\.hydrateCloudSnapshot\(snapshot\);/,
+  "expected the History data manager to use the shared snapshot for hydration",
 );
 
 assert.doesNotMatch(

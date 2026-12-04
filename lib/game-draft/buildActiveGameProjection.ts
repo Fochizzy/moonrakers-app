@@ -58,5 +58,6 @@ export function buildActiveGameProjection(draft: GameDraft): ActiveGame {
     concessions: draft.gameplay?.concessions ?? [],
     endReason: draft.gameplay?.endReason ?? null,
     correctingGameId: draft.correction?.gameId || undefined,
+    expectedCorrectedAt: draft.correction?.expectedCorrectedAt,
   };
 }

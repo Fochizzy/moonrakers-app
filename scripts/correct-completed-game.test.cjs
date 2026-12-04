@@ -5,6 +5,7 @@ const path = require("node:path");
 require("./support/ts-require.cjs");
 
 const { buildCorrectionDraft } = require("../lib/game-draft/buildCorrectionDraft.ts");
+const { correctionUnavailableReason, prepareCorrection } = require("../lib/game-draft/reopenCorrection.ts");
 const { buildActiveGameProjection } = require("../lib/game-draft/buildActiveGameProjection.ts");
 const { normalizeGameDraftRow } = require("../lib/cloud/game-drafts/normalizeGameDraftRow.ts");
 const { buildCompletedGamePayload } = require("../lib/game-save/buildCompletedGamePayload.ts");
@@ -14,11 +15,13 @@ const { normalizeCloudSnapshot } = require("../lib/cloud/normalizeCloudSnapshot.
 const GAME_ID = "11111111-1111-4111-8111-111111111111";
 const HOST = "22222222-2222-4222-8222-222222222222";
 const GUEST = "33333333-3333-4333-8333-333333333333";
+const CORRECTED_AT = "2026-12-01T00:00:00.123456+00:00";
 
 const finishedGame = {
   id: GAME_ID,
   hostProfileId: HOST,
   createdAt: 1_700_000_000_000,
+  correctionVersion: CORRECTED_AT,
   groupId: "group-1",
   groupName: "Friday",
   winnerId: HOST,
@@ -81,6 +84,7 @@ const draft = buildCorrectionDraft({
 assert.equal(draft.phase, "in_progress");
 assert.deepEqual(draft.turnOrder, [HOST, GUEST], "seats follow the saved start order");
 assert.equal(draft.gameplay.rounds.length, 3);
+assert.equal(draft.gameplay.roundCount, 2, "objective bonuses are not playable turns");
 assert.equal(draft.gameplay.turnIndex, 0, "two turns played, so the host is up next");
 assert.equal(draft.gameplay.selectedWinnerId, null, "the winner is recalculated on finish");
 assert.equal(draft.gameplay.totals[GUEST].totalPrestige, 5);
@@ -88,11 +92,13 @@ assert.deepEqual(draft.correction, {
   gameId: GAME_ID,
   gameCreatedAt: 1_700_000_000_000,
   savedWinnerId: HOST,
+  expectedCorrectedAt: CORRECTED_AT,
 });
 assert.equal(draft.selectedGroupId, "group-1");
 
 const projected = buildActiveGameProjection(draft);
 assert.equal(projected.correctingGameId, GAME_ID);
+assert.equal(projected.expectedCorrectedAt, CORRECTED_AT, "retain sub-millisecond revision precision");
 assert.equal(projected.createdAt, 1_700_000_000_000, "the game keeps its original date");
 
 // The correction marker survives a draft sync round trip.
@@ -113,6 +119,24 @@ assert.throws(
   () => buildCorrectionDraft({ profileId: HOST, game: { ...finishedGame, rounds: [] } }),
   /no round-by-round detail/,
 );
+assert.match(correctionUnavailableReason({ ...finishedGame, players: [{ id: "local-guest" }, { id: HOST }] }, HOST), /accounts/);
+assert.match(correctionUnavailableReason(finishedGame, GUEST), /host/);
+assert.deepEqual(prepareCorrection({
+  ...finishedGame,
+  totals: { [HOST]: { score: 12, totalPrestige: 8 } },
+}, HOST).scoreChanges, ["Host"]);
+
+const legacy = prepareCorrection({
+  ...finishedGame,
+  rounds: [
+    { ...finishedGame.rounds[0], metaType: null },
+    { ...finishedGame.rounds[2], metaType: null },
+  ],
+  totals: { [GUEST]: { score: 10, totalPrestige: 3, contracts: 1, assists: 0, failures: 0 } },
+}, HOST);
+assert.equal(legacy.draft.gameplay.totals[GUEST].score, 10);
+assert.equal(legacy.draft.gameplay.rounds[1].headToHeadScoreBonus, 2);
+assert.deepEqual(legacy.scoreChanges, []);
 
 // --- Turn structure is saved and restored ---------------------------------
 const payload = buildCompletedGamePayload({
@@ -155,7 +179,13 @@ assert.equal(reloaded.correctedAt, Date.parse("2026-12-01T00:00:00.000Z"));
 (async () => {
   const calls = [];
   const result = await correctCompletedGame(
-    { gameId: GAME_ID, hostProfileId: HOST, activeGame: finishedGame, winnerId: HOST },
+    {
+      gameId: GAME_ID,
+      hostProfileId: HOST,
+      activeGame: finishedGame,
+      winnerId: HOST,
+      expectedCorrectedAt: CORRECTED_AT,
+    },
     {
       supabaseClient: {
         rpc: async (name, args) => {
@@ -167,9 +197,13 @@ assert.equal(reloaded.correctedAt, Date.parse("2026-12-01T00:00:00.000Z"));
   );
   assert.equal(result, GAME_ID);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].name, "correct_completed_game");
+  assert.equal(calls[0].name, "correct_completed_game_v2");
   assert.equal(calls[0].args.target_game_id, GAME_ID);
+  assert.equal(calls[0].args.expected_corrected_at, CORRECTED_AT);
   assert.equal(calls[0].args.payload.participants.length, 2);
+  await assert.rejects(correctCompletedGame({
+    gameId: GAME_ID, hostProfileId: HOST, activeGame: finishedGame, winnerId: HOST,
+  }), /older correction draft/);
 
   const controller = fs.readFileSync(
     path.resolve(__dirname, "..", "lib", "game-session", "useGameSessionController.ts"),

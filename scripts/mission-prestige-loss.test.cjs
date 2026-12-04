@@ -6,8 +6,11 @@ const { buildTotals } = require("../engine/gameEngine.ts");
 const {
   buildSubmitRoundCandidate,
   buildEditRoundCandidate,
+  prepareFinishGameState,
 } = require("../lib/game-session/gameSessionController.ts");
 const { buildUndoLastTurnCandidate } = require("../lib/game-session/undoLastTurn.ts");
+const { normalizeGameDraftRow } = require("../lib/cloud/game-drafts/normalizeGameDraftRow.ts");
+const { buildActiveGameProjection } = require("../lib/game-draft/buildActiveGameProjection.ts");
 
 const players = [
   { id: "a", name: "A" },
@@ -114,5 +117,105 @@ assert.equal(
   0,
   "undo removes the loss with its turn",
 );
+
+// The recorded order of rows is independent of gameplay order within the turn.
+const lossAndObjective = buildSubmitRoundCandidate({
+  activeTurnPlayerId: "a",
+  current: turn({
+    assistRecipients: { b: 1 },
+    prestigeLossByPlayer: { b: 5 },
+    objectiveAwardsByPlayer: { b: 2 },
+  }),
+  existingRounds: [],
+  now,
+});
+const lossAndObjectiveTotals = buildTotals(lossAndObjective.nextRounds, players);
+assert.equal(lossAndObjectiveTotals.b.totalPrestige, 2, "a loss is floored before later objectives");
+assert.equal(lossAndObjectiveTotals.b.prestigeFloorAdjustment, 5);
+
+const baseTurn = turn({
+  stayAtBase: true,
+  assistRecipients: { b: 1 },
+  assistPrestigeRecipients: { b: 1 },
+  prestigeLossByPlayer: { b: 5 },
+  objectiveAwardsByPlayer: { b: 2 },
+});
+const atBase = buildSubmitRoundCandidate({
+  activeTurnPlayerId: "a",
+  current: baseTurn,
+  existingRounds: [],
+  now,
+});
+assert.deepEqual(
+  atBase.nextRounds.map((round) => round.metaType),
+  ["main", "bonusObjective"],
+  "a base turn retains objectives and excludes mission losses",
+);
+assert.deepEqual(atBase.mainRound.assistRecipients, {});
+assert.deepEqual(atBase.mainRound.assistPrestigeRecipients, {});
+assert.equal(atBase.mainRound.contracts, 0);
+
+// Cloud-restored historical rows may share a timestamp. Editing must leave
+// the primary turns in their stored order, preserving their chronology.
+const restoredRounds = rounds.map((round) => ({
+  ...round,
+  createdAt: 1234,
+  ...(round.id === turnTwo.mainRound.id && { headToHeadScoreBonus: 2 }),
+}));
+const editedRestored = buildEditRoundCandidate({
+  editingRoundId: turnTwo.mainRound.id,
+  current: turn({ assistRecipients: { b: 1 }, prestigeLossByPlayer: { b: 3 } }),
+  existingRounds: restoredRounds,
+  now,
+});
+assert.deepEqual(
+  editedRestored.nextRounds.filter((row) => row.metaType === "main").map((row) => row.id),
+  restoredRounds.filter((row) => row.metaType === "main").map((row) => row.id),
+);
+assert.equal(
+  editedRestored.nextRounds.find((row) => row.metaType === "prestigeLoss").createdAt,
+  1234,
+);
+assert.equal(buildTotals(editedRestored.nextRounds, players).b.totalPrestige, 4);
+assert.equal(buildTotals(editedRestored.nextRounds, players).a.headToHeadScoreBonus, 2);
+
+const finish = prepareFinishGameState({
+  activeGame: { id: "saved-game", totals: { b: { totalPrestige: 99 } } },
+  players,
+  rounds: lossAndObjective.nextRounds,
+  winnerId: "b",
+});
+assert.equal(finish.winnerId, "b");
+assert.equal(finish.cloudGame.totals.b.totalPrestige, 2);
+
+const gameplay = {
+  rounds: restoredRounds,
+  turnIndex: 2,
+  roundCount: restoredRounds.length,
+  current: {
+    ...turn({ assistRecipients: { b: 1 }, prestigeLossByPlayer: { b: 4 } }),
+    editingRoundId: turnTwo.mainRound.id,
+    suspendedTurn: { ...baseTurn, objectiveAwardsByPlayer: { a: 3 } },
+  },
+};
+const row = {
+  profile_id: "a",
+  draft_id: "active-draft",
+  phase: "in_progress",
+  payload: {
+    gameplay,
+    turnOrder: players.map((player) => player.id),
+    playerSnapshots: players,
+  },
+};
+const restored = buildActiveGameProjection(normalizeGameDraftRow(row));
+assert.equal(restored.current.editingRoundId, turnTwo.mainRound.id);
+assert.equal(restored.current.prestigeLossByPlayer.b, 4);
+assert.equal(restored.current.suspendedTurn.stayAtBase, true);
+assert.equal(restored.current.suspendedTurn.objectiveAwardsByPlayer.a, 3);
+row.payload.gameplay.rounds = [];
+const missingEditedTurn = buildActiveGameProjection(normalizeGameDraftRow(row));
+assert.equal(missingEditedTurn.current.editingRoundId, undefined);
+assert.equal(missingEditedTurn.current.objectiveAwardsByPlayer.a, 3);
 
 console.log("mission-prestige-loss tests passed");

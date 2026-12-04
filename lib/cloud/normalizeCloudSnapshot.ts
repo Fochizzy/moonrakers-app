@@ -5,6 +5,7 @@ import {
   normalizeTargetPrestige,
   type GameConcession,
 } from "@/engine/concessions";
+import { toUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import { normalizeGameWithComputedTotals } from "@/utils/gameTotals";
 
 export type CloudSnapshot = {
@@ -38,6 +39,7 @@ type RawGroup = {
 type RawParticipant = {
   id?: string | null;
   profile_id?: string | null;
+  is_unlinked_snapshot?: boolean | null;
   player_name_snapshot?: string | null;
   display_name_snapshot?: string | null;
   color_snapshot?: string | null;
@@ -144,6 +146,10 @@ function resolvePlayerId(participant: RawParticipant) {
   const profileId = String(participant.profile_id ?? "").trim();
   if (profileId) {
     return profileId;
+  }
+
+  if (participant.is_unlinked_snapshot && participant.id) {
+    return toUnlinkedSnapshotId(participant.id);
   }
 
   const snapshotName = String(participant.player_name_snapshot ?? "").trim();

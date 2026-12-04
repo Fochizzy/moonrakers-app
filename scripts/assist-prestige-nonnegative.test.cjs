@@ -96,7 +96,7 @@ assert.match(
 );
 assert.match(
   gameSource,
-  /const lost = next < 0 \? -next : 0;/,
+  /prestigeLossByPlayer: \{\s*\.\.\.latest\.prestigeLossByPlayer,\s*\[playerId\]: next < 0 \? -next : 0,/,
   "stepping below zero records prestige lost on the mission instead",
 );
 assert.match(

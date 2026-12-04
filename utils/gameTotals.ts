@@ -1,3 +1,8 @@
+import { getPrestigeFloorAdjustments, getTotalPrestigeFromTotals as calculatePrestige } from "@/engine/gameEngine";
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
+import { readFiniteNumber } from "@/utils/numbers";
+import { countPlayableTurns, normalizeReplayRounds } from "@/utils/roundReplay";
+
 // utils/gameTotals.ts
 //
 // Normalization boundary for game totals. Inputs arrive from storage, cloud
@@ -50,10 +55,16 @@ export function getObjectiveCountFromTotals(t: unknown): number {
   return 0;
 }
 
+function getExplicitPrestige(source: UnknownRecord): number | undefined {
+  return readFiniteNumber(source.totalPrestige) ?? readFiniteNumber(source.prestige);
+}
+
 export type NormalizedPlayerTotals = UnknownRecord & {
   directPrestige: number;
   assistPrestigeReceived: number;
   assistPrestigeSent: number;
+  prestigeLost: number;
+  prestigeFloorAdjustment: number;
   objectiveCount: number;
   objectivePrestige: number;
   prestige: number;
@@ -80,16 +91,26 @@ export function normalizeTotals(t: unknown): NormalizedPlayerTotals {
 
   const direct = toNumber(source.directPrestige);
   const assist = toNumber(source.assistPrestigeReceived);
+  const prestigeLost = toNumber(source.prestigeLost);
+  const prestigeFloorAdjustment = toNumber(source.prestigeFloorAdjustment);
 
   const totalPrestige =
-    toNumber(source.totalPrestige ?? source.prestige) ||
-    direct + assist + objectiveCount;
+    getExplicitPrestige(source) ??
+    calculatePrestige({
+      directPrestige: direct,
+      assistPrestigeReceived: assist,
+      objectivePrestige: objectiveCount,
+      prestigeLost,
+      prestigeFloorAdjustment,
+    });
 
   return {
     ...source,
     directPrestige: direct,
     assistPrestigeReceived: assist,
     assistPrestigeSent: toNumber(source.assistPrestigeSent),
+    prestigeLost,
+    prestigeFloorAdjustment,
 
     objectiveCount,
     objectivePrestige: objectiveCount,
@@ -117,12 +138,7 @@ function computeWinnerIdFromTotals(totals: Record<string, unknown>) {
   let bestPrestige = -Infinity;
 
   for (const [playerId, rawTotals] of Object.entries(totals ?? {})) {
-    const t = asRecord(rawTotals);
-    const prestige =
-      toNumber(t.totalPrestige ?? t.prestige) ||
-      toNumber(t.directPrestige) +
-        toNumber(t.assistPrestigeReceived) +
-        getObjectiveCountFromTotals(t);
+    const prestige = getTotalPrestigeFromTotals(rawTotals);
 
     if (prestige > bestPrestige) {
       bestPrestige = prestige;
@@ -137,6 +153,8 @@ type TotalsAccumulator = {
   directPrestige: number;
   assistPrestigeReceived: number;
   assistPrestigeSent: number;
+  prestigeLost: number;
+  prestigeFloorAdjustment: number;
   objectiveCount: number;
   objectivePrestige: number;
   assists: number;
@@ -152,6 +170,8 @@ function createEmptyAccumulator(): TotalsAccumulator {
     directPrestige: 0,
     assistPrestigeReceived: 0,
     assistPrestigeSent: 0,
+    prestigeLost: 0,
+    prestigeFloorAdjustment: 0,
     objectiveCount: 0,
     objectivePrestige: 0,
     assists: 0,
@@ -175,14 +195,19 @@ export function computeTotalsFromRounds(
   const ensure = (playerId: string) =>
     (totals[playerId] ??= createEmptyAccumulator());
 
-  for (const rawRound of asArray(asRecord(game).rounds)) {
+  const rawRounds = asArray(asRecord(game).rounds);
+  for (const rawRound of rawRounds) {
     const round = asRecord(rawRound);
     const playerId = String(round.playerId ?? '').trim();
     if (!playerId) continue;
 
     const t = ensure(playerId);
 
-    t.directPrestige += toNumber(round.prestige);
+    if (round.metaType === "prestigeLoss") {
+      t.prestigeLost += Math.max(0, -toNumber(round.prestige));
+    } else {
+      t.directPrestige += toNumber(round.directPrestige ?? round.prestige);
+    }
     t.contracts += toNumber(round.contracts);
     t.failures += toNumber(round.failures);
 
@@ -193,6 +218,13 @@ export function computeTotalsFromRounds(
 
     t.objectiveCount += objective;
     t.objectivePrestige += objective;
+
+    if (!isPlayableTurnMetaType(typeof round.metaType === "string" ? round.metaType : undefined)) continue;
+
+    const assistPrestigeRecipients = Object.entries(asRecord(round.assistPrestigeRecipients));
+    if (!assistPrestigeRecipients.length) {
+      t.assistPrestigeReceived += toNumber(round.assistPrestigeReceived);
+    }
 
     for (const [target, value] of Object.entries(asRecord(round.assistRecipients))) {
       const v = toNumber(value);
@@ -206,9 +238,7 @@ export function computeTotalsFromRounds(
       };
     }
 
-    for (const [target, value] of Object.entries(
-      asRecord(round.assistPrestigeRecipients)
-    )) {
+    for (const [target, value] of assistPrestigeRecipients) {
       const v = toNumber(value);
 
       t.assistPrestigeSent += v;
@@ -220,6 +250,12 @@ export function computeTotalsFromRounds(
         [playerId]: toNumber(targetTotals.assistPrestigeBySource[playerId]) + v,
       };
     }
+  }
+
+  for (const [playerId, adjustment] of Object.entries(
+    getPrestigeFloorAdjustments(normalizeReplayRounds(rawRounds)),
+  )) {
+    ensure(playerId).prestigeFloorAdjustment = adjustment;
   }
 
   return totals;
@@ -280,6 +316,8 @@ function mergeExistingAndComputedTotals(existing: unknown, computed: unknown) {
   const directPrestige = chooseNumber(existing, computed, 'directPrestige');
   const assistPrestigeReceived = chooseNumber(existing, computed, 'assistPrestigeReceived');
   const assistPrestigeSent = chooseNumber(existing, computed, 'assistPrestigeSent');
+  const prestigeLost = chooseNumber(existing, computed, 'prestigeLost');
+  const prestigeFloorAdjustment = chooseNumber(existing, computed, 'prestigeFloorAdjustment');
   const score = chooseNumber(existing, computed, 'score');
   const assists = chooseNumber(existing, computed, 'assists');
   const failures = chooseNumber(existing, computed, 'failures');
@@ -289,15 +327,14 @@ function mergeExistingAndComputedTotals(existing: unknown, computed: unknown) {
   const assistedEfficiency = chooseNumber(existing, computed, 'assistedEfficiency');
   const directEfficiency = chooseNumber(existing, computed, 'directEfficiency');
 
-  const explicitTotalPrestige = hasOwnNumber(existing, 'totalPrestige')
-    ? toNumber(asRecord(existing).totalPrestige)
-    : hasOwnNumber(existing, 'prestige')
-      ? toNumber(asRecord(existing).prestige)
-      : hasOwnNumber(computed, 'totalPrestige')
-        ? toNumber(asRecord(computed).totalPrestige)
-        : hasOwnNumber(computed, 'prestige')
-          ? toNumber(asRecord(computed).prestige)
-          : directPrestige + assistPrestigeReceived + objectiveCount;
+  const totalPrestige = getExplicitPrestige(asRecord(existing)) ??
+    calculatePrestige({
+      directPrestige,
+      assistPrestigeReceived,
+      objectivePrestige: objectiveCount,
+      prestigeLost,
+      prestigeFloorAdjustment,
+    });
 
   return {
     ...asRecord(computed),
@@ -305,10 +342,12 @@ function mergeExistingAndComputedTotals(existing: unknown, computed: unknown) {
     directPrestige,
     assistPrestigeReceived,
     assistPrestigeSent,
+    prestigeLost,
+    prestigeFloorAdjustment,
     objectiveCount,
     objectivePrestige: objectiveCount,
-    prestige: explicitTotalPrestige,
-    totalPrestige: explicitTotalPrestige,
+    prestige: totalPrestige,
+    totalPrestige,
     score,
     assists,
     failures,
@@ -336,6 +375,15 @@ export type NormalizedGameTotals = UnknownRecord & {
   timeline: unknown[];
   roundCount: number;
 };
+
+/** Turn rows are authoritative when present. Older imports may only have a count. */
+export function getGameTurnCount(game: unknown): number {
+  const source = asRecord(game);
+  const rounds = asArray(source.rounds);
+  if (rounds.length) return countPlayableTurns(rounds);
+  if (hasFiniteNumber(source.roundCount)) return source.roundCount;
+  return countPlayableTurns(asArray(source.timeline));
+}
 
 export function normalizeGameWithComputedTotals(
   game: unknown
@@ -376,6 +424,8 @@ export function normalizeGameWithComputedTotals(
       directPrestige: normalized.directPrestige,
       assistPrestigeReceived: normalized.assistPrestigeReceived,
       assistPrestigeSent: normalized.assistPrestigeSent,
+      prestigeLost: normalized.prestigeLost,
+      prestigeFloorAdjustment: normalized.prestigeFloorAdjustment,
       assistCountBySource: normalized.assistCountBySource,
       assistPrestigeBySource: normalized.assistPrestigeBySource,
       objectiveCount: normalized.objectiveCount,
@@ -405,11 +455,7 @@ export function normalizeGameWithComputedTotals(
     timeline: [...rounds, ...asArray(source.timeline)].sort(
       (a, b) => toNumber(asRecord(a).createdAt) - toNumber(asRecord(b).createdAt)
     ),
-    roundCount: hasFiniteNumber(source.roundCount)
-      ? source.roundCount
-      : Array.isArray(source.rounds)
-        ? rounds.length
-        : asArray(source.timeline).length,
+    roundCount: getGameTurnCount(source),
   };
 }
 
@@ -417,7 +463,15 @@ export function normalizeGameWithComputedTotals(
  * Convenience accessor.
  */
 export function getTotalPrestigeFromTotals(t: unknown): number {
-  return normalizeTotals(t).totalPrestige;
+  const source = asRecord(t);
+  const objectiveCount = readFiniteNumber(source.objectiveCount) ?? readFiniteNumber(source.objectivePrestige) ?? 0;
+  return getExplicitPrestige(source) ?? calculatePrestige({
+    directPrestige: readFiniteNumber(source.directPrestige),
+    assistPrestigeReceived: readFiniteNumber(source.assistPrestigeReceived),
+    objectivePrestige: Math.max(0, Math.floor(objectiveCount)),
+    prestigeLost: readFiniteNumber(source.prestigeLost),
+    prestigeFloorAdjustment: readFiniteNumber(source.prestigeFloorAdjustment),
+  });
 }
 
 /**

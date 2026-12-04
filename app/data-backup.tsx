@@ -16,6 +16,7 @@ import {
   useGroups,
   useHydrateCloudSnapshot,
   usePlayers,
+  useStore,
 } from "@/store/useStore";
 import { loadHydratedCloudState } from "@/lib/cloud/loadHydratedCloudState";
 import { importBackupFromPicker } from "@/lib/migration/importBackupFromPicker";
@@ -23,6 +24,7 @@ import { buildPlayersCsv, exportGamesToCSV } from "@/utils/csv/exportCSV";
 import { supabase } from "@/lib/supabase";
 import { commitFeedback, warningFeedback } from "@/utils/haptics";
 import { buildHomeRoute } from "@/utils/appRoutes";
+import { coerceUuid } from "@/lib/ids/uuid";
 
 type BusyAction = "backup" | "players" | "import" | null;
 
@@ -89,7 +91,7 @@ export default function DataBackupScreen() {
     const resolved: Record<string, { id: string; player_name: string }> = {};
 
     for (const player of players as Array<Record<string, unknown>>) {
-      const id = String(player?.id ?? "").trim();
+      const id = coerceUuid(player?.id);
       const name = String(player?.name ?? "").trim();
       if (!id || !name) continue;
       resolved[name.toLowerCase()] = { id, player_name: name };
@@ -203,14 +205,21 @@ export default function DataBackupScreen() {
         return;
       }
 
-      // Pull the freshly imported games back down so every screen sees them.
-      const hydrated = await loadHydratedCloudState(authSession as never);
-      hydrateCloudSnapshot(hydrated);
-
+      const stillSignedIn = () => useStore.getState().authSession?.user?.id === signedInProfileId;
+      if (!stillSignedIn()) return;
       commitFeedback();
+      const historicalPlayers = result.historicalPlayerEntries > 0
+        ? " Players without a verified account link were restored as saved names."
+        : "";
       setLastResult(
-        `Imported ${result.importedGames} games and ${result.importedGroups} groups.`,
+        `Imported ${result.importedGames} games and ${result.importedGroups} groups.${historicalPlayers}`,
       );
+      try {
+        const hydrated = await loadHydratedCloudState(authSession);
+        if (stillSignedIn()) hydrateCloudSnapshot(hydrated);
+      } catch (error) {
+        console.warn("Backup imported, but the league view could not refresh.", error);
+      }
     } catch (error) {
       console.error("Import backup failed:", error);
       warningFeedback();
@@ -297,7 +306,8 @@ export default function DataBackupScreen() {
       >
         <Text style={styles.body}>
           Restores a Moonrakers backup file into your cloud league. Games already on this
-          account are matched and skipped rather than duplicated.
+          account are skipped. Players keep their scores and turns. Other accounts are
+          linked only when the game matches a verified group you belong to.
         </Text>
         <View style={styles.actions}>
           <ActionButton

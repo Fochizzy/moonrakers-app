@@ -1,4 +1,5 @@
 import type { GameConcession, GameEndReason } from "@/engine/concessions.ts";
+import type { CurrentTurnStats } from "@/engine/gameEngine";
 import type {
   StoredGamePlayer,
   StoredPlayerTotals,
@@ -20,16 +21,7 @@ export type GameDraftGameplay = {
   turnIndex: number;
   rounds: StoredRound[];
   totals: Record<string, StoredPlayerTotals>;
-  current: {
-    prestige: number;
-    contracts: number;
-    failures: number;
-    assistRecipients: Record<string, number>;
-    assistPrestigeRecipients: Record<string, number>;
-    objectiveCount: number;
-    headToHeadFirstPlaceId?: string | null;
-    headToHeadSecondPlaceId?: string | null;
-  };
+  current: CurrentTurnStats;
   roundCount: number;
   selectedWinnerId?: string | null;
   /** Prestige that ends the game. Null only for drafts started before targets existed. */
@@ -46,6 +38,7 @@ export type GameDraftCorrection = {
   gameCreatedAt?: number | null;
   /** The winner as saved, used to settle a tied lead when the game is called. */
   savedWinnerId?: string | null;
+  expectedCorrectedAt?: string | null;
 };
 
 export type GameDraft = {

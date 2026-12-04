@@ -83,6 +83,24 @@ const GAME: ArchiveGame = {
   winnerId: "p1",
 };
 
+const GAME_WITH_LOSS: ArchiveGame = {
+  ...GAME,
+  rounds: [
+    ...GAME.rounds,
+    {
+      ...GAME.rounds[0],
+      id: "r1-loss",
+      playerId: "p2",
+      prestige: -5,
+      contracts: 0,
+      assistRecipients: {},
+      assistPrestigeRecipients: {},
+      metaType: "prestigeLoss",
+      linkedTurnId: "r1",
+    },
+  ],
+};
+
 describe("buildGameSummary", () => {
   it("ranks players by prestige and marks the winner", () => {
     const summary = buildGameSummary(GAME);
@@ -114,6 +132,17 @@ describe("buildGameSummary", () => {
       assistsGiven: 1,
       playerName: "Alix",
       prestige: 5,
+    });
+  });
+
+  it("shows the crew member's loss under the turn it was recorded on", () => {
+    const summary = buildGameSummary(GAME_WITH_LOSS);
+
+    expect(summary.replayRows.map((row) => row.step)).toEqual([1, 1, 2, 3]);
+    expect(summary.replayRows[1]).toMatchObject({
+      isMissionLoss: true,
+      playerName: "Bo",
+      prestige: -5,
     });
   });
 
@@ -180,7 +209,14 @@ describe("buildGameTrends", () => {
       false,
       true,
     ]);
-    expect(trends.prestigeTrend.at(-1)?.values).toEqual({ p1: 11, p2: 9 });
+    expect(trends.prestigeTrend.at(-1)?.values).toEqual({ p1: 12, p2: 11 });
     expect(trends.predictionAccuracy).toBeCloseTo(2 / 3);
+  });
+
+  it("floors mission losses on the linked turn without losing later gains", () => {
+    const trends = buildGameTrends(GAME_WITH_LOSS);
+
+    expect(trends.prestigeTrend.map(({ round, values }) => [round, values.p2]))
+      .toEqual([[1, 0], [2, 9], [3, 9]]);
   });
 });

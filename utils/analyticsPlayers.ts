@@ -1,3 +1,4 @@
+import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import type { Game as StoreGame } from "@/store/useStore";
 import {
   canonicalizeGames,
@@ -161,7 +162,7 @@ export function buildAnalyticsPlayerDirectory(
       rosterById.set(rosterId, rosterPlayer);
     }
 
-    if (rosterNameKey && !rosterByName.has(rosterNameKey)) {
+    if (!isUnlinkedSnapshotId(rosterId) && rosterNameKey && !rosterByName.has(rosterNameKey)) {
       rosterByName.set(rosterNameKey, rosterPlayer);
     }
   }
@@ -170,7 +171,7 @@ export function buildAnalyticsPlayerDirectory(
     players: [...resolvedPlayers]
       .map((resolvedPlayer) => {
         const resolvedId = normalizeId(resolvedPlayer?.id);
-        const resolvedNameKey = normalizeLooseName(resolvedPlayer?.name);
+        const resolvedNameKey = isUnlinkedSnapshotId(resolvedId) ? "" : normalizeLooseName(resolvedPlayer?.name);
         const rosterPlayer =
           rosterById.get(resolvedId) ??
           (resolvedNameKey ? rosterByName.get(resolvedNameKey) ?? null : null);

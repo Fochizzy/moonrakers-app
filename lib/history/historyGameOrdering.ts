@@ -1,3 +1,5 @@
+import { getGameTurnCount } from "@/utils/gameTotals";
+
 export type HistoryGameLike = {
   id?: string;
   createdAt?: number | null;
@@ -30,22 +32,6 @@ function getTimestamp(game?: HistoryGameLike | null) {
   return typeof game?.createdAt === "number" && Number.isFinite(game.createdAt)
     ? game.createdAt
     : 0;
-}
-
-function getRoundsCount(game?: HistoryGameLike | null) {
-  if (typeof game?.roundCount === "number" && Number.isFinite(game.roundCount)) {
-    return game.roundCount;
-  }
-
-  if (Array.isArray(game?.rounds) && game.rounds.length > 0) {
-    return game.rounds.length;
-  }
-
-  if (Array.isArray(game?.timeline) && game.timeline.length > 0) {
-    return game.timeline.length;
-  }
-
-  return 0;
 }
 
 function getWinnerName(game: HistoryGameLike, players: HistoryPlayerLike[]) {
@@ -90,8 +76,8 @@ export function sortHistoryGames<T extends HistoryGameLike>(
         return rightId.localeCompare(leftId);
       }
       case "rounds": {
-        const leftRounds = getRoundsCount(left);
-        const rightRounds = getRoundsCount(right);
+        const leftRounds = getGameTurnCount(left);
+        const rightRounds = getGameTurnCount(right);
         if (rightRounds !== leftRounds) {
           return rightRounds - leftRounds;
         }

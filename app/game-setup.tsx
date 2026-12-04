@@ -543,11 +543,18 @@ export default function GameSetup() {
     if (targetPrestige === null) return;
 
     await playStartAnimation();
-    await beginGameplay({ targetPrestige });
+    const started = await beginGameplay({ targetPrestige });
+    if (!started) {
+      setIsStarting(false);
+      return;
+    }
     void saveLastTargetPrestige(targetPrestige);
 
     setTimeout(() => {
-      router.push(APP_ROUTES.game);
+      const current = useStore.getState();
+      if (current.authSession?.user?.id === started.profileId && current.gameDraft?.draftId === started.draftId) {
+        router.push(APP_ROUTES.game);
+      }
     }, 520);
   }, [
     beginGameplay,

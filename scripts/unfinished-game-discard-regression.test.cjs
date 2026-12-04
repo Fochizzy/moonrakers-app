@@ -19,14 +19,21 @@ assert.doesNotMatch(
 
 assert.match(
   bootstrapSource,
-  /clearGameDraft\(\);\s*await remove\("gameDraft"\);/,
-  "expected auth/bootstrap cleanup to keep clearing the local draft shadow directly",
+  /clearAuthState\(\);\s*await remove\("gameDraft"\);/,
+  "expected signed-out bootstrap to clear authenticated state and delete its local draft shadow",
 );
 
 assert.match(
   gameSource,
-  /await deleteUserGameDraft\(gameDraft\.profileId\);[\s\S]*clearGameDraft\(\);[\s\S]*await remove\(['"]gameDraft['"]\);/,
-  "expected successful finish cleanup to keep deleting the draft after save succeeds",
+  /onDraftFinished:\s*\(\) => completeFinishedDraft\(gameDraft\)/,
+  "expected Finish Game to clean up the same draft that was submitted",
+);
+
+const syncedDraft = read(path.join("lib", "game-draft", "useSyncedGameDraft.ts"));
+assert.match(
+  syncedDraft,
+  /async function completeFinishedDraft\([\s\S]*gameDraft\?\.draftId !== draft\.draftId\) return;[\s\S]*clearGameDraft\(\);[\s\S]*await writeShadow\(\(\) => remove\("gameDraft"\)\);/,
+  "expected local cleanup after a successful atomic Finish to skip any newer or different draft",
 );
 
 console.log("unfinished-game-discard-regression.test.cjs passed");

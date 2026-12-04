@@ -1,4 +1,6 @@
+import { groupRoundsByTurn } from "@/engine/gameEngine";
 import type { ArchiveGame } from "@/lib/data/gameArchiveTypes";
+import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
 
 export type GameStandingRow = {
   assistPrestigeReceived: number;
@@ -24,6 +26,7 @@ export type GameReplayRow = {
   playerId: string;
   contracts: number;
   failures: number;
+  isMissionLoss: boolean;
   key: string;
   objectivePrestige: number;
   playerName: string;
@@ -101,24 +104,34 @@ export function buildGameStandings(game: ArchiveGame): GameStandingRow[] {
 
 export function buildGameReplayRows(game: ArchiveGame): GameReplayRow[] {
   const playersById = new Map(game.players.map((player) => [player.id, player]));
+  const rows: GameReplayRow[] = [];
+  let step = 0;
 
-  return game.rounds.map((round, index) => {
-    const player = playersById.get(round.playerId);
+  for (const turn of groupRoundsByTurn(game.rounds)) {
+    if (isPlayableTurnMetaType(turn[0]?.metaType)) step += 1;
+    if (step === 0) continue;
 
-    return {
-      assistPrestigeSent: sumValues(round.assistPrestigeRecipients),
-      assistsGiven: sumValues(round.assistRecipients),
-      color: player?.color ?? null,
-      contracts: round.contracts,
-      failures: round.failures,
-      key: round.id || `turn-${index}`,
-      objectivePrestige: round.objectivePrestige,
-      playerId: round.playerId,
-      playerName: player?.name ?? "Unknown",
-      prestige: round.prestige,
-      step: index + 1,
-    };
-  });
+    for (const round of turn) {
+      const player = playersById.get(round.playerId);
+
+      rows.push({
+        assistPrestigeSent: sumValues(round.assistPrestigeRecipients),
+        assistsGiven: sumValues(round.assistRecipients),
+        color: player?.color ?? null,
+        contracts: round.contracts,
+        failures: round.failures,
+        isMissionLoss: round.metaType === "prestigeLoss",
+        key: round.id,
+        objectivePrestige: round.objectivePrestige,
+        playerId: round.playerId,
+        playerName: player?.name ?? "Unknown",
+        prestige: round.prestige,
+        step,
+      });
+    }
+  }
+
+  return rows;
 }
 
 export function buildGameSummary(game: ArchiveGame): GameSummary {

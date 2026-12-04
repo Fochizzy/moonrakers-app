@@ -49,7 +49,6 @@ export async function importBackupFromPicker(input: {
 
   return {
     imported: true as const,
-    importedGroups: resultPayload.importedGroups,
-    importedGames: resultPayload.importedGames,
+    ...resultPayload,
   };
 }

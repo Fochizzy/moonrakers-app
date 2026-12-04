@@ -30,6 +30,7 @@ const GAME_SELECT = `
   game_participants (
     id,
     profile_id,
+    is_unlinked_snapshot,
     player_name_snapshot,
     display_name_snapshot,
     color_snapshot,
@@ -55,7 +56,10 @@ const GAME_SELECT = `
     assist_prestige_recipients,
     objective_count,
     objective_prestige,
-    created_at
+    created_at,
+    meta_type,
+    linked_round_index,
+    head_to_head_score_bonus
   )
 `;
 

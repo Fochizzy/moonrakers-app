@@ -42,11 +42,11 @@ export default function ActionsSection({
         <ScaleButton
           disabled={!canEditPreviousTurn}
           onPress={onEditPreviousTurn}
-          accessibilityLabel={showPreviousRounds ? 'Hide previous turn' : 'Edit previous turn'}
+          accessibilityLabel={editingRoundId ? 'Cancel edit' : showPreviousRounds ? 'Hide previous turn' : 'Edit previous turn'}
           style={[styles.actionButton, styles.actionButtonCompact, styles.secondaryAction]}
         >
           <Text style={styles.actionText}>
-            {showPreviousRounds ? 'Hide Previous Turn' : 'Edit Previous Turn'}
+            {editingRoundId ? 'Cancel Edit' : showPreviousRounds ? 'Hide Previous Turn' : 'Edit Previous Turn'}
           </Text>
         </ScaleButton>
 
