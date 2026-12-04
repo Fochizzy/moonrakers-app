@@ -6,7 +6,8 @@ export type HeadToHeadRoundMetaType =
   | "main"
   | "bonusObjective"
   | "headToHeadFirstPlace"
-  | "headToHeadSecondPlace";
+  | "headToHeadSecondPlace"
+  | "prestigeLoss";
 
 export function isLinkedTurnMetaType(
   metaType: string | null | undefined,
@@ -14,7 +15,8 @@ export function isLinkedTurnMetaType(
   return (
     metaType === "bonusObjective" ||
     metaType === "headToHeadFirstPlace" ||
-    metaType === "headToHeadSecondPlace"
+    metaType === "headToHeadSecondPlace" ||
+    metaType === "prestigeLoss"
   );
 }
 

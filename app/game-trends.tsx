@@ -183,7 +183,11 @@ export default function GameTrendsScreen() {
     });
 
     return rounds.map((round, index) => {
-      running[round.playerId] = (running[round.playerId] ?? 0) + toNumber(round.prestige);
+      // Prestige never drops below 0, even when a larger loss is recorded.
+      running[round.playerId] = Math.max(
+        0,
+        (running[round.playerId] ?? 0) + toNumber(round.prestige),
+      );
 
       return {
         round: index + 1,
@@ -247,7 +251,11 @@ export default function GameTrendsScreen() {
     });
 
     return rounds.map((round, index) => {
-      running[round.playerId] = (running[round.playerId] ?? 0) + toNumber(round.prestige);
+      // Prestige never drops below 0, even when a larger loss is recorded.
+      running[round.playerId] = Math.max(
+        0,
+        (running[round.playerId] ?? 0) + toNumber(round.prestige),
+      );
 
       const ranked = [...players]
         .map((player) => ({

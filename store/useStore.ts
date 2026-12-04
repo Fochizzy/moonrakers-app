@@ -72,7 +72,7 @@ export type StoredRound = {
   objectiveCount: number;
   objectivePrestige: number;
   createdAt: number;
-  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace";
+  metaType?: "main" | "bonusObjective" | "headToHeadFirstPlace" | "headToHeadSecondPlace" | "prestigeLoss";
   linkedTurnId?: string;
   headToHeadScoreBonus?: number;
 };
@@ -247,7 +247,8 @@ function normalizeRound(raw: unknown): StoredRound | null {
       round.metaType === 'main' ||
       round.metaType === 'bonusObjective' ||
       round.metaType === 'headToHeadFirstPlace' ||
-      round.metaType === 'headToHeadSecondPlace'
+      round.metaType === 'headToHeadSecondPlace' ||
+      round.metaType === 'prestigeLoss'
         ? round.metaType
         : undefined,
     linkedTurnId: normalizeId(round.linkedTurnId) || undefined,
