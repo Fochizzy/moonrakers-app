@@ -85,6 +85,19 @@ function WebAlertDialog({ request }: { request: WebAlertRequest }) {
     }
   }, [shown]);
 
+  // Until the fade-in ends, focus would stay on the button that raised the
+  // alert, behind the backdrop, so a second Enter or Space (a double press or
+  // key repeat) would raise the same alert again. Let go of it right away.
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") {
+      return;
+    }
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active !== document.body) {
+      active.blur?.();
+    }
+  }, []);
+
   return (
     <Modal
       transparent

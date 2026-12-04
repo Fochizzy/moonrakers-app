@@ -62,6 +62,7 @@ export default function LoginScreen() {
 
   useEffect(() => {
     let active = true;
+    let keptSession = false;
 
     async function ensureLoggedOutForLoginScreen() {
       try {
@@ -82,11 +83,21 @@ export default function LoginScreen() {
           return;
         }
 
+        // On the web /login is an ordinary URL, so a signed-in player can land
+        // here from a bookmark, a second tab or a restored tab. signOut()
+        // defaults to the global scope and would revoke every device's session,
+        // the Android app's included, so send them home instead.
+        if (Platform.OS === "web") {
+          keptSession = true;
+          router.replace(buildHomeRoute());
+          return;
+        }
+
         await supabase.auth.signOut();
       } catch {
         // Best effort. The root auth listener will reconcile any remaining state.
       } finally {
-        if (active) {
+        if (active && !keptSession) {
           await clearPendingAuthIntent();
           setPasswordRecoveryPending(false);
           clearAuthState();
@@ -99,7 +110,7 @@ export default function LoginScreen() {
     return () => {
       active = false;
     };
-  }, [clearAuthState, setPasswordRecoveryPending]);
+  }, [clearAuthState, router, setPasswordRecoveryPending]);
 
   useEffect(() => {
     let active = true;
