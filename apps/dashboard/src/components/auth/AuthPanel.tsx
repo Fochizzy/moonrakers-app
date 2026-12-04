@@ -13,7 +13,7 @@ type Notice = { tone: "error" | "info"; text: string } | null;
  * the query string, and the panel used to ignore it — the user arrived at a
  * login form with no idea why.
  */
-const ARRIVAL_NOTICES: Record<string, Notice> = {
+const ARRIVAL_NOTICES = {
   "session-expired": {
     tone: "info",
     text: "Your session expired. Sign in again to pick up where you left off.",
@@ -22,21 +22,15 @@ const ARRIVAL_NOTICES: Record<string, Notice> = {
     tone: "info",
     text: "Check your email for the recovery link, then set a new password.",
   },
-};
+} satisfies Record<string, Notice>;
 
-function readArrivalNotice(): Notice {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  const params = new URLSearchParams(window.location.search);
-  const key = params.get("reason") ?? params.get("mode") ?? "";
-  return ARRIVAL_NOTICES[key] ?? null;
-}
-
-export function AuthPanel() {
+export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
   const [mode, setMode] = useState<AuthMode>("sign-in");
-  const [notice, setNotice] = useState<Notice>(readArrivalNotice);
+  const [notice, setNotice] = useState<Notice>(
+    arrivalReason === "session-expired" || arrivalReason === "reset-sent"
+      ? ARRIVAL_NOTICES[arrivalReason]
+      : null,
+  );
   const [pending, setPending] = useState(false);
 
   const isCreating = mode === "create-account";
