@@ -36,6 +36,12 @@ assert.match(
 
 assert.match(
   source,
+  /chunkSize = 2/,
+  "expected the playstyle selector to give long player names two columns"
+);
+
+assert.match(
+  source,
   /label:\s*player\.id === authProfileId\s*\?\s*"You"\s*:\s*player\.name/,
   "expected the playstyle player selector to show You instead of duplicating the signed-in player's name",
 );

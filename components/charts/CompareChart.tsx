@@ -1,3 +1,4 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import React, { memo, useMemo } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Svg, {
@@ -11,8 +12,6 @@ import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import ChartStage from "@/components/charts/ChartStage";
 import Text from "@/components/ui/Text";
 import { getMetricOrFallback } from "@/utils/metricMap";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 import { buildCompareChartModel } from "./compareChartModel";
 
@@ -51,19 +50,6 @@ const MIN_GROUP_WIDTH = BAR_WIDTH * 2 + BAR_GAP;
 const MIN_CHART_WIDTH = 360;
 const EMPTY_SUBTITLE =
   "Pick a focus player and compare player with saved or imported history to render this view.";
-
-function normalizeColor(color?: string | null, index = 0) {
-  const raw = String(color ?? "").trim();
-  if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-    return raw;
-  }
-
-  if (raw) {
-    return getPlayerAccentColor(resolveStoredPlayerColor(raw, index));
-  }
-
-  return index === 0 ? "#3B82F6" : "#A855F7";
-}
 
 function round(value: number, digits = 1) {
   if (!Number.isFinite(value)) {
@@ -207,8 +193,8 @@ function CompareChart({
     );
   }
 
-  const focusColor = normalizeColor(model.focusPlayer.color, 0);
-  const compareColor = normalizeColor(model.comparePlayer.color, 1);
+  const focusColor = getPlayerChartColor(model.focusPlayer.id, model.focusPlayer.color);
+  const compareColor = getPlayerChartColor(model.comparePlayer.id, model.comparePlayer.color);
   const tickValues = buildTickValues(model.maxValue);
   const tickCeiling = tickValues[tickValues.length - 1] ?? Math.max(model.maxValue, 1);
   const innerHeight = CHART_HEIGHT - PAD_T - PAD_B;

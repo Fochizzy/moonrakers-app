@@ -2,8 +2,6 @@
 
 import {
   CartesianGrid,
-  Label,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -12,17 +10,17 @@ import {
   YAxis,
 } from "recharts";
 
-import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { getPlayerChartColor } from "@/lib/playerColor";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 
 import {
   asArray,
   asRecord,
-  resolvePlayerFallbackColor,
   toNumber,
   toText,
 } from "../chartUtils";
-import { ChartLabelStrip, formatMetricLabel } from "./ChartLabels";
+import styles from "../AnalyticsChart.module.css";
+import { ChartFigure, chartTooltipStyle, formatChartValue, formatMetricLabel } from "./ChartLabels";
 
 type LineMode = "raw" | "cumulative" | "average";
 
@@ -66,7 +64,7 @@ function buildAvailablePlayers(data: Record<string, unknown>) {
   const rows = asArray(data.data);
   const players = new Map<string, ChartPlayer>();
 
-  asArray(data.players).forEach((entry, index) => {
+  asArray(data.players).forEach((entry) => {
     const player = asRecord(entry);
     const playerId = toText(player.id).trim();
     if (!playerId) {
@@ -76,7 +74,7 @@ function buildAvailablePlayers(data: Record<string, unknown>) {
     players.set(playerId, {
       id: playerId,
       name: toText(player.name, "Player"),
-      color: resolvePlayerFallbackColor(player.color, index),
+      color: getPlayerChartColor(playerId, toText(player.color)),
     });
   });
 
@@ -92,7 +90,7 @@ function buildAvailablePlayers(data: Record<string, unknown>) {
       players.set(normalizedPlayerId, {
         id: normalizedPlayerId,
         name: toText(player.playerName ?? player.label ?? player.name, "Player"),
-        color: resolvePlayerFallbackColor(player.color, players.size),
+        color: getPlayerChartColor(normalizedPlayerId, toText(player.color)),
       });
     });
   });
@@ -199,7 +197,8 @@ export function LineHistoryPanel({
   const metricKey = resolveMetricKey(payload.data);
   const lineMode = normalizeLineMode(payload.data.mode);
   const { rows, visiblePlayers } = buildRows(payload.data, metricKey, lineMode);
-  const metricLabel = `${formatModeLabel(lineMode)} ${formatMetricLabel(metricKey)}`;
+  const label = toText(payload.data.metricLabel, formatMetricLabel(metricKey));
+  const metricLabel = lineMode === "raw" ? label : `${formatModeLabel(lineMode)} ${label}`;
 
   if (!rows.length || visiblePlayers.length === 0) {
     return (
@@ -211,69 +210,50 @@ export function LineHistoryPanel({
     );
   }
 
-  return (
-    <div className="view-stack">
+  const dashStyles = [undefined, "6 4", "2 4", "10 4 2 4"];
+  const series = visiblePlayers.map((player, index) => ({
+    color: player.color,
+    id: player.id,
+    label: player.name,
+    dash: dashStyles[index % dashStyles.length],
+    dashed: Boolean(index % dashStyles.length),
+  }));
 
-      <DashboardPanel tone="success">
-        <div style={{ display: "grid", gap: "0.9rem" }}>
-          <ChartLabelStrip
-            family="Line History"
-            series={visiblePlayers.map((player) => ({
-              color: player.color,
-              label: player.name,
-            }))}
-            xLabel="Game"
-            yLabel={metricLabel}
-          />
-        <div style={{ width: "100%", height: 390 }}>
-          <ResponsiveContainer>
-            <LineChart data={rows} margin={{ bottom: 34, left: 10, right: 18, top: 16 }}>
-              <CartesianGrid stroke="var(--grid)" vertical={false} />
-              <XAxis dataKey="label" height={54} stroke="var(--sub)">
-                <Label
-                  fill="var(--sub)"
-                  fontSize={12}
-                  fontWeight={800}
-                  offset={-8}
-                  position="insideBottom"
-                  value="Game"
-                />
-              </XAxis>
-              <YAxis stroke="var(--sub)" width={72}>
-                <Label
-                  angle={-90}
-                  fill="var(--sub)"
-                  fontSize={12}
-                  fontWeight={800}
-                  position="insideLeft"
-                  value={metricLabel}
-                />
-              </YAxis>
-              <Tooltip
-                contentStyle={{
-                  borderRadius: "1rem",
-                  border: "1px solid rgba(45, 212, 191, 0.24)",
-                  background: "rgba(7, 12, 28, 0.94)",
-                  color: "#fff",
-                }}
+  return (
+    <ChartFigure
+      data={{
+        columns: ["Game", ...series.map((player) => player.label)],
+        rows: rows.map((row) => [row.label, ...series.map((player) => row[player.id])]),
+      }}
+      family="Line History"
+      series={series}
+      title={`${metricLabel} by game`}
+      xLabel="Game"
+      yLabel={metricLabel}
+    >
+      <div aria-hidden="true" className={styles.plot}>
+        <ResponsiveContainer minWidth={0}>
+          <LineChart accessibilityLayer={false} data={rows} margin={{ right: 16, top: 12 }}>
+            <CartesianGrid stroke="var(--grid)" vertical={false} />
+            <XAxis dataKey="label" minTickGap={24} stroke="var(--sub)" />
+            <YAxis stroke="var(--sub)" tickFormatter={formatChartValue} width={52} />
+            <Tooltip {...chartTooltipStyle} />
+            {series.map((player) => (
+              <Line
+                key={player.id}
+                dataKey={player.id}
+                name={player.label}
+                stroke={player.color}
+                strokeDasharray={player.dash}
+                strokeWidth={3}
+                dot={{ r: 3, fill: player.color }}
+                type="linear"
+                isAnimationActive={false}
               />
-              <Legend />
-              {visiblePlayers.map((player) => (
-                <Line
-                  key={player.id}
-                  dataKey={player.id}
-                  name={player.name}
-                  stroke={player.color}
-                  strokeWidth={player.id === visiblePlayers[0]?.id ? 3 : 2.5}
-                  dot={{ r: 3, fill: player.color }}
-                  type="monotone"
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        </div>
-      </DashboardPanel>
-    </div>
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartFigure>
   );
 }

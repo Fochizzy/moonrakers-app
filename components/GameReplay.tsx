@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import Text from '@/components/ui/Text';
+import ActionButton from '@/components/ui/ActionButton';
 import AnimatedCard from '@/components/ui/AnimatedCard';
 import {
   buildReplayAssistLedger,
@@ -136,35 +137,9 @@ function MiniMetric({
 }) {
   return (
     <View style={[styles.metricTile, { borderColor: `${accent}33` }]}>
-      <Text style={styles.metricLabel} numberOfLines={1}>{label}</Text>
+      <Text style={styles.metricLabel}>{label}</Text>
       <Text style={[styles.metricValue, { color: accent }]}>{value}</Text>
     </View>
-  );
-}
-
-function NavButton({
-  label,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.navButton,
-        disabled && styles.navButtonDisabled,
-        pressed && !disabled && styles.navButtonPressed,
-      ]}
-    >
-      <Text style={[styles.navButtonText, disabled && styles.navButtonTextDisabled]}>
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 
@@ -350,29 +325,21 @@ export default function GameReplay({
         </View>
       </AnimatedCard>
 
-      <View style={styles.navRow}>
-        <NavButton label="⏮ Start" onPress={() => setStep(0)} disabled={!canGoPrev} />
-        <NavButton
-          label="← Prev"
-          onPress={() => setStep((s) => Math.max(0, s - 1))}
-          disabled={!canGoPrev}
-        />
-
-        <View style={styles.navCenter}>
-          <Text style={styles.navCenterLabel}>Timeline Control</Text>
-          <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
+      <View style={styles.navPanel}>
+        <Text style={styles.navCenterValue} accessibilityLiveRegion="polite" aria-live="polite">
+          Viewing round {current.round}, step {safeStep + 1} of {timeline.length}
+        </Text>
+        <View style={styles.navRow}>
+          <ActionButton title="Start" accessibilityLabel="Start replay" variant="ghost"
+            onPress={() => setStep(0)} disabled={!canGoPrev} style={styles.navButton} />
+          <ActionButton title="Previous" accessibilityLabel="Previous round" variant="secondary"
+            onPress={() => setStep((s) => Math.max(0, s - 1))} disabled={!canGoPrev} style={styles.navButton} />
+          <ActionButton title="Next" accessibilityLabel="Next round" variant="secondary"
+            onPress={() => setStep((s) => Math.min(timeline.length - 1, s + 1))}
+            disabled={!canGoNext} style={styles.navButton} />
+          <ActionButton title="End" accessibilityLabel="End replay" variant="ghost"
+            onPress={() => setStep(timeline.length - 1)} disabled={!canGoNext} style={styles.navButton} />
         </View>
-
-        <NavButton
-          label="Next →"
-          onPress={() => setStep((s) => Math.min(timeline.length - 1, s + 1))}
-          disabled={!canGoNext}
-        />
-        <NavButton
-          label="End ⏭"
-          onPress={() => setStep(timeline.length - 1)}
-          disabled={!canGoNext}
-        />
       </View>
 
       <AnimatedCard style={styles.assistCard}>
@@ -594,11 +561,13 @@ const styles = StyleSheet.create({
   },
   heroTop: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: 12,
   },
   heroCopy: {
+    minWidth: 108,
     flex: 1,
   },
   heroEyebrow: {
@@ -674,10 +643,12 @@ const styles = StyleSheet.create({
 
   summaryRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   summaryTile: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 85,
     paddingHorizontal: 12,
     paddingVertical: 12,
     borderRadius: 16,
@@ -699,60 +670,22 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 
-  navRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  navPanel: {
     gap: 8,
   },
-  navCenter: {
-    flex: 1,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: ui.border,
-    backgroundColor: ui.panelAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navCenterLabel: {
-    color: ui.muted,
-    fontSize: 10,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-    marginBottom: 2,
+  navRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
   },
   navCenterValue: {
     color: ui.text,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
   },
-
   navButton: {
-    minWidth: 84,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: ui.borderStrong,
-    backgroundColor: ui.panelRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navButtonPressed: {
-    transform: [{ scale: 0.98 }],
-  },
-  navButtonDisabled: {
-    opacity: 0.42,
-  },
-  navButtonText: {
-    color: ui.text,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  navButtonTextDisabled: {
-    color: ui.muted,
+    flexGrow: 1,
+    flexBasis: 96,
   },
 
   playerList: {

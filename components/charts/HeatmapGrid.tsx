@@ -1,6 +1,6 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import Svg, { Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Rect, Text as SvgText } from "react-native-svg";
 
 import {
   HEATMAP_LAYOUT,
@@ -11,7 +11,6 @@ import {
   formatDisplayValue,
   getCellTextColor,
   resolveHeatmapGridRow,
-  truncateLabel,
 } from "./heatmapUtils";
 
 type Props = {
@@ -35,7 +34,7 @@ const COLORS = {
   whiteSoft: "rgba(255,255,255,0.06)",
 };
 
-const { NAME_W, SUMMARY_W, CELL_W, CELL_H, HEADER_H, PAD } = HEATMAP_LAYOUT;
+const { NAME_W, SUMMARY_W, CELL_W, CELL_H: MIN_CELL_H, HEADER_H, PAD } = HEATMAP_LAYOUT;
 
 function withAlpha(hex: string, alpha: number) {
   if (typeof hex !== "string") return `rgba(168,85,247,${alpha})`;
@@ -80,7 +79,12 @@ export default function HeatmapGrid({
       ? Math.floor(dataLength)
       : 0;
 
-  const safeMatrix = Array.isArray(matrix) ? matrix : [];
+  const safeMatrix = (Array.isArray(matrix) ? matrix : []).map((rawRow, index) => {
+    const row = resolveHeatmapGridRow(rawRow, COLORS.accent, `row-${index}`);
+    const nameLines = row.name.match(/.{1,16}(?:\s|$)|.{1,16}/gu)?.map((line) => line.trim()) ?? [row.name];
+    return { ...row, nameLines };
+  });
+  const CELL_H = Math.max(MIN_CELL_H, ...safeMatrix.map((row) => row.nameLines.length * 14 + 14));
 
   const svgWidth = PAD + NAME_W + SUMMARY_W + safeLength * CELL_W + PAD;
   const svgHeight = PAD * 2 + HEADER_H + safeMatrix.length * CELL_H;
@@ -93,8 +97,8 @@ export default function HeatmapGrid({
       : null;
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <Svg width={svgWidth} height={svgHeight}>
+    <ScrollView horizontal tabIndex={0} role="region" accessibilityLabel="Scrollable heatmap grid">
+      <Svg width={svgWidth} height={svgHeight} aria-hidden>
         <Rect
           x={0}
           y={0}
@@ -198,8 +202,7 @@ export default function HeatmapGrid({
           );
         })}
 
-        {safeMatrix.map((rawRow, rowIndex) => {
-          const row = resolveHeatmapGridRow(rawRow, COLORS.accent, `row-${rowIndex}`);
+        {safeMatrix.map((row, rowIndex) => {
           const rowId = row.id;
           const rowName = row.name;
           const rowColor = row.colorValue;
@@ -233,19 +236,23 @@ export default function HeatmapGrid({
                 strokeWidth={activeRow ? 1.4 : 1}
               />
 
-              <SvgText
-                x={PAD + 10}
-                y={y + 24}
-                fill={rowColor}
-                fontSize="11"
-                fontWeight="800"
-              >
-                {truncateLabel(rowName)}
-              </SvgText>
+              <Circle cx={PAD + 10} cy={y + CELL_H / 2} r={3} fill={rowColor} />
+              {row.nameLines.map((line, index) => (
+                <SvgText
+                  key={index}
+                  x={PAD + 18}
+                  y={y + CELL_H / 2 + 4 + (index - (row.nameLines.length - 1) / 2) * 14}
+                  fill={COLORS.text}
+                  fontSize="11"
+                  fontWeight="700"
+                >
+                  {line}
+                </SvgText>
+              ))}
 
               <SvgText
                 x={PAD + NAME_W + 18}
-                y={y + 24}
+                y={y + CELL_H / 2 + 4}
                 fill={COLORS.text}
                 fontSize="11"
                 fontWeight="800"
@@ -256,7 +263,7 @@ export default function HeatmapGrid({
 
               <SvgText
                 x={PAD + NAME_W + 72}
-                y={y + 24}
+                y={y + CELL_H / 2 + 4}
                 fill={COLORS.text}
                 fontSize="11"
                 fontWeight="800"
@@ -267,7 +274,7 @@ export default function HeatmapGrid({
 
               <SvgText
                 x={PAD + NAME_W + 130}
-                y={y + 24}
+                y={y + CELL_H / 2 + 4}
                 fill={COLORS.text}
                 fontSize="11"
                 fontWeight="800"
@@ -342,7 +349,7 @@ export default function HeatmapGrid({
 
                     <SvgText
                       x={x + CELL_W / 2}
-                      y={y + 24}
+                      y={y + CELL_H / 2 + 4}
                       fill={getCellTextColor(intensity)}
                       fontSize="11"
                       fontWeight="800"

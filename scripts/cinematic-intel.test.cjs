@@ -153,7 +153,7 @@ assert.doesNotMatch(
 
 assert.match(
   chartDetailSource,
-  /Back to Adjust/,
+  /title="Chart setup"/,
   "expected chart routes to keep a simple back-to-adjust action"
 );
 

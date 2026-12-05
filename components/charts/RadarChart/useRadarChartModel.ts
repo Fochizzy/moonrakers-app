@@ -20,7 +20,9 @@ export type RadarEntry = {
   shortLabel: string;
   meaning: string;
   value: number;
+  hasValue: boolean;
   comparisonValue: number;
+  hasComparisonValue: boolean;
   delta: number;
 };
 
@@ -110,7 +112,7 @@ export function buildRadarChartModel(
 ): RadarModel {
   const safeSize = Math.max(160, safeNum(size, 280));
   const center = safeSize / 2;
-  const radius = safeSize * 0.32;
+  const radius = Math.min(safeSize * 0.29, center - 58);
 
   const entries: RadarEntry[] = TRAIT_KEYS.map((key) => {
     const [label, shortLabel, meaning] = metaFor(key);
@@ -123,7 +125,9 @@ export function buildRadarChartModel(
       shortLabel,
       meaning,
       value,
+      hasValue: Number.isFinite(primary?.[key]),
       comparisonValue,
+      hasComparisonValue: Number.isFinite(comparison?.[key]),
       delta: value - comparisonValue,
     };
   });

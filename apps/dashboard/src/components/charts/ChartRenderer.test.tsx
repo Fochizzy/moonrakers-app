@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ChartRenderer } from "./ChartRenderer";
@@ -41,10 +41,20 @@ describe("ChartRenderer", () => {
       />,
     );
 
-    expect(screen.getByText("X: Shared Game")).toBeInTheDocument();
-    expect(screen.getByText("Y: Failures")).toBeInTheDocument();
-    expect(screen.getByText("Fochizzy")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
+    expect(screen.getByText("X: Failures")).toBeInTheDocument();
+    expect(screen.getByText("Y: Shared game")).toBeInTheDocument();
+    const figure = screen.getByRole("figure", { name: "Fochizzy vs Corey by failures" });
+    const legend = within(figure).getByRole("list", { name: "Chart series" });
+    expect(legend).toHaveTextContent("Fochizzy");
+    expect(legend).toHaveTextContent("Corey");
+
+    const disclosure = within(figure).getByText("Chart data");
+    fireEvent.click(disclosure);
+    expect(disclosure.closest("details")).toHaveAttribute("open");
+    const table = within(figure).getByRole("table", { name: "Fochizzy vs Corey by failures" });
+    expect(within(table).getByRole("columnheader", { name: "Corey" })).toBeInTheDocument();
+    const firstGame = within(table).getByRole("row", { name: "Game 1 9 11" });
+    expect(within(firstGame).getByRole("rowheader", { name: "Game 1" })).toBeInTheDocument();
   });
 
   it("routes sparkline datasets into the sparkline renderer family", () => {
@@ -164,9 +174,12 @@ describe("ChartRenderer", () => {
           generatedAt: "2026-07-06T03:00:00.000Z",
           title: "Elo trend",
           data: {
+            primaryLabel: "River",
+            comparisonLabel: "Sam",
+            opponentId: "rival",
             data: [
               { label: "Game 1", elo: 1000, compareElo: 1018 },
-              { label: "Game 2", elo: 1024, compareElo: 997 },
+              { label: "Game 2", elo: 1024, compareElo: null },
             ],
           },
         }}
@@ -174,10 +187,56 @@ describe("ChartRenderer", () => {
     );
 
     expect(screen.getByText("Elo Trend")).toBeInTheDocument();
+    const legend = screen.getByLabelText("Chart series");
+    expect(legend).toHaveTextContent("River");
+    expect(legend).toHaveTextContent("Sam");
     expect(screen.queryByText("Cartesian Family")).not.toBeInTheDocument();
   });
 
-  it("renders relationship graphs as a node-link assist network", () => {
+  it("shows only the focus player when Opponent is None", () => {
+    render(
+      <ChartRenderer
+        chartKey="elo"
+        payload={{
+          chartKey: "elo",
+          generatedAt: "2026-07-06T03:00:00.000Z",
+          data: {
+            primaryLabel: "River",
+            comparisonLabel: "Sam",
+            opponentId: null,
+            data: [{ label: "Game 1", elo: 939, compareElo: 1018 }],
+          },
+        }}
+      />,
+    );
+
+    const legend = screen.getByLabelText("Chart series");
+    expect(legend).toHaveTextContent("River");
+    expect(legend).not.toHaveTextContent("Sam");
+  });
+
+  it("keeps both series from legacy Elo payloads without an opponent field", () => {
+    render(
+      <ChartRenderer
+        chartKey="elo"
+        payload={{
+          chartKey: "elo",
+          generatedAt: "2026-07-06T03:00:00.000Z",
+          data: {
+            primaryLabel: "River",
+            comparisonLabel: "Sam",
+            data: [{ label: "Game 1", focusElo: 939, opponentElo: 1018 }],
+          },
+        }}
+      />,
+    );
+
+    const legend = screen.getByLabelText("Chart series");
+    expect(legend).toHaveTextContent("River");
+    expect(legend).toHaveTextContent("Sam");
+  });
+
+  it("renders each directed connection once when published aliases repeat it", () => {
     render(
       <ChartRenderer
         chartKey="relationship_graph"
@@ -191,6 +250,7 @@ describe("ChartRenderer", () => {
               { id: "greg", name: "GregMTG", color: "#14B8A6" },
               { id: "corey", name: "Corey", color: "#F59E0B" },
             ],
+            edges: [{ fromId: "fochizzy", toId: "greg", weight: 4 }],
             relationships: [
               {
                 id: "fochizzy-greg",
@@ -214,10 +274,14 @@ describe("ChartRenderer", () => {
 
     expect(screen.getByText("Assist Flow Network")).toBeInTheDocument();
     expect(screen.getByLabelText("Assist network diagram")).toBeInTheDocument();
-    expect(screen.getByText("Fochizzy")).toBeInTheDocument();
-    expect(screen.getByText("GregMTG")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
-    expect(screen.getAllByText("Fochizzy → GregMTG")).toHaveLength(2);
+    const players = screen.getByRole("list", { name: "Numbered players in the assist network" });
+    expect(within(players).getByText("Fochizzy")).toBeInTheDocument();
+    expect(within(players).getByText("GregMTG")).toBeInTheDocument();
+    expect(within(players).getByText("Corey")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Chart data"));
+    const table = screen.getByRole("table", { name: "Who helped whom" });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByRole("row", { name: /Fochizzy GregMTG/ })).toBeInTheDocument();
     expect(screen.queryByText("Network Family")).not.toBeInTheDocument();
   });
 
@@ -255,10 +319,14 @@ describe("ChartRenderer", () => {
     );
 
     expect(screen.getByLabelText("Assist network diagram")).toBeInTheDocument();
-    expect(screen.getByText("Fochizzy")).toBeInTheDocument();
-    expect(screen.getByText("GregMTG")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
-    expect(screen.getAllByText("Fochizzy → GregMTG")).toHaveLength(2);
+    const players = screen.getByRole("list", { name: "Numbered players in the assist network" });
+    expect(within(players).getByText("Fochizzy")).toBeInTheDocument();
+    expect(within(players).getByText("GregMTG")).toBeInTheDocument();
+    expect(within(players).getByText("Corey")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Chart data"));
+    const table = screen.getByRole("table", { name: "Who helped whom" });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByRole("row", { name: /Fochizzy GregMTG/ })).toBeInTheDocument();
   });
 
   it("renders relationship graphs from published links arrays", () => {
@@ -297,9 +365,13 @@ describe("ChartRenderer", () => {
     );
 
     expect(screen.getByLabelText("Assist network diagram")).toBeInTheDocument();
-    expect(screen.getByText("Fochizzy")).toBeInTheDocument();
-    expect(screen.getByText("GregMTG")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
-    expect(screen.getAllByText("Fochizzy → GregMTG")).toHaveLength(2);
+    const players = screen.getByRole("list", { name: "Numbered players in the assist network" });
+    expect(within(players).getByText("Fochizzy")).toBeInTheDocument();
+    expect(within(players).getByText("GregMTG")).toBeInTheDocument();
+    expect(within(players).getByText("Corey")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Chart data"));
+    const table = screen.getByRole("table", { name: "Who helped whom" });
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    expect(within(table).getByRole("row", { name: /Fochizzy GregMTG/ })).toBeInTheDocument();
   });
 });

@@ -1,3 +1,4 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import { getTotalPrestigeFromTotals as totalPrestige } from "@/utils/gameTotals";
 type SnapshotEntry = Record<string, number | string | null | undefined>;
 
@@ -60,16 +61,9 @@ type BuildHeadToHeadVisualModelArgs = {
   compareId?: string | null;
 };
 
-const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6"];
-
 function n(value: unknown): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function getColor(color?: string | null, index = 0) {
-  if (typeof color === "string" && color.trim()) return color.trim();
-  return FALLBACK_COLORS[index % FALLBACK_COLORS.length]!;
 }
 
 function playerName(player?: HeadToHeadPlayer | null) {
@@ -272,8 +266,8 @@ export function buildHeadToHeadVisualModel({
     playerBId: String(playerB.id),
     playerAName: playerName(playerA),
     playerBName: playerName(playerB),
-    playerAColor: getColor(playerA.color, 0),
-    playerBColor: getColor(playerB.color, 1),
+    playerAColor: getPlayerChartColor(playerA.id, playerA.color),
+    playerBColor: getPlayerChartColor(playerB.id, playerB.color),
     games,
     aWins,
     bWins,

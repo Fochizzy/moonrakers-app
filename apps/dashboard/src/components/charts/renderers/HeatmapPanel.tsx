@@ -1,5 +1,9 @@
+import { useId } from "react";
+
+import { getMetricOrFallback } from "../../../../../../utils/metricMap";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 
 import { asArray, asRecord, toNumber, toText } from "../chartUtils";
 import { formatChartValue } from "./ChartLabels";
@@ -83,6 +87,12 @@ export function HeatmapPanel({
   const minValue = Math.min(...cells.map((cell) => cell.value), 0);
   const span = Math.max(maxValue - minValue, 1);
 
+  const metricKey = toText(payload.data.metricKey ?? payload.data.activeMetricKey);
+  const metricLabel = metricKey ? getMetricOrFallback(metricKey).label : "Recorded value";
+  const category = toText(payload.data.columnLabel, "Game");
+  const title = `${metricLabel} by player and ${category.toLowerCase()}`;
+  const hintId = useId();
+
   if (cells.length === 0) {
     return (
       <EmptyStatePanel
@@ -94,60 +104,41 @@ export function HeatmapPanel({
   }
 
   return (
-    <div className="view-stack">
-      <DashboardPanel padding="normal">
-        <div className="panel-head">
-          <div className="panel-head__text">
-            <p className="eyebrow" style={{ margin: 0 }}>
-              Heatmap
-            </p>
-            <h2 className="panel-title">{payload.title ?? "Metric intensity"}</h2>
-            {payload.subtitle ? (
-              <p className="panel-copy">{payload.subtitle}</p>
-            ) : null}
-          </div>
-          <span className="panel-count">
-            {rows.length} players × {columns.length} games · darker is higher
-          </span>
+    <DashboardPanel padding="normal">
+      <div className="panel-head">
+        <div className="panel-head__text">
+          <p className="eyebrow">Heatmap</p>
+          <h2 className="panel-title">{title}</h2>
+          <p className="panel-copy" id={hintId}>Brighter cells indicate higher values.</p>
         </div>
-
-        <div className="table-scroll">
-          <table className="data-table heatmap">
-            <thead>
-              <tr>
-                <th className="col-text">Player</th>
-                {columns.map((column) => (
-                  <th key={column}>{column}</th>
+      </div>
+      <TableScroll label={`${title} table`}>
+        <table aria-describedby={hintId} aria-label={title} className="data-table heatmap">
+          <thead>
+            <tr>
+              <th className="col-text" scope="col">Player</th>
+              {columns.map((column) => <th key={column} scope="col">{column}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.playerId}>
+                <th className="col-text" scope="row">{row.name}</th>
+                {row.cells.map((cell) => (
+                  <td
+                    key={cell.column}
+                    style={cell.value === null ? undefined : {
+                      background: `color-mix(in srgb, var(--accent) ${(8 + 45 * (cell.value - minValue) / span).toFixed(1)}%, var(--surface))`,
+                    }}
+                  >
+                    {cell.value === null ? "No data" : formatChartValue(cell.value)}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.playerId}>
-                  <td className="col-text is-strong">{row.name}</td>
-                  {row.cells.map((cell) => (
-                    <td
-                      key={`${row.playerId}-${cell.column}`}
-                      style={
-                        cell.value === null
-                          ? undefined
-                          : {
-                              background: `rgba(168, 85, 247, ${(
-                                0.08 +
-                                ((cell.value - minValue) / span) * 0.62
-                              ).toFixed(3)})`,
-                            }
-                      }
-                    >
-                      {cell.value === null ? "" : formatChartValue(cell.value)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </DashboardPanel>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+    </DashboardPanel>
   );
 }

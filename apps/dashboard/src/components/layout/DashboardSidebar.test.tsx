@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { DashboardSidebar } from "./DashboardSidebar";
@@ -14,6 +15,26 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("DashboardSidebar", () => {
+  it("toggles named navigation and returns focus when dismissed with Escape", async () => {
+    const user = userEvent.setup();
+    render(<DashboardSidebar />);
+
+    const toggle = screen.getByRole("button", { name: "Menu" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("navigation", { name: "Primary" })).toHaveAttribute(
+      "id",
+      toggle.getAttribute("aria-controls"),
+    );
+    await user.tab();
+    expect(screen.getByRole("link", { name: "Home" })).toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
   it("links every companion surface the app exposes", () => {
     usePathnameMock.mockReturnValue("/");
     render(<DashboardSidebar />);

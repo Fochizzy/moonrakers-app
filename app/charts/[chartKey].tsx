@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
-  TouchableOpacity,
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -13,6 +11,7 @@ import ChartInsightStrip from "@/components/charts/ChartInsightStrip";
 import ChartMetricChip from "@/components/charts/ChartMetricChip";
 import ChartSurface from "@/components/charts/ChartSurface";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
+import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
 import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
@@ -26,7 +25,6 @@ import CompareChart from "@/components/charts/CompareChart";
 import { resolveChartDetailProvenance } from "@/lib/charts/chartDetailProvenance";
 import {
   CHART_COLORS,
-  CHART_LAYOUT,
 } from "@/components/charts/chartVisualSystem";
 import {
   canAdjustChartFromHub,
@@ -58,6 +56,7 @@ import { APP_ROUTES, buildChartsRoute, buildHomeRoute } from "@/utils/appRoutes"
 import { buildLocalChartDetailState } from "@/utils/chartDetailLocalData";
 import { toNumberValue, toStringValue, toDisplayValue } from "@/utils/numbers";
 import { getSupportedMetricKeysForChart, type NormalizedGame } from "@/utils/charts";
+import { getPlayerChartColor } from "@/utils/colors";
 import { getMetricOrFallback } from "@/utils/metricMap";
 import { hasMissingRoundByRoundDetail } from "@/utils/roundDetailAvailability";
 
@@ -658,7 +657,7 @@ export default function ChartKeyScreen() {
   const chartSubtitle = toStringValue(dataset?.subtitle, buildSubheading(chartKey));
   const heroSubtitle = isStale ? provenance.caption : chartSubtitle;
   const summaryChips = [
-    activeMetricLabel ? `Metric: ${activeMetricLabel}` : null,
+    DETAIL_METRIC_CONTROL_KEYS.has(chartKey) && activeMetricLabel ? `Metric: ${activeMetricLabel}` : null,
     routeLineMode && isLineModeDriven(chartKey) ? `Mode: ${routeLineMode}` : null,
     routeMode === "network" ? "Graph: network" : null,
   ].filter(Boolean) as string[];
@@ -721,9 +720,9 @@ export default function ChartKeyScreen() {
             {activeMetricLabel ?? titleCase(activeMetric ?? "metric")}
           </Text>
         </View>
+        <Text variant="caption">Scroll sideways to see all metrics.</Text>
         <ScrollView
           horizontal
-          showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.detailMetricTabsScroll}
         >
           <ChartUnderlineTabs
@@ -751,9 +750,9 @@ export default function ChartKeyScreen() {
         </Text>
         <Sparkline
           data={localChartData.sparklineValues}
-          width={300}
-          height={60}
-          color={CHART_COLORS.accent}
+          height={80}
+          primaryLabel={localChartData.selectedPlayer?.name ?? "Player"}
+          color={getPlayerChartColor(localChartData.selectedPlayer?.id ?? "")}
           strokeWidth={3}
         />
       </View>
@@ -772,6 +771,8 @@ export default function ChartKeyScreen() {
               label: entry.player.name || "Comparison",
               stats: entry.stats,
             }))}
+            primaryId={localChartData.selectedPlayer?.id}
+            comparisonId={localChartData.comparePlayer?.id}
             primaryLabel={localChartData.selectedPlayer?.name ?? "Player"}
             comparisonLabel={localChartData.comparePlayer?.name ?? "Comparison"}
             title={`${localChartData.selectedPlayer?.name ?? "Player"} Radar`}
@@ -859,6 +860,7 @@ export default function ChartKeyScreen() {
         return (
           <StackedBarChart
             data={localChartData.stackedRows}
+            activeMetricKey={activeMetric ?? localChartData.metricKey}
             players={localChartData.chartPlayers}
             emptyText="No stacked chart data available yet."
             showCategorySelector={false}
@@ -964,6 +966,8 @@ export default function ChartKeyScreen() {
           <RadarChart
             primary={serverPrimaryRadar as RadarStats}
             comparison={serverComparisonRadar ? (serverComparisonRadar as RadarStats) : undefined}
+            primaryId={serverFocusPlayerId}
+            comparisonId={serverComparePlayerId}
             primaryLabel={serverFocusPlayer?.name ?? "Player"}
             comparisonLabel={serverComparePlayer?.name ?? "Comparison"}
             title="Player Radar"
@@ -978,6 +982,8 @@ export default function ChartKeyScreen() {
           <Sparkline
             data={serverChartData as SparkDatum[]}
             comparisonData={serverComparisonData as SparkDatum[]}
+            color={getPlayerChartColor(serverFocusPlayerId ?? "")}
+            comparisonColor={getPlayerChartColor(serverComparePlayerId ?? "")}
             metricOptions={serverMetricOptions as ChartMetricOption[]}
             metricSeriesMap={serverMetricDataMap as Record<string, SparkDatum[]>}
             activeMetricKey={activeMetric ?? undefined}
@@ -1184,7 +1190,7 @@ export default function ChartKeyScreen() {
   function openChartSetup() {
     if (!setupChartKey) return;
 
-    router.push({
+    router.dismissTo({
       pathname: APP_ROUTES.charts,
       params: {
         ...buildRouteParams({
@@ -1204,11 +1210,11 @@ export default function ChartKeyScreen() {
   }
 
   function openCommandPage() {
-    router.push(buildHomeRoute());
+    router.dismissTo(buildHomeRoute());
   }
 
   function openChartsPage() {
-    router.push(
+    router.dismissTo(
       buildChartsRoute({
         playerId: routePlayerId ?? null,
         compareId: routeCompareId ?? null,
@@ -1385,7 +1391,6 @@ export default function ChartKeyScreen() {
         <DefinitionRichText
           text={heroSubtitle}
           style={styles.heroSubtitle}
-          numberOfLines={2}
         />
         {activeMetric ? (
           <DefinitionsJumpLink
@@ -1394,28 +1399,13 @@ export default function ChartKeyScreen() {
             textStyle={styles.heroDefinitionText}
           />
         ) : null}
-        {setupChartKey ? (
-          <View style={styles.heroActionRow}>
-            <Pressable
-              style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.9 }]}
-              onPress={openChartSetup}
-            >
-              <Text style={styles.primaryButtonText}>Back to Adjust</Text>
-            </Pressable>
-            <TouchableOpacity
-              style={styles.secondaryButton}
-              onPress={openChartsPage}
-            >
-              <Text style={styles.secondaryButtonText}>Back to Charts</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.secondaryButton}
-              onPress={openCommandPage}
-            >
-              <Text style={styles.secondaryButtonText}>Command</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
+        <View style={styles.heroActionRow}>
+          {setupChartKey ? (
+            <ActionButton title="Chart setup" onPress={openChartSetup} />
+          ) : null}
+          <ActionButton title="Browse charts" variant="secondary" onPress={openChartsPage} />
+          <ActionButton title="Home" variant="ghost" onPress={openCommandPage} />
+        </View>
       </HeroCard>
 
       <SectionCard style={styles.chartSection}>
@@ -1444,6 +1434,7 @@ const styles = StyleSheet.create({
   },
   heroActionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
   },
   chartSection: {
@@ -1463,38 +1454,6 @@ const styles = StyleSheet.create({
     color: CHART_COLORS.sub,
     fontSize: 11,
     lineHeight: 16,
-  },
-  primaryButton: {
-    alignSelf: "flex-start",
-    borderRadius: CHART_LAYOUT.chipRadius,
-    borderWidth: 1,
-    borderColor: `${CHART_COLORS.accent}55`,
-    backgroundColor: CHART_COLORS.accentSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    alignItems: "center",
-  },
-  primaryButtonText: {
-    color: CHART_COLORS.accent,
-    fontSize: 12,
-    fontWeight: "800",
-    textAlign: "center",
-  },
-  secondaryButton: {
-    alignSelf: "flex-start",
-    borderRadius: CHART_LAYOUT.chipRadius,
-    borderWidth: 1,
-    borderColor: CHART_COLORS.border,
-    backgroundColor: CHART_COLORS.whiteSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    alignItems: "center",
-  },
-  secondaryButtonText: {
-    color: CHART_COLORS.sub,
-    fontSize: 12,
-    fontWeight: "800",
-    textAlign: "center",
   },
   datasetStack: {
     gap: 10,

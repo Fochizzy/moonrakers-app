@@ -588,7 +588,7 @@ export default function ChartHubPreview({
     CHART_PREVIEW_RENDERERS[kind] ?? CHART_PREVIEW_RENDERERS.trend;
 
   return (
-    <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+    <Svg width={width} height={height} aria-hidden viewBox={`0 0 ${width} ${height}`}>
       <Rect
         x={0.5}
         y={0.5}

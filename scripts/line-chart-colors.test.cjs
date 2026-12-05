@@ -9,14 +9,8 @@ const source = fs.readFileSync(
 
 assert.match(
   source,
-  /resolveStoredPlayerColor/,
-  "expected the line chart to normalize stored player color tokens"
-);
-
-assert.match(
-  source,
-  /getPlayerAccentColor\(resolveStoredPlayerColor\(raw,\s*index\)\)/,
-  "expected the line chart to convert stored tokens into real accent colors"
+  /getPlayerChartColor\(player\.id, player\.color\)/,
+  "expected line series to use the shared chart palette keyed by player ID"
 );
 
 console.log("line-chart-colors.test.cjs passed");

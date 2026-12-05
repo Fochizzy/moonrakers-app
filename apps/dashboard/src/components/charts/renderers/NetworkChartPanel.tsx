@@ -1,14 +1,16 @@
-import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { useId } from "react";
+
+import { getPlayerChartColor } from "@/lib/playerColor";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 
 import {
   asArray,
   asRecord,
-  resolvePlayerFallbackColor,
   toNumber,
   toText,
 } from "../chartUtils";
-import { ChartLabelStrip } from "./ChartLabels";
+import styles from "../AnalyticsChart.module.css";
+import { ChartFigure } from "./ChartLabels";
 
 type NetworkPlayer = {
   color: string;
@@ -34,7 +36,7 @@ const EDGE_BOW = 26;
 function buildPlayerDirectory(data: Record<string, unknown>) {
   const directory = new Map<string, NetworkPlayer>();
 
-  [...asArray(data.players), ...asArray(data.nodes)].forEach((entry, index) => {
+  [...asArray(data.players), ...asArray(data.nodes)].forEach((entry) => {
     const player = asRecord(entry);
     const id = toText(player.id).trim();
     if (!id) {
@@ -47,7 +49,7 @@ function buildPlayerDirectory(data: Record<string, unknown>) {
         player.name ?? player.playerName ?? player.label ?? player.displayName,
         "Player",
       ),
-      color: resolvePlayerFallbackColor(player.color, index),
+      color: getPlayerChartColor(id, toText(player.color)),
     });
   });
 
@@ -112,7 +114,13 @@ function buildEdges(data: Record<string, unknown>) {
     .filter((edge): edge is NetworkEdge => edge !== null);
 
   if (relationshipEntries.length > 0) {
-    return relationshipEntries;
+    // Published aliases can carry the same directed pair in several fields.
+    const unique = new Map<string, NetworkEdge>();
+    for (const edge of relationshipEntries) {
+      const key = JSON.stringify([edge.from, edge.to]);
+      if (!unique.has(key)) unique.set(key, edge);
+    }
+    return [...unique.values()];
   }
 
   const relationships = asRecord(data.relationships);
@@ -149,7 +157,7 @@ function buildPlayers(data: Record<string, unknown>, edges: NetworkEdge[]) {
       directory.set(id, {
         id,
         name: id,
-        color: resolvePlayerFallbackColor(null, directory.size),
+        color: getPlayerChartColor(id),
       });
     });
   });
@@ -201,42 +209,34 @@ function getEdgePath(
   const curveX = midX + (-dy / distance) * offset;
   const curveY = midY + (dx / distance) * offset;
 
-  return {
-    d: `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} Q ${curveX.toFixed(1)} ${curveY.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`,
-    labelX: curveX,
-    labelY: curveY,
+  const trimPoint = (point: { x: number; y: number }) => {
+    const distanceToCurve = Math.max(1, Math.hypot(curveX - point.x, curveY - point.y));
+    const ratio = (NODE_RADIUS + 4) / distanceToCurve;
+    return {
+      x: point.x + (curveX - point.x) * ratio,
+      y: point.y + (curveY - point.y) * ratio,
+    };
   };
+  const start = trimPoint(from);
+  const end = trimPoint(to);
+  return `M ${start.x.toFixed(1)} ${start.y.toFixed(1)} Q ${curveX.toFixed(1)} ${curveY.toFixed(1)} ${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
 }
-
-function shortenName(value: string) {
-  const normalized = value.trim();
-  return normalized.length > 12 ? `${normalized.slice(0, 11)}...` : normalized;
-}
-
 export function NetworkChartPanel({
   payload,
 }: {
-  payload: {
-    data: Record<string, unknown>;
-    subtitle?: string;
-    title?: string;
-  };
+  payload: { data: Record<string, unknown>; subtitle?: string; title?: string };
 }) {
+  const markerId = useId();
   const edges = buildEdges(payload.data).sort((left, right) => right.weight - left.weight);
   const players = buildPlayers(payload.data, edges);
   const meta = asRecord(payload.data.meta);
   const requestedFocusPlayerId = toText(
     payload.data.focusPlayerId ?? payload.data.playerId ?? meta.focusPlayerId,
   ).trim();
-  const focusedPlayer =
-    players.find((player) => player.id === requestedFocusPlayerId) ?? null;
+  const focusedPlayer = players.find((player) => player.id === requestedFocusPlayerId) ?? null;
   const positions = getNodePositions(players, focusedPlayer?.id ?? null);
   const maxWeight = Math.max(1, ...edges.map((edge) => edge.weight));
-  const focusedSummaryEdges = focusedPlayer
-    ? edges.filter(
-        (edge) => edge.from === focusedPlayer.id || edge.to === focusedPlayer.id,
-      )
-    : edges;
+  const playerNames = new Map(players.map((player) => [player.id, player.name]));
 
   if (edges.length === 0 || players.length === 0) {
     return (
@@ -249,218 +249,80 @@ export function NetworkChartPanel({
   }
 
   return (
-    <div className="view-stack">
+    <ChartFigure
+      data={{
+        columns: ["From player", "To player", "Recorded weight", "Recorded totals"],
+        rows: edges.map((edge) => [playerNames.get(edge.from), playerNames.get(edge.to), edge.weight, edge.detail]),
+      }}
+      description="Arrows point from the assisting player to the recipient. Thicker arrows carry more weight."
+      family="Assist Flow Network"
+      title="Who helped whom"
+    >
+      {focusedPlayer && (
+        <p className={styles.focusStatus} role="status" key={focusedPlayer.id}>
+          Focus: {focusedPlayer.name}
+        </p>
+      )}
+      <svg
+        aria-label="Assist network diagram"
+        className={styles.network}
+        data-focus-player-id={focusedPlayer?.id}
+        role="img"
+        viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+      >
+        <defs>
+          <marker id={markerId} markerHeight="7" markerWidth="7" orient="auto" refX="7" refY="4" viewBox="0 0 8 8">
+            <path d="M 0 0 L 8 4 L 0 8 z" fill="var(--sub)" />
+          </marker>
+        </defs>
+        {edges.map((edge) => {
+          const from = positions.get(edge.from);
+          const to = positions.get(edge.to);
+          if (!from || !to) return null;
 
-      <DashboardPanel tone="success">
-        <div
-          style={{
-            display: "grid",
-            gap: "1rem",
-          }}
-        >
-          <ChartLabelStrip
-            family="Assist Flow Network"
-            series={[
-              { color: "var(--blue)", label: "Players" },
-              { color: "var(--accent)", label: "Assist Direction" },
-            ]}
-            xLabel="Source Player"
-            yLabel="Assist Weight"
-          />
-          {focusedPlayer ? (
-            <div
-              aria-live="polite"
-              role="status"
-              style={{
-                color: "var(--text-strong)",
-                fontSize: "0.9rem",
-                fontWeight: 800,
-              }}
-            >
-              Focus: {focusedPlayer.name}
-            </div>
-          ) : null}
-          <svg
-            aria-label="Assist network diagram"
-            data-focus-player-id={focusedPlayer?.id}
-            role="img"
-            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            style={{
-              background: "rgba(7, 12, 28, 0.56)",
-              border: "1px solid rgba(45, 212, 191, 0.18)",
-              borderRadius: "1rem",
-              minHeight: "320px",
-              width: "100%",
-            }}
-          >
-            <defs>
-              <marker
-                id="assist-network-arrow"
-                markerHeight="8"
-                markerWidth="8"
-                orient="auto"
-                refX="7"
-                refY="4"
-                viewBox="0 0 8 8"
-              >
-                <path d="M 0 0 L 8 4 L 0 8 z" fill="rgba(255,255,255,0.72)" />
-              </marker>
-            </defs>
+          const fromPlayer = players.find((player) => player.id === edge.from);
+          const isFocusEdge = !focusedPlayer || edge.from === focusedPlayer.id || edge.to === focusedPlayer.id;
+          const strokeWidth = 2.5 + (edge.weight / maxWeight) * 3.25;
 
-            {edges.map((edge) => {
-              const from = positions.get(edge.from);
-              const to = positions.get(edge.to);
-              if (!from || !to) {
-                return null;
-              }
+          return (
+            <path
+              key={edge.id}
+              d={getEdgePath(from, to, EDGE_BOW)}
+              fill="none"
+              markerEnd={`url(#${markerId})`}
+              opacity={isFocusEdge ? 1 : 0.36}
+              stroke={fromPlayer?.color ?? "var(--sub)"}
+              strokeLinecap="round"
+              strokeWidth={strokeWidth}
+            />
+          );
+        })}
+        {players.map((player, index) => {
+          const position = positions.get(player.id);
+          if (!position) return null;
 
-              const fromPlayer = players.find((player) => player.id === edge.from);
-              const isFocusEdge =
-                !focusedPlayer ||
-                edge.from === focusedPlayer.id ||
-                edge.to === focusedPlayer.id;
-              const strokeWidth = 1.75 + (edge.weight / maxWeight) * 4;
-              // The bow is perpendicular to the edge's own direction, so A→B
-              // and B→A already curve to opposite sides under one constant.
-              // Alternating the sign by position in the array cancelled that
-              // out whenever the two indices shared parity, drawing one curve
-              // over the other with both labels stacked on the same point.
-              const path = getEdgePath(from, to, EDGE_BOW);
-
-              return (
-                <g key={edge.id}>
-                  <path
-                    d={path.d}
-                    fill="none"
-                    markerEnd="url(#assist-network-arrow)"
-                    opacity={
-                      (0.52 + (edge.weight / maxWeight) * 0.34) *
-                      (isFocusEdge ? 1 : 0.2)
-                    }
-                    stroke={fromPlayer?.color ?? "rgba(255,255,255,0.72)"}
-                    strokeLinecap="round"
-                    strokeWidth={strokeWidth}
-                  />
-                  <text
-                    fill="rgba(226,232,240,0.84)"
-                    fontSize="12"
-                    fontWeight="700"
-                    textAnchor="middle"
-                    x={path.labelX}
-                    y={path.labelY - 8}
-                  >
-                    {edge.label}
-                  </text>
-                  <text
-                    fill="rgba(45,212,191,0.92)"
-                    fontSize="11"
-                    fontWeight="800"
-                    textAnchor="middle"
-                    x={path.labelX}
-                    y={path.labelY + 8}
-                  >
-                    {edge.weight.toFixed(Number.isInteger(edge.weight) ? 0 : 1)}
-                  </text>
-                </g>
-              );
-            })}
-
-            {players.map((player) => {
-              const position = positions.get(player.id);
-              if (!position) {
-                return null;
-              }
-
-              const isFocusedPlayer = player.id === focusedPlayer?.id;
-
-              return (
-                <g key={player.id}>
-                  <circle
-                    cx={position.x}
-                    cy={position.y}
-                    fill={player.color}
-                    opacity={isFocusedPlayer ? "0.42" : "0.18"}
-                    r={NODE_RADIUS + (isFocusedPlayer ? 15 : 10)}
-                  />
-                  <circle
-                    cx={position.x}
-                    cy={position.y}
-                    fill="rgba(7, 12, 28, 0.95)"
-                    r={NODE_RADIUS}
-                    stroke={player.color}
-                    strokeWidth={isFocusedPlayer ? "5" : "3"}
-                  />
-                  {isFocusedPlayer ? (
-                    <text
-                      aria-hidden="true"
-                      fill={player.color}
-                      fontSize="10"
-                      fontWeight="900"
-                      letterSpacing="1.5"
-                      textAnchor="middle"
-                      x={position.x}
-                      y={position.y - NODE_RADIUS - 20}
-                    >
-                      FOCUS
-                    </text>
-                  ) : null}
-                  <text
-                    fill="rgba(248,250,252,0.96)"
-                    fontSize="13"
-                    fontWeight="800"
-                    textAnchor="middle"
-                    x={position.x}
-                    y={position.y + NODE_RADIUS + 24}
-                  >
-                    {shortenName(player.name)}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-
-          <div
-            style={{
-              display: "grid",
-              gap: "0.6rem",
-              gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-            }}
-          >
-            {focusedSummaryEdges.slice(0, 6).map((edge) => (
-              <div
-                key={`summary-${edge.id}`}
-                style={{
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
-                  borderRadius: "0.75rem",
-                  background: "rgba(255, 255, 255, 0.035)",
-                  padding: "0.75rem",
-                }}
-              >
-                <div
-                  style={{
-                    color: "var(--text-strong)",
-                    fontWeight: 800,
-                  }}
-                >
-                  {edge.label}
-                </div>
-                <div
-                  style={{
-                    color: "var(--sub)",
-                    fontSize: "0.85rem",
-                    marginTop: "0.2rem",
-                  }}
-                >
-                  {edge.detail ??
-                    `Weight ${edge.weight.toFixed(
-                      Number.isInteger(edge.weight) ? 0 : 1,
-                    )}`}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </DashboardPanel>
-    </div>
+          const isFocused = player.id === focusedPlayer?.id;
+          return (
+            <g key={player.id}>
+              <circle
+                cx={position.x}
+                cy={position.y}
+                fill="var(--surface-alt)"
+                r={NODE_RADIUS}
+                stroke={player.color}
+                strokeDasharray={isFocused ? "4 3" : undefined}
+                strokeWidth={isFocused ? 7 : 4}
+              />
+              <text className={styles.networkNumber} fontSize="25" x={position.x} y={position.y}>
+                {index + 1}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <ol aria-label="Numbered players in the assist network" className={styles.networkKey}>
+        {players.map((player) => <li key={player.id}>{player.name}</li>)}
+      </ol>
+    </ChartFigure>
   );
 }

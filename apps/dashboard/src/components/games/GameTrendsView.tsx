@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -240,7 +241,7 @@ export function GameTrendsView({
         style={{
           display: "grid",
           gap: "var(--s5)",
-          gridTemplateColumns: "repeat(auto-fit, minmax(22rem, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 22rem), 1fr))",
         }}
       >
         <DashboardPanel padding="normal">
@@ -361,15 +362,15 @@ export function GameTrendsView({
               <summary className="details__summary">
                 Round-by-round leader table
               </summary>
-              <div className="table-scroll" style={{ marginTop: "var(--s3)" }}>
+              <TableScroll label="Round-by-round results" style={{ marginTop: "var(--s3)" }}>
                 <table className="data-table data-table--compact">
                   <thead>
                     <tr>
-                      <th>Round</th>
-                      <th className="col-text">Leader</th>
-                      <th>Prestige</th>
-                      <th>Margin</th>
-                      <th>Held to the end</th>
+                      <th scope="col">Round</th>
+                      <th scope="col" className="col-text">Leader</th>
+                      <th scope="col">Prestige</th>
+                      <th scope="col">Margin</th>
+                      <th scope="col">Held to the end</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -388,7 +389,7 @@ export function GameTrendsView({
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </details>
           </div>
         )}

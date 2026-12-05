@@ -32,11 +32,12 @@ assert.match(
   "expected AnalyticsControlRail to prefer short tab labels when a route provides them",
 );
 
-assert.match(
+assert.doesNotMatch(
   railSource,
-  /numberOfLines=\{tabVariant === "stacked" \? 3 : 1\}/,
-  "expected stacked analytics rails to allow up to three lines for narrow labels"
+  /numberOfLines|adjustsFontSizeToFit/,
+  "expected analytics rail labels to wrap at larger font sizes"
 );
+assert.match(railSource, /aria-pressed=\{active\}/, "expected current analytics choices to expose selected state");
 
 assert.match(
   railSource,

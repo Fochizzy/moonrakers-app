@@ -16,6 +16,8 @@ import ChartFocusCard from "./ChartFocusCard";
 import SeriesIdentityBadge from "./SeriesIdentityBadge";
 import SeriesIdentitySvgBadge from "./SeriesIdentitySvgBadge";
 import ChartStage from "./ChartStage";
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
 import Text from "@/components/ui/Text";
 import { buildLineSeriesIdentities } from "./lineSeriesIdentity";
 import {
@@ -162,9 +164,11 @@ export default function BumpChart({
         </View>
       ) : null}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      <ChartAxes horizontal="Recorded game" vertical={`Player rank by ${metric.label.toLowerCase()}`} />
+      <Text variant="caption">Scroll sideways to see later games.</Text>
+      <ScrollView horizontal tabIndex={0} role="region" accessibilityLabel="Scrollable player rank chart">
         <ChartStage tone="comparison" style={styles.chartStage} plotStyle={styles.chartStagePlot}>
-          <Svg width={chartWidth} height={innerHeight + 64}>
+          <Svg width={chartWidth} height={innerHeight + 64} aria-hidden>
             <Defs>
               <LinearGradient id={backgroundId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0%" stopColor={withChartAlpha(beamColor, 0.14)} />
@@ -398,7 +402,8 @@ export default function BumpChart({
             <Pressable
               key={`legend-${series.playerId}`}
               accessibilityRole="button"
-              accessibilityLabel={`Focus ${series.name ?? series.playerId}`}
+              accessibilityLabel={`Focus ${series.name}, rank ${series.latestRank}`}
+              aria-pressed={series.playerId === focusedSeries?.playerId}
               onPress={() =>
                 setFocusedPlayerIdState((current) =>
                   current === series.playerId ? null : series.playerId
@@ -440,7 +445,7 @@ export default function BumpChart({
                   />
                 </View>
               </View>
-              <Text style={[styles.legendMetric, { color: series.color }]}>
+              <Text style={styles.legendMetric}>
                 #{series.latestRank}
               </Text>
               <Text style={styles.legendHelper}>
@@ -453,6 +458,18 @@ export default function BumpChart({
             </Pressable>
           ))}
       </View>
+      <ChartDataView
+        metric={`Rank by ${metric.label.toLowerCase()}`}
+        series={series.map((row) => ({
+          id: row.playerId,
+          name: row.name,
+          color: row.color,
+          rows: row.ranks.map((rank, index) => ({
+            label: model.labels[index] || `Game ${index + 1}`,
+            value: `Rank ${rank}`,
+          })),
+        }))}
+      />
     </View>
   );
 }

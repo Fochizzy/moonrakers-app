@@ -17,6 +17,7 @@ import {
 import { normalizeOptionalSearchParam } from "@/lib/readSearchParam";
 
 import { ChartRenderer } from "./ChartRenderer";
+import { asRecord, toText } from "./chartUtils";
 import { getDashboardChartEntry } from "./chartCatalog";
 
 function renderSelect({
@@ -37,9 +38,13 @@ function renderSelect({
       emptyValues: emptyValueKeys,
     }) ?? "";
 
-  // A control that vanishes when its option list is empty makes the form look
-  // different from one chart to the next for no stated reason.
-  const isEmpty = options.length === 0;
+  if (options.length === 0) return null;
+
+  const normalizedOptions = options.map((option) => ({
+    ...option,
+    value: normalizeOptionalSearchParam(option.key, { emptyValues: emptyValueKeys }) ?? "",
+  }));
+  const hasCurrentOption = normalizedOptions.some((option) => option.value === normalizedDefaultValue);
 
   return (
     <label className="field toolbar__grow" key={name}>
@@ -48,25 +53,16 @@ function renderSelect({
         aria-label={ariaLabel}
         className="select"
         defaultValue={normalizedDefaultValue}
-        disabled={isEmpty}
         name={name}
       >
-        {isEmpty ? (
-          <option value="">Not available for this chart</option>
-        ) : (
-          options.map((option) => (
-            <option
-              key={option.key}
-              value={
-                normalizeOptionalSearchParam(option.key, {
-                  emptyValues: emptyValueKeys,
-                }) ?? ""
-              }
-            >
-              {option.label}
-            </option>
-          ))
+        {!hasCurrentOption && (
+          <option value={normalizedDefaultValue}>
+            {normalizedDefaultValue ? "Current selection" : `Select ${ariaLabel.toLowerCase()}`}
+          </option>
         )}
+        {normalizedOptions.map((option) => (
+          <option key={option.key} value={option.value}>{option.label}</option>
+        ))}
       </select>
     </label>
   );
@@ -94,6 +90,21 @@ export function ChartDetailView({
     !chartDatasetHasRenderableData(renderableDataset) &&
     Boolean(renderableDataset.emptyState);
 
+  const rendered = renderableDataset.data;
+  const meta = asRecord(rendered.meta);
+  const focusId = rendered.focusPlayerId ?? rendered.playerId ?? meta.focusPlayerId ?? activeControls.focusPlayerId;
+  const compareId = activeControls.opponentId ?? rendered.opponentId ?? rendered.comparePlayerId ?? rendered.compareId ?? meta.comparePlayerId ?? activeControls.comparePlayerId;
+  const allPlayerOptions = [...setup.focusPlayerOptions, ...setup.comparePlayerOptions, ...setup.opponentOptions];
+  const rendererData = {
+    ...rendered,
+    focusPlayerId: focusId,
+    comparePlayerId: compareId,
+    ...(activeControls.opponentId ? { opponentId: activeControls.opponentId } : {}),
+    primaryLabel: rendered.primaryLabel ?? allPlayerOptions.find((option) => option.key === toText(focusId))?.label,
+    comparisonLabel: rendered.comparisonLabel ?? allPlayerOptions.find((option) => option.key === toText(compareId))?.label,
+  };
+  const hasOptions = [setup.focusPlayerOptions, setup.comparePlayerOptions, setup.metricOptions,
+    setup.lineModeOptions, setup.opponentOptions].some((options) => options.length > 0);
   return (
     <section className="view-stack">
       <PageHeader
@@ -110,45 +121,48 @@ export function ChartDetailView({
         title={resolveChartPresentationTitle(renderableDataset.title, entry.title)}
       />
 
-      <DashboardPanel padding="normal">
-        <form className="toolbar">
-          {renderSelect({
-            ariaLabel: "Focus Player",
-            defaultValue: activeControls.focusPlayerId,
-            name: "focusPlayerId",
-            options: setup.focusPlayerOptions,
-          })}
-          {renderSelect({
-            ariaLabel: "Compare Player",
-            defaultValue: activeControls.comparePlayerId,
-            name: "comparePlayerId",
-            options: setup.comparePlayerOptions,
-          })}
-          {renderSelect({
-            ariaLabel: "Metric",
-            defaultValue: activeControls.metricKey,
-            name: "metricKey",
-            options: setup.metricOptions,
-          })}
-          {renderSelect({
-            ariaLabel: "Line Mode",
-            defaultValue: activeControls.lineMode,
-            name: "lineMode",
-            options: setup.lineModeOptions,
-          })}
-          {renderSelect({
-            ariaLabel: "Opponent",
-            defaultValue: activeControls.opponentId,
-            emptyValueKeys: ["none"],
-            name: "opponentId",
-            options: setup.opponentOptions,
-          })}
+      {hasOptions && (
+        <DashboardPanel padding="normal">
+          <h2 className="panel-title" id="chart-options-heading">Chart options</h2>
+          <form aria-labelledby="chart-options-heading" className="toolbar">
+            {renderSelect({
+              ariaLabel: "Focus Player",
+              defaultValue: activeControls.focusPlayerId,
+              name: "focusPlayerId",
+              options: setup.focusPlayerOptions,
+            })}
+            {renderSelect({
+              ariaLabel: "Compare Player",
+              defaultValue: activeControls.comparePlayerId,
+              name: "comparePlayerId",
+              options: setup.comparePlayerOptions,
+            })}
+            {renderSelect({
+              ariaLabel: "Metric",
+              defaultValue: activeControls.metricKey,
+              name: "metricKey",
+              options: setup.metricOptions,
+            })}
+            {renderSelect({
+              ariaLabel: "Line Mode",
+              defaultValue: activeControls.lineMode,
+              name: "lineMode",
+              options: setup.lineModeOptions,
+            })}
+            {renderSelect({
+              ariaLabel: "Opponent",
+              defaultValue: activeControls.opponentId,
+              emptyValueKeys: ["none"],
+              name: "opponentId",
+              options: setup.opponentOptions,
+            })}
 
-          <button className="btn btn--primary" type="submit">
-            Update chart
-          </button>
-        </form>
-      </DashboardPanel>
+            <button className="btn btn--primary" type="submit">
+              Update chart
+            </button>
+          </form>
+        </DashboardPanel>
+      )}
 
       {shouldShowEmptyState ? (
         <EmptyStatePanel
@@ -162,7 +176,7 @@ export function ChartDetailView({
       ) : (
         <ChartRenderer
           chartKey={chartKey}
-          payload={stripPlaceholderChartPresentation(renderableDataset)}
+          payload={stripPlaceholderChartPresentation({ ...renderableDataset, data: rendererData })}
         />
       )}
     </section>

@@ -87,6 +87,7 @@ export default function ReplayChart({
         statKey={statKey}
         title={title}
         subtitle="Replay progression"
+        horizontalLabel="Recorded turn"
         scopedPlayerIds={safePlayers.map((player) => player.id)}
         showHeader={showHeader}
       />

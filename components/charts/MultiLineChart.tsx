@@ -27,6 +27,7 @@ type Props = {
   onChangeMode?: (mode: LineMode) => void;
   showModeSelector?: boolean;
   showHeader?: boolean;
+  horizontalLabel?: string;
 };
 
 function MultiLineChart({
@@ -40,6 +41,7 @@ function MultiLineChart({
   onChangeMode,
   showModeSelector = false,
   showHeader = true,
+  horizontalLabel,
 }: Props) {
   return (
     <LineChart
@@ -54,6 +56,7 @@ function MultiLineChart({
       onChangeMode={onChangeMode}
       showModeSelector={showModeSelector}
       showHeader={showHeader}
+      horizontalLabel={horizontalLabel}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { formatCount, formatDecimal } from "@/lib/formatNumber";
@@ -110,18 +111,18 @@ export function StatsPreview({ families }: { families: PreviewStatFamily[] }) {
           title="Ratings table"
         />
 
-        <div className="table-scroll">
+        <TableScroll label="Ratings table">
           <table className="data-table preview-table">
             <thead>
               <tr>
-                <th className="col-text">#</th>
-                <th className="col-text">Player</th>
-                <th>Games</th>
-                <th>Wins</th>
-                <th>Win Rate</th>
-                <th>Prestige / Game</th>
-                <th>Score / Game</th>
-                <th>ELO</th>
+                <th scope="col" className="col-text">#</th>
+                <th scope="col" className="col-text">Player</th>
+                <th scope="col">Games</th>
+                <th scope="col">Wins</th>
+                <th scope="col">Win Rate</th>
+                <th scope="col">Prestige / Game</th>
+                <th scope="col">Score / Game</th>
+                <th scope="col">ELO</th>
               </tr>
             </thead>
             <tbody>
@@ -148,7 +149,7 @@ export function StatsPreview({ families }: { families: PreviewStatFamily[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </DashboardPanel>
 
       {/* Naming 148 metrics is not the same as showing one. This is the same
@@ -160,13 +161,13 @@ export function StatsPreview({ families }: { families: PreviewStatFamily[] }) {
           title="What the numbers look like"
         />
 
-        <div className="table-scroll">
+        <TableScroll label="Preview metric values">
           <table className="data-table preview-metric-table">
             <thead>
               <tr>
-                <th className="col-text">Metric</th>
+                <th scope="col" className="col-text">Metric</th>
                 {PREVIEW_LEAGUE_ROWS.map((player) => (
-                  <th key={player.id}>{player.name}</th>
+                  <th scope="col" key={player.id}>{player.name}</th>
                 ))}
               </tr>
             </thead>
@@ -204,7 +205,7 @@ export function StatsPreview({ families }: { families: PreviewStatFamily[] }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
 
         <p className="preview-note">
           Bold is the leading value where one end of the row is the good end.

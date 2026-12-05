@@ -19,9 +19,8 @@ import {
 } from "@/utils/playstyleCorrelationEngine";
 import { buildPlaystyleSamples, type PlaystyleSample } from "@/utils/playstyleEngine";
 import { buildPlaystyleInsights } from "@/utils/playstyleInsights";
-import { COLORS } from "@/utils/colors";
+import { COLORS, getPlayerChartColor } from "@/utils/colors";
 import type { Game, Player } from "@/utils/statsEngine";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
 
 type Props = {
   authProfileId?: string | null;
@@ -118,8 +117,6 @@ function getCorrelationStory(row: PlaystyleCorrelationRow, minGames: number) {
 function buildScatterPoints(
   samples: PlaystyleSample[],
   metricKey: PlaystyleCorrelationKey,
-  colorMap: Map<string, string>,
-  singleColor?: string
 ) {
   return samples
     .filter(
@@ -129,9 +126,11 @@ function buildScatterPoints(
     )
     .map<PlaystyleScatterPoint>((sample) => ({
       id: `${sample.gameId}-${sample.playerId}-${metricKey}`,
+      playerId: sample.playerId,
+      playerName: sample.playerName,
       x: sample.stayAtBaseRate as number,
       y: getMetricValue(sample, metricKey),
-      color: singleColor ?? colorMap.get(sample.playerId) ?? COLORS.cyan,
+      color: getPlayerChartColor(sample.playerId),
     }));
 }
 
@@ -145,7 +144,7 @@ function buildBaseWinRate(samples: PlaystyleSample[], includeBaseTurns: boolean)
 
 function chunkPlayerTabItems(
   items: ReadonlyArray<{ key: string; label: string }>,
-  chunkSize = 4
+  chunkSize = 2
 ) {
   const rows: Array<Array<{ key: string; label: string }>> = [];
 
@@ -243,7 +242,6 @@ function ScopePanel({
   chartKeys,
   chartSamples,
   chartSubtitlePrefix,
-  colorMap,
   singleColor,
 }: {
   eyebrow: string;
@@ -254,7 +252,6 @@ function ScopePanel({
   chartKeys: PlaystyleCorrelationKey[];
   chartSamples: PlaystyleSample[];
   chartSubtitlePrefix: string;
-  colorMap: Map<string, string>;
   singleColor?: string;
 }) {
   return (
@@ -272,7 +269,7 @@ function ScopePanel({
       <View style={styles.chartList}>
         {chartKeys.map((key) => {
           const row = rows.find((entry) => entry.key === key);
-          const points = buildScatterPoints(chartSamples, key, colorMap, singleColor);
+          const points = buildScatterPoints(chartSamples, key);
           const subtitle = row
             ? `${chartSubtitlePrefix} r = ${row.value.toFixed(2)}`
             : chartSubtitlePrefix;
@@ -302,24 +299,6 @@ export default function PlaystyleSection({
   selectedPlayerId,
   onSelectPlayer,
 }: Props) {
-  const playerColorMap = useMemo(() => {
-    const map = new Map<string, string>();
-
-    for (const player of players) {
-      if (player?.id) {
-        map.set(player.id, getPlayerAccentColor(player?.color));
-      }
-    }
-
-    for (const player of leaderboard) {
-      if (player?.id && !map.has(player.id)) {
-        map.set(player.id, getPlayerAccentColor(player.color));
-      }
-    }
-
-    return map;
-  }, [leaderboard, players]);
-
   const samples = useMemo(() => buildPlaystyleSamples(players, games), [games, players]);
   const orderedLeaderboard = useMemo(
     () =>
@@ -413,7 +392,7 @@ export default function PlaystyleSection({
     );
   }
 
-  const accentColor = getPlayerAccentColor(resolvedPlayer.color);
+  const accentColor = getPlayerChartColor(resolvedPlayer.id, resolvedPlayer.color);
 
   return (
     <View style={styles.card}>
@@ -497,7 +476,6 @@ export default function PlaystyleSection({
         chartKeys={PERSONAL_CHART_KEYS}
         chartSamples={personalSamples}
         chartSubtitlePrefix="Your games"
-        colorMap={playerColorMap}
         singleColor={accentColor}
       />
 
@@ -510,7 +488,6 @@ export default function PlaystyleSection({
         chartKeys={GLOBAL_CHART_KEYS}
         chartSamples={samples}
         chartSubtitlePrefix="All tracked rows"
-        colorMap={playerColorMap}
       />
     </View>
   );

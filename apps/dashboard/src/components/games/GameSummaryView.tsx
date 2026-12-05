@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -206,12 +207,13 @@ export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
             title="No timeline data"
           />
         ) : (
-          <div className="table-scroll">
+          <TableScroll label="Turn-by-turn replay">
             <table className="data-table data-table--compact">
               <thead>
                 <tr>
                   {REPLAY_COLUMNS.map((heading) => (
                     <th
+                      scope="col"
                       className={heading === "Player" ? "col-text" : undefined}
                       key={heading}
                     >
@@ -247,7 +249,7 @@ export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </DashboardPanel>
     </section>

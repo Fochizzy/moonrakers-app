@@ -78,4 +78,5 @@ export function assignDistinctAccents(
   return accents;
 }
 
+export { getPlayerChartColor } from "../../../../utils/colors";
 export { normalizePlayerColor };

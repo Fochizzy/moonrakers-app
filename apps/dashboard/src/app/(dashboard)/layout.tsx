@@ -25,6 +25,9 @@ export default async function DashboardLayout({
 
   return (
     <div className="dashboard-shell">
+      <a className="btn dashboard-skip-link" href="#dashboard-content">
+        Skip to main content
+      </a>
       <div className="dashboard-sidebar-rail">
         <DashboardSidebar />
       </div>
@@ -35,7 +38,9 @@ export default async function DashboardLayout({
           profileName={profileName}
           signedInPlayerId={userId}
         />
-        <main className="dashboard-main-slot">{children}</main>
+        <main className="dashboard-main-slot" id="dashboard-content" tabIndex={-1}>
+          {children}
+        </main>
         <SiteFooter />
       </div>
     </div>

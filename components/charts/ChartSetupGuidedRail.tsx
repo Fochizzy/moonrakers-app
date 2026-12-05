@@ -1,7 +1,8 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import ActionButton from "@/components/ui/ActionButton";
+import FocusPressable from "@/components/ui/FocusPressable";
 import Text from "@/components/ui/Text";
 
 import ChartStage from "./ChartStage";
@@ -72,9 +73,9 @@ export function ChartSetupStageShell({
             ) : null}
           </View>
           {completed && onEdit ? (
-            <Pressable onPress={onEdit} style={styles.editChip}>
+            <FocusPressable accessibilityRole="button" accessibilityLabel={`Edit ${displayTitle}`} onPress={onEdit} style={styles.editChip}>
               <Text style={styles.editText}>Edit</Text>
-            </Pressable>
+            </FocusPressable>
           ) : null}
         </View>
       ) : null}
@@ -150,6 +151,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   editChip: {
+    minHeight: 48,
+    justifyContent: "center",
     borderRadius: 999,
     borderWidth: 1,
     borderColor: withChartAlpha(CHART_COLORS.blue, 0.35),

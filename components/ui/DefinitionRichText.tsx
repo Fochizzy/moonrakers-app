@@ -75,6 +75,7 @@ export default function DefinitionRichText({
             <Text
               key={`term-${segment.metric ?? segment.category ?? index}-${index}`}
               variant={variant}
+              accessibilityRole="link"
               onLongPress={() =>
                 setPreviewTarget({
                   metric: segment.metric ?? null,

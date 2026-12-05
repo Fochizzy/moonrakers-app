@@ -116,7 +116,7 @@ describe("PreviewView", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Heatmap" }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/darker is higher/i)).toBeInTheDocument();
+    expect(screen.getByText("Brighter cells indicate higher values.")).toBeInTheDocument();
   });
 
   it("steps through the catalog with the next control", async () => {

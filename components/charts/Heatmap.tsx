@@ -1,10 +1,11 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import React, { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
 import Text from "@/components/ui/Text";
 import { getMetricOrFallback } from "@/utils/metricMap";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { CHART_COLORS } from "./chartVisualSystem";
 import ChartFocusCard from "./ChartFocusCard";
 import ChartStage from "./ChartStage";
@@ -89,10 +90,6 @@ function stdDev(values: number[]): number {
 
 function safeDivide(numerator: number, denominator: number): number {
   return denominator > 0 ? numerator / denominator : 0;
-}
-
-function getPlayerColor(color?: string, index = 0): string {
-  return getPlayerAccentColor(resolveStoredPlayerColor(color, index));
 }
 
 function formatDisplayValue(
@@ -333,7 +330,6 @@ function buildMatrixRow(
   points: SnapshotPoint[],
   metricKey: string,
   mode: HeatmapMode,
-  playerIndex: number
 ): SummarizedMatrixRow {
   const rawValues = points.map((point) =>
     resolveMetricValue(point.snapshot?.[player.id], metricKey, point, player.id)
@@ -405,7 +401,7 @@ function buildMatrixRow(
     id: player.id,
     label: player.name,
     shortLabel: player.name,
-    color: getPlayerColor(player.color, playerIndex),
+    color: getPlayerChartColor(player.id, player.color),
     cells,
     summary: {
       average: avg,
@@ -477,8 +473,8 @@ export default function Heatmap({
   }, [statKey, selectedMode, sortMode, scopedPlayerIds?.join("|")]);
 
   const matrix = useMemo(() => {
-    const baseRows = visiblePlayers.map((player, index) =>
-      buildMatrixRow(player, safeData, statKey, selectedMode, index)
+    const baseRows = visiblePlayers.map((player) =>
+      buildMatrixRow(player, safeData, statKey, selectedMode)
     );
     return sortRows(baseRows, sortMode);
   }, [visiblePlayers, safeData, statKey, selectedMode, sortMode]);
@@ -585,6 +581,8 @@ export default function Heatmap({
         />
       ) : null}
 
+      <ChartAxes horizontal="Recorded snapshot" vertical="Player" />
+      <Text variant="caption">Scroll sideways to see all snapshots. The cells show {selectedModeLabel.toLowerCase()} values.</Text>
       <ChartStage
         tone="comparison"
         style={styles.gridStage}
@@ -601,16 +599,11 @@ export default function Heatmap({
       </ChartStage>
 
       <View style={styles.sectionCompact}>
-        <Text style={styles.detailTitle}>Cell</Text>
+        <Text accessibilityRole="header" style={styles.detailTitle}>Heatmap options</Text>
 
         <View style={styles.controlGroup}>
           <Text style={styles.controlLabel}>Sort</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.underlineScroll}
-          >
-            <ChartUnderlineTabs
+          <ChartUnderlineTabs
               items={SORT_OPTIONS.map((option) => ({
                 key: option.key,
                 label: option.label,
@@ -618,17 +611,11 @@ export default function Heatmap({
               activeKey={sortMode}
               onChange={(nextKey) => setSortMode(nextKey as SortMode)}
             />
-          </ScrollView>
         </View>
 
         <View style={styles.controlGroup}>
           <Text style={styles.controlLabel}>Color Mode</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.underlineScroll}
-          >
-            <ChartUnderlineTabs
+          <ChartUnderlineTabs
               items={MODE_OPTIONS.filter((option) =>
                 resolvedAllowedModes.includes(option.key)
               ).map((option) => ({
@@ -638,7 +625,6 @@ export default function Heatmap({
               activeKey={selectedMode}
               onChange={(nextKey) => setSelectedMode(nextKey as HeatmapMode)}
             />
-          </ScrollView>
         </View>
 
         {selectedCell ? (
@@ -657,6 +643,18 @@ export default function Heatmap({
           </Text>
         )}
       </View>
+      <ChartDataView
+        metric={`${metric.label} heatmap, ${selectedModeLabel.toLowerCase()}`}
+        series={matrix.map((row) => ({
+          id: row.id,
+          name: row.label ?? row.id,
+          color: row.color,
+          rows: row.cells.map((cell, index) => ({
+            label: safeData[index]?.label || `Snapshot ${cell.round}`,
+            value: cell.text ?? formatDisplayValue(cell.displayValue, selectedMode, statKey),
+          })),
+        }))}
+      />
     </View>
   );
 }

@@ -1,6 +1,5 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import { getChartMetricValue } from "@/utils/chartMetricValue";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
 import type { SnapshotPoint, StorePlayer } from "@/utils/charts";
 
 type SimplePlayer = Pick<StorePlayer, "id" | "name" | "color">;
@@ -27,19 +26,8 @@ export type ConsistencyBandModel = {
   medianLeader: ConsistencyBandRow | null;
 };
 
-const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6", "#EF4444"];
-
 function playerName(player?: SimplePlayer | null) {
   return String(player?.name || "Unknown").trim() || "Unknown";
-}
-
-function playerColor(player?: SimplePlayer | null, index = 0) {
-  const color = String(player?.color || "").trim();
-  if (/^#|^rgb|^hsl/i.test(color)) return color;
-  if (color) {
-    return getPlayerAccentColor(resolveStoredPlayerColor(color, index));
-  }
-  return FALLBACK_COLORS[index % FALLBACK_COLORS.length]!;
 }
 
 function round(value: number, digits = 2) {
@@ -78,7 +66,7 @@ export function buildConsistencyBandModel(args: {
   const data = Array.isArray(args.data) ? args.data : [];
   const metricKey = String(args.metricKey || "totalPrestige");
 
-  const series = players.map((player, index) => {
+  const series = players.map((player) => {
     const values = data.map((point) =>
       getChartMetricValue(point?.snapshot?.[player.id], metricKey)
     );
@@ -91,7 +79,7 @@ export function buildConsistencyBandModel(args: {
     return {
       playerId: player.id,
       name: playerName(player),
-      color: playerColor(player, index),
+      color: getPlayerChartColor(player.id, player.color),
       values,
       low,
       high,

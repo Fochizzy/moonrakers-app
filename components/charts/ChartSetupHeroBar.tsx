@@ -19,6 +19,8 @@ type Props = {
   preview: ChartPreviewKind;
   tone: ChartTone;
   setupOpen: boolean;
+  canOpen: boolean;
+  onOpenChart: () => void;
   onToggleSetup: () => void;
   onBackToCommand: () => void;
 };
@@ -30,6 +32,8 @@ export default function ChartSetupHeroBar({
   preview,
   tone,
   setupOpen,
+  canOpen,
+  onOpenChart,
   onToggleSetup,
   onBackToCommand,
 }: Props) {
@@ -41,9 +45,9 @@ export default function ChartSetupHeroBar({
         </View>
 
         <View style={styles.copy}>
-          <Text style={styles.eyebrow}>Charts</Text>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.takeaway} numberOfLines={1}>
+          <Text variant="eyebrow">Charts</Text>
+          <Text variant="sectionTitle" accessibilityRole="header" style={styles.title}>{title}</Text>
+          <Text variant="caption">
             {takeaway}
           </Text>
         </View>
@@ -60,14 +64,18 @@ export default function ChartSetupHeroBar({
       ) : null}
 
       <View style={styles.actions}>
+        {!setupOpen && canOpen ? (
+          <ActionButton title="Open Chart" onPress={onOpenChart} style={styles.actionButton} />
+        ) : null}
         <ActionButton
           title={setupOpen ? "Close Setup" : "Edit Setup"}
           variant="secondary"
+          expanded={setupOpen}
           onPress={onToggleSetup}
           style={styles.actionButton}
         />
         <ActionButton
-          title="Command"
+          title="Home"
           variant="ghost"
           onPress={onBackToCommand}
           style={styles.actionButton}
@@ -99,22 +107,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
     gap: 2,
   },
-  eyebrow: {
-    color: CHART_COLORS.blue,
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
-  },
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 20,
     fontWeight: "900",
-  },
-  takeaway: {
-    color: CHART_COLORS.sub,
-    fontSize: 12,
-    lineHeight: 17,
   },
   chipRow: {
     flexDirection: "row",

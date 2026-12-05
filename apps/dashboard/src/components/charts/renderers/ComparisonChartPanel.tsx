@@ -1,22 +1,11 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Label,
-  LabelList,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar } from "recharts";
 
 import { getMetricOrFallback } from "../../../../../../utils/metricMap";
-import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 
-import { asArray, asRecord, toNumber, toText } from "../chartUtils";
-import { ChartLabelStrip, formatChartValue, formatMetricLabel } from "./ChartLabels";
+import { asArray, asRecord, resolveComparisonPlayers, toNumber, toText } from "../chartUtils";
+import { CategoricalBarPlot } from "./CategoricalBarPlot";
+import { ChartFigure, formatMetricLabel } from "./ChartLabels";
 
 function buildRows(data: Record<string, unknown>) {
   const directRows = asArray(data.rows).map((entry, index) => {
@@ -34,12 +23,7 @@ function buildRows(data: Record<string, unknown>) {
 
   const primary = asRecord(data.primary);
   const comparison = asRecord(data.comparison);
-  const keys = Array.from(
-    new Set([
-      ...Object.keys(primary),
-      ...Object.keys(comparison),
-    ]),
-  );
+  const keys = Array.from(new Set([...Object.keys(primary), ...Object.keys(comparison)]));
 
   return keys
     .map((key) => ({
@@ -53,101 +37,48 @@ function buildRows(data: Record<string, unknown>) {
 export function ComparisonChartPanel({
   payload,
 }: {
-  payload: {
-    data: Record<string, unknown>;
-    subtitle?: string;
-    title?: string;
-  };
+  payload: { data: Record<string, unknown>; subtitle?: string; title?: string };
 }) {
   const rows = buildRows(payload.data);
-  const focusLabel = toText(payload.data.primaryLabel, "Focus");
-  const compareLabel = toText(payload.data.comparisonLabel, "Compare");
-  const metricKey = toText(
-    payload.data.activeMetricKey ?? payload.data.metricKey ?? payload.data.statKey,
-  );
-  const metricLabel = metricKey ? getMetricOrFallback(metricKey).label : "Value";
-  const xLabel = "Shared Game";
+  if (!rows.length) {
+    return (
+      <EmptyStatePanel
+        eyebrow="Comparison Family"
+        title="No comparison rows returned"
+        copy="These players have no finished games in common yet."
+      />
+    );
+  }
+
+  const { focus, compare } = resolveComparisonPlayers(payload.data);
+  const hasCompare = rows.some((row) => row.compare !== null);
+  const metricKey = toText(payload.data.activeMetricKey ?? payload.data.metricKey ?? payload.data.statKey);
+  const gameRows = asArray(payload.data.rows).some((row) => row.gameId) ||
+    rows.every((row) => /^(game\s|#\d|g\d)/i.test(row.label));
+  const category = gameRows ? "Shared game" : "Metric";
+  const metricLabel = gameRows && metricKey ? getMetricOrFallback(metricKey).label : "Recorded value";
+  const title = hasCompare
+    ? `${focus.label} vs ${compare.label}${gameRows ? ` by ${metricLabel.toLowerCase()}` : " by metric"}`
+    : `${focus.label} by ${gameRows ? "game" : "metric"}`;
+  const series = hasCompare ? [focus, compare] : [focus];
 
   return (
-    <div className="view-stack">
-
-      {rows.length > 0 ? (
-        <DashboardPanel tone="blue">
-          <div style={{ display: "grid", gap: "0.9rem" }}>
-            <ChartLabelStrip
-            family="Comparison Family"
-              series={[
-                { color: "var(--blue)", label: focusLabel },
-                { color: "var(--accent)", label: compareLabel },
-              ]}
-              xLabel={xLabel}
-              yLabel={metricLabel}
-            />
-          <div style={{ width: "100%", height: 390 }}>
-            <ResponsiveContainer>
-              <BarChart data={rows} margin={{ bottom: 34, left: 10, right: 14, top: 28 }}>
-                <CartesianGrid stroke="var(--grid)" vertical={false} />
-                <XAxis dataKey="label" height={54} stroke="var(--sub)">
-                  <Label
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    offset={-8}
-                    position="insideBottom"
-                    value={xLabel}
-                  />
-                </XAxis>
-                <YAxis stroke="var(--sub)" width={62}>
-                  <Label
-                    angle={-90}
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    position="insideLeft"
-                    value={metricLabel}
-                  />
-                </YAxis>
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: "1rem",
-                    border: "1px solid rgba(168, 85, 247, 0.24)",
-                    background: "rgba(7, 12, 28, 0.94)",
-                    color: "#fff",
-                  }}
-                />
-                <Legend />
-                <Bar dataKey="focus" fill="var(--blue)" name={focusLabel} radius={[10, 10, 0, 0]}>
-                  <LabelList
-                    dataKey="focus"
-                    fill="rgba(248,250,252,0.92)"
-                    fontSize={12}
-                    fontWeight={800}
-                    formatter={formatChartValue}
-                    position="top"
-                  />
-                </Bar>
-                <Bar dataKey="compare" fill="var(--accent)" name={compareLabel} radius={[10, 10, 0, 0]}>
-                  <LabelList
-                    dataKey="compare"
-                    fill="rgba(248,250,252,0.92)"
-                    fontSize={12}
-                    fontWeight={800}
-                    formatter={formatChartValue}
-                    position="top"
-                  />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          </div>
-        </DashboardPanel>
-      ) : (
-        <EmptyStatePanel
-          eyebrow="Comparison Family"
-          title="No comparison rows returned"
-          copy="These players have no finished games in common yet."
-        />
-      )}
-    </div>
+    <ChartFigure
+      data={{
+        columns: [category, ...series.map((player) => player.label)],
+        rows: rows.map((row) => hasCompare ? [row.label, row.focus, row.compare] : [row.label, row.focus]),
+      }}
+      family="Comparison Family"
+      series={series}
+      title={title}
+      tone="blue"
+      xLabel={metricLabel}
+      yLabel={category}
+    >
+      <CategoricalBarPlot rows={rows}>
+        <Bar dataKey="focus" fill={focus.color} isAnimationActive={false} name={focus.label} radius={3} />
+        {hasCompare && <Bar dataKey="compare" fill={compare.color} isAnimationActive={false} name={compare.label} radius={3} />}
+      </CategoricalBarPlot>
+    </ChartFigure>
   );
 }

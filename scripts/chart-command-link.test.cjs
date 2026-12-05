@@ -15,19 +15,19 @@ const heroBarSource = fs.readFileSync(
 assert.match(
   source,
   /from "@\/utils\/appRoutes"/,
-  "expected the charts hub to import the shared app route helpers for Command navigation"
+  "expected the charts hub to import the shared app route helpers for Home navigation"
 );
 
 assert.match(
   source,
-  /<ChartSetupHeroBar[\s\S]*onBackToCommand=\{\(\) => router\.push\(buildHomeRoute\(\)\)\}/,
-  "expected the charts hub hero shell to wire the shared Command route into ChartSetupHeroBar"
+  /<ChartSetupHeroBar[\s\S]*onBackToCommand=\{\(\) => router\.dismissTo\(buildHomeRoute\(\)\)\}/,
+  "expected the charts hub hero shell to wire the shared Home route into ChartSetupHeroBar"
 );
 
 assert.match(
   heroBarSource,
-  /<ActionButton[\s\S]*title="Command"[\s\S]*onPress=\{onBackToCommand\}[\s\S]*\/>/,
-  "expected ChartSetupHeroBar to render a Command action button"
+  /<ActionButton[\s\S]*title="Home"[\s\S]*onPress=\{onBackToCommand\}[\s\S]*\/>/,
+  "expected ChartSetupHeroBar to render a Home action button"
 );
 
 console.log("chart-command-link.test.cjs passed");

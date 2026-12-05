@@ -7,6 +7,7 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { getPlayerChartColor } from "@/lib/playerColor";
 
 export type DashboardPlayerOption = {
   id: string;
@@ -32,7 +33,9 @@ export function DashboardTopbar({
   const [playerSearch, setPlayerSearch] = useState("");
   const [isFocusPending, startFocusTransition] = useTransition();
   const deferredPlayerSearch = useDeferredValue(playerSearch);
-  const profileAccent = favoriteColor?.trim() || "var(--gold)";
+  const profileAccent = favoriteColor?.trim()
+    ? getPlayerChartColor("", favoriteColor)
+    : "var(--gold)";
   const requestedFocusPlayerId =
     searchParams?.get("focusPlayerId")?.trim() || signedInPlayerId;
   const selectedOption =

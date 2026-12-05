@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  Pressable,
   StyleProp,
   StyleSheet,
   View,
@@ -11,6 +10,7 @@ import PlayerSearchPicker, {
   type PlayerSearchPickerInputProps,
   type PlayerSearchPickerItem,
 } from "@/components/players/PlayerSearchPicker";
+import FocusPressable from "@/components/ui/FocusPressable";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { COLORS } from "@/utils/colors";
@@ -77,12 +77,12 @@ export default function AnalyticsControlRail({
           {tabs.map((tab) => {
             const active = tab.key === activeTabKey;
             return (
-              <Pressable
+              <FocusPressable
                 key={tab.key}
                 onPress={onTabChange ? () => onTabChange(tab.key) : undefined}
-                accessibilityRole="tab"
+                accessibilityRole="button"
                 accessibilityLabel={tab.label}
-                accessibilityState={{ selected: tab.key === activeTabKey }}
+                aria-pressed={active}
                 style={[
                   styles.tabButton,
                   tabVariant === "stacked" && styles.tabButtonStacked,
@@ -92,7 +92,7 @@ export default function AnalyticsControlRail({
                 ]}
               >
                 <Text
-                  numberOfLines={tabVariant === "stacked" ? 3 : 1}
+                  variant="caption"
                   style={[
                     styles.tabButtonText,
                     active && styles.tabButtonTextActive,
@@ -109,7 +109,7 @@ export default function AnalyticsControlRail({
                     ]}
                   />
                 ) : null}
-              </Pressable>
+              </FocusPressable>
             );
           })}
         </View>
@@ -155,6 +155,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tabButton: {
+    minHeight: 48,
     minWidth: 0,
     flexGrow: 1,
     flexBasis: "30%",
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     color: "#AFC3E8",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,

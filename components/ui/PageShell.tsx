@@ -112,9 +112,9 @@ export default function PageShell({
         compact ? styles.contentCompact : null,
         contentContainerStyle,
         {
-          paddingTop: resolvedPaddingTop + insets.top,
+          paddingTop: resolvedPaddingTop + (edges.includes("top") ? 0 : insets.top),
           paddingRight: resolvedPaddingRight,
-          paddingBottom: resolvedPaddingBottom + insets.bottom,
+          paddingBottom: resolvedPaddingBottom + (edges.includes("bottom") ? 0 : insets.bottom),
           paddingLeft: resolvedPaddingLeft,
         },
       ]}
@@ -151,11 +151,21 @@ export default function PageShell({
       ) : (
         content
       )}
+      {shouldScroll && !edges.includes("top") && insets.top > 0 ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.statusBar,
+            { height: insets.top, backgroundColor: theme.colors.background.primary },
+          ]}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  statusBar: { position: "absolute", top: 0, left: 0, right: 0 },
   safeArea: {
     flex: 1,
   },

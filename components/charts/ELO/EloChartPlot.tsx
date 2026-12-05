@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, {
   Circle,
   Defs,
@@ -12,6 +12,9 @@ import Svg, {
   Text as SvgText,
 } from "react-native-svg";
 
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
+import FocusPressable from "@/components/ui/FocusPressable";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import SeriesIdentityBadge from "@/components/charts/SeriesIdentityBadge";
 import SeriesIdentitySvgBadge from "@/components/charts/SeriesIdentitySvgBadge";
@@ -53,7 +56,6 @@ const DEFAULT_MODE_OPTIONS: ReadonlyArray<{ key: EloChartMode; label: string }> 
 
 const { WIDTH, HEIGHT, PAD_L, PAD_R, PAD_T, PAD_B } = ELO_CHART_DIMENSIONS;
 
-const INNER_W = WIDTH - PAD_L - PAD_R;
 const INNER_H = HEIGHT - PAD_T - PAD_B;
 const Y_TICKS = 4;
 
@@ -85,9 +87,9 @@ function buildYTicks(minValue: number, maxValue: number) {
   return ticks;
 }
 
-function getX(index: number, total: number) {
-  if (total <= 1) return PAD_L + INNER_W / 2;
-  return PAD_L + (index / (total - 1)) * INNER_W;
+function getX(index: number, total: number, innerWidth: number) {
+  if (total <= 1) return PAD_L + innerWidth / 2;
+  return PAD_L + (index / (total - 1)) * innerWidth;
 }
 
 function getY(value: number, minValue: number, maxValue: number) {
@@ -102,12 +104,13 @@ function buildSeriesGeometry(
   series: RenderSeries[] | null | undefined,
   minValue: number,
   maxValue: number,
-  totalGames: number
+  totalGames: number,
+  innerWidth: number,
 ): RenderSeries[] {
   return asArray(series).map((row) => {
     const values = asArray(row?.values);
     const points: ChartPoint[] = values.map((value, index) => ({
-      x: getX(index, totalGames),
+      x: getX(index, totalGames, innerWidth),
       y: getY(toNumber(value), minValue, maxValue),
       value: toNumber(value),
       index,
@@ -137,6 +140,10 @@ export default function EloChartPlot({
 }: Props) {
   const [focusedPlayerIdState, setFocusedPlayerIdState] = useState<string | null>(null);
 
+  const [plotWidth, setPlotWidth] = useState<number>(WIDTH);
+  const innerWidth = Math.max(1, plotWidth - PAD_L - PAD_R);
+  const metricLabel = selectedMode === "elo" ? "ELO rating"
+    : selectedMode === "eloDelta" ? "ELO change per recorded game" : "Rating gap against opponents";
   const safeGames = asArray(games);
   const safeSeriesPaths = asArray(seriesPaths);
   const resolvedModeOptions = modeOptions?.length ? modeOptions : DEFAULT_MODE_OPTIONS;
@@ -150,8 +157,8 @@ export default function EloChartPlot({
   const safeSelectedIndex = clamp(selectedIndex, 0, Math.max(0, totalGames - 1));
 
   const rowsBase = useMemo(
-    () => buildSeriesGeometry(safeSeriesPaths, minValue, maxValue, totalGames),
-    [safeSeriesPaths, minValue, maxValue, totalGames]
+    () => buildSeriesGeometry(safeSeriesPaths, minValue, maxValue, totalGames, innerWidth),
+    [safeSeriesPaths, minValue, maxValue, totalGames, innerWidth]
   );
   const rows = useMemo(() => buildLineSeriesIdentities(rowsBase), [rowsBase]);
 
@@ -211,8 +218,15 @@ export default function EloChartPlot({
           style={styles.modeTabs}
         />
 
-        <View style={styles.plotFrame}>
-          <Svg width={WIDTH} height={HEIGHT}>
+        <ChartAxes horizontal="Recorded game" vertical={metricLabel} />
+        <View
+          style={styles.plotFrame}
+          onLayout={(event) => {
+            const width = Math.floor(event.nativeEvent.layout.width);
+            if (width > PAD_L + PAD_R) setPlotWidth(width);
+          }}
+        >
+          <Svg width={plotWidth} height={HEIGHT} aria-hidden>
             <Defs>
               <LinearGradient id="chartBg" x1="0" y1="0" x2="0" y2="1">
                 <Stop
@@ -237,7 +251,7 @@ export default function EloChartPlot({
             <Rect
               x={PAD_L}
               y={PAD_T}
-              width={INNER_W}
+              width={innerWidth}
               height={INNER_H}
               rx={14}
               fill={chartColors.panelBgStrong}
@@ -246,7 +260,7 @@ export default function EloChartPlot({
             <Rect
               x={PAD_L}
               y={PAD_T}
-              width={INNER_W}
+              width={innerWidth}
               height={INNER_H}
               rx={14}
               fill="url(#chartBg)"
@@ -259,7 +273,7 @@ export default function EloChartPlot({
                   <Line
                     x1={PAD_L}
                     y1={y}
-                    x2={WIDTH - PAD_R}
+                    x2={plotWidth - PAD_R}
                     y2={y}
                     stroke={withAlpha("#FFFFFF", index === yTicks.length - 1 ? 0.1 : 0.05)}
                     strokeWidth={1}
@@ -268,7 +282,7 @@ export default function EloChartPlot({
                   <SvgText
                     x={PAD_L - 8}
                     y={y + 4}
-                    fill={withAlpha("#FFFFFF", 0.44)}
+                    fill={chartColors.muted}
                     fontSize="10"
                     fontWeight="700"
                     textAnchor="end"
@@ -282,7 +296,7 @@ export default function EloChartPlot({
             {totalGames > 0 && safeSelectedIndex < totalGames ? (
               <>
                 <Rect
-                  x={getX(safeSelectedIndex, totalGames) - 12}
+                  x={getX(safeSelectedIndex, totalGames, innerWidth) - 12}
                   y={PAD_T}
                   width={24}
                   height={INNER_H}
@@ -290,9 +304,9 @@ export default function EloChartPlot({
                   rx={12}
                 />
                 <Line
-                  x1={getX(safeSelectedIndex, totalGames)}
+                  x1={getX(safeSelectedIndex, totalGames, innerWidth)}
                   y1={PAD_T}
-                  x2={getX(safeSelectedIndex, totalGames)}
+                  x2={getX(safeSelectedIndex, totalGames, innerWidth)}
                   y2={HEIGHT - PAD_B}
                   stroke={withAlpha(effectiveGlowColor, 0.28)}
                   strokeWidth={1.5}
@@ -301,7 +315,7 @@ export default function EloChartPlot({
             ) : null}
 
             {Array.from({ length: totalGames }).map((_, index) => {
-              const x = getX(index, totalGames);
+              const x = getX(index, totalGames, innerWidth);
               const active = index === safeSelectedIndex;
 
               return (
@@ -309,7 +323,7 @@ export default function EloChartPlot({
                   <SvgText
                     x={x}
                     y={HEIGHT - 10}
-                    fill={withAlpha("#FFFFFF", active ? 0.82 : 0.4)}
+                    fill={active ? "#F8FAFC" : chartColors.muted}
                     fontSize="10"
                     fontWeight={active ? "800" : "600"}
                     textAnchor="middle"
@@ -389,7 +403,7 @@ export default function EloChartPlot({
                       color={row.colorValue}
                       label={row.collisionBadgeText}
                       minX={PAD_L + 4}
-                      maxX={WIDTH - PAD_R - 4}
+                      maxX={plotWidth - PAD_R - 4}
                       minY={PAD_T + 4}
                       maxY={HEIGHT - PAD_B - 4}
                     />
@@ -402,18 +416,19 @@ export default function EloChartPlot({
           {totalGames > 0 ? (
             <View style={styles.touchRow} pointerEvents="box-none">
               {Array.from({ length: totalGames }).map((_, index) => (
-                <Pressable
+                <FocusPressable
                   key={`tap-${index}`}
                   onPress={() => onSelectGame?.(index)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Game ${index + 1} of ${totalGames}`}
+                  accessibilityLabel={`Inspect game ${index + 1} of ${totalGames}`}
+                  aria-pressed={safeSelectedIndex === index}
                   style={[
                     styles.touchSlot,
                     {
                       left:
-                        getX(index, totalGames) -
-                        (totalGames > 1 ? INNER_W / (totalGames - 1) / 2 : 22),
-                      width: totalGames > 1 ? INNER_W / (totalGames - 1) : 44,
+                        getX(index, totalGames, innerWidth) -
+                        (totalGames > 1 ? innerWidth / (totalGames - 1) / 2 : 22),
+                      width: totalGames > 1 ? innerWidth / (totalGames - 1) : 44,
                     },
                   ]}
                 />
@@ -458,7 +473,7 @@ export default function EloChartPlot({
             <Text
               style={[
                 styles.inspectorValue,
-                { color: focusedRow.colorValue },
+                { color: "#F8FAFC" },
               ]}
             >
               {formatModeValue(
@@ -482,8 +497,11 @@ export default function EloChartPlot({
           {selectedValues.map((entry) => {
             const active = entry.id === activeFocusedPlayerId;
             return (
-              <Pressable
+              <FocusPressable
                 key={entry.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Focus ${entry.name}, ${formatModeValue(entry.point?.value ?? 0, selectedMode)}`}
+                aria-pressed={active}
                 onPress={() => setFocusedPlayerIdState((current) => current === entry.id ? null : entry.id)}
                 style={[
                   styles.legendMiniCard,
@@ -506,7 +524,7 @@ export default function EloChartPlot({
                   />
                 </Svg>
                 <View style={styles.legendLabelGroup}>
-                  <Text style={styles.legendName} numberOfLines={1}>
+                  <Text style={styles.legendName}>
                     {entry.name}
                   </Text>
                   <SeriesIdentityBadge
@@ -514,14 +532,26 @@ export default function EloChartPlot({
                     color={entry.color}
                   />
                 </View>
-                <Text style={[styles.legendValue, { color: entry.color }]}>
+                <Text style={styles.legendValue}>
                   {formatModeValue(entry.point?.value ?? 0, selectedMode)}
                 </Text>
-              </Pressable>
+              </FocusPressable>
             );
           })}
         </View>
       ) : null}
+      <ChartDataView
+        metric={metricLabel}
+        series={rows.map((row) => ({
+          id: row.id,
+          name: row.name ?? row.id,
+          color: row.colorValue,
+          rows: row.values.map((value, index) => ({
+            label: `Game ${index + 1}`,
+            value: formatModeValue(value, selectedMode),
+          })),
+        }))}
+      />
     </View>
   );
 }
@@ -541,7 +571,7 @@ const styles = StyleSheet.create({
 
   plotFrame: {
     position: "relative",
-    alignSelf: "center",
+    alignSelf: "stretch",
     borderRadius: 20,
     overflow: "hidden",
   },
@@ -550,7 +580,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     left: 0,
     top: 0,
-    width: WIDTH,
+    width: "100%",
     height: HEIGHT,
   },
 
@@ -611,8 +641,9 @@ const styles = StyleSheet.create({
   },
 
   legendMiniCard: {
-    minWidth: "31%",
-    maxWidth: "48%",
+    flexGrow: 1,
+    flexBasis: 150,
+    minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -647,7 +678,8 @@ const styles = StyleSheet.create({
   },
 
   legendValue: {
-    fontSize: 11,
+    color: "#F8FAFC",
+    fontSize: 12,
     fontWeight: "900",
   },
 });

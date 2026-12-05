@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 const navSections = [
   {
@@ -70,16 +71,42 @@ export function DashboardSidebar() {
   const searchParams = useSearchParams();
   const focusPlayerId = searchParams?.get("focusPlayerId")?.trim() || null;
 
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  function handleEscape(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Escape" && open) {
+      event.stopPropagation();
+      setOpen(false);
+      toggle.current?.focus();
+    }
+  }
+
   return (
-    <aside className="sidebar">
-      <div className="sidebar__brand">
-        <p className="eyebrow" style={{ margin: 0 }}>
-          Fleet Intel
-        </p>
-        <h1 className="sidebar__wordmark">Moonrakers</h1>
+    <aside className="sidebar" onKeyDown={handleEscape}>
+      <div className="sidebar__header">
+        <div className="sidebar__brand">
+          <p className="eyebrow" style={{ margin: 0 }}>Fleet Intel</p>
+          <p className="sidebar__wordmark">Moonrakers</p>
+        </div>
+        <button
+          aria-controls="dashboard-primary-navigation"
+          aria-expanded={open}
+          className="btn sidebar__toggle"
+          onClick={() => setOpen((expanded) => !expanded)}
+          ref={toggle}
+          type="button"
+        >
+          Menu <span aria-hidden="true">{open ? "−" : "+"}</span>
+        </button>
       </div>
 
-      <nav aria-label="Primary" className="sidebar__nav">
+      <nav
+        aria-label="Primary"
+        className="sidebar__nav"
+        data-open={open}
+        id="dashboard-primary-navigation"
+      >
         {navSections.map((section) => (
           <div className="sidebar__group" key={section.title}>
             <p className="sidebar__group-label">{section.title}</p>
@@ -97,6 +124,12 @@ export function DashboardSidebar() {
                       aria-current={active ? "page" : undefined}
                       className="sidebar__link"
                       href={routeHref}
+                      onNavigate={() => {
+                        if (open) {
+                          setOpen(false);
+                          document.getElementById("dashboard-content")?.focus();
+                        }
+                      }}
                     >
                       {label}
                     </Link>

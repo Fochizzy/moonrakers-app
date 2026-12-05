@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Pressable,
   StyleProp,
   StyleSheet,
   TextStyle,
@@ -9,6 +8,7 @@ import {
 import { usePathname, useRouter } from "expo-router";
 
 import DefinitionPreviewModal from "@/components/ui/DefinitionPreviewModal";
+import FocusPressable from "@/components/ui/FocusPressable";
 import Text from "@/components/ui/Text";
 import {
   buildDefinitionsRoute,
@@ -55,7 +55,10 @@ export default function DefinitionTermText({
 
   return (
     <>
-      <Pressable
+      <FocusPressable
+        accessibilityRole="link"
+        accessibilityLabel={label}
+        accessibilityHint="Opens the definitions reference"
         hitSlop={4}
         onLongPress={() => setPreviewOpen(true)}
         onPress={() =>
@@ -75,7 +78,7 @@ export default function DefinitionTermText({
         <Text {...textProps} style={[style, styles.linkText]}>
           {label}
         </Text>
-      </Pressable>
+      </FocusPressable>
       <DefinitionPreviewModal
         visible={previewOpen}
         metric={definitionTarget.metric ?? null}

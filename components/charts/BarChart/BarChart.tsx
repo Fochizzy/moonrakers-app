@@ -1,3 +1,4 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import React, { memo, useMemo } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import Text from "@/components/ui/Text";
@@ -6,8 +7,6 @@ import SeriesIdentityBadge from "@/components/charts/SeriesIdentityBadge";
 import ChartStage from "@/components/charts/ChartStage";
 import { buildLineSeriesIdentities } from "@/components/charts/lineSeriesIdentity";
 import { getMetricOrFallback } from "@/utils/metricMap";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
 
 export type ChartDatum = {
   round?: number;
@@ -104,30 +103,6 @@ function normalizePlayerName(player: Player, index: number): string {
   }
   const id = normalizePlayerId(player, index);
   return id || `Player ${index + 1}`;
-}
-
-function normalizeColor(color?: string, index = 0): string {
-  const raw = String(color ?? "").trim();
-  if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-    return raw;
-  }
-
-  if (raw) {
-    return getPlayerAccentColor(resolveStoredPlayerColor(raw, index));
-  }
-
-  const fallback = [
-    "#A855F7",
-    "#3B82F6",
-    "#22C55E",
-    "#3B82F6",
-    "#EF4444",
-    "#14B8A6",
-    "#E879F9",
-    "#F97316",
-  ];
-
-  return fallback[index % fallback.length] ?? "#A855F7";
 }
 
 function uniquePlayers(players: Player[]) {
@@ -350,7 +325,7 @@ function buildResolvedPlayers(players: Player[]): ResolvedPlayer[] {
   return uniquePlayers(players).map((player, index) => ({
     id: normalizePlayerId(player, index) ?? `player-${index + 1}`,
     name: normalizePlayerName(player, index),
-    color: normalizeColor(player.color, index),
+    color: getPlayerChartColor(normalizePlayerId(player, index) ?? "", player.color),
   }));
 }
 

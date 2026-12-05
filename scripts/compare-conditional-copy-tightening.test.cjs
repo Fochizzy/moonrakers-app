@@ -17,40 +17,34 @@ const conditionalCardSource = read(
   "ConditionalComparisonCard.tsx"
 );
 
-assert.match(
+assert.doesNotMatch(
   compareRouteSource,
-  /subtitleNumberOfLines=\{activeTab === "conditional" \? 1 : undefined\}/,
-  "expected the compare hero subtitle to clamp to one line on the conditional tab"
+  /subtitleNumberOfLines|numberOfLines=/,
+  "expected the Compare route headings and subtitles to wrap at larger font sizes"
 );
 
 assert.match(
   compareRouteSource,
-  /subtitleStyle=\{activeTab === "conditional" \? styles\.heroSubtitleSingleLine : undefined\}/,
-  "expected the compare hero subtitle to use the compact single-line style on the conditional tab"
+  /subtitle=\{activeTab === "conditional" \? liveSentenceSubtitle : undefined\}/,
+  "expected the conditional rule to remain visible in the hero"
 );
 
 assert.doesNotMatch(
   compareRouteSource,
-  /\{activeTab === "conditional" \? "Conditional Affect" : "Cohesion Affect"\}/,
-  "expected the conditional setup header to stop rendering the truncated Conditional Affect title"
+  /\{activeTab === "conditional" \? "Conditional Effect" : "Cohesion Effect"\}/,
+  "expected the conditional setup header to stop rendering the truncated Conditional Effect title"
 );
 
 assert.doesNotMatch(
   compareRouteSource,
-  /title="Conditional Affect"/,
-  "expected the conditional builder card to stop passing the duplicate Conditional Affect eyebrow"
+  /title="Conditional Effect"/,
+  "expected the conditional builder card to stop passing the duplicate Conditional Effect eyebrow"
 );
 
 assert.match(
   compareRouteSource,
-  /<Text numberOfLines=\{1\} style=\{\[styles\.sectionSub, styles\.sectionSubFullWidth\]\}>\s*\{liveSentenceSubtitle\}\s*<\/Text>/,
-  "expected the conditional setup helper line to span the row and stay on one line"
-);
-
-assert.match(
-  compareRouteSource,
-  /<Text numberOfLines=\{1\} style=\{styles\.sectionTitle\}>\s*Conditional Builder\s*<\/Text>/,
-  "expected the conditional builder title to clamp to one line"
+  /<Text style=\{styles\.sectionTitle\}>\s*Conditional Builder\s*<\/Text>/,
+  "expected the conditional builder title to remain visible"
 );
 
 assert.doesNotMatch(

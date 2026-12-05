@@ -35,6 +35,10 @@ export default function Text({
   ...props
 }: Props) {
   const theme = useTheme();
+  const customStyle = StyleSheet.flatten(style);
+  const customLineHeight = customStyle?.fontSize && customStyle.lineHeight == null
+    ? { lineHeight: Math.ceil(customStyle.fontSize * 1.4) }
+    : null;
 
   return (
     <RNText
@@ -43,6 +47,7 @@ export default function Text({
         { color: theme.colors.text.primary, fontFamily: theme.fonts.family.sans },
         themedStyles(theme)[variant],
         style,
+        customLineHeight,
       ]}
       {...props}
     >
@@ -67,7 +72,7 @@ function themedStyles(theme: ReturnType<typeof useTheme>) {
     },
     caption: {
       ...theme.text.caption,
-      color: '#94A3B8',
+      color: theme.colors.text.secondary,
     },
     eyebrow: {
       fontSize: 11,

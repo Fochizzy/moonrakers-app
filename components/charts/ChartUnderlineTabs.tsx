@@ -1,12 +1,12 @@
 import React from "react";
 import {
-  Pressable,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 
+import FocusPressable from "@/components/ui/FocusPressable";
 import Text from "@/components/ui/Text";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 
@@ -37,13 +37,16 @@ export default function ChartUnderlineTabs({
       {items.map((item) => {
         const active = item.key === activeKey;
         return (
-          <Pressable
+          <FocusPressable
             key={item.key}
             style={[
               styles.tabButton,
               item.kind === "action" && styles.tabButtonAction,
             ]}
             onPress={() => onChange(item.key)}
+            accessibilityRole="button"
+            accessibilityLabel={[item.label, item.badge].filter(Boolean).join(", ")}
+            aria-pressed={item.kind === "action" ? undefined : active}
           >
             <View style={styles.tabLabelRow}>
               <Text
@@ -75,7 +78,7 @@ export default function ChartUnderlineTabs({
                 active && styles.tabLineActive,
               ]}
             />
-          </Pressable>
+          </FocusPressable>
         );
       })}
     </View>
@@ -90,6 +93,12 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     gap: 4,
+    minHeight: 48,
+    maxWidth: "100%",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    borderRadius: 8,
   },
   tabButtonAction: {
     paddingHorizontal: 8,
@@ -101,12 +110,14 @@ const styles = StyleSheet.create({
   },
   tabLabelRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     gap: 6,
   },
   tabText: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
+    flexShrink: 1,
     fontWeight: "800",
   },
   tabTextAction: {
@@ -129,14 +140,14 @@ const styles = StyleSheet.create({
     backgroundColor: CHART_COLORS.accent,
   },
   tabBadgeText: {
-    color: CHART_COLORS.accent,
-    fontSize: 9,
+    color: CHART_COLORS.textStrong,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.2,
     textTransform: "uppercase",
   },
   tabBadgeTextActive: {
-    color: CHART_COLORS.panel,
+    color: CHART_COLORS.bg,
   },
   tabLine: {
     height: 2,

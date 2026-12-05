@@ -1,11 +1,15 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Text as SvgText } from "react-native-svg";
 
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
 import Text from "@/components/ui/Text";
 
 export type PlaystyleScatterPoint = {
   id: string;
+  playerId: string;
+  playerName: string;
   x: number;
   y: number;
   color?: string;
@@ -26,7 +30,6 @@ const LEFT = 34;
 const RIGHT = 12;
 const TOP = 18;
 const BOTTOM = 30;
-const INNER_WIDTH = WIDTH - LEFT - RIGHT;
 const INNER_HEIGHT = HEIGHT - TOP - BOTTOM;
 
 function formatAxisValue(value: number) {
@@ -76,9 +79,20 @@ export default function PlaystyleScatterCard({
   accentColor = "#67E8F9",
   emptyText = "Not enough chart points yet.",
 }: Props) {
+  const [width, setWidth] = useState<number>(WIDTH);
+  const innerWidth = width - LEFT - RIGHT;
+  const byPlayer = useMemo(() => {
+    const groups = new Map<string, PlaystyleScatterPoint[]>();
+    for (const point of points) {
+      const group = groups.get(point.playerId) ?? [];
+      group.push(point);
+      groups.set(point.playerId, group);
+    }
+    return groups;
+  }, [points]);
   const yRange = useMemo(() => getYRange(points), [points]);
 
-  const xFor = (value: number) => LEFT + value * INNER_WIDTH;
+  const xFor = (value: number) => LEFT + value * innerWidth;
   const yFor = (value: number) =>
     TOP + INNER_HEIGHT - ((value - yRange.min) / Math.max(yRange.span, 1)) * INNER_HEIGHT;
 
@@ -86,7 +100,7 @@ export default function PlaystyleScatterCard({
     <View style={styles.card}>
       <View style={styles.header}>
         <View style={styles.titleWrap}>
-          <Text style={styles.title}>{title}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>{subtitle}</Text>
         </View>
         <View
@@ -98,7 +112,7 @@ export default function PlaystyleScatterCard({
             },
           ]}
         >
-          <Text style={[styles.countBadgeText, { color: accentColor }]}>
+          <Text style={styles.countBadgeText}>
             {points.length} pts
           </Text>
         </View>
@@ -111,93 +125,109 @@ export default function PlaystyleScatterCard({
         </View>
       ) : (
         <>
-          <Svg width={WIDTH} height={HEIGHT}>
-            {[0, 0.5, 1].map((tick) => {
-              const x = xFor(tick);
-              return (
-                <React.Fragment key={`x-${tick}`}>
-                  <Line
-                    x1={x}
-                    y1={TOP}
-                    x2={x}
-                    y2={TOP + INNER_HEIGHT}
-                    stroke="rgba(148,163,184,0.14)"
-                    strokeWidth={1}
-                  />
-                  <SvgText
-                    x={x}
-                    y={HEIGHT - 8}
-                    fill="rgba(199,214,243,0.82)"
-                    fontSize="10"
-                    fontWeight="700"
-                    textAnchor="middle"
-                  >
-                    {`${Math.round(tick * 100)}%`}
-                  </SvgText>
-                </React.Fragment>
-              );
-            })}
+          <ChartAxes horizontal="Stay at base rate" vertical={yLabel} />
+          <View
+            style={styles.plot}
+            onLayout={(event) => {
+              const measuredWidth = Math.floor(event.nativeEvent.layout.width);
+              if (measuredWidth > LEFT + RIGHT) setWidth(measuredWidth);
+            }}
+          >
+            <Svg width={width} height={HEIGHT} aria-hidden>
+              {[0, 0.5, 1].map((tick) => {
+                const x = xFor(tick);
+                return (
+                  <React.Fragment key={`x-${tick}`}>
+                    <Line
+                      x1={x}
+                      y1={TOP}
+                      x2={x}
+                      y2={TOP + INNER_HEIGHT}
+                      stroke="rgba(148,163,184,0.14)"
+                      strokeWidth={1}
+                    />
+                    <SvgText
+                      x={x}
+                      y={HEIGHT - 8}
+                      fill="rgba(199,214,243,0.82)"
+                      fontSize="10"
+                      fontWeight="700"
+                      textAnchor="middle"
+                    >
+                      {`${Math.round(tick * 100)}%`}
+                    </SvgText>
+                  </React.Fragment>
+                );
+              })}
 
-            {[yRange.max, yRange.mid, yRange.min].map((tick) => {
-              const y = yFor(tick);
-              return (
-                <React.Fragment key={`y-${tick}`}>
-                  <Line
-                    x1={LEFT}
-                    y1={y}
-                    x2={LEFT + INNER_WIDTH}
-                    y2={y}
-                    stroke="rgba(148,163,184,0.14)"
-                    strokeWidth={1}
-                  />
-                  <SvgText
-                    x={LEFT - 8}
-                    y={y + 3}
-                    fill="rgba(199,214,243,0.82)"
-                    fontSize="10"
-                    fontWeight="700"
-                    textAnchor="end"
-                  >
-                    {formatAxisValue(tick)}
-                  </SvgText>
-                </React.Fragment>
-              );
-            })}
+              {[yRange.max, yRange.mid, yRange.min].map((tick) => {
+                const y = yFor(tick);
+                return (
+                  <React.Fragment key={`y-${tick}`}>
+                    <Line
+                      x1={LEFT}
+                      y1={y}
+                      x2={LEFT + innerWidth}
+                      y2={y}
+                      stroke="rgba(148,163,184,0.14)"
+                      strokeWidth={1}
+                    />
+                    <SvgText
+                      x={LEFT - 8}
+                      y={y + 3}
+                      fill="rgba(199,214,243,0.82)"
+                      fontSize="10"
+                      fontWeight="700"
+                      textAnchor="end"
+                    >
+                      {formatAxisValue(tick)}
+                    </SvgText>
+                  </React.Fragment>
+                );
+              })}
 
-            <Line
-              x1={LEFT}
-              y1={TOP + INNER_HEIGHT}
-              x2={LEFT + INNER_WIDTH}
-              y2={TOP + INNER_HEIGHT}
-              stroke="rgba(248,251,255,0.42)"
-              strokeWidth={1.2}
-            />
-            <Line
-              x1={LEFT}
-              y1={TOP}
-              x2={LEFT}
-              y2={TOP + INNER_HEIGHT}
-              stroke="rgba(248,251,255,0.42)"
-              strokeWidth={1.2}
-            />
-
-            {points.map((point) => (
-              <Circle
-                key={point.id}
-                cx={xFor(point.x)}
-                cy={yFor(point.y)}
-                r={4.5}
-                fill={point.color ?? accentColor}
-                stroke="rgba(248,251,255,0.92)"
-                strokeWidth={0.9}
+              <Line
+                x1={LEFT}
+                y1={TOP + INNER_HEIGHT}
+                x2={LEFT + innerWidth}
+                y2={TOP + INNER_HEIGHT}
+                stroke="rgba(248,251,255,0.42)"
+                strokeWidth={1.2}
               />
-            ))}
-          </Svg>
+              <Line
+                x1={LEFT}
+                y1={TOP}
+                x2={LEFT}
+                y2={TOP + INNER_HEIGHT}
+                stroke="rgba(248,251,255,0.42)"
+                strokeWidth={1.2}
+              />
 
-          <View style={styles.axisRow}>
-            <Text style={styles.axisLabel}>Stay at Base Rate</Text>
-            <Text style={styles.axisLabel}>{yLabel}</Text>
+              {points.map((point) => (
+                <Circle
+                  key={point.id}
+                  cx={xFor(point.x)}
+                  cy={yFor(point.y)}
+                  r={4.5}
+                  fill={point.color ?? accentColor}
+                  stroke="rgba(248,251,255,0.92)"
+                  strokeWidth={0.9}
+                />
+              ))}
+            </Svg>
           </View>
+          <ChartDataView
+            metric={title}
+            series={Array.from(byPlayer, ([id, playerPoints]) => ({
+              id,
+              name: playerPoints[0]?.playerName ?? "Player",
+              color: playerPoints[0]?.color,
+              rows: playerPoints.map((point, index) => ({
+                label: `Game ${index + 1}`,
+                value: `${(point.x * 100).toFixed(1)}% stay at base, ${formatAxisValue(point.y)} ${yLabel.toLowerCase()}`,
+              })),
+            }))}
+          />
         </>
       )}
     </View>
@@ -240,24 +270,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   countBadgeText: {
+    color: "#F8FBFF",
     fontSize: 10,
     fontWeight: "900",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
-  axisRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  axisLabel: {
-    color: "#8EA6C8",
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
+  plot: { width: "100%", maxWidth: WIDTH, overflow: "hidden" },
   emptyState: {
     borderRadius: 12,
     padding: 16,

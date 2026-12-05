@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { assignDistinctAccents, playerAccent } from "./playerColor";
+import { assignDistinctAccents, getPlayerChartColor, playerAccent } from "./playerColor";
+
+describe("getPlayerChartColor", () => {
+  it("keeps a player consistent across charts regardless of saved accent", () => {
+    const first = getPlayerChartColor("pilot-a");
+    expect(getPlayerChartColor("pilot-b")).not.toBe(first);
+    expect(getPlayerChartColor(" PILOT-A ", " Purple ")).toBe(first);
+    expect(getPlayerChartColor("pilot-a", "#000000")).toBe(first);
+  });
+
+  it("normalizes stored accents for legacy rows without an identity", () => {
+    expect(getPlayerChartColor("", " Blue ")).toBe("#3B82F6");
+    expect(getPlayerChartColor("", " #a855f7 ")).toBe("#A855F7");
+    expect(getPlayerChartColor("", "#18181b")).toBe("#3B82F6");
+  });
+});
 
 describe("playerAccent", () => {
   it("maps the color words the participant rows actually store to the app palette", () => {

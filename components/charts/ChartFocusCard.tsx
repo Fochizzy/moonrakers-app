@@ -66,14 +66,13 @@ export default function ChartFocusCard({
       <View style={styles.header}>
         <View style={styles.titleRow}>
           {leading ? leading : null}
-          <Text style={[styles.title, compact && styles.titleCompact]} numberOfLines={1}>
+          <Text style={[styles.title, compact && styles.titleCompact]}>
             {title}
           </Text>
         </View>
         {value ? (
           <Text
-            style={[styles.value, compact && styles.valueCompact, { color: resolvedAccent }]}
-            numberOfLines={1}
+            style={[styles.value, compact && styles.valueCompact]}
           >
             {value}
           </Text>
@@ -84,7 +83,6 @@ export default function ChartFocusCard({
       {helper ? (
         <Text
           style={[styles.helper, compact && styles.helperCompact]}
-          numberOfLines={compact ? 1 : undefined}
         >
           {helper}
         </Text>
@@ -92,7 +90,6 @@ export default function ChartFocusCard({
       {story ? (
         <Text
           style={[styles.story, compact && styles.storyCompact]}
-          numberOfLines={compact ? 1 : undefined}
         >
           {story}
         </Text>
@@ -118,12 +115,14 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
   },
   titleRow: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
   },
   title: {
@@ -136,6 +135,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   value: {
+    color: CHART_COLORS.textStrong,
+    flexShrink: 1,
     fontSize: 13,
     fontWeight: "900",
   },

@@ -40,8 +40,8 @@ assert.match(
 
 assert.match(
   source,
-  /fullWidth \? \([\s\S]*DefinitionsJumpLink[\s\S]*\) : \(/,
-  "expected the wide analytics card layout to render a glossary link too"
+  /<\/FocusPressable>[\s\S]*<DefinitionsJumpLink[\s\S]*style=\{fullWidth \? /,
+  "expected both analytics card layouts to expose a separate glossary link"
 );
 
 assert.doesNotMatch(

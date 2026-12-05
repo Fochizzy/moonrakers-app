@@ -12,6 +12,8 @@ import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from "react-native-
 
 import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import ChartStage from "@/components/charts/ChartStage";
+import ChartDataView from "@/components/charts/ChartDataView";
+import { getPlayerChartColor } from "@/utils/colors";
 import Text from "@/components/ui/Text";
 import {
   buildDefinitionsRoute,
@@ -39,6 +41,8 @@ type Props = {
   comparison?: RadarStats;
   comparisons?: RadarComparisonSeries[];
   primaryLabel?: string;
+  primaryId?: string | null;
+  comparisonId?: string | null;
   comparisonLabel?: string;
   title?: string;
   showHeader?: boolean;
@@ -67,23 +71,15 @@ type ReportSectionIdentity = {
 const GRID_RATIOS = [0.25, 0.5, 0.75, 1] as const;
 const COMPARISON_SERIES_PRESETS = [
   {
-    stroke: "#94A3B8",
-    fill: "rgba(148,163,184,0.08)",
     dashArray: "5 4",
   },
   {
-    stroke: "#38BDF8",
-    fill: "rgba(56,189,248,0.08)",
     dashArray: "10 4",
   },
   {
-    stroke: "#F59E0B",
-    fill: "rgba(245,158,11,0.08)",
     dashArray: "2 4",
   },
   {
-    stroke: "#34D399",
-    fill: "rgba(52,211,153,0.08)",
     dashArray: "12 3 2 3",
   },
 ] as const;
@@ -532,6 +528,8 @@ export default function RadarChart({
   comparison,
   comparisons,
   primaryLabel = "Primary",
+  primaryId,
+  comparisonId,
   comparisonLabel = "Comparison",
   title = "Player Radar",
   showHeader = true,
@@ -546,7 +544,7 @@ export default function RadarChart({
     if (comparison) {
       return [
         {
-          key: "comparison-1",
+          key: comparisonId ?? "comparison-1",
           label: comparisonLabel,
           stats: comparison,
         },
@@ -554,9 +552,11 @@ export default function RadarChart({
     }
 
     return [] as RadarComparisonSeries[];
-  }, [comparison, comparisonLabel, comparisons]);
+  }, [comparison, comparisonId, comparisonLabel, comparisons]);
 
-  const model = useRadarChartModel(primary, undefined, 280);
+  const primaryColor = getPlayerChartColor(primaryId ?? primaryLabel);
+  const [plotSize, setPlotSize] = useState(220);
+  const model = useRadarChartModel(primary, undefined, plotSize);
   const [focusedKey, setFocusedKey] = useState<RadarTraitKey | null>(null);
   const focused = useMemo(
     () => model.entries.find((entry) => entry.key === focusedKey) ?? model.summary.topTrait,
@@ -566,17 +566,18 @@ export default function RadarChart({
     () =>
       normalizedComparisons.map((series, index) => {
         const preset = COMPARISON_SERIES_PRESETS[index] ?? COMPARISON_SERIES_PRESETS[0];
+        const stroke = getPlayerChartColor(series.key ?? series.label);
         return {
           key: series.key ?? `comparison-${index + 1}`,
           label: series.label,
           badge: `P${index + 1}`,
-          stroke: preset.stroke,
-          fill: preset.fill,
+          stroke,
+          fill: withAlpha(stroke, "14"),
           dashArray: preset.dashArray,
-          model: buildRadarChartModel(primary, series.stats, 280),
+          model: buildRadarChartModel(primary, series.stats, plotSize),
         };
       }),
-    [normalizedComparisons, primary],
+    [normalizedComparisons, plotSize, primary],
   );
 
   const primaryAverage = safeNum(model.summary.averageStrength);
@@ -618,7 +619,7 @@ export default function RadarChart({
   }, [comparisonSeriesModels]);
 
   const heroEntry = heroSeriesEntry?.entry ?? model.summary.topTrait ?? focused;
-  const heroAccent = heroSeriesEntry?.series.stroke ?? CHART_COLORS.accent;
+  const heroAccent = heroSeriesEntry?.series.stroke ?? primaryColor;
   const validPrimaryPath = typeof model.primaryPath === "string" && model.primaryPath.length > 0;
   const comparisonCount = comparisonSeriesModels.length;
   const definitionSourceLabel = resolveDefinitionSourceLabel(pathname);
@@ -691,7 +692,7 @@ export default function RadarChart({
       >
         <View style={styles.legendWrap}>
           <View style={styles.legendItem}>
-            <View style={styles.legendPrimarySwatch} />
+            <View style={[styles.legendPrimarySwatch, { backgroundColor: primaryColor }]} />
             <Text style={styles.legendText}>{primaryLabel}</Text>
           </View>
           {comparisonSeriesModels.map((series) => (
@@ -718,8 +719,11 @@ export default function RadarChart({
           ))}
         </View>
 
-        <View style={styles.chartShell}>
-          <Svg width={model.metrics.size} height={model.metrics.size}>
+        <View
+          style={styles.chartShell}
+          onLayout={(event) => setPlotSize(Math.floor(event.nativeEvent.layout.width))}
+        >
+          <Svg width={model.metrics.size} height={model.metrics.size} aria-hidden>
             {GRID_RATIOS.map((ratio) => {
               const polygonPoints = buildGridPolygon(model.points, ratio, model.metrics.center);
               if (!polygonPoints) return null;
@@ -786,14 +790,14 @@ export default function RadarChart({
               <>
                 <Path
                   d={model.primaryPath}
-                  fill="rgba(139,92,246,0.16)"
-                  stroke="rgba(139,92,246,0.24)"
+                  fill={withAlpha(primaryColor, "29")}
+                  stroke={withAlpha(primaryColor, "3D")}
                   strokeWidth={7}
                 />
                 <Path
                   d={model.primaryPath}
-                  fill="rgba(139,92,246,0.22)"
-                  stroke="#8B5CF6"
+                  fill={withAlpha(primaryColor, "38")}
+                  stroke={primaryColor}
                   strokeWidth={2.5}
                 />
               </>
@@ -831,7 +835,7 @@ export default function RadarChart({
                     cx={safeNum(point.valueX, model.metrics.center)}
                     cy={safeNum(point.valueY, model.metrics.center)}
                     r={active ? 5 : 3.5}
-                    fill="#8B5CF6"
+                    fill={primaryColor}
                     stroke="#F8FAFC"
                     strokeWidth={active ? 1.4 : 0.9}
                     onPress={() => setFocusedKey(point.key)}
@@ -842,6 +846,30 @@ export default function RadarChart({
           </Svg>
         </View>
       </ChartStage>
+
+      <ChartDataView
+        metric="Radar trait scores"
+        series={[
+          {
+            id: primaryId ?? primaryLabel,
+            name: primaryLabel,
+            color: primaryColor,
+            rows: model.entries.map((entry) => ({
+              label: entry.label,
+              value: entry.hasValue ? formatPct(entry.value) : "Untracked",
+            })),
+          },
+          ...comparisonSeriesModels.map((series) => ({
+            id: series.key,
+            name: series.label,
+            color: series.stroke,
+            rows: series.model.entries.map((entry) => ({
+              label: entry.label,
+              value: entry.hasComparisonValue ? formatPct(entry.comparisonValue) : "Untracked",
+            })),
+          })),
+        ]}
+      />
 
       <View style={styles.summaryCard}>
         <Text style={styles.summaryTitle}>

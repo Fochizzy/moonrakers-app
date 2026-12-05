@@ -1,3 +1,4 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   LayoutChangeEvent,
@@ -11,7 +12,6 @@ import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import ChartStage from "@/components/charts/ChartStage";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
-import { getPlayerColor as normalizePlayerColor } from "@/utils/chartTheme";
 
 const COLORS = {
   card: "rgba(12,18,38,0.92)",
@@ -140,25 +140,6 @@ function getAssistOut(totals?: GameTotals | null): number {
       toNumber(totals?.assistsGiven) ||
       toNumber(totals?.assists)
   );
-}
-
-function getPlayerColor(color?: string, index = 0): string {
-  if (typeof color === "string" && color.trim()) {
-    return normalizePlayerColor(color.trim());
-  }
-
-  const fallback = [
-    COLORS.accent,
-    COLORS.blue,
-    COLORS.green,
-    COLORS.blue,
-    COLORS.red,
-    "#14B8A6",
-    "#E879F9",
-    "#F97316",
-  ];
-
-  return fallback[index % fallback.length] ?? COLORS.accent;
 }
 
 function formatSigned(value: number, digits = 2): string {
@@ -378,7 +359,7 @@ function buildRivalryRows(
 
   return players
     .filter((player) => player.id !== selectedPlayerAId)
-    .map((opponent, index) => {
+    .map((opponent) => {
       const sharedGames = orderedGames.filter((game) => {
         const ids = (game.players ?? []).map((player) => String(player.id));
         return ids.includes(String(selectedPlayerAId)) && ids.includes(String(opponent.id));
@@ -450,7 +431,7 @@ function buildRivalryRows(
       return {
         opponentId: opponent.id,
         opponentName: opponent.name ?? "Unknown",
-        opponentColor: getPlayerColor(opponent.color, index + 1),
+        opponentColor: getPlayerChartColor(opponent.id, opponent.color),
         gamesTogether,
         wins,
         losses,
@@ -591,7 +572,7 @@ export default function RivalryGraph({
   );
 
   const playerAName = playerA?.name ?? "Player A";
-  const playerAColor = getPlayerColor(playerA?.color, 0);
+  const playerAColor = getPlayerChartColor(playerA?.id ?? "", playerA?.color);
   const playerBName = playerB?.name ?? selected?.opponentName ?? "Player B";
 
   const noDirectMatchup =
@@ -662,9 +643,9 @@ export default function RivalryGraph({
       <View style={styles.sectionCompact}>
         <SectionHeader title="Player A" sub="Focus player" />
         <View style={styles.underlineSelectorRow}>
-          {players.map((player, index) => {
+          {players.map((player) => {
             const active = player.id === selectedPlayerAId;
-            const color = getPlayerColor(player.color, index);
+            const color = getPlayerChartColor(player.id, player.color);
             return (
               <UnderlineOption
                 key={`a-${player.id}`}
@@ -690,9 +671,9 @@ export default function RivalryGraph({
         <View style={styles.underlineSelectorRow}>
           {players
             .filter((player) => player.id !== selectedPlayerAId)
-            .map((player, index) => {
+            .map((player) => {
               const active = player.id === selectedPlayerBId;
-              const color = getPlayerColor(player.color, index + 1);
+              const color = getPlayerChartColor(player.id, player.color);
               return (
                 <UnderlineOption
                   key={`b-${player.id}`}

@@ -18,7 +18,7 @@ const PRIMITIVES = [
   },
   {
     file: ["components", "ui", "SegmentedControl.tsx"],
-    patterns: [/accessibilityRole="tab"/, /accessibilityState=\{\{ selected \}\}/],
+    patterns: [/accessibilityRole="button"/, /aria-pressed=\{selected\}/],
   },
   {
     file: ["components", "ui", "HubTileCard.tsx"],

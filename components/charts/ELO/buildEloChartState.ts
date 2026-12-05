@@ -1,3 +1,4 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { STARTING_ELO } from "@/utils/ratingDisplay";
 
@@ -65,14 +66,6 @@ export type EloChartState = {
   maxValue: number;
 };
 
-const FALLBACK_COLORS = [
-  "#A855F7",
-  "#3B82F6",
-  "#22C55E",
-  "#F97316",
-  "#14B8A6",
-  "#EF4444",
-];
 const DEFAULT_ELO = STARTING_ELO;
 const DEFAULT_K = 32;
 
@@ -107,12 +100,6 @@ function getEloValue(value: EloSnapshotValue): number {
   }
 
   return 0;
-}
-
-function getColorValue(color: unknown, index: number): string {
-  const safe = String(color ?? "").trim();
-  if (safe) return safe;
-  return FALLBACK_COLORS[index % FALLBACK_COLORS.length] ?? "#A855F7";
 }
 
 function average(values: number[]) {
@@ -406,7 +393,7 @@ export function buildEloChartState(args: {
   const eloSeriesPaths = players.map((player, index) => ({
     id: player.id,
     name: normalizeName(player.name, `Player ${index + 1}`),
-    colorValue: getColorValue(player.color, index),
+    colorValue: getPlayerChartColor(player.id, player.color),
     values: games.map((game) => getEloValue(game?.eloSnapshot?.[player.id])),
     isFocused: player.id === focusedPlayerId,
   }));

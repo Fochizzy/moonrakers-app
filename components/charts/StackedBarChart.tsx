@@ -4,10 +4,11 @@ import {
   ScrollView,
   StyleSheet,
   View,
-  useWindowDimensions,
 } from "react-native";
-import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
+import { getPlayerChartColor } from "@/utils/colors";
 import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import ChartStage from "@/components/charts/ChartStage";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
@@ -192,14 +193,8 @@ function buildLegendFromRows(rows: StackedRow[]) {
 }
 
 function resolvePlayerColor(row: StackedRow, players: PlayerLike[]) {
-  if (row.color) return normalizeAccentColor(row.color);
   const matched = players.find((player) => String(player.id) === String(row.id));
-  return normalizeAccentColor(matched?.color);
-}
-
-function buildChartWidth(deviceWidth: number) {
-  const padded = Math.max(deviceWidth - 48, 220);
-  return Math.min(Math.max(padded, 240), 430);
+  return getPlayerChartColor(row.id, matched?.color ?? row.color);
 }
 
 function dedupeCategories(options: MetricOption[]) {
@@ -273,7 +268,6 @@ function StackedBarChart({
   showCategorySelector = true,
   showHeader = true,
 }: StackedBarChartProps) {
-  const { width: deviceWidth } = useWindowDimensions();
 
   const metricKeys = useMemo(() => {
     if (metricDataMap) {
@@ -301,9 +295,9 @@ function StackedBarChart({
 
   const normalizedPlayers = useMemo(
     () =>
-      players.map((player, index) => ({
+      players.map((player) => ({
         ...player,
-        color: normalizeAccentColor(player.color, index),
+        color: getPlayerChartColor(player.id, player.color),
       })),
     [players]
   );
@@ -402,14 +396,6 @@ function StackedBarChart({
       }
     );
   }, [availableMetricOptions, currentMetricKey]);
-
-  const chartWidth = buildChartWidth(deviceWidth);
-  const barHeight = 18;
-  const rowGap = 18;
-  const labelWidth = 92;
-  const rightValueWidth = 48;
-  const chartInnerWidth = Math.max(chartWidth - labelWidth - rightValueWidth - 12, 120);
-  const chartHeight = Math.max(normalizedRows.length * (barHeight + rowGap), 12);
 
   const categoryTabs = useMemo(
     () => metricCategories.map((category) => ({ key: category, label: category })),
@@ -577,7 +563,7 @@ function StackedBarChart({
           header={
             <SectionHeader
               title="Composition"
-              sub={`${normalizedRows.length} players`}
+              sub={selectedMetricOption?.label || "Combined metric values"}
             />
           }
           footer={
@@ -592,86 +578,46 @@ function StackedBarChart({
           }
         >
           <View style={styles.chartFrame}>
-            <Svg width={chartWidth} height={chartHeight}>
-              {normalizedRows.map((row, rowIndex) => {
-                const y = rowIndex * (barHeight + rowGap);
-                const total = getRowTotal(row);
-                const rowTargetWidth =
-                  maxVisibleTotal > 0 ? (total / maxVisibleTotal) * chartInnerWidth : 0;
-                let xCursor = labelWidth;
-                let usedWidth = 0;
-
-                return (
-                  <React.Fragment key={row.id}>
-                    <SvgText
-                      x={0}
-                      y={y + 13}
-                      fill={COLORS.text}
-                      fontSize={11}
-                      fontWeight="700"
-                    >
-                      {row.label.length > 13 ? `${row.label.slice(0, 13)}...` : row.label}
-                    </SvgText>
-
-                    <Rect
-                      x={labelWidth}
-                      y={y}
-                      width={chartInnerWidth}
-                      height={barHeight}
-                      rx={9}
-                      fill={COLORS.cardAlt}
-                      stroke={COLORS.border}
-                      strokeWidth={1}
-                    />
-
-                    {(row.segments || []).map((segment, segmentIndex) => {
-                      const value = toNumber(segment.value);
-                      const rawWidth =
-                        maxVisibleTotal > 0 ? (value / maxVisibleTotal) * chartInnerWidth : 0;
-                      const remainingWidth = Math.max(0, rowTargetWidth - usedWidth);
-                      const width =
-                        segmentIndex === row.segments.length - 1
-                          ? remainingWidth
-                          : Math.min(rawWidth, remainingWidth);
-
-                      const segmentX = xCursor;
-                      xCursor += width;
-                      usedWidth += width;
-
-                      const radius = row.segments.length === 1 ? 9 : 0;
-                      const leftRadius = segmentIndex === 0 ? 9 : radius;
-                      const rightRadius =
-                        segmentIndex === row.segments.length - 1 ? 9 : radius;
-
-                      return (
-                        <Rect
-                          key={`${row.id}-${segment.key}`}
-                          x={segmentX}
-                          y={y}
-                          width={Math.max(0, width)}
-                          height={barHeight}
-                          rx={Math.max(leftRadius, rightRadius)}
-                          fill={segment.color || row.color || COLORS.accent}
-                        />
-                      );
-                    })}
-
-                    <SvgText
-                      x={labelWidth + chartInnerWidth + 8}
-                      y={y + 13}
-                      fill={COLORS.sub}
-                      fontSize={11}
-                      fontWeight="700"
-                    >
-                      {compactNumber(total)}
-                    </SvgText>
-                  </React.Fragment>
-                );
-              })}
-            </Svg>
+            <ChartAxes horizontal={selectedMetricOption?.label || "Combined metric values"} vertical="Player" />
+            {normalizedRows.map((row) => {
+              const total = getRowTotal(row);
+              return (
+                <View key={row.id} style={styles.barRow}>
+                  <View style={styles.barLabelRow}>
+                    <View aria-hidden style={[styles.legendSwatch, { backgroundColor: row.color }]} />
+                    <Text variant="caption" style={styles.barLabel}>{row.label}</Text>
+                    <Text variant="caption" style={styles.barValue}>{compactNumber(total)}</Text>
+                  </View>
+                  <View aria-hidden style={styles.barTrack}>
+                    {row.segments.map((segment) => (
+                      <View
+                        key={segment.key}
+                        style={{
+                          width: `${maxVisibleTotal > 0 ? segment.value / maxVisibleTotal * 100 : 0}%`,
+                          backgroundColor: segment.color || row.color,
+                        }}
+                      />
+                    ))}
+                  </View>
+                </View>
+              );
+            })}
           </View>
         </ChartStage>
       ) : null}
+
+      <ChartDataView
+        metric={selectedMetricOption?.label || "Player composition"}
+        series={normalizedRows.map((row) => ({
+          id: row.id,
+          name: row.label,
+          color: row.color,
+          rows: [
+            ...row.segments.map((segment) => ({ label: segment.label, value: compactNumber(segment.value) })),
+            { label: "Total", value: compactNumber(getRowTotal(row)) },
+          ],
+        }))}
+      />
 
     </View>
   );
@@ -760,8 +706,19 @@ const styles = StyleSheet.create({
   },
   chartFrame: {
     width: "100%",
-    alignItems: "center",
+    gap: 12,
     paddingHorizontal: 8,
+  },
+  barRow: { gap: 4 },
+  barLabelRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  barLabel: { color: COLORS.text, flexGrow: 1, flexShrink: 1 },
+  barValue: { color: COLORS.text, fontVariant: ["tabular-nums"] },
+  barTrack: {
+    flexDirection: "row",
+    backgroundColor: COLORS.cardAlt,
+    height: 16,
+    borderRadius: 8,
+    overflow: "hidden",
   },
   legendRow: {
     marginTop: 8,

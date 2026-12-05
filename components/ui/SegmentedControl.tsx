@@ -1,11 +1,11 @@
 import React from "react";
 import {
-  Pressable,
   StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
+import FocusPressable from "@/components/ui/FocusPressable";
 import Text from "@/components/ui/Text";
 import { useTheme } from "@/theme";
 
@@ -42,18 +42,17 @@ export default function SegmentedControl<T extends string>({
         },
         style,
       ]}
-      accessibilityRole="tablist"
     >
       {items.map((item) => {
         const selected = item.key === value;
 
         return (
-          <Pressable
+          <FocusPressable
             key={item.key}
             onPress={() => onChange(item.key)}
-            accessibilityRole="tab"
+            accessibilityRole="button"
             accessibilityLabel={item.label}
-            accessibilityState={{ selected }}
+            aria-pressed={selected}
             style={[
               styles.segment,
               {
@@ -72,20 +71,18 @@ export default function SegmentedControl<T extends string>({
             ]}
           >
             <Text
-              variant="utilityLabel"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
+              variant="caption"
               style={{
                 color: selected
                   ? theme.colors.text.primary
                   : theme.colors.text.secondary,
                 textAlign: "center",
+                maxWidth: "100%",
               }}
             >
               {item.label}
             </Text>
-          </Pressable>
+          </FocusPressable>
         );
       })}
     </View>
@@ -102,7 +99,7 @@ const styles = StyleSheet.create({
   segment: {
     flex: 1,
     minWidth: 0,
-    minHeight: 38,
+    minHeight: 48,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",

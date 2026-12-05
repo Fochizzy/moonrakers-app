@@ -1,6 +1,7 @@
 import type { EloScreenPayload } from "@moonrakers/analytics-contract";
 
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -211,17 +212,17 @@ export function EloView({ payload }: { payload: EloScreenPayload }) {
             </span>
           </div>
 
-          <div className="table-scroll">
+          <TableScroll label="Rating leaderboard">
             <table className="data-table data-table--compact">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th className="col-text">Player</th>
-                  <th>ELO</th>
-                  <th>Peak</th>
-                  <th>Record</th>
-                  <th>Games</th>
-                  <th>Avg prestige</th>
+                  <th scope="col">#</th>
+                  <th scope="col" className="col-text">Player</th>
+                  <th scope="col">ELO</th>
+                  <th scope="col">Peak</th>
+                  <th scope="col">Record</th>
+                  <th scope="col">Games</th>
+                  <th scope="col">Avg prestige</th>
                 </tr>
               </thead>
               <tbody>
@@ -238,7 +239,7 @@ export function EloView({ payload }: { payload: EloScreenPayload }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </DashboardPanel>
       ) : (
         <EmptyStatePanel

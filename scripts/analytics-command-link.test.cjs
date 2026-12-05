@@ -22,8 +22,8 @@ assert.match(
 // in its own top row instead of a hero card.
 assert.match(
   analyticsSource,
-  /<View style=\{styles\.commandRow\}>[\s\S]*router\.push\(buildHomeRoute\(\)\)[\s\S]*Command[\s\S]*<\/View>/,
-  "expected the analytics hub to keep a top-row Command link back to home"
+  /<View style=\{styles\.commandRow\}>[\s\S]*router\.dismissTo\(buildHomeRoute\(\)\)[\s\S]*<\/View>/,
+  "expected the analytics hub to keep a top-row Home control without pushing duplicate routes"
 );
 
 assert.match(

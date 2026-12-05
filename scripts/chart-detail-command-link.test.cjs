@@ -10,8 +10,8 @@ const source = fs.readFileSync(
 
 assert.match(
   source,
-  /function openCommandPage\(\)\s*\{[\s\S]*router\.push\(buildHomeRoute\(\)\);[\s\S]*\}/,
-  "expected the chart detail screen to define a Command-page navigation helper"
+  /function openCommandPage\(\)\s*\{[\s\S]*router\.dismissTo\(buildHomeRoute\(\)\);[\s\S]*\}/,
+  "expected the chart detail screen to define a Home navigation helper"
 );
 
 assert.match(
@@ -22,20 +22,20 @@ assert.match(
 
 assert.match(
   source,
-  /<View style=\{styles\.heroActionRow\}>[\s\S]*Back to Adjust[\s\S]*Back to Charts[\s\S]*Command[\s\S]*<\/View>/,
-  "expected the chart detail hero actions to place Back to Charts between Back to Adjust and Command"
+  /<View style=\{styles\.heroActionRow\}>[\s\S]*title="Chart setup"[\s\S]*title="Browse charts"[\s\S]*title="Home"[\s\S]*<\/View>/,
+  "expected the chart detail hero actions to expose setup, browse charts and home as wrapping actions"
 );
 
 assert.match(
   source,
-  /<TouchableOpacity[\s\S]*style=\{styles\.secondaryButton\}[\s\S]*onPress=\{openChartsPage\}[\s\S]*Back to Charts/,
-  "expected the Back to Charts button to use the Charts-page navigation helper"
+  /<ActionButton title="Browse charts"[^>]*onPress=\{openChartsPage\}/,
+  "expected the Browse charts button to use the Charts-page navigation helper"
 );
 
 assert.match(
   source,
-  /<TouchableOpacity[\s\S]*style=\{styles\.secondaryButton\}[\s\S]*onPress=\{openCommandPage\}[\s\S]*Command/,
-  "expected the Command button to use the Command-page navigation helper"
+  /<ActionButton title="Home"[^>]*onPress=\{openCommandPage\}/,
+  "expected the Home button to use the Home navigation helper"
 );
 
 console.log("chart-detail-command-link.test.cjs passed");

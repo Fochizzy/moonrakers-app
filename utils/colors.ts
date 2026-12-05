@@ -105,6 +105,65 @@ export function getChartColor(index: number): string {
   return PLAYER_COLOR_MAP[key]?.base ?? PLAYER_COLOR_MAP.blue.base;
 }
 
+const PLAYER_CHART_PALETTE = [
+  ...CHART_COLOR_ORDER.map(getPlayerBaseColor),
+  '#2DD4BF',
+  '#F472B6',
+  '#67E8F9',
+  '#A3E635',
+  '#FB7185',
+  '#A5B4FC',
+  '#FBBF86',
+  '#C084FC',
+  '#FDA4AF',
+  '#34D399',
+  '#60A5FA',
+  '#FDBA74',
+  '#F0ABFC',
+  '#38BDF8',
+  '#FDE047',
+  '#86EFAC',
+  '#E879F9',
+  '#C4B5FD',
+] as const;
+
+function linearChannel(hex: string, offset: number): number {
+  const channel = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+  return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hex: string): number {
+  return linearChannel(hex, 1) * 0.2126 +
+    linearChannel(hex, 3) * 0.7152 +
+    linearChannel(hex, 5) * 0.0722;
+}
+
+const chartSurfaceLuminance = relativeLuminance('#202941');
+
+/** Keep a player's chart marks consistent even when a dataset omits their saved
+ * accent. Legacy rows without an identity can still use their saved color. */
+export function getPlayerChartColor(playerId: string, storedColor?: string | null): string {
+  const identity = playerId.trim().toLowerCase();
+  if (identity) {
+    let hash = 2166136261;
+    for (let index = 0; index < identity.length; index += 1) {
+      hash = Math.imul(hash ^ identity.charCodeAt(index), 16777619);
+    }
+    return PLAYER_CHART_PALETTE[(hash >>> 0) % PLAYER_CHART_PALETTE.length] ?? PLAYER_COLOR_MAP.blue.base;
+  }
+
+  const value = storedColor?.trim().toLowerCase() ?? '';
+  const namedColor = CHART_COLOR_ORDER.find((name) => name === value);
+  if (namedColor) return PLAYER_COLOR_MAP[namedColor].base;
+
+  if (/^#[\da-f]{6}$/.test(value)) {
+    const contrast = (relativeLuminance(value) + 0.05) / (chartSurfaceLuminance + 0.05);
+    if (contrast >= 3) return value.toUpperCase();
+  }
+
+  return PLAYER_COLOR_MAP.blue.base;
+}
+
 export const APP_COLORS = {
   background: '#0B1020',
   card: '#162033',

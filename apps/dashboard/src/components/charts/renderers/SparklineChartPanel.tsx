@@ -2,8 +2,6 @@
 
 import {
   CartesianGrid,
-  Label,
-  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -12,11 +10,11 @@ import {
   YAxis,
 } from "recharts";
 
-import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 
-import { asArray, asRecord, extractNumericKeys, toNumber, toText } from "../chartUtils";
-import { ChartLabelStrip, formatMetricLabel } from "./ChartLabels";
+import { asArray, asRecord, extractNumericKeys, resolveComparisonPlayers, toNumber, toText } from "../chartUtils";
+import styles from "../AnalyticsChart.module.css";
+import { ChartFigure, chartTooltipStyle, formatChartValue, formatMetricLabel } from "./ChartLabels";
 
 function resolveMetricKey(data: Record<string, unknown>) {
   const preferredMetricKey = toText(data.metricKey).trim();
@@ -69,16 +67,11 @@ function buildRows(data: Record<string, unknown>) {
 export function SparklineChartPanel({
   payload,
 }: {
-  payload: {
-    data: Record<string, unknown>;
-    subtitle?: string;
-    title?: string;
-  };
+  payload: { data: Record<string, unknown>; subtitle?: string; title?: string };
 }) {
   const rows = buildRows(payload.data);
-  const primaryLabel = toText(payload.data.primaryLabel, "Focus");
-  const comparisonLabel = toText(payload.data.comparisonLabel, "Compare");
-  const metricLabel = formatMetricLabel(resolveMetricKey(payload.data) ?? "Value");
+  const { focus, compare } = resolveComparisonPlayers(payload.data);
+  const metricLabel = formatMetricLabel(resolveMetricKey(payload.data) ?? "Recorded value");
 
   if (!rows.length) {
     return (
@@ -90,76 +83,48 @@ export function SparklineChartPanel({
     );
   }
 
-  return (
-    <div className="view-stack">
+  const hasCompare = rows.some((row) => row.compare !== null);
+  const series = [
+    ...(rows.some((row) => row.focus !== null) ? [{ ...focus, key: "focus" as const, dashed: false }] : []),
+    ...(hasCompare ? [{ ...compare, key: "compare" as const, dashed: true }] : []),
+  ];
 
-      <DashboardPanel tone="success">
-        <div style={{ display: "grid", gap: "0.9rem" }}>
-          <ChartLabelStrip
-            family="Sparkline Family"
-            series={[
-              { color: "var(--blue)", label: primaryLabel },
-              { color: "var(--accent)", label: comparisonLabel },
-            ]}
-            xLabel="Game"
-            yLabel={metricLabel}
-          />
-        <div style={{ width: "100%", height: 390 }}>
-          <ResponsiveContainer>
-            <LineChart data={rows} margin={{ bottom: 34, left: 10, right: 18, top: 16 }}>
-              <CartesianGrid stroke="var(--grid)" vertical={false} />
-              <XAxis dataKey="label" height={54} stroke="var(--sub)">
-                <Label
-                  fill="var(--sub)"
-                  fontSize={12}
-                  fontWeight={800}
-                  offset={-8}
-                  position="insideBottom"
-                  value="Game"
-                />
-              </XAxis>
-              <YAxis stroke="var(--sub)" width={62}>
-                <Label
-                  angle={-90}
-                  fill="var(--sub)"
-                  fontSize={12}
-                  fontWeight={800}
-                  position="insideLeft"
-                  value={metricLabel}
-                />
-              </YAxis>
-              <Tooltip
-                contentStyle={{
-                  borderRadius: "1rem",
-                  border: "1px solid rgba(45, 212, 191, 0.24)",
-                  background: "rgba(7, 12, 28, 0.94)",
-                  color: "#fff",
-                }}
-              />
-              <Legend />
+  return (
+    <ChartFigure
+      data={{
+        columns: ["Game", ...series.map((player) => player.label)],
+        rows: rows.map((row) => [row.label, ...series.map((player) => row[player.key])]),
+      }}
+      family="Sparkline Family"
+      series={series}
+      title={`${metricLabel} trend for ${series.map((player) => player.label).join(" and ")}`}
+      xLabel="Game"
+      yLabel={metricLabel}
+    >
+      <div aria-hidden="true" className={styles.plot}>
+        <ResponsiveContainer minWidth={0}>
+          <LineChart accessibilityLayer={false} data={rows} margin={{ right: 16, top: 12 }}>
+            <CartesianGrid stroke="var(--grid)" vertical={false} />
+            <XAxis dataKey="label" minTickGap={24} stroke="var(--sub)" />
+            <YAxis stroke="var(--sub)" tickFormatter={formatChartValue} width={52} />
+            <Tooltip {...chartTooltipStyle} />
+            {series.map((player) => (
               <Line
-                dataKey="focus"
-                name={primaryLabel}
-                stroke="var(--blue)"
+                key={player.key}
+                dataKey={player.key}
+                name={player.label}
+                stroke={player.color}
+                strokeDasharray={player.dashed ? "6 4" : undefined}
                 strokeWidth={3}
-                dot={{ r: 3, fill: "var(--gold)" }}
+                dot={{ r: 3, fill: player.color }}
                 type="monotone"
                 connectNulls
+                isAnimationActive={false}
               />
-              <Line
-                dataKey="compare"
-                name={comparisonLabel}
-                stroke="var(--accent)"
-                strokeWidth={2.5}
-                dot={{ r: 3, fill: "var(--accent)" }}
-                type="monotone"
-                connectNulls
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-        </div>
-      </DashboardPanel>
-    </div>
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </ChartFigure>
   );
 }

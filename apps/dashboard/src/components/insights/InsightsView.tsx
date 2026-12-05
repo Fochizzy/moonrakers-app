@@ -2,6 +2,7 @@ import type { InsightsScreenPayload } from "@moonrakers/analytics-contract";
 
 import { asArray, asRecord, toText } from "@/components/charts/chartUtils";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatCount, MISSING, toFiniteNumber } from "@/lib/formatNumber";
@@ -197,15 +198,15 @@ export function InsightsView({ payload }: { payload: InsightsScreenPayload }) {
             <span className="panel-count">{rivalries.length} opponents</span>
           </div>
 
-          <div className="table-scroll">
+          <TableScroll label="Rivalry records">
             <table className="data-table data-table--compact">
               <thead>
                 <tr>
-                  <th className="col-text">Opponent</th>
-                  <th>Games together</th>
-                  <th>Wins</th>
-                  <th>Losses</th>
-                  <th>Others won</th>
+                  <th scope="col" className="col-text">Opponent</th>
+                  <th scope="col">Games together</th>
+                  <th scope="col">Wins</th>
+                  <th scope="col">Losses</th>
+                  <th scope="col">Others won</th>
                 </tr>
               </thead>
               <tbody>
@@ -226,7 +227,7 @@ export function InsightsView({ payload }: { payload: InsightsScreenPayload }) {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </DashboardPanel>
       ) : null}
 
@@ -248,15 +249,15 @@ export function InsightsView({ payload }: { payload: InsightsScreenPayload }) {
           </div>
 
           <div className="stack-md">
-            <div className="table-scroll">
+            <TableScroll label="Assists and prestige by player">
               <table className="data-table data-table--compact">
                 <thead>
                   <tr>
-                    <th className="col-text">Player</th>
-                    <th>Assists given</th>
-                    <th>Prestige given</th>
-                    <th>Assists received</th>
-                    <th>Prestige received</th>
+                    <th scope="col" className="col-text">Player</th>
+                    <th scope="col">Assists given</th>
+                    <th scope="col">Prestige given</th>
+                    <th scope="col">Assists received</th>
+                    <th scope="col">Prestige received</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -277,17 +278,17 @@ export function InsightsView({ payload }: { payload: InsightsScreenPayload }) {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
 
             {assistEdges.length > 0 ? (
-              <div className="table-scroll">
+              <TableScroll label="Directed assist connections">
                 <table className="data-table data-table--compact">
                   <thead>
                     <tr>
-                      <th className="col-text">Assist lane</th>
-                      <th>Assists</th>
-                      <th>Prestige</th>
-                      <th>Per game</th>
+                      <th scope="col" className="col-text">Assist lane</th>
+                      <th scope="col">Assists</th>
+                      <th scope="col">Prestige</th>
+                      <th scope="col">Per game</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -313,7 +314,7 @@ export function InsightsView({ payload }: { payload: InsightsScreenPayload }) {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : null}
           </div>
         </DashboardPanel>

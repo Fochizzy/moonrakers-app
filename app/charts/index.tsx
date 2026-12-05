@@ -1,7 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -20,6 +19,7 @@ import EmptyStateCard from "@/components/ui/EmptyStateCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import FocusPressable from "@/components/ui/FocusPressable";
 import Text from "@/components/ui/Text";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
@@ -320,7 +320,7 @@ function SetupSegmentedTabs({
   selectedKeys,
   onChange,
   selectionMode = "single",
-  columns = 4,
+  columns = 2,
 }: {
   items: readonly SetupOption[];
   selectedKeys: readonly string[];
@@ -345,8 +345,10 @@ function SetupSegmentedTabs({
                 : itemKey === String(selectedKeys[0] ?? "");
 
             return (
-              <Pressable
+              <FocusPressable
                 key={itemKey}
+                accessibilityRole="button"
+                aria-pressed={active}
                 onPress={() => onChange(itemKey)}
                 style={({ pressed }) => [
                   styles.setupSegmentedTab,
@@ -356,9 +358,6 @@ function SetupSegmentedTabs({
               >
                 <Text
                   variant="utilityLabel"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
                   style={[
                     styles.setupSegmentedTabText,
                     active && styles.setupSegmentedTabTextActive,
@@ -366,7 +365,7 @@ function SetupSegmentedTabs({
                 >
                   {item.label}
                 </Text>
-              </Pressable>
+              </FocusPressable>
             );
           })}
         </View>
@@ -396,9 +395,13 @@ function ChartCard({
         },
       ]}
     >
-      <Pressable
+      <FocusPressable
         style={({ pressed }) => [styles.chartCardPressable, pressed && { opacity: 0.92 }]}
         onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={chart.title}
+        accessibilityHint={chart.hook}
+        aria-pressed={active}
       >
         <View style={styles.chartCardHeader}>
           <View style={styles.chartCardPillRow}>
@@ -438,11 +441,10 @@ function ChartCard({
                 styles.chartCardTitle,
                 active && { color: toneStyle.value },
               ]}
-              numberOfLines={1}
             >
               {chart.title}
             </Text>
-            <Text style={styles.chartCardHook} numberOfLines={2}>
+            <Text style={styles.chartCardHook}>
               {chart.hook}
             </Text>
           </View>
@@ -451,7 +453,7 @@ function ChartCard({
             <ChartHubPreview kind={chart.preview} tone={chart.tone} />
           </View>
         </View>
-      </Pressable>
+      </FocusPressable>
     </View>
   );
 }
@@ -1940,12 +1942,11 @@ export default function ChartsIndexScreen() {
     <PageShell preset="analytics" scroll={false}>
       <ScrollView
         ref={scrollViewRef}
-        stickyHeaderIndices={[0]}
         nestedScrollEnabled
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.pageScrollContent}
       >
-        <View style={styles.stickyHeroShell}>
+        <View>
           <ChartSetupHeroBar
             title={selectedChart.title}
             takeaway={heroTakeaway}
@@ -1953,6 +1954,8 @@ export default function ChartsIndexScreen() {
             preview={selectedChart.preview}
             tone={selectedChart.tone}
             setupOpen={setupOpen}
+            canOpen={canOpenChart}
+            onOpenChart={() => openChart(selectedChart)}
             onToggleSetup={() => {
               if (setupOpen) {
                 setChartSetupOpen(false);
@@ -1960,7 +1963,7 @@ export default function ChartsIndexScreen() {
               }
               openSetup();
             }}
-            onBackToCommand={() => router.push(buildHomeRoute())}
+            onBackToCommand={() => router.dismissTo(buildHomeRoute())}
           />
         </View>
 
@@ -2268,12 +2271,7 @@ export default function ChartsIndexScreen() {
                 title={section.title}
                 style={styles.sectionCardCompact}
               >
-                <ScrollView
-                  horizontal
-                  nestedScrollEnabled
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.railContent}
-                >
+                <View style={styles.chartGrid}>
                   {section.charts.map((chart) => (
                     <ChartCard
                       key={chart.key}
@@ -2282,7 +2280,7 @@ export default function ChartsIndexScreen() {
                       onPress={() => previewChart(chart.key)}
                     />
                   ))}
-                </ScrollView>
+                </View>
               </SectionCard>
               ) : null
             ))}
@@ -2298,20 +2296,18 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingBottom: 14,
   },
-  stickyHeroShell: {
-    backgroundColor: "rgba(8,17,32,0.98)",
-    paddingBottom: 2,
-  },
-  railContent: {
-    gap: 6,
-    paddingRight: 24,
+  chartGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
   },
   sectionCardCompact: {
     padding: 7,
     gap: 4,
   },
   chartCard: {
-    width: 170,
+    flexGrow: 1,
+    flexBasis: 140,
     minHeight: 138,
     borderRadius: 16,
     borderWidth: 1,
@@ -2321,6 +2317,7 @@ const styles = StyleSheet.create({
   },
   chartCardPressable: {
     flex: 1,
+    borderRadius: 16,
     padding: 7,
     gap: 5,
   },
@@ -2365,9 +2362,8 @@ const styles = StyleSheet.create({
   },
   chartCardHook: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
-    minHeight: 28,
+    fontSize: 12,
+    lineHeight: 17,
   },
   previewWrap: {
     marginTop: "auto",
@@ -2459,7 +2455,7 @@ const styles = StyleSheet.create({
   setupSegmentedTab: {
     flex: 1,
     minWidth: 0,
-    minHeight: 38,
+    minHeight: 48,
     borderWidth: 1,
     borderRadius: 12,
     borderColor: "transparent",

@@ -1,15 +1,17 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, View, useWindowDimensions } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Rect, Text as SvgText } from "react-native-svg";
 
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
+import { getMetricOrFallback } from "@/utils/metricMap";
 import Text from "@/components/ui/Text";
 import {
   buildEfficiencyFailureScatterLayout,
   resolveEfficiencyFailureScatterLabelPlacement,
 } from "@/components/charts/efficiencyFailureScatterLayout";
 import { getChartMetricValue } from "@/utils/chartMetricValue";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
 
 type Player = { id: string; name?: string; color?: string };
 type SnapshotPoint = {
@@ -35,16 +37,6 @@ const COLORS = {
   sub: "#94A3B8",
   border: "rgba(255,255,255,0.08)",
 };
-
-function getColor(color?: string, index = 0) {
-  const normalized = typeof color === "string" ? color.trim() : "";
-  if (/^#|^rgb|^hsl/i.test(normalized)) return normalized;
-  if (normalized) {
-    return getPlayerAccentColor(resolveStoredPlayerColor(normalized, index));
-  }
-  const fallback = ["#A855F7", "#3B82F6", "#22C55E", "#3B82F6", "#EF4444"];
-  return fallback[index % fallback.length];
-}
 
 function compact(value: number) {
   if (Math.abs(value) >= 100) return `${Math.round(value)}`;
@@ -101,10 +93,9 @@ export default function EfficiencyFailureScatter({
   title = "Efficiency vs Failure",
   subtitle = "Average per-player positioning across unified snapshots.",
 }: Props) {
-  const { width: deviceWidth } = useWindowDimensions();
-  const [containerWidth, setContainerWidth] = useState(() =>
-    Math.max(240, Math.round(deviceWidth - 132))
-  );
+  const [containerWidth, setContainerWidth] = useState(200);
+  const xLabel = getMetricOrFallback(xMetric).label;
+  const yLabel = getMetricOrFallback(yMetric).label;
   const visiblePlayers = useMemo(
     () => buildVisiblePlayers(data, players, scopedPlayerIds),
     [data, players, scopedPlayerIds]
@@ -128,7 +119,7 @@ export default function EfficiencyFailureScatter({
         return {
           id: player.id,
           name: player.name || `Player ${index + 1}`,
-          color: getColor(player.color, index),
+          color: getPlayerChartColor(player.id, player.color),
           x: count ? x / count : 0,
           y: count ? y / count : 0,
         };
@@ -171,14 +162,14 @@ export default function EfficiencyFailureScatter({
     <View style={styles.container}>
       <View style={styles.sectionCompact}>
         <View style={styles.chartHeader}>
-          <Text style={styles.chartTitle}>{title}</Text>
-          <Text style={styles.chartSub}>{`${xMetric} vs ${yMetric}`}</Text>
+          <Text accessibilityRole="header" style={styles.chartTitle}>{title}</Text>
+          <ChartAxes horizontal={`Average ${xLabel.toLowerCase()}`} vertical={`Average ${yLabel.toLowerCase()}`} />
         </View>
         <View
           style={styles.chartShell}
           onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}
         >
-          <Svg width={chartMetrics.width} height={chartMetrics.height}>
+          <Svg width={chartMetrics.width} height={chartMetrics.height} aria-hidden>
             <Rect
               x={0}
               y={0}
@@ -280,14 +271,27 @@ export default function EfficiencyFailureScatter({
 
       <View style={styles.proofRow}>
         <View style={styles.proofCard}>
-          <Text style={styles.proofLabel}>Failures Avg</Text>
+          <Text style={styles.proofLabel}>{xLabel} average</Text>
           <Text style={styles.proofValue}>{compact(meanX)}</Text>
         </View>
         <View style={styles.proofCard}>
-          <Text style={styles.proofLabel}>Efficiency Avg</Text>
+          <Text style={styles.proofLabel}>{yLabel} average</Text>
           <Text style={styles.proofValue}>{compact(meanY)}</Text>
         </View>
       </View>
+
+      <ChartDataView
+        metric={`${yLabel} versus ${xLabel}`}
+        series={points.map((point) => ({
+          id: point.id,
+          name: point.name,
+          color: point.color,
+          rows: [
+            { label: `Average ${xLabel.toLowerCase()}`, value: compact(point.x) },
+            { label: `Average ${yLabel.toLowerCase()}`, value: compact(point.y) },
+          ],
+        }))}
+      />
 
       <Text style={styles.takeaway}>
         {focusPoint

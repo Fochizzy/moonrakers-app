@@ -746,14 +746,13 @@ export default function IndexScreen() {
           eyebrow="Compare"
           title="Compare"
           subtitle={activeTab === "conditional" ? liveSentenceSubtitle : undefined}
-          subtitleNumberOfLines={activeTab === "conditional" ? 1 : undefined}
-          subtitleStyle={activeTab === "conditional" ? styles.heroSubtitleSingleLine : undefined}
+          subtitleStyle={activeTab === "conditional" ? styles.conditionalHeroSubtitle : undefined}
           size="compact"
           headerAction={
             <ActionButton
-              title="Command"
+              title="Home"
               variant="ghost"
-              onPress={() => router.push(buildHomeRoute())}
+              onPress={() => router.dismissTo(buildHomeRoute())}
               style={styles.heroActionButton}
             />
           }
@@ -761,25 +760,17 @@ export default function IndexScreen() {
 
         <AnalyticsControlRail
           tabs={[
-            { key: "conditional", label: "Conditional Affect" },
-            { key: "cohesion", label: "Cohesion Affect" },
+            { key: "conditional", label: "Conditional Effect" },
+            { key: "cohesion", label: "Cohesion Effect" },
           ]}
           activeTabKey={activeTab}
           onTabChange={(key) => setActiveTab(key as AffectTab)}
         />
 
         <View style={styles.sectionCompact}>
-          <View style={styles.sectionHeaderRow}>
-            {activeTab === "conditional" ? (
-              <Text numberOfLines={1} style={[styles.sectionSub, styles.sectionSubFullWidth]}>
-                {liveSentenceSubtitle}
-              </Text>
-            ) : (
-              <Text numberOfLines={1} style={styles.sectionTitle}>
-                Cohesion Affect
-              </Text>
-            )}
-          </View>
+          {activeTab === "cohesion" ? (
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Cohesion Effect</Text>
+          ) : null}
 
           <View style={styles.underlineSelectorRow}>
             {(["players", "groups"] as CompareMode[]).map((value) => {
@@ -790,6 +781,8 @@ export default function IndexScreen() {
                   key={value}
                   style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                   onPress={() => setModeAndSync(value)}
+                  accessibilityRole="button"
+                  aria-pressed={active}
                 >
                   <Text style={[styles.underlineTabText, active && styles.underlineTabTextActive]}>
                     {label}
@@ -804,7 +797,7 @@ export default function IndexScreen() {
         {activeTab === "conditional" ? (
           <View style={styles.sectionCompact}>
             <View style={styles.sectionHeaderRow}>
-              <Text numberOfLines={1} style={styles.sectionTitle}>
+              <Text style={styles.sectionTitle}>
                 Conditional Builder
               </Text>
             </View>
@@ -862,7 +855,7 @@ export default function IndexScreen() {
                 </View>
 
                 <CompareSelectionCard
-                  title="Cohesion Affect"
+                  title="Cohesion Effect"
                   subtitle=""
                   mode={mode}
                   density={density}
@@ -937,7 +930,7 @@ export default function IndexScreen() {
                   </View>
 
                   <CompareMatrixCard
-                    title="Cohesion Affect"
+                    title="Cohesion Effect"
                     rows={rows}
                     layout={layout}
                     visibleMetrics={visibleMetrics}
@@ -1009,7 +1002,7 @@ const styles = StyleSheet.create({
   heroActionButton: {
     minWidth: 164,
   },
-  heroSubtitleSingleLine: {
+  conditionalHeroSubtitle: {
     fontSize: 11,
     lineHeight: 15,
   },
@@ -1118,9 +1111,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     textAlign: "right",
     flexShrink: 1,
-  },
-  sectionSubFullWidth: {
-    flex: 1,
   },
   summarySubtext: {
     color: COLORS.sub,

@@ -41,7 +41,7 @@ export default function AppHeader({
           ) : (
             <View style={[styles.moon, compact && styles.moonCompact]} />
           )}
-          <Text style={[styles.text, compact && styles.textCompact]}>{title}</Text>
+          <Text accessibilityRole="header" style={[styles.text, compact && styles.textCompact]}>{title}</Text>
         </View>
 
         {actions ? <View style={styles.actions}>{actions}</View> : null}
@@ -74,11 +74,13 @@ const styles = StyleSheet.create({
   },
   headerRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 12,
   },
   row: {
+    minWidth: 148,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -118,9 +120,10 @@ const styles = StyleSheet.create({
     height: 34,
   },
   text: {
+    flexShrink: 1,
     fontSize: 24,
     fontWeight: "900",
-    color: "#A855F7",
+    color: "#C084FC",
     letterSpacing: 0.3,
   },
   textCompact: {

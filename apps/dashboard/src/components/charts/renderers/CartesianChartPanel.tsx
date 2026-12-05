@@ -1,62 +1,26 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Label,
-  LabelList,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, CartesianGrid, Line, LineChart, Rectangle, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 
-import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
-
-import {
-  asArray,
-  asRecord,
-  extractNumericKeys,
-  toNumber,
-  toText,
-} from "../chartUtils";
-import { ChartLabelStrip, formatChartValue, formatMetricLabel } from "./ChartLabels";
+import { asArray, asRecord, extractNumericKeys, resolveChartPlayer, resolveComparisonPlayers, toNumber, toText } from "../chartUtils";
+import styles from "../AnalyticsChart.module.css";
+import { CategoricalBarPlot } from "./CategoricalBarPlot";
+import { ChartFigure, chartTooltipStyle, formatChartValue, formatMetricLabel } from "./ChartLabels";
 
 function buildRows(data: Record<string, unknown>) {
-  return asArray(data.data).map((entry, index) => {
-    const row = asRecord(entry);
-    return {
-      label: toText(
-        row.label ?? row.gameLabel ?? row.playerName ?? row.name ?? row.round,
-        `Row ${index + 1}`,
-      ),
-      ...row,
-    };
-  });
+  return asArray(data.data).map((entry, index) => ({
+    ...entry,
+    label: toText(entry.label ?? entry.gameLabel ?? entry.playerName ?? entry.name ?? entry.round, `Row ${index + 1}`),
+  }));
 }
 
 function resolveScatterMetricKeys(chartKey: string, numericKeys: string[]) {
   if (chartKey === "efficiency_failure_scatter") {
-    const xMetric =
-      numericKeys.find((key) => key === "failures") ??
-      numericKeys[1] ??
-      numericKeys[0];
-    const yMetric =
-      numericKeys.find((key) => key === "efficiency") ??
-      numericKeys.find((key) => key !== xMetric) ??
-      numericKeys[0];
-
+    const xMetric = numericKeys.find((key) => key === "failures") ?? numericKeys[1] ?? numericKeys[0];
+    const yMetric = numericKeys.find((key) => key === "efficiency") ?? numericKeys.find((key) => key !== xMetric) ?? numericKeys[0];
     return { xMetric, yMetric };
   }
 
-  return {
-    xMetric: numericKeys[0],
-    yMetric: numericKeys[1] ?? numericKeys[0],
-  };
+  return { xMetric: numericKeys[0], yMetric: numericKeys[1] ?? numericKeys[0] };
 }
 
 export function CartesianChartPanel({
@@ -64,24 +28,14 @@ export function CartesianChartPanel({
   payload,
 }: {
   chartKey: string;
-  payload: {
-    data: Record<string, unknown>;
-    subtitle?: string;
-    title?: string;
-  };
+  payload: { data: Record<string, unknown>; subtitle?: string; title?: string };
 }) {
   const rows = buildRows(payload.data);
   const numericKeys = extractNumericKeys(rows).filter(
-    (key) => key !== "label" && key !== "round",
+    (key) => !["label", "round", "playerId", "id", "gameId", "createdAt"].includes(key),
   );
   const primaryMetric = numericKeys[0];
-  const secondaryMetric = numericKeys[1];
-  const isScatter = chartKey.includes("scatter");
-  const scatterMetrics = isScatter
-    ? resolveScatterMetricKeys(chartKey, numericKeys)
-    : null;
-
-  if (!rows.length || numericKeys.length === 0 || !primaryMetric) {
+  if (!rows.length || !primaryMetric) {
     return (
       <EmptyStatePanel
         eyebrow="Chart Family"
@@ -91,190 +45,90 @@ export function CartesianChartPanel({
     );
   }
 
-  const normalizedRows: Array<Record<string, string | number>> = rows.map((row) => {
-    const normalizedRow = {
-      ...row,
-    } as Record<string, string | number>;
-
-    numericKeys.forEach((metricKey) => {
-      normalizedRow[metricKey] =
-        toNumber((row as Record<string, unknown>)[metricKey]) ?? 0;
-    });
-
-    return normalizedRow;
-  });
-
-  const isLine =
-    chartKey.includes("line") ||
-    chartKey.includes("bump") ||
-    chartKey.includes("prestige");
-  const primaryMetricLabel = formatMetricLabel(primaryMetric);
-  const secondaryMetricLabel = secondaryMetric
-    ? formatMetricLabel(secondaryMetric)
-    : "Value";
-  const scatterXAxisLabel = scatterMetrics
-    ? formatMetricLabel(scatterMetrics.xMetric)
-    : primaryMetricLabel;
-  const scatterYAxisLabel = scatterMetrics
-    ? formatMetricLabel(scatterMetrics.yMetric)
-    : secondaryMetricLabel;
-  const xLabel = isScatter ? scatterXAxisLabel : "Game or Row";
-  const yLabel = isScatter ? scatterYAxisLabel : primaryMetricLabel;
+  const normalizedRows = rows.map((row) => ({
+    ...row,
+    ...Object.fromEntries(numericKeys.map((key) => [key, toNumber((row as Record<string, unknown>)[key]) ?? 0])),
+  }));
+  const isLine = chartKey.includes("line") || chartKey.includes("bump") || chartKey.includes("prestige");
+  const isScatter = chartKey.includes("scatter") && numericKeys.length > 1;
+  const isBar = !isLine && !isScatter;
+  const primaryLabel = formatMetricLabel(primaryMetric);
+  const { xMetric, yMetric } = resolveScatterMetricKeys(chartKey, numericKeys);
+  const scatterXLabel = formatMetricLabel(xMetric);
+  const scatterYLabel = formatMetricLabel(yMetric);
+  const xLabel = isScatter ? scatterXLabel : isBar ? primaryLabel : "Game";
+  const yLabel = isScatter ? scatterYLabel : isBar ? "Player" : primaryLabel;
+  const { focus } = resolveComparisonPlayers(payload.data);
+  const lineLabel = focus.id ? focus.label : primaryLabel;
+  const playerFor = (row: Record<string, unknown>) => resolveChartPlayer(payload.data, row.playerId, row.label, "Player");
+  const series = isLine ? [{ color: focus.color, label: lineLabel }] :
+    [...new Map(normalizedRows.map((row) => {
+      const player = playerFor(row);
+      return [player.id, player] as const;
+    })).values()];
+  const title = isScatter ? `${scatterYLabel} versus ${scatterXLabel} by player` :
+    isBar ? `${primaryLabel} by player` : `${primaryLabel} by game${focus.id ? ` for ${focus.label}` : ""}`;
 
   return (
-    <div className="view-stack">
-
-      <DashboardPanel tone="success">
-        <div style={{ display: "grid", gap: "0.9rem" }}>
-          <ChartLabelStrip
-            family="Cartesian Family"
-            series={[{ color: isScatter ? "var(--accent)" : "var(--blue)", label: yLabel }]}
-            xLabel={xLabel}
-            yLabel={yLabel}
+    <ChartFigure
+      data={{
+        columns: isScatter ? ["Player", scatterXLabel, scatterYLabel] : [isBar ? "Player" : "Game", primaryLabel],
+        rows: normalizedRows.map((row) => {
+          const values = row as Record<string, unknown>;
+          return isScatter
+            ? [row.label, toNumber(values[xMetric]), toNumber(values[yMetric])]
+            : [row.label, toNumber(values[primaryMetric])];
+        }),
+      }}
+      family="Cartesian Family"
+      series={series}
+      title={title}
+      xLabel={xLabel}
+      yLabel={yLabel}
+    >
+      {isBar ? (
+        <CategoricalBarPlot rows={normalizedRows}>
+          <Bar
+            dataKey={primaryMetric}
+            fill="var(--blue)"
+            isAnimationActive={false}
+            name={primaryLabel}
+            shape={({ payload: row, x, y, width, height }) => (
+              <Rectangle fill={playerFor(asRecord(row)).color} height={height} radius={3} width={width} x={x} y={y} />
+            )}
           />
-        <div style={{ width: "100%", height: 390 }}>
-          <ResponsiveContainer>
-            {isScatter && secondaryMetric ? (
-              <ScatterChart margin={{ bottom: 34, left: 10, right: 18, top: 16 }}>
+        </CategoricalBarPlot>
+      ) : (
+        <div aria-hidden="true" className={styles.plot}>
+          <ResponsiveContainer minWidth={0}>
+            {isScatter ? (
+              <ScatterChart accessibilityLayer={false} margin={{ right: 18, top: 16 }}>
                 <CartesianGrid stroke="var(--grid)" />
-                <XAxis
-                  dataKey={scatterMetrics?.xMetric}
-                  domain={["auto", "auto"]}
-                  height={54}
-                  name={scatterXAxisLabel}
-                  stroke="var(--sub)"
-                  tickFormatter={formatChartValue}
-                  type="number"
-                >
-                  <Label
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    offset={-8}
-                    position="insideBottom"
-                    value={scatterXAxisLabel}
-                  />
-                </XAxis>
-                <YAxis
-                  dataKey={scatterMetrics?.yMetric}
-                  domain={["auto", "auto"]}
-                  name={scatterYAxisLabel}
-                  stroke="var(--sub)"
-                  tickFormatter={formatChartValue}
-                  type="number"
-                  width={72}
-                >
-                  <Label
-                    angle={-90}
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    position="insideLeft"
-                    value={scatterYAxisLabel}
-                  />
-                </YAxis>
-                <Tooltip
-                  cursor={{ strokeDasharray: "3 3" }}
-                  contentStyle={{
-                    borderRadius: "1rem",
-                    border: "1px solid rgba(59, 130, 246, 0.24)",
-                    background: "rgba(7, 12, 28, 0.94)",
-                    color: "#fff",
-                  }}
-                />
+                <XAxis dataKey={xMetric} domain={["auto", "auto"]} name={scatterXLabel} stroke="var(--sub)" tickFormatter={formatChartValue} type="number" />
+                <YAxis dataKey={yMetric} domain={["auto", "auto"]} name={scatterYLabel} stroke="var(--sub)" tickFormatter={formatChartValue} type="number" width={52} />
+                <Tooltip {...chartTooltipStyle} cursor={{ strokeDasharray: "3 3" }} labelFormatter={(_, items) => toText(asRecord(items[0]?.payload).label)} />
                 <Scatter
                   data={normalizedRows}
                   fill="var(--accent)"
-                  name={scatterYAxisLabel}
+                  isAnimationActive={false}
+                  name={scatterYLabel}
+                  shape={({ cx, cy, payload: row }) => (
+                    <circle cx={cx} cy={cy} fill={playerFor(asRecord(row)).color} r={5} />
+                  )}
                 />
               </ScatterChart>
-            ) : isLine ? (
-              <LineChart data={normalizedRows} margin={{ bottom: 34, left: 10, right: 18, top: 16 }}>
-                <CartesianGrid stroke="var(--grid)" vertical={false} />
-                <XAxis dataKey="label" height={54} stroke="var(--sub)">
-                  <Label
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    offset={-8}
-                    position="insideBottom"
-                    value="Game or Row"
-                  />
-                </XAxis>
-                <YAxis stroke="var(--sub)" width={72}>
-                  <Label
-                    angle={-90}
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    position="insideLeft"
-                    value={primaryMetricLabel}
-                  />
-                </YAxis>
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: "1rem",
-                    border: "1px solid rgba(45, 212, 191, 0.24)",
-                    background: "rgba(7, 12, 28, 0.94)",
-                    color: "#fff",
-                  }}
-                />
-                <Line
-                  dataKey={primaryMetric}
-                  name={primaryMetricLabel}
-                  stroke="var(--blue)"
-                  strokeWidth={3}
-                  dot={{ r: 3, fill: "var(--gold)" }}
-                  type="monotone"
-                />
-              </LineChart>
             ) : (
-              <BarChart data={normalizedRows} margin={{ bottom: 34, left: 10, right: 18, top: 28 }}>
+              <LineChart accessibilityLayer={false} data={normalizedRows} margin={{ right: 16, top: 12 }}>
                 <CartesianGrid stroke="var(--grid)" vertical={false} />
-                <XAxis dataKey="label" height={54} stroke="var(--sub)">
-                  <Label
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    offset={-8}
-                    position="insideBottom"
-                    value="Game or Row"
-                  />
-                </XAxis>
-                <YAxis stroke="var(--sub)" width={72}>
-                  <Label
-                    angle={-90}
-                    fill="var(--sub)"
-                    fontSize={12}
-                    fontWeight={800}
-                    position="insideLeft"
-                    value={primaryMetricLabel}
-                  />
-                </YAxis>
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: "1rem",
-                    border: "1px solid rgba(168, 85, 247, 0.24)",
-                    background: "rgba(7, 12, 28, 0.94)",
-                    color: "#fff",
-                  }}
-                />
-                <Bar dataKey={primaryMetric} fill="var(--blue)" name={primaryMetricLabel} radius={[10, 10, 0, 0]}>
-                  <LabelList
-                    dataKey={primaryMetric}
-                    fill="rgba(248,250,252,0.92)"
-                    fontSize={12}
-                    fontWeight={800}
-                    formatter={formatChartValue}
-                    position="top"
-                  />
-                </Bar>
-              </BarChart>
+                <XAxis dataKey="label" minTickGap={24} stroke="var(--sub)" />
+                <YAxis stroke="var(--sub)" tickFormatter={formatChartValue} width={52} />
+                <Tooltip {...chartTooltipStyle} />
+                <Line dataKey={primaryMetric} dot={{ r: 3, fill: focus.color }} isAnimationActive={false} name={lineLabel} stroke={focus.color} strokeWidth={3} type="monotone" />
+              </LineChart>
             )}
           </ResponsiveContainer>
         </div>
-        </div>
-      </DashboardPanel>
-    </div>
+      )}
+    </ChartFigure>
   );
 }

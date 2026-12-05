@@ -1,4 +1,4 @@
-import { getPlayerBaseColor } from "../../../../../utils/colors";
+import { getPlayerChartColor } from "@/lib/playerColor";
 
 export function asRecord(value: unknown) {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -36,45 +36,52 @@ export function toNumber(value: unknown) {
   return null;
 }
 
-export const PLAYER_FALLBACK_COLORS = [
-  "#3B82F6",
-  "#14B8A6",
-  "#A855F7",
-  "#F59E0B",
-  "#22C55E",
-  "#EF4444",
-];
+export type ChartPlayer = {
+  color: string;
+  id: string;
+  label: string;
+};
 
-const PLAYER_COLOR_NAMES = new Set([
-  "green",
-  "purple",
-  "blue",
-  "yellow",
-  "orange",
-]);
+export function resolveChartPlayer(
+  data: Record<string, unknown>,
+  playerId: unknown,
+  playerLabel: unknown,
+  fallbackLabel: string,
+  fallbackColor = "var(--blue)",
+): ChartPlayer {
+  const id = toText(playerId).trim();
+  const label = toText(playerLabel).trim();
+  const directory = [...asArray(data.sourcePlayers), ...asArray(data.players), ...asArray(data.nodes)];
+  const nameOf = (player: Record<string, unknown>) =>
+    toText(player.name ?? player.playerName ?? player.displayName ?? player.label).trim();
+  const player = (id && directory.find((entry) => toText(entry.id) === id)) ||
+    (label && directory.find((entry) => nameOf(entry) === label)) || {};
+  const identity = id || toText(player.id).trim() || label;
 
-export function resolvePlayerFallbackColor(value: unknown, index: number) {
-  const normalized = toText(value).trim();
-  if (
-    normalized.startsWith("#") ||
-    normalized.startsWith("rgb") ||
-    normalized.startsWith("hsl") ||
-    normalized.startsWith("var(")
-  ) {
-    return normalized;
-  }
+  return {
+    id: identity,
+    label: label || nameOf(player) || fallbackLabel,
+    color: identity ? getPlayerChartColor(identity, toText(player.color)) : fallbackColor,
+  };
+}
 
-  // Payloads store colors as palette words, and the chart RPC capitalizes some
-  // of them ("Purple"). Falling through to the index palette here painted chart
-  // nodes in colors that did not match the player's accent anywhere else.
-  if (PLAYER_COLOR_NAMES.has(normalized.toLowerCase())) {
-    return getPlayerBaseColor(normalized);
-  }
-
-  return (
-    PLAYER_FALLBACK_COLORS[index % PLAYER_FALLBACK_COLORS.length] ??
-    PLAYER_FALLBACK_COLORS[0]
-  );
+export function resolveComparisonPlayers(data: Record<string, unknown>) {
+  const meta = asRecord(data.meta);
+  return {
+    focus: resolveChartPlayer(
+      data,
+      data.focusPlayerId ?? data.playerId ?? meta.focusPlayerId,
+      data.primaryLabel,
+      "Focus player",
+    ),
+    compare: resolveChartPlayer(
+      data,
+      data.opponentId ?? data.comparePlayerId ?? data.compareId ?? meta.comparePlayerId,
+      data.comparisonLabel,
+      "Comparison player",
+      "var(--accent)",
+    ),
+  };
 }
 
 export function extractNumericKeys(rows: Array<Record<string, unknown>>) {

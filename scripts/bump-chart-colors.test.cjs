@@ -13,8 +13,8 @@ const chartSource = fs.readFileSync(
 
 assert.match(
   modelSource,
-  /getPlayerAccentColor\(resolveStoredPlayerColor\(color,\s*index\)\)/,
-  "expected the bump chart model to normalize stored player color tokens"
+  /getPlayerChartColor\(player\.id,\s*player\.color\)/,
+  "expected the bump chart model to use the same chart colors as other player series"
 );
 
 assert.match(

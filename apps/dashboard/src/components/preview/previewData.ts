@@ -278,7 +278,7 @@ function payload(
   chartKey: string,
   data: Record<string, unknown>,
 ): ChartDatasetPayload {
-  return { chartKey, data, generatedAt: PREVIEW_GENERATED_AT };
+  return { chartKey, data: { players: chartPlayers, ...data }, generatedAt: PREVIEW_GENERATED_AT };
 }
 
 /**
@@ -316,6 +316,9 @@ const CHART_BUILDERS: Record<string, () => ChartDatasetPayload> = {
     const rival = buildRadarRows(RIVAL_PLAYER.id);
 
     return payload("radar", {
+      playerId: FOCUS_PLAYER.id,
+      compareId: RIVAL_PLAYER.id,
+      scaleMax: 100,
       rows: focus.map((trait, index) => ({
         label: trait.label,
         focusValue: trait.value,
@@ -326,6 +329,8 @@ const CHART_BUILDERS: Record<string, () => ChartDatasetPayload> = {
 
   elo: () =>
     payload("elo", {
+      focusPlayerId: FOCUS_PLAYER.id,
+      opponentId: RIVAL_PLAYER.id,
       data: PREVIEW_ELO_HISTORY[FOCUS_PLAYER.id].map((rating, index) => ({
         label: `#${index + 1}`,
         elo: rating,
@@ -336,6 +341,7 @@ const CHART_BUILDERS: Record<string, () => ChartDatasetPayload> = {
   prestige_over_time: () =>
     payload("prestige_over_time", {
       metricKey: "value",
+      metricLabel: "Prestige",
       mode: "cumulative",
       players: chartPlayers,
       data: buildSnapshotRows((result) => result.totalPrestige),
@@ -504,6 +510,7 @@ const CHART_BUILDERS: Record<string, () => ChartDatasetPayload> = {
   line_chart: () =>
     payload("line_chart", {
       metricKey: "value",
+      metricLabel: "Score",
       mode: "raw",
       players: chartPlayers,
       data: buildSnapshotRows((result) => result.score),
@@ -519,11 +526,14 @@ const CHART_BUILDERS: Record<string, () => ChartDatasetPayload> = {
 
   bump_chart: () =>
     payload("bump_chart", {
+      playerId: FOCUS_PLAYER.id,
       data: buildRankSeries(FOCUS_PLAYER.id),
     }),
 
   heatmap: () =>
     payload("heatmap", {
+      columnLabel: "Round",
+      metricKey: "totalPrestige",
       data: PREVIEW_PLAYERS.flatMap((member) =>
         PREVIEW_PRESTIGE_BY_OWN_ROUND[member.id].map((value, index) => ({
           playerId: member.id,
@@ -547,6 +557,8 @@ const CHART_BUILDERS: Record<string, () => ChartDatasetPayload> = {
     let running = 0;
 
     return payload("replay_chart", {
+      metricKey: "totalPrestige",
+      stepLabel: "Turn",
       replay: PREVIEW_REPLAY_GAME.turns.map((turn, index) => {
         running += turn.prestige;
         return { label: `T${index + 1}`, value: running };

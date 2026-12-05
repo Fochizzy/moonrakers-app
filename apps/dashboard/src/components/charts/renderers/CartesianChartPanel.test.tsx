@@ -151,7 +151,7 @@ describe("CartesianChartPanel", () => {
       />,
     );
 
-    expect(screen.getByText("X: Game or Row")).toBeInTheDocument();
+    expect(screen.getByText("X: Game")).toBeInTheDocument();
     expect(screen.getByText("Y: Rank")).toBeInTheDocument();
     expect(rechartsProps.line).toEqual([
       expect.objectContaining({

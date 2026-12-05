@@ -1,12 +1,12 @@
 import React from "react";
 import {
   GestureResponderEvent,
-  Pressable,
   StyleProp,
   StyleSheet,
   View,
   ViewStyle,
 } from "react-native";
+import FocusPressable from "@/components/ui/FocusPressable";
 import Text from "@/components/ui/Text";
 import { useTheme } from "@/theme";
 
@@ -17,6 +17,8 @@ type ActionButtonProps = {
   /** Overrides the label derived from title + subtitle. */
   accessibilityLabel?: string;
   disabled?: boolean;
+  expanded?: boolean;
+  selected?: boolean;
   icon?: React.ReactNode;
   onPress?: (event: GestureResponderEvent) => void;
   style?: StyleProp<ViewStyle>;
@@ -75,6 +77,8 @@ export default function ActionButton({
   accessibilityHint,
   accessibilityLabel,
   disabled = false,
+  expanded,
+  selected,
   icon,
   onPress,
   style,
@@ -86,7 +90,7 @@ export default function ActionButton({
   const tone = getTone(variant);
 
   return (
-    <Pressable
+    <FocusPressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -94,7 +98,9 @@ export default function ActionButton({
       // screen reader the whole button in one announcement.
       accessibilityLabel={accessibilityLabel ?? [title, subtitle].filter(Boolean).join(". ")}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessibilityState={{ disabled, expanded }}
+      aria-expanded={expanded}
+      aria-pressed={selected}
       style={({ pressed }) => [
         styles.base,
         {
@@ -111,21 +117,22 @@ export default function ActionButton({
       <View style={styles.content}>
         {icon}
         <View style={styles.copy}>
-          <Text style={[styles.title, { color: tone.titleColor }]}>{title}</Text>
+          <Text variant="button" style={[styles.title, { color: tone.titleColor }]}>{title}</Text>
           {subtitle ? (
-            <Text style={[styles.subtitle, { color: tone.subtitleColor }]}>
+            <Text variant="caption" style={[styles.subtitle, { color: tone.subtitleColor }]}>
               {subtitle}
             </Text>
           ) : null}
         </View>
       </View>
-    </Pressable>
+    </FocusPressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 46,
+    minHeight: 48,
+    maxWidth: "100%",
     borderWidth: 1,
     paddingHorizontal: 16,
     paddingVertical: 12,
@@ -146,14 +153,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    fontSize: 14,
-    fontWeight: "800",
+    textTransform: "none",
+    fontWeight: "700",
     textAlign: "center",
     backgroundColor: "transparent",
   },
   subtitle: {
-    fontSize: 10,
-    fontWeight: "700",
+    fontWeight: "600",
     textAlign: "center",
     backgroundColor: "transparent",
   },

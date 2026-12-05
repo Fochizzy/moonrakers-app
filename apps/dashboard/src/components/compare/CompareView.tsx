@@ -7,6 +7,7 @@ import type {
 import { asArray, asRecord, toNumber, toText } from "@/components/charts/chartUtils";
 import { formatMetricLabel } from "@/components/charts/renderers/ChartLabels";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -213,15 +214,15 @@ export function CompareView({ controls, dataset, setup }: CompareViewProps) {
               </span>
             </div>
 
-            <div className="table-scroll">
+            <TableScroll label="Shared games">
               <table className="data-table data-table--compact">
                 <thead>
                   <tr>
-                    <th className="col-text">Game</th>
-                    <th>{focusName}</th>
-                    <th>{rivalName}</th>
-                    <th>Gap</th>
-                    <th />
+                    <th scope="col" className="col-text">Game</th>
+                    <th scope="col">{focusName}</th>
+                    <th scope="col">{rivalName}</th>
+                    <th scope="col">Gap</th>
+                    <th scope="col">Game details</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -257,6 +258,7 @@ export function CompareView({ controls, dataset, setup }: CompareViewProps) {
                       <td>
                         {row.gameId ? (
                           <Link
+                            aria-label={`Open ${row.label} summary`}
                             className="btn"
                             href={`/summary/${encodeURIComponent(row.gameId)}`}
                           >
@@ -268,7 +270,7 @@ export function CompareView({ controls, dataset, setup }: CompareViewProps) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </DashboardPanel>
         </>
       ) : (

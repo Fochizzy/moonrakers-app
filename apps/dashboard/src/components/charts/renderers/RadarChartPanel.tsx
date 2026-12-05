@@ -1,21 +1,21 @@
 "use client";
 
 import {
-  Legend,
   PolarAngleAxis,
   PolarGrid,
   PolarRadiusAxis,
   Radar,
   RadarChart,
   ResponsiveContainer,
+  Text,
   Tooltip,
 } from "recharts";
 
-import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 
-import { asArray, asRecord, toNumber, toText } from "../chartUtils";
-import { ChartLabelStrip } from "./ChartLabels";
+import { asArray, asRecord, resolveComparisonPlayers, toNumber, toText } from "../chartUtils";
+import styles from "../AnalyticsChart.module.css";
+import { ChartFigure, chartTooltipStyle } from "./ChartLabels";
 
 function buildRows(data: Record<string, unknown>) {
   const directRows = asArray(data.rows).map((entry, index) => {
@@ -53,19 +53,55 @@ function resolveMaxValue(rows: Array<{ focus: number | null; compare: number | n
   return maxValue <= 1 ? 1 : Math.ceil(maxValue);
 }
 
+function MeasuredRadarDots({
+  points,
+  stroke,
+}: {
+  points?: ReadonlyArray<{ x?: number; y?: number; value?: unknown; name?: string | number }>;
+  stroke?: string;
+}) {
+  return (
+    <g>
+      {points?.filter((point) => typeof point.value === "number").map((point) => (
+        <circle key={point.name} cx={point.x} cy={point.y} r={4} fill={stroke} />
+      ))}
+    </g>
+  );
+}
+
+function RadarSpoke({
+  index = 0,
+  payload,
+  textAnchor,
+  verticalAnchor,
+  x,
+  y,
+}: {
+  index?: number;
+  payload?: { value: string };
+  textAnchor?: "start" | "middle" | "end";
+  verticalAnchor?: "start" | "middle" | "end";
+  x?: number;
+  y?: number;
+}) {
+  return (
+    <g>
+      <Text className={styles.radarTick} textAnchor={textAnchor} verticalAnchor={verticalAnchor} x={x} y={y}>
+        {payload?.value}
+      </Text>
+      <Text className={styles.radarNumber} textAnchor={textAnchor} verticalAnchor={verticalAnchor} x={x} y={y}>
+        {index + 1}
+      </Text>
+    </g>
+  );
+}
+
 export function RadarChartPanel({
   payload,
 }: {
-  payload: {
-    data: Record<string, unknown>;
-    subtitle?: string;
-    title?: string;
-  };
+  payload: { data: Record<string, unknown>; subtitle?: string; title?: string };
 }) {
   const rows = buildRows(payload.data);
-  const hasCompare = rows.some((row) => row.compare !== null);
-  const maxValue = resolveMaxValue(rows);
-
   if (!rows.length) {
     return (
       <EmptyStatePanel
@@ -76,63 +112,53 @@ export function RadarChartPanel({
     );
   }
 
-  return (
-    <div className="view-stack">
+  const { focus, compare } = resolveComparisonPlayers(payload.data);
+  const hasCompare = rows.some((row) => row.compare !== null);
+  const maxValue = Math.max(resolveMaxValue(rows), toNumber(payload.data.scaleMax) ?? 0);
+  const series = [
+    ...(rows.some((row) => row.focus !== null) ? [{ ...focus, key: "focus" as const, dashed: false }] : []),
+    ...(hasCompare ? [{ ...compare, key: "compare" as const, dashed: true }] : []),
+  ];
 
-      <DashboardPanel tone="blue">
-        <div style={{ display: "grid", gap: "0.9rem" }}>
-          <ChartLabelStrip
-            family="Radar Profile"
-            series={[
-              { color: "var(--blue)", label: "Focus" },
-              ...(hasCompare ? [{ color: "var(--accent)", label: "Compare" }] : []),
-            ]}
-            xLabel="Trait Spokes"
-            yLabel="Value Scale"
-          />
-        <div style={{ width: "100%", height: 430 }}>
-          <ResponsiveContainer>
-            <RadarChart data={rows} outerRadius="76%">
-              <PolarGrid stroke="var(--grid)" />
-              <PolarAngleAxis dataKey="axis" stroke="var(--sub)" />
-              <PolarRadiusAxis
-                angle={90}
-                domain={[0, maxValue]}
-                stroke="var(--sub)"
-                tickCount={5}
-              />
-              <Tooltip
-                contentStyle={{
-                  borderRadius: "1rem",
-                  border: "1px solid rgba(45, 212, 191, 0.24)",
-                  background: "rgba(7, 12, 28, 0.94)",
-                  color: "#fff",
-                }}
-              />
+  return (
+    <ChartFigure
+      data={{
+        columns: ["Trait", ...series.map((player) => player.label)],
+        rows: rows.map((row) => [row.axis, ...series.map((player) => row[player.key])]),
+      }}
+      description={`Trait scores on a 0–${maxValue} scale`}
+      family="Radar Profile"
+      series={series}
+      title={`Trait profile for ${series.map((player) => player.label).join(" and ")}`}
+      tone="blue"
+    >
+      <div aria-hidden="true" className={`${styles.plot} ${styles.radarPlot}`}>
+        <ResponsiveContainer minWidth={0}>
+          <RadarChart accessibilityLayer={false} data={rows} outerRadius="67%">
+            <PolarGrid stroke="var(--border-strong)" />
+            <PolarAngleAxis dataKey="axis" stroke="var(--sub)" tick={<RadarSpoke />} tickLine={false} />
+            <PolarRadiusAxis axisLine={false} domain={[0, maxValue]} tick={false} tickCount={5} />
+            <Tooltip {...chartTooltipStyle} />
+            {series.map((player) => (
               <Radar
-                dataKey="focus"
-                fill="var(--blue)"
-                fillOpacity={0.32}
-                name="Focus"
-                stroke="var(--blue)"
+                key={player.key}
+                dataKey={player.key}
+                fill={player.color}
+                fillOpacity={0.22}
+                isAnimationActive={false}
+                name={player.label}
+                stroke={player.color}
+                strokeDasharray={player.dashed ? "6 4" : undefined}
                 strokeWidth={3}
+                shape={rows.some((row) => row[player.key] === null) ? <MeasuredRadarDots /> : undefined}
               />
-              {hasCompare ? (
-                <Radar
-                  dataKey="compare"
-                  fill="var(--accent)"
-                  fillOpacity={0.22}
-                  name="Compare"
-                  stroke="var(--accent)"
-                  strokeWidth={2.5}
-                />
-              ) : null}
-              {hasCompare ? <Legend /> : null}
-            </RadarChart>
-          </ResponsiveContainer>
-        </div>
-        </div>
-      </DashboardPanel>
-    </div>
+            ))}
+          </RadarChart>
+        </ResponsiveContainer>
+      </div>
+      <ol aria-label="Numbered radar traits" className={styles.radarKey}>
+        {rows.map((row, index) => <li key={index}>{row.axis}</li>)}
+      </ol>
+    </ChartFigure>
   );
 }

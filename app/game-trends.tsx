@@ -23,7 +23,7 @@ import { buildReplayTimeline } from "@/utils/buildReplayTimeline";
 import { formatDate } from "@/utils/formatters";
 import { getGameTurnCount, getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { toNumber } from "@/utils/numbers";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
+import { getPlayerChartColor } from "@/utils/colors";
 
 type Player = {
   id: string;
@@ -99,9 +99,7 @@ function NavButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable onPress={onPress} style={styles.navButton}>
-      <Text style={styles.navButtonText}>{label}</Text>
-    </Pressable>
+    <ActionButton title={label} variant="secondary" onPress={onPress} style={styles.navButton} />
   );
 }
 
@@ -426,10 +424,10 @@ export default function GameTrendsScreen() {
                         <View
                           style={[
                             styles.dot,
-                            { backgroundColor: getPlayerAccentColor(player.color) },
+                            { backgroundColor: getPlayerChartColor(player.id, player.color) },
                           ]}
                         />
-                        <Text style={styles.metricLabel} numberOfLines={1}>
+                        <Text style={styles.metricLabel}>
                           {player.name}
                         </Text>
                       </View>
@@ -471,7 +469,7 @@ export default function GameTrendsScreen() {
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: getPlayerAccentColor(row.color) },
+                        { backgroundColor: getPlayerChartColor(row.id, row.color) },
                       ]}
                     />
                     <Text style={styles.rowTitle}>
@@ -509,7 +507,7 @@ export default function GameTrendsScreen() {
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: getPlayerAccentColor(row.color) },
+                        { backgroundColor: getPlayerChartColor(row.id, row.color) },
                       ]}
                     />
                     <Text style={styles.rowTitle}>{row.name}</Text>
@@ -588,7 +586,7 @@ export default function GameTrendsScreen() {
                     <View
                       style={[
                         styles.dot,
-                        { backgroundColor: getPlayerAccentColor(row.color) },
+                        { backgroundColor: getPlayerChartColor(row.id, row.color) },
                       ]}
                     />
                     <Text style={styles.rowTitle}>{row.name}</Text>
@@ -621,13 +619,16 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   heroActions: {
+    width: "100%",
+    minWidth: 0,
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
   },
   heroAction: {
     flexGrow: 1,
-    minWidth: 132,
+    flexBasis: 112,
+    minWidth: 0,
   },
   summaryGrid: {
     flexDirection: "row",
@@ -645,18 +646,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navButton: {
-    minWidth: "48%",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: "rgba(18,31,52,0.92)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.20)",
-  },
-  navButtonText: {
-    color: "#F8FAFC",
-    fontSize: 12,
-    fontWeight: "800",
+    flexBasis: 108,
+    flexGrow: 1,
   },
   rowCard: {
     borderRadius: 14,

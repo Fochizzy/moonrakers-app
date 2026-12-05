@@ -1,8 +1,10 @@
 import React, { useMemo } from "react";
-import { Image, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Image, Platform, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard";
+import ActionButton from "@/components/ui/ActionButton";
+import FocusPressable from "@/components/ui/FocusPressable";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
 import PageShell from "@/components/ui/PageShell";
 import Text from "@/components/ui/Text";
@@ -109,9 +111,8 @@ function AnalyticsCard({
     ] ?? null;
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.card,
         fullWidth ? styles.cardWide : styles.cardStandard,
         {
@@ -119,48 +120,43 @@ function AnalyticsCard({
           backgroundColor: tone.fill,
           shadowColor: accent,
         },
-        pressed && styles.cardPressed,
       ]}
     >
-      {fullWidth ? (
-        <View style={styles.cardWideRow}>
-          <CroppedHubIcon iconKey={card.iconKey} accent={accent} />
-
-          <View style={styles.cardWideContent}>
-            <View style={styles.cardWideTitleWrap}>
-              <Text style={[styles.cardTitle, styles.cardTitleWide]}>{card.title}</Text>
-              {glossaryTarget ? (
-                <DefinitionsJumpLink
-                  category={glossaryTarget.category}
-                  label={glossaryTarget.label}
-                  style={styles.cardWideGlossaryLink}
-                  textStyle={[styles.cardGlossaryText, styles.cardGlossaryTextCentered]}
-                />
-              ) : null}
-            </View>
-          </View>
-        </View>
-      ) : (
-        <>
-          <View style={styles.cardHeader}>
+      <FocusPressable
+        onPress={onPress}
+        accessibilityRole="link"
+        accessibilityLabel={card.title}
+        style={({ pressed }) => [styles.cardDestination, pressed && styles.cardPressed]}
+      >
+        {fullWidth ? (
+          <View style={styles.cardWideRow}>
             <CroppedHubIcon iconKey={card.iconKey} accent={accent} />
-          </View>
-
-          <View style={styles.cardBody}>
-            <View style={styles.cardBodyCopy}>
-              <Text style={styles.cardTitle}>{card.title}</Text>
-              {glossaryTarget ? (
-                <DefinitionsJumpLink
-                  category={glossaryTarget.category}
-                  label={glossaryTarget.label}
-                  textStyle={styles.cardGlossaryText}
-                />
-              ) : null}
+            <View style={styles.cardWideContent}>
+              <View style={styles.cardWideTitleWrap}>
+                <Text style={[styles.cardTitle, styles.cardTitleWide]}>{card.title}</Text>
+              </View>
             </View>
           </View>
-        </>
-      )}
-    </Pressable>
+        ) : (
+          <>
+            <View style={styles.cardHeader}>
+              <CroppedHubIcon iconKey={card.iconKey} accent={accent} />
+            </View>
+            <View style={styles.cardBody}>
+              <Text style={styles.cardTitle}>{card.title}</Text>
+            </View>
+          </>
+        )}
+      </FocusPressable>
+      {glossaryTarget ? (
+        <DefinitionsJumpLink
+          category={glossaryTarget.category}
+          label={glossaryTarget.label}
+          style={fullWidth ? styles.cardWideGlossaryLink : undefined}
+          textStyle={styles.cardGlossaryText}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -245,14 +241,9 @@ export default function AnalyticsScreen() {
           : "Syncing the analytics hub surface from the published Supabase payload.";
 
   return (
-    <PageShell preset="analytics" density="compact" viewport="fit" contentContainerStyle={styles.pageContent}>
+    <PageShell preset="analytics" density="compact" contentContainerStyle={styles.pageContent}>
       <View style={styles.commandRow}>
-        <Pressable
-          style={styles.commandButton}
-          onPress={() => router.push(buildHomeRoute())}
-        >
-          <Text style={styles.commandButtonText}>Command</Text>
-        </Pressable>
+        <ActionButton title="Home" variant="ghost" onPress={() => router.dismissTo(buildHomeRoute())} />
       </View>
 
       {analyticsSectionState === "ready" ? (
@@ -317,21 +308,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "flex-end",
   },
-  commandButton: {
-    alignSelf: "flex-start",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "rgba(117, 211, 252, 0.28)",
-    backgroundColor: "rgba(8, 18, 32, 0.84)",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  commandButtonText: {
-    color: "#DFF6FF",
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.35,
-  },
   grid: {
     flex: 1,
     gap: 8,
@@ -363,6 +339,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 0,
   },
+  cardDestination: { flexGrow: 1, borderRadius: 12, gap: 8, minHeight: 48 },
   cardPressed: {
     transform: [{ scale: 0.985 }],
   },
@@ -386,6 +363,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   iconShell: {
+    maxWidth: "100%",
     width: 116,
     height: 96,
     borderRadius: 28,
@@ -396,6 +374,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   iconPreviewFrame: {
+    maxWidth: "100%",
     width: 84,
     height: 84,
     alignItems: "center",
@@ -413,14 +392,8 @@ const styles = StyleSheet.create({
     minHeight: 52,
     justifyContent: "flex-end",
   },
-  cardBodyCopy: {
-    gap: 4,
-  },
   cardGlossaryText: {
     color: "#DFF6FF",
-  },
-  cardGlossaryTextCentered: {
-    textAlign: "center",
   },
   cardWideTitleWrap: {
     flex: 1,
@@ -435,7 +408,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "700",
   },
   cardTitleWide: {
     textAlign: "center",

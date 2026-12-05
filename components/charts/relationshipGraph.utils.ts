@@ -1,4 +1,4 @@
-import { chartColors } from "@/utils/chartTheme";
+import { getPlayerChartColor } from "@/utils/colors";
 import {
   DOMINANCE_GREEN,
   DOMINANCE_NEUTRAL,
@@ -45,13 +45,6 @@ const safeFinite = (value: unknown, fallback = 0) => {
 };
 
 const isFinitePoint = (...values: unknown[]) => values.every((value) => Number.isFinite(Number(value)));
-
-export const getPlayerColor = (color?: string): string => {
-  if (typeof color === "string" && color.trim().length > 0) {
-    return color.trim();
-  }
-  return chartColors.purple;
-};
 
 export const buildNodeStats = (
   players: readonly Player[],
@@ -272,7 +265,7 @@ function buildNetworkNodes(
       x: safeFinite(GRAPH_CENTER_X + Math.cos(angle) * GRAPH_RADIUS),
       y: safeFinite(GRAPH_CENTER_Y + Math.sin(angle) * GRAPH_RADIUS),
       radius: MIN_NODE_RADIUS + ratio * NODE_RADIUS_RANGE,
-      colorValue: getPlayerColor(player.color),
+      colorValue: getPlayerChartColor(player.id, player.color),
       dominanceColor: dominance.color,
       dominanceLabel: dominance.label,
     };
@@ -331,7 +324,7 @@ function buildFlowNodes(
       x: safeFinite(x, GRAPH_CENTER_X),
       y: safeFinite(y, GRAPH_CENTER_Y),
       radius: MIN_NODE_RADIUS + ratio * NODE_RADIUS_RANGE,
-      colorValue: getPlayerColor(player.color),
+      colorValue: getPlayerChartColor(player.id, player.color),
       dominanceColor: dominance.color,
       dominanceLabel: dominance.label,
     };

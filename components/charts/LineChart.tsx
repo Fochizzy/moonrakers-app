@@ -1,3 +1,4 @@
+import { getPlayerChartColor } from "@/utils/colors";
 import React, { memo, useMemo, useState } from "react";
 import {
   Pressable,
@@ -24,6 +25,8 @@ import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import SeriesIdentityBadge from "@/components/charts/SeriesIdentityBadge";
 import SeriesIdentitySvgBadge from "@/components/charts/SeriesIdentitySvgBadge";
 import ChartStage from "@/components/charts/ChartStage";
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import { buildLineSeriesIdentities } from "@/components/charts/lineSeriesIdentity";
 import {
@@ -31,8 +34,6 @@ import {
   getChartStagePreset,
   withChartAlpha,
 } from "@/components/charts/chartVisualSystem";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
-import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { getChartMetricValue } from "@/utils/chartMetricValue";
 import { getMetricOrFallback, type MetricDefinition } from "@/utils/metricMap";
 
@@ -64,6 +65,7 @@ type Props = {
   onChangeMode?: (mode: LineMode) => void;
   showModeSelector?: boolean;
   showHeader?: boolean;
+  horizontalLabel?: string;
 };
 
 type PlotPoint = {
@@ -90,7 +92,7 @@ type Series = {
 const MODE_OPTIONS: readonly LineMode[] = ["raw", "cumulative", "average"];
 
 const CHART_HEIGHT = 282;
-const PAD_L = 48;
+const PAD_L = 56;
 const PAD_R = 18;
 const PAD_T = 18;
 const PAD_B = 42;
@@ -140,15 +142,6 @@ function formatMetricValue(value: number, metric: MetricDefinition): string {
     default:
       return safeValue.toFixed(decimals);
   }
-}
-
-function getResolvedChartColor(color?: string | null, index = 0): string {
-  const raw = String(color ?? "").trim();
-  if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-    return raw;
-  }
-
-  return getPlayerAccentColor(resolveStoredPlayerColor(raw, index));
 }
 
 function buildAvailablePlayers(data: ChartDatum[], players: Player[]): Player[] {
@@ -246,7 +239,7 @@ function buildSeries(
 ): Series[] {
   const innerWidth = chartWidth - PAD_L - PAD_R;
 
-  return players.map((player, index) => {
+  return players.map((player) => {
     const values = applyMode(
       data.map((point) =>
         toNumber(getChartMetricValue(point?.snapshot?.[player.id], statKey))
@@ -265,7 +258,7 @@ function buildSeries(
     return {
       id: String(player.id),
       name: player.name || "Unknown",
-      color: getResolvedChartColor(player.color, index),
+      color: getPlayerChartColor(player.id, player.color),
       values,
       points,
       path: createSmoothPath(points),
@@ -302,6 +295,7 @@ function LineChart({
   onChangeMode,
   showModeSelector = true,
   showHeader = true,
+  horizontalLabel = "Recorded game",
 }: Props) {
   const [localMode, setLocalMode] = useState<LineMode>("raw");
   const [selectedIndexState, setSelectedIndexState] = useState(() =>
@@ -428,10 +422,12 @@ function LineChart({
         </View>
       ) : (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ChartAxes horizontal={horizontalLabel} vertical={`${metric.label} (${getModeChipLabel(resolvedMode).toLowerCase()})`} />
+          <Text variant="caption">Scroll sideways to see later data points.</Text>
+          <ScrollView horizontal>
             <ChartStage tone="standard" style={styles.chartFrame} plotStyle={styles.chartStagePlot}>
               <View style={styles.chartPlotFrame}>
-                <Svg width={chartWidth} height={CHART_HEIGHT}>
+                <Svg width={chartWidth} height={CHART_HEIGHT} aria-hidden>
                   <Defs>
                     <LinearGradient id={backgroundId} x1="0" y1="0" x2="0" y2="1">
                       <Stop
@@ -498,7 +494,7 @@ function LineChart({
                         <SvgText
                           x={PAD_L - 8}
                           y={y + 4}
-                          fill={withChartAlpha("#FFFFFF", 0.46)}
+                          fill={CHART_COLORS.sub}
                           fontSize="10"
                           fontWeight="700"
                           textAnchor="end"
@@ -530,19 +526,19 @@ function LineChart({
                     </>
                   ) : null}
 
-                  {data.map((point, index) => {
+                  {data.map((_, index) => {
                     const active = index === safeSelectedIndex;
                     return (
                       <SvgText
                         key={`label-${index}`}
                         x={getX(index, Math.max(data.length, 1), innerWidth)}
                         y={CHART_HEIGHT - 12}
-                        fill={withChartAlpha("#FFFFFF", active ? 0.8 : 0.42)}
+                        fill={active ? CHART_COLORS.textStrong : CHART_COLORS.sub}
                         fontSize="10"
                         fontWeight={active ? "800" : "600"}
                         textAnchor="middle"
                       >
-                        {point?.label || `G${index + 1}`}
+                        {index + 1}
                       </SvgText>
                     );
                   })}
@@ -638,7 +634,8 @@ function LineChart({
                         key={`tap-${index}`}
                         onPress={() => setSelectedIndexState(index)}
                         accessibilityRole="button"
-                        accessibilityLabel={`Data point ${index + 1} of ${data.length}`}
+                        accessibilityLabel={`Inspect ${data[index]?.label || `data point ${index + 1}`}`}
+                        aria-pressed={index === safeSelectedIndex}
                         style={[
                           styles.touchSlot,
                           {
@@ -725,7 +722,7 @@ function LineChart({
                       />
                     </Svg>
                     <View style={styles.legendLabelGroup}>
-                      <Text style={styles.legendName} numberOfLines={1}>
+                      <Text style={styles.legendName}>
                         {row.name}
                       </Text>
                       <SeriesIdentityBadge
@@ -733,7 +730,7 @@ function LineChart({
                         color={row.color}
                       />
                     </View>
-                    <Text style={[styles.legendValue, { color: row.color }]}>
+                    <Text style={[styles.legendValue, { color: CHART_COLORS.textStrong }]}>
                       {formatMetricValue(entry?.value ?? 0, metric)}
                     </Text>
                   </TouchableOpacity>
@@ -741,6 +738,18 @@ function LineChart({
               })}
             </View>
           ) : null}
+          <ChartDataView
+            metric={metric.label}
+            series={renderedSeries.map((row) => ({
+              id: row.id,
+              name: row.name,
+              color: row.color,
+              rows: row.points.map((point) => ({
+                label: point.label,
+                value: formatMetricValue(point.value, metric),
+              })),
+            }))}
+          />
         </>
       )}
     </View>

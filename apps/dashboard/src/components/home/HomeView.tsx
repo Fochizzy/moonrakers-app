@@ -6,6 +6,7 @@ import type {
 } from "@moonrakers/analytics-contract";
 
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -238,15 +239,15 @@ export function HomeView({
             </Link>
           </div>
 
-          <div className="table-scroll">
+          <TableScroll label="Rating standings">
             <table className="data-table data-table--compact">
               <thead>
                 <tr>
-                  <th>#</th>
-                  <th className="col-text">Player</th>
-                  <th>ELO</th>
-                  <th>Peak</th>
-                  <th>Record</th>
+                  <th scope="col">#</th>
+                  <th scope="col" className="col-text">Player</th>
+                  <th scope="col">ELO</th>
+                  <th scope="col">Peak</th>
+                  <th scope="col">Record</th>
                 </tr>
               </thead>
               <tbody>
@@ -261,7 +262,7 @@ export function HomeView({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </DashboardPanel>
       ) : null}
 

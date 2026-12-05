@@ -11,6 +11,8 @@ import Svg, {
   Stop,
 } from "react-native-svg";
 
+import ChartAxes from "@/components/charts/ChartAxes";
+import ChartDataView from "@/components/charts/ChartDataView";
 import Text from "@/components/ui/Text";
 import { createSmoothPath } from "@/components/charts/ELO/eloChartUtils";
 import ChartFocusCard from "./ChartFocusCard";
@@ -132,7 +134,7 @@ function Sparkline({
   primaryLabel = "Primary",
   comparisonLabel = "Comparison",
   height = DEFAULT_HEIGHT,
-  width = DEFAULT_WIDTH,
+  width: preferredWidth = DEFAULT_WIDTH,
   strokeWidth = DEFAULT_STROKE_WIDTH,
   padding = DEFAULT_PADDING,
   pointRadius = DEFAULT_POINT_RADIUS,
@@ -158,6 +160,8 @@ function Sparkline({
   emptyLabel = "No data",
   narrativeTitle = "Narrative",
 }: SparklineProps) {
+  const [plotWidth, setPlotWidth] = useState<number | null>(null);
+  const width = plotWidth ?? Math.min(preferredWidth, 200);
   const registryMetrics = useMemo(() => PLAYER_METRICS, []);
   const defaultRegistryMetricOptions = useMemo(() => buildDefaultMetricOptions(), []);
   const resolvedMetricOptions = useMemo(
@@ -542,7 +546,7 @@ function Sparkline({
 
   if (!dataLength) {
     return (
-      <View style={[styles.wrap, { width }]}>
+      <View style={[styles.wrap, { width: preferredWidth }]}>
         <View style={[styles.emptyState, { width, height }]}>
           <Text style={styles.emptyText}>{emptyLabel}</Text>
         </View>
@@ -551,7 +555,7 @@ function Sparkline({
   }
 
   return (
-    <View style={[styles.wrap, { width }]}>
+    <View style={[styles.wrap, { width: preferredWidth }]}>
       {showMetricSelector && hasMetricMap ? (
         <>
           <View style={styles.sectionCompact}>
@@ -619,13 +623,17 @@ function Sparkline({
           <Text style={styles.sectionSub}>Sparkline</Text>
         </View>
 
+        <ChartAxes horizontal="Recorded game" vertical={currentMetricMeta?.label ?? "Metric value"} />
         <ChartStage
           tone="compact"
           style={styles.sparklineStage}
           plotStyle={styles.chartStagePlot}
         >
-          <View style={styles.chartPlotFrame}>
-            <Svg width={width} height={height}>
+          <View
+            style={styles.chartPlotFrame}
+            onLayout={(event) => setPlotWidth(Math.floor(event.nativeEvent.layout.width))}
+          >
+            <Svg width={width} height={height} aria-hidden>
               <Defs>
                 <LinearGradient id={backgroundId} x1="0" y1="0" x2="0" y2="1">
                   <Stop offset="0%" stopColor={withChartAlpha(focusedSeriesColor, 0.16)} />
@@ -846,7 +854,7 @@ function Sparkline({
               >
                 <View style={styles.legendMiniHeader}>
                   <View style={[styles.legendDot, { backgroundColor: color }]} />
-                  <Text style={styles.legendName} numberOfLines={1}>
+                  <Text style={styles.legendName}>
                     {primaryLabel}
                   </Text>
                 </View>
@@ -870,7 +878,7 @@ function Sparkline({
                     <View
                       style={[styles.legendDot, { backgroundColor: comparisonColor }]}
                     />
-                    <Text style={styles.legendName} numberOfLines={1}>
+                    <Text style={styles.legendName}>
                       {comparisonLabel}
                     </Text>
                   </View>
@@ -951,6 +959,24 @@ function Sparkline({
         </View>
       ) : null}
 
+      <ChartDataView
+        metric={currentMetricMeta?.label ?? `${primaryLabel} trend`}
+        series={[
+          { id: "primary", name: primaryLabel, color, points: normalizedData },
+          ...(hasComparison
+            ? [{ id: "comparison", name: comparisonLabel, color: comparisonColor, points: normalizedComparisonData }]
+            : []),
+        ].map((entry) => ({
+          id: entry.id,
+          name: entry.name,
+          color: entry.color,
+          rows: entry.points.map((point, index) => ({
+            label: point.label || `Game ${index + 1}`,
+            value: compactValueFormatter(point.value),
+          })),
+        }))}
+      />
+
       {shouldShowLatestButton ? (
         <Pressable
           accessibilityRole="button"
@@ -975,6 +1001,7 @@ export default memo(Sparkline);
 
 const styles = StyleSheet.create({
   wrap: {
+    maxWidth: "100%",
     alignItems: "center",
     gap: 6,
   },
@@ -1028,6 +1055,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   chartPlotFrame: {
+    width: "100%",
     position: "relative",
   },
   touchRow: {

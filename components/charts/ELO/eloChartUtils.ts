@@ -1,4 +1,4 @@
-import { chartColors } from '@/utils/chartTheme';
+import { getPlayerChartColor } from "@/utils/colors";
 
 export const ELO_CHART_DIMENSIONS = {
   WIDTH: 340,
@@ -108,61 +108,6 @@ export const MODE_OPTIONS: ModeOption[] = [
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
-}
-
-function fallbackChartColorFromId(id: string): string {
-  const palette = [
-    chartColors.purple,
-    chartColors.blue,
-    chartColors.cyan,
-    chartColors.green,
-    chartColors.yellow,
-    chartColors.orange,
-    chartColors.red,
-    chartColors.pink,
-  ].filter(Boolean) as string[];
-
-  if (!palette.length) return '#8B5CF6';
-
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  }
-
-  return palette[hash % palette.length] ?? '#8B5CF6';
-}
-
-export function getPlayerColor(
-  playerOrColor?: string | Player,
-  players?: Player[]
-): string {
-  if (!playerOrColor) return chartColors.purple ?? '#8B5CF6';
-
-  if (typeof playerOrColor === 'object') {
-    if (
-      typeof playerOrColor.color === 'string' &&
-      playerOrColor.color.trim().length
-    ) {
-      return playerOrColor.color;
-    }
-    return fallbackChartColorFromId(String(playerOrColor.id ?? 'player'));
-  }
-
-  const directString = playerOrColor.trim();
-  if (!directString) return chartColors.purple ?? '#8B5CF6';
-
-  if (
-    directString.startsWith('#') ||
-    directString.startsWith('rgb') ||
-    directString.startsWith('hsl')
-  ) {
-    return directString;
-  }
-
-  const matchedPlayer = players?.find((player) => player.id === directString);
-  if (matchedPlayer?.color?.trim()) return matchedPlayer.color;
-
-  return fallbackChartColorFromId(directString);
 }
 
 export function getEloValue(value: unknown): number {
@@ -345,7 +290,7 @@ export function buildAnalytics(
 
     return {
       ...player,
-      colorValue: getPlayerColor(player, players),
+      colorValue: getPlayerChartColor(player.id, player.color),
       eloValues,
       eloDeltas,
       expectedVsActual,

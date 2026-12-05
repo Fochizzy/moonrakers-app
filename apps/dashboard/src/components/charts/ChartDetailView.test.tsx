@@ -207,5 +207,6 @@ describe("ChartDetailView", () => {
     );
 
     expect(screen.getByRole("combobox", { name: /opponent/i })).toHaveValue("");
+    expect(screen.queryByRole("combobox", { name: /compare player|line mode/i })).not.toBeInTheDocument();
   });
 });

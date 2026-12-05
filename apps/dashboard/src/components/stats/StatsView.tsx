@@ -6,6 +6,7 @@ import type { StatsScreenPayload } from "@moonrakers/analytics-contract";
 
 import { asArray, asRecord, toText } from "@/components/charts/chartUtils";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { TableScroll } from "@/components/ui/TableScroll";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -207,7 +208,7 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
         title="League readout"
       />
 
-      <nav aria-label="Stats sections" className="segmented">
+      <nav aria-label="Stats sections" className="segmented flex-wrap">
         {TABS.map((tab) => (
           <button
             aria-pressed={activeTab === tab.key}
@@ -265,17 +266,17 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
                 eyebrow="Table size"
                 title="How results move with player count"
               />
-              <div className="table-scroll">
+              <TableScroll label="Results by table size">
                 <table className="data-table data-table--compact">
                   <thead>
                     <tr>
-                      <th className="col-text">Table size</th>
-                      <th>Games</th>
-                      <th>Wins</th>
-                      <th>Win rate</th>
-                      <th>Avg prestige</th>
-                      <th>Avg assists</th>
-                      <th>Avg failures</th>
+                      <th scope="col" className="col-text">Table size</th>
+                      <th scope="col">Games</th>
+                      <th scope="col">Wins</th>
+                      <th scope="col">Win rate</th>
+                      <th scope="col">Avg prestige</th>
+                      <th scope="col">Avg assists</th>
+                      <th scope="col">Avg failures</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -303,7 +304,7 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </DashboardPanel>
           ) : null}
 
@@ -407,14 +408,14 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
                 eyebrow="Phases"
                 title="How each phase plays"
               />
-              <div className="table-scroll">
+              <TableScroll label="Per-round averages by phase">
                 <table className="data-table data-table--compact">
                   <thead>
                     <tr>
-                      <th className="col-text">Phase</th>
-                      <th>Prestige / round</th>
-                      <th>Contracts / round</th>
-                      <th>Failures / round</th>
+                      <th scope="col" className="col-text">Phase</th>
+                      <th scope="col">Prestige / round</th>
+                      <th scope="col">Contracts / round</th>
+                      <th scope="col">Failures / round</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -430,7 +431,7 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </DashboardPanel>
           ) : null}
         </div>
@@ -505,15 +506,15 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
                   {rivalRows.length} opponents
                 </span>
               </div>
-              <div className="table-scroll">
+              <TableScroll label="Record by opponent">
                 <table className="data-table data-table--compact">
                   <thead>
                     <tr>
-                      <th className="col-text">Opponent</th>
-                      <th>Games together</th>
-                      <th>Wins</th>
-                      <th>Losses</th>
-                      <th>Others won</th>
+                      <th scope="col" className="col-text">Opponent</th>
+                      <th scope="col">Games together</th>
+                      <th scope="col">Wins</th>
+                      <th scope="col">Losses</th>
+                      <th scope="col">Others won</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -528,7 +529,7 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </DashboardPanel>
           ) : (
             <EmptyStatePanel
