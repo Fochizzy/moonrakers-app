@@ -75,7 +75,7 @@ describe("updateSession", () => {
       "sb-access-token",
       "fresh-token",
     );
-    expect(nextResponseNextMock).toHaveBeenCalledTimes(2);
+    expect(nextResponseNextMock).toHaveBeenCalledTimes(1);
     expect(response).toBeDefined();
     expect(response.cookies.set).toHaveBeenCalledWith(
       "sb-access-token",
@@ -118,7 +118,7 @@ describe("updateSession", () => {
 
     const response = await updateSession(request as never);
 
-    expect(nextResponseNextMock).toHaveBeenCalledTimes(2);
+    expect(nextResponseNextMock).toHaveBeenCalledTimes(1);
     expect(response.cookies.set).toHaveBeenCalledWith(
       "sb-refresh-token",
       "fresh-refresh-token",

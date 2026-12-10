@@ -27,15 +27,27 @@ export function isSupabaseSessionCookie(name: string) {
 }
 
 /**
- * A session cookie that no longer verifies means the session really did
- * expire. With no session cookie at all, the visitor never signed in (or
- * signed out), and telling them their session expired would be wrong.
+ * Set by the session proxy (`lib/supabase/proxy.ts`) when a failed refresh
+ * makes it clear the session cookies. The request that clears them still
+ * carries their names, but the browser drops them, so whatever it asks for
+ * next looks like a visitor who never signed in. That next request is often a
+ * link prefetch, which would leave the click that follows with the wrong
+ * notice. The marker only has to bridge that gap, so it is short-lived.
+ */
+export const SESSION_EXPIRED_COOKIE = "mr-session-expired";
+export const SESSION_EXPIRED_COOKIE_MAX_AGE_SECONDS = 10 * 60;
+
+/**
+ * A session cookie that no longer verifies, or the marker left when one was
+ * just cleared, means the session really did expire. With neither, the
+ * visitor never signed in (or signed out), and telling them their session
+ * expired would be wrong.
  */
 export function signInReasonForCookies(
   cookieNames: Iterable<string>,
 ): SignInReason {
   for (const name of cookieNames) {
-    if (isSupabaseSessionCookie(name)) {
+    if (isSupabaseSessionCookie(name) || name === SESSION_EXPIRED_COOKIE) {
       return "session-expired";
     }
   }
