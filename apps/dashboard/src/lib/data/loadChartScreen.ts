@@ -15,7 +15,7 @@ import { buildChartControls, chartDatasetHasSourceHistory, mergeChartDatasetSour
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
 import { loadChartFallbackHistory } from "./loadChartFallbackHistory";
-import { loadGameArchiveWithClient } from "./loadGameArchive";
+import { loadLatestReplayGameIdWithClient } from "./loadGameArchive";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadChartScreenInput = {
@@ -253,7 +253,7 @@ function hydrateSetupOptionsFromDataset({
 }
 
 async function loadReplayGameId(
-  supabase: Parameters<typeof loadGameArchiveWithClient>[0],
+  supabase: Parameters<typeof loadLatestReplayGameIdWithClient>[0],
   userId: string,
   selectedGameId: string | null | undefined,
 ) {
@@ -265,20 +265,7 @@ async function loadReplayGameId(
   }
 
   try {
-    const { games } = await loadGameArchiveWithClient(supabase, userId);
-    // Group-visible games also appear in the archive. The replay RPC requires
-    // the viewer to have hosted or played.
-    const latestReplayGame = games
-      .filter(
-        (game) =>
-          game.hostProfileId === userId ||
-          game.players.some((player) => player.id === userId),
-      )
-      .sort(
-        (left, right) =>
-          (right.finishedAt ?? right.createdAt) - (left.finishedAt ?? left.createdAt),
-      )[0];
-    return latestReplayGame?.id ?? null;
+    return await loadLatestReplayGameIdWithClient(supabase, userId);
   } catch (error) {
     console.warn("loadChartScreen replay game lookup failed", error);
     return null;
@@ -304,11 +291,7 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
       profileId: userId,
     }),
     isReplayChart
-      ? loadReplayGameId(
-          supabase as unknown as Parameters<typeof loadGameArchiveWithClient>[0],
-          userId,
-          input.selectedGameId,
-        )
+      ? loadReplayGameId(supabase, userId, input.selectedGameId)
       : null,
   ]);
   const capabilities = resolveChartControlCapabilities(input.chartKey);

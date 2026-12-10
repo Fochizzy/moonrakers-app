@@ -42,7 +42,6 @@ export type ArchiveRound = {
 
 export type ArchiveGame = {
   createdAt: number;
-  finishedAt?: number;
   groupId: string | null;
   groupName: string | null;
   hostProfileId: string | null;

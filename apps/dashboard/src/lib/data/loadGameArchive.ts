@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { normalizeCloudSnapshot } from "../../../../../lib/cloud/normalizeCloudSnapshot";
 
 import { requireDashboardAccess } from "../auth/serverAccess";
@@ -26,7 +28,6 @@ const GAME_SELECT = `
   group_id,
   group_name_snapshot,
   created_at,
-  finished_at,
   winner_profile_id,
   game_participants (
     id,
@@ -64,23 +65,62 @@ const GAME_SELECT = `
   )
 `;
 
-type ArchiveSupabaseClient = {
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (column: string, value: unknown) => {
-        maybeSingle: () => Promise<{ data: unknown; error: unknown }>;
-        order: (
-          column: string,
-          options: { ascending: boolean },
-        ) => Promise<{ data: unknown; error: unknown }>;
-      };
-      order: (
-        column: string,
-        options: { ascending: boolean },
-      ) => Promise<{ data: unknown; error: unknown }>;
-    };
-  };
-};
+type ArchiveSupabaseClient = Pick<SupabaseClient, "from">;
+
+function selectFinishedGames<Columns extends string>(
+  supabase: ArchiveSupabaseClient,
+  columns: Columns,
+) {
+  return supabase.from("games").select(columns).eq("status", "finished");
+}
+
+const REPLAY_GAME_SELECT = "id, created_at, finished_at, viewer_seat:game_participants()";
+const REPLAY_GAME_PAGE_SIZE = 250;
+
+export async function loadLatestReplayGameIdWithClient(
+  supabase: ArchiveSupabaseClient,
+  profileId: string,
+): Promise<string | null> {
+  let cursor: string | undefined;
+  let latestGameId: string | null = null;
+  let latestCompletion = -Infinity;
+  let latestStart = -Infinity;
+
+  for (;;) {
+    // Match the replay RPC's host-or-linked-seat rule before paging.
+    const query = selectFinishedGames(supabase, REPLAY_GAME_SELECT)
+      .eq("viewer_seat.profile_id", profileId)
+      .or(`host_profile_id.eq.${profileId},viewer_seat.not.is.null`)
+      .order("id", { ascending: true })
+      .limit(REPLAY_GAME_PAGE_SIZE);
+    const { data, error } = await (cursor ? query.gt("id", cursor) : query);
+    if (error) {
+      throw error;
+    }
+
+    const games = data ?? [];
+    const lastGame = games.at(-1);
+    // The API may return fewer rows than requested even when more exist.
+    if (!lastGame) {
+      return latestGameId;
+    }
+
+    for (const game of games) {
+      const startedAt = Date.parse(game.created_at);
+      const finishedAt = game.finished_at ? Date.parse(game.finished_at) : startedAt;
+      if (
+        finishedAt > latestCompletion ||
+        (finishedAt === latestCompletion && startedAt > latestStart)
+      ) {
+        latestGameId = game.id;
+        latestCompletion = finishedAt;
+        latestStart = startedAt;
+      }
+    }
+
+    cursor = lastGame.id;
+  }
+}
 
 /**
  * Read the signed-in player's finished-game archive straight from the row
@@ -102,11 +142,7 @@ export async function loadGameArchiveWithClient(
     supabase.from("groups").select(GROUP_SELECT).order("name", {
       ascending: true,
     }),
-    supabase
-      .from("games")
-      .select(GAME_SELECT)
-      .eq("status", "finished")
-      .order("created_at", { ascending: false }),
+    selectFinishedGames(supabase, GAME_SELECT).order("created_at", { ascending: false }),
   ]);
 
   if (profileResult.error) {
@@ -121,39 +157,20 @@ export async function loadGameArchiveWithClient(
     throw gamesResult.error;
   }
 
-  const gameRows = (gamesResult.data ?? []) as Array<{
-    id: string;
-    finished_at: string | null;
-  }>;
   const snapshot = normalizeCloudSnapshot({
     profile: (profileResult.data ?? null) as never,
     groups: (groupsResult.data ?? []) as never,
-    games: gameRows as never,
+    games: (gamesResult.data ?? []) as never,
   });
-  const archive = toGameArchive(snapshot);
-  const finishTimes = new Map(
-    gameRows.map((game) => [game.id, Date.parse(game.finished_at ?? "")]),
-  );
 
-  return {
-    ...archive,
-    games: archive.games.map((game) => {
-      const finishedAt = finishTimes.get(game.id);
-      return finishedAt !== undefined && Number.isFinite(finishedAt)
-        ? { ...game, finishedAt }
-        : game;
-    }),
-  };
+  return toGameArchive(snapshot);
 }
 
 export async function loadGameArchive(): Promise<
   GameArchive & { profileId: string }
 > {
   const { supabase, userId } = await requireDashboardAccess();
-  const archive = await loadGameArchiveWithClient(
-    supabase as unknown as ArchiveSupabaseClient,
-    userId,
-  );
+  const archive = await loadGameArchiveWithClient(supabase, userId);
 
   return { ...archive, profileId: userId };
 }

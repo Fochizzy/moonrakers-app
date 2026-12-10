@@ -6,14 +6,14 @@ const {
   getChartSetupMock,
   getChartDatasetMock,
   loadChartFallbackHistoryMock,
-  loadGameArchiveWithClientMock,
+  loadLatestReplayGameIdWithClientMock,
 } = vi.hoisted(() => ({
   requireDashboardAccessMock: vi.fn(),
   createAnalyticsRpcClientMock: vi.fn(),
   getChartSetupMock: vi.fn(),
   getChartDatasetMock: vi.fn(),
   loadChartFallbackHistoryMock: vi.fn(),
-  loadGameArchiveWithClientMock: vi.fn(),
+  loadLatestReplayGameIdWithClientMock: vi.fn(),
 }));
 
 vi.mock("../auth/serverAccess", () => ({
@@ -34,7 +34,7 @@ vi.mock("./loadChartFallbackHistory", () => ({
 }));
 
 vi.mock("./loadGameArchive", () => ({
-  loadGameArchiveWithClient: loadGameArchiveWithClientMock,
+  loadLatestReplayGameIdWithClient: loadLatestReplayGameIdWithClientMock,
 }));
 
 import { loadChartScreen } from "./loadChartScreen";
@@ -67,7 +67,7 @@ describe("loadChartScreen", () => {
     getChartSetupMock.mockReset();
     getChartDatasetMock.mockReset();
     loadChartFallbackHistoryMock.mockReset();
-    loadGameArchiveWithClientMock.mockReset();
+    loadLatestReplayGameIdWithClientMock.mockReset();
   });
 
   describe("replay game selection", () => {
@@ -75,7 +75,6 @@ describe("loadChartScreen", () => {
     const client = { rpc: vi.fn() };
     const userId = "viewer-profile";
     const gameId = "3dce742a-2e91-4be1-96c8-e1b2320b0873";
-    const otherGameId = "41c8b871-053f-4f12-82ae-b6ad5121434a";
     const guestPlayerId = "9d321ab6-e554-4e0b-898c-a61b2f603b43";
     const joinedPlayerId = "joined-player";
     const replaySetup = {
@@ -114,49 +113,28 @@ describe("loadChartScreen", () => {
           metricKey: "totalPrestige",
         }),
       );
-      expect(loadGameArchiveWithClientMock).not.toHaveBeenCalled();
+      expect(loadLatestReplayGameIdWithClientMock).not.toHaveBeenCalled();
       expect(result.controls.selectedGameId).toBe(gameId);
     });
 
-    it.each([
-      { selectedGameId: undefined, hostProfileId: userId, players: [] },
-      {
-        selectedGameId: "invalid",
-        hostProfileId: "another-host",
-        players: [{ id: userId, name: "Astra" }],
+    it.each([undefined, "invalid"])(
+      "uses the latest eligible game when the route value is %s",
+      async (selectedGameId) => {
+        loadLatestReplayGameIdWithClientMock.mockResolvedValue(gameId);
+
+        const result = await loadChartScreen({ chartKey: "replay_chart", selectedGameId });
+
+        expect(loadLatestReplayGameIdWithClientMock).toHaveBeenCalledWith(supabase, userId);
+        expect(getChartDatasetMock).toHaveBeenCalledWith(
+          client,
+          expect.objectContaining({ selectedGameId: gameId }),
+        );
+        expect(result.controls.selectedGameId).toBe(gameId);
       },
-    ])("uses the latest game hosted or played by the viewer with $selectedGameId as the route value", async ({
-      selectedGameId,
-      hostProfileId,
-      players,
-    }) => {
-      loadGameArchiveWithClientMock.mockResolvedValue({
-        games: [
-          { id: otherGameId, hostProfileId: "another-host", players: [], createdAt: 3 },
-          { id: gameId, hostProfileId, players, createdAt: 2 },
-          {
-            id: "7a98f72f-380a-453e-8c16-d7fd25dcf152",
-            hostProfileId: userId,
-            players: [],
-            createdAt: 1,
-          },
-        ],
-      });
-
-      const result = await loadChartScreen({ chartKey: "replay_chart", selectedGameId });
-
-      expect(loadGameArchiveWithClientMock).toHaveBeenCalledWith(supabase, userId);
-      expect(getChartDatasetMock).toHaveBeenCalledWith(
-        client,
-        expect.objectContaining({ selectedGameId: gameId }),
-      );
-      expect(result.controls.selectedGameId).toBe(gameId);
-    });
+    );
 
     it("leaves the selected game empty when the viewer has no eligible finished game", async () => {
-      loadGameArchiveWithClientMock.mockResolvedValue({
-        games: [{ id: otherGameId, hostProfileId: "another-host", players: [] }],
-      });
+      loadLatestReplayGameIdWithClientMock.mockResolvedValue(null);
 
       const result = await loadChartScreen({ chartKey: "replay_chart" });
 
@@ -166,23 +144,6 @@ describe("loadChartScreen", () => {
       );
       expect(result.controls.selectedGameId).toBeNull();
       expect(loadChartFallbackHistoryMock).toHaveBeenCalledOnce();
-    });
-
-    it("picks the latest completion when games finished out of start order", async () => {
-      loadGameArchiveWithClientMock.mockResolvedValue({
-        games: [
-          { id: otherGameId, hostProfileId: userId, players: [], createdAt: 3, finishedAt: 4 },
-          { id: gameId, hostProfileId: userId, players: [], createdAt: 2, finishedAt: 5 },
-        ],
-      });
-
-      const result = await loadChartScreen({ chartKey: "replay_chart" });
-
-      expect(getChartDatasetMock).toHaveBeenCalledWith(
-        client,
-        expect.objectContaining({ selectedGameId: gameId }),
-      );
-      expect(result.controls.selectedGameId).toBe(gameId);
     });
 
     it.each([
@@ -343,7 +304,7 @@ describe("loadChartScreen", () => {
       selectedGameId: "3dce742a-2e91-4be1-96c8-e1b2320b0873",
     });
 
-    expect(loadGameArchiveWithClientMock).not.toHaveBeenCalled();
+    expect(loadLatestReplayGameIdWithClientMock).not.toHaveBeenCalled();
     expect(result.controls.selectedGameId).toBeNull();
     expect(getChartDatasetMock).toHaveBeenCalledWith(client, {
       chartKey: "radar",
