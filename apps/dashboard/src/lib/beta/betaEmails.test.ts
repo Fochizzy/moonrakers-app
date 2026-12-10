@@ -18,7 +18,7 @@ describe("escapeHtml", () => {
 });
 
 describe("buildApplicantEmail", () => {
-  const email = buildApplicantEmail("player@gmail.com");
+  const email = buildApplicantEmail("player@example.com");
 
   it("thanks them and points bug feedback at Izzy", () => {
     expect(email.subject).toMatch(/thank you for registering/i);
@@ -37,8 +37,8 @@ describe("buildApplicantEmail", () => {
   });
 
   it("repeats the address they gave so a typo is obvious", () => {
-    expect(email.html).toContain("player@gmail.com");
-    expect(email.text).toContain("player@gmail.com");
+    expect(email.html).toContain("player@example.com");
+    expect(email.text).toContain("player@example.com");
   });
 
   it("carries the palette and type stack inline", () => {
@@ -96,14 +96,14 @@ describe("buildInviteEmail", () => {
 
 describe("buildNotificationEmail", () => {
   it("puts the requested address in the subject and body", () => {
-    const email = buildNotificationEmail("player@gmail.com");
+    const email = buildNotificationEmail("player@example.com");
 
-    expect(email.subject).toBe("Beta access request: player@gmail.com");
-    expect(email.html).toContain("player@gmail.com");
+    expect(email.subject).toBe("Beta access request: player@example.com");
+    expect(email.html).toContain("player@example.com");
   });
 
   it("links straight to the group members page", () => {
-    const email = buildNotificationEmail("player@gmail.com");
+    const email = buildNotificationEmail("player@example.com");
 
     expect(email.html).toContain(
       "https://groups.google.com/g/moonrakers-beta/members",

@@ -1,7 +1,7 @@
 # Player Profile Moonrakers Intel Design
 
 Date: 2026-04-25
-Repo: `C:\Users\izzyh\Desktop\moonrakers-app`
+Repo: `Fochizzy/moonrakers-app`
 
 ## Summary
 

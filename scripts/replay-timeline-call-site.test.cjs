@@ -44,31 +44,31 @@ const {
 } = require("../utils/replayAssists.ts");
 
 const players = [
-  { id: "greg", name: "Greg" },
-  { id: "izzy", name: "Izzy" },
-  { id: "corey", name: "Corey" },
+  { id: "glen", name: "Glen" },
+  { id: "iris", name: "Iris" },
+  { id: "cyrus", name: "Cyrus" },
 ];
 
 const rounds = [
   {
     id: "t1",
-    playerId: "greg",
+    playerId: "glen",
     prestige: 4,
     contracts: 1,
-    assistRecipients: { izzy: 1, corey: 1 },
-    assistPrestigeRecipients: { izzy: 2, corey: 5 },
+    assistRecipients: { iris: 1, cyrus: 1 },
+    assistPrestigeRecipients: { iris: 2, cyrus: 5 },
   },
   {
     id: "t2",
-    playerId: "izzy",
+    playerId: "iris",
     prestige: 3,
     contracts: 1,
-    assistRecipients: { corey: 1 },
-    assistPrestigeRecipients: { corey: 3 },
+    assistRecipients: { cyrus: 1 },
+    assistPrestigeRecipients: { cyrus: 3 },
   },
   {
     id: "t2-bonus",
-    playerId: "izzy",
+    playerId: "iris",
     prestige: 0,
     objectiveCount: 2,
     metaType: "bonusObjective",
@@ -76,7 +76,7 @@ const rounds = [
   },
   {
     id: "t3",
-    playerId: "corey",
+    playerId: "cyrus",
     prestige: 6,
     contracts: 1,
     assistRecipients: {},
@@ -99,37 +99,37 @@ assert.deepEqual(
 
 // Snapshots are cumulative standings as of that step.
 assert.equal(
-  timeline[0].snapshot.greg.directPrestige,
+  timeline[0].snapshot.glen.directPrestige,
   4,
   "expected the first step to hold only the first turn",
 );
 assert.equal(
-  timeline[2].snapshot.greg.directPrestige,
+  timeline[2].snapshot.glen.directPrestige,
   4,
   "expected earlier turns to persist into later steps",
 );
 assert.equal(
-  timeline[2].snapshot.corey.directPrestige,
+  timeline[2].snapshot.cyrus.directPrestige,
   6,
   "expected the last step to include the last turn",
 );
 
 // The folded bonus objective lands on step 2, not a step of its own.
 assert.equal(
-  timeline[1].snapshot.izzy.objectivePrestige,
+  timeline[1].snapshot.iris.objectivePrestige,
   2,
   "expected a linked bonus objective to be credited to the turn it attaches to",
 );
 
 // Snapshots carry the assist attribution the replay renders.
 assert.deepEqual(
-  timeline[0].snapshot.corey.assistPrestigeBySource,
-  { greg: 5 },
+  timeline[0].snapshot.cyrus.assistPrestigeBySource,
+  { glen: 5 },
   "expected snapshots to record which player each assist was earned from",
 );
 assert.deepEqual(
-  timeline[0].snapshot.corey.assistCountBySource,
-  { greg: 1 },
+  timeline[0].snapshot.cyrus.assistCountBySource,
+  { glen: 1 },
   "expected snapshots to record the assist counts per source",
 );
 
@@ -139,10 +139,10 @@ const playerIds = players.map((player) => player.id);
 assert.deepEqual(
   buildReplayAssistLedger({ playerIds, snapshot: timeline[0].snapshot }),
   [
-    { helperId: "corey", actorId: "greg", prestige: 5, assists: 1 },
-    { helperId: "izzy", actorId: "greg", prestige: 2, assists: 1 },
+    { helperId: "cyrus", actorId: "glen", prestige: 5, assists: 1 },
+    { helperId: "iris", actorId: "glen", prestige: 2, assists: 1 },
   ],
-  "expected round 1 to report both players who assisted Greg and what they gained",
+  "expected round 1 to report both players who assisted Glen and what they gained",
 );
 
 assert.deepEqual(
@@ -151,7 +151,7 @@ assert.deepEqual(
     snapshot: timeline[1].snapshot,
     previousSnapshot: timeline[0].snapshot,
   }),
-  [{ helperId: "corey", actorId: "izzy", prestige: 3, assists: 1 }],
+  [{ helperId: "cyrus", actorId: "iris", prestige: 3, assists: 1 }],
   "expected round 2 to report only that round's assist",
 );
 

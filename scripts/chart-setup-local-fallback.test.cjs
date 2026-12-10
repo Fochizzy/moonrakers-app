@@ -71,20 +71,20 @@ const {
 } = require("../lib/cloud/analytics/buildLocalChartSetupPayload.ts");
 
 const players = [
-  { id: "greg", name: "Greg", color: "blue" },
-  { id: "corey", name: "Corey", color: "orange" },
-  { id: "izzy", name: "Izzy", color: "purple" },
+  { id: "glen", name: "Glen", color: "blue" },
+  { id: "cyrus", name: "Cyrus", color: "orange" },
+  { id: "iris", name: "Iris", color: "purple" },
 ];
 
 const linePayload = buildLocalChartSetupPayload({
   chartKey: "line_chart",
   players,
-  authProfileId: "greg",
-  authSessionUserId: "greg",
+  authProfileId: "glen",
+  authSessionUserId: "glen",
   routeIds: [],
 });
 
-assert.equal(linePayload.defaults.focusPlayerId, "greg");
+assert.equal(linePayload.defaults.focusPlayerId, "glen");
 assert.deepEqual(
   linePayload.lineModeOptions.map((option) => option.key),
   ["raw", "cumulative", "average"],
@@ -96,22 +96,22 @@ assert.ok(
 );
 assert.deepEqual(
   linePayload.defaults.scopedPlayerIds,
-  ["greg", "corey", "izzy"],
+  ["glen", "cyrus", "iris"],
   "expected line-chart fallback setup to seed scope ids from the synced roster",
 );
 
 const rivalryPayload = buildLocalChartSetupPayload({
   chartKey: "rivalry_graph",
   players,
-  authProfileId: "greg",
-  authSessionUserId: "greg",
+  authProfileId: "glen",
+  authSessionUserId: "glen",
   routeIds: [],
 });
 
-assert.equal(rivalryPayload.defaults.focusPlayerId, "greg");
+assert.equal(rivalryPayload.defaults.focusPlayerId, "glen");
 assert.equal(
   rivalryPayload.defaults.comparePlayerId,
-  "corey",
+  "cyrus",
   "expected rivalry fallback setup to choose a second player by default",
 );
 assert.equal(rivalryPayload.metricOptions.length, 0);
@@ -119,8 +119,8 @@ assert.equal(rivalryPayload.metricOptions.length, 0);
 const prestigePayload = buildLocalChartSetupPayload({
   chartKey: "prestige_over_time",
   players,
-  authProfileId: "greg",
-  authSessionUserId: "greg",
+  authProfileId: "glen",
+  authSessionUserId: "glen",
   routeIds: [],
 });
 

@@ -12,36 +12,36 @@ const {
   buildCompletedGamePayload,
 } = require("../lib/game-save/buildCompletedGamePayload.ts");
 
-const createdRound = createRound("greg", {
+const createdRound = createRound("glen", {
   prestige: 1,
   contracts: 1,
   failures: 0,
-  assistRecipients: { corey: 1 },
-  assistPrestigeRecipients: { corey: -1 },
+  assistRecipients: { cyrus: 1 },
+  assistPrestigeRecipients: { cyrus: -1 },
   objectiveCount: 0,
 });
 
 assert.deepEqual(
   createdRound.assistPrestigeRecipients,
-  { corey: 0 },
+  { cyrus: 0 },
   "new rounds must clamp received assist prestige at zero",
 );
 
 const totals = buildTotals(
-  [{ ...createdRound, assistPrestigeRecipients: { corey: -1 } }],
+  [{ ...createdRound, assistPrestigeRecipients: { cyrus: -1 } }],
   [
-    { id: "greg", name: "Greg" },
-    { id: "corey", name: "Corey" },
+    { id: "glen", name: "Glen" },
+    { id: "cyrus", name: "Cyrus" },
   ],
 );
 
 assert.equal(
-  totals.corey.assistPrestigeReceived,
+  totals.cyrus.assistPrestigeReceived,
   0,
   "totals must not propagate negative assist prestige from a malformed round",
 );
 assert.equal(
-  totals.greg.assistPrestigeSent,
+  totals.glen.assistPrestigeSent,
   0,
   "sender totals must use the same nonnegative assist prestige",
 );
@@ -53,7 +53,7 @@ const payload = buildCompletedGamePayload({
     players: [
       {
         id: "00000000-0000-4000-8000-000000000002",
-        name: "Corey",
+        name: "Cyrus",
       },
     ],
     totals: {

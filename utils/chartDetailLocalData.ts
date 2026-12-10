@@ -18,7 +18,7 @@ import {
   type SnapshotPoint,
   type StackedRow,
   type StorePlayer,
-} from "./charts";
+} from "@/utils/charts";
 
 export type LocalChartDetailState = {
   hasData: boolean;
@@ -493,6 +493,27 @@ function buildSelectedGameSnapshots(
   return buildUnifiedSnapshots([selectedGame], chartPlayers as StorePlayer[]);
 }
 
+/**
+ * Drops the games that none of the charted players took part in. A per-game
+ * snapshot only holds entries for the players who played that game, so a
+ * point with no charted entry would be an empty column on the line, bump and
+ * consistency charts. Games that only some of them played stay: each chart
+ * treats the missing players as absent for that game. The snapshots are built
+ * over the full history first, so labels and history-derived metrics keep
+ * their real game positions.
+ */
+export function keepSnapshotsWithChartedPlayers(
+  snapshots: readonly SnapshotPoint[],
+  chartPlayers: readonly StorePlayer[],
+): SnapshotPoint[] {
+  const playerIds = chartPlayers.map((player) => normalizeId(player?.id)).filter(Boolean);
+  if (playerIds.length === 0) return [...snapshots];
+
+  return snapshots.filter((point) =>
+    playerIds.some((playerId) => Boolean(point?.snapshot?.[playerId])),
+  );
+}
+
 export function buildLocalChartDetailState(
   args: BuildLocalChartDetailStateArgs,
 ): LocalChartDetailState {
@@ -583,7 +604,10 @@ export function buildLocalChartDetailState(
     defaultMetricForChart(chartKey);
   const snapshots = selectedGame
     ? buildSelectedGameSnapshots(selectedGame, chartPlayers)
-    : buildUnifiedSnapshots(scopedGames, chartPlayers as StorePlayer[]);
+    : keepSnapshotsWithChartedPlayers(
+        buildUnifiedSnapshots(scopedGames, chartPlayers as StorePlayer[]),
+        chartPlayers,
+      );
   const metricDataMap = buildMetricDataMap(
     chartPlayers as StorePlayer[],
     scopedGames,

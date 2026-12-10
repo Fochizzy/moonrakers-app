@@ -47,14 +47,14 @@ const {
 
 const reorderedPlayers = [
   {
-    id: "greg",
-    name: "Greg",
+    id: "glen",
+    name: "Glen",
     color: "#2563EB",
     assignedCardArtIndex: 4,
   },
   {
-    id: "james",
-    name: "James",
+    id: "jonah",
+    name: "Jonah",
     color: "#16A34A",
     assignedCardArtIndex: 7,
   },
@@ -77,8 +77,8 @@ assert.equal(
 assert.deepEqual(
   payload.map((player) => ({ id: player.id, startOrder: player.startOrder })),
   [
-    { id: "greg", startOrder: 0 },
-    { id: "james", startOrder: 1 },
+    { id: "glen", startOrder: 0 },
+    { id: "jonah", startOrder: 1 },
     { id: "ada", startOrder: 2 },
   ]
 );
@@ -87,16 +87,16 @@ assert.deepEqual(payload.map((player) => player.assignedCardArtIndex), [4, 7, nu
 
 assert.equal(payload[2]?.initials, "AD");
 
-assert.equal(buildTurnOrderSummary(reorderedPlayers), "1. Greg  /  2. James  /  3. Ada");
+assert.equal(buildTurnOrderSummary(reorderedPlayers), "1. Glen  /  2. Jonah  /  3. Ada");
 
 const promoted = promoteTurnOrderPlayer(reorderedPlayers, "ada");
 
 assert.deepEqual(
   promoted.map((player) => player.id),
-  ["ada", "greg", "james"]
+  ["ada", "glen", "jonah"]
 );
 
-assert.equal(buildTurnOrderSummary(promoted), "1. Ada  /  2. Greg  /  3. James");
+assert.equal(buildTurnOrderSummary(promoted), "1. Ada  /  2. Glen  /  3. Jonah");
 
 assert.deepEqual(promoteTurnOrderPlayer(reorderedPlayers, "missing"), reorderedPlayers);
 

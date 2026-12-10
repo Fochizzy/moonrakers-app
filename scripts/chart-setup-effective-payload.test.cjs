@@ -47,17 +47,17 @@ const {
 } = require("../lib/cloud/analytics/resolveChartSetupPayload.ts");
 
 const players = [
-  { id: "greg", name: "Greg", color: "blue" },
-  { id: "corey", name: "Corey", color: "orange" },
-  { id: "izzy", name: "Izzy", color: "purple" },
+  { id: "glen", name: "Glen", color: "blue" },
+  { id: "cyrus", name: "Cyrus", color: "orange" },
+  { id: "iris", name: "Iris", color: "purple" },
   { id: "rev", name: "RevLoki", color: "green" },
 ];
 
 const localPayload = buildLocalChartSetupPayload({
   chartKey: "bar_chart",
   players,
-  authProfileId: "greg",
-  authSessionUserId: "greg",
+  authProfileId: "glen",
+  authSessionUserId: "glen",
   routeIds: [],
 });
 
@@ -81,9 +81,9 @@ const publishedPayload = {
   eloViewOptions: [],
   opponentOptions: [],
   defaults: {
-    focusPlayerId: "greg",
+    focusPlayerId: "glen",
     comparePlayerId: null,
-    scopedPlayerIds: ["greg", "corey", "izzy", "rev"],
+    scopedPlayerIds: ["glen", "cyrus", "iris", "rev"],
     metricKey: "totalPrestige",
     lineMode: null,
     eloTab: null,

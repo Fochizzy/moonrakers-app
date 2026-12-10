@@ -19,7 +19,7 @@ The corrected, consistently sized carousel is in `carousel-moonrakers-analytics/
 5. `carousel-moonrakers-analytics/05-compare-your-crew.png`
 6. `carousel-moonrakers-analytics/06-find-your-playstyle.png`
 
-The remaining screenshots support longer posts, Discord updates, landing pages, or follow-up feature spotlights.
+The raw app screenshots that used to sit beside these slides were removed because they showed players' real names. For longer posts, Discord updates, landing pages, or feature spotlights, capture fresh ones where every player appears by handle only.
 
 ## Primary post copy
 

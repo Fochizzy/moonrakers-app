@@ -88,10 +88,15 @@ export default function ConsistencyBandChart({
     [model.series]
   );
 
-  const orderedSeries = useMemo(
-    () => [...identifiedSeries].sort((left, right) => right.median - left.median),
-    [identifiedSeries]
-  );
+  // The model's order puts the Median Leader on top; one-game rows sit below
+  // the players with enough games to lead.
+  const orderedSeries = useMemo(() => {
+    const byPlayerId = new Map(identifiedSeries.map((row) => [row.playerId, row]));
+    return model.rankedSeries.flatMap((row) => {
+      const identified = byPlayerId.get(row.playerId);
+      return identified ? [identified] : [];
+    });
+  }, [identifiedSeries, model.rankedSeries]);
 
   const scaleRange = Math.max(1, model.maxValue - model.minValue);
   const medianLeader = model.medianLeader;
@@ -179,7 +184,8 @@ export default function ConsistencyBandChart({
                     />
                   </View>
                   <Text style={styles.playerMeta}>
-                    Median {round(series.median, 1)} | sigma {round(series.deviation, 2)}
+                    Median {round(series.median, 1)} | sigma {round(series.deviation, 2)} |{" "}
+                    {series.gamesPlayed} game{series.gamesPlayed === 1 ? "" : "s"}
                   </Text>
                 </View>
 

@@ -120,12 +120,12 @@ describe("published assist edges", () => {
   it("reads the fromId/toId endpoint names the chart RPC publishes", () => {
     const edges = buildEdgesForTest({
       nodes: [
-        { id: "corey", label: "Corey" },
+        { id: "cyrus", label: "Cyrus" },
         { id: "fochizzy", label: "Fochizzy" },
       ],
       edges: [
         {
-          fromId: "corey",
+          fromId: "cyrus",
           toId: "fochizzy",
           weight: 1.053,
           assistCount: 20,
@@ -136,9 +136,9 @@ describe("published assist edges", () => {
 
     expect(edges).toHaveLength(1);
     expect(edges[0]).toMatchObject({
-      from: "corey",
+      from: "cyrus",
       to: "fochizzy",
-      label: "Corey → Fochizzy",
+      label: "Cyrus → Fochizzy",
       detail: "20 assists · 15 prestige",
     });
   });

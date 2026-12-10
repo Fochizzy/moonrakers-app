@@ -58,7 +58,7 @@ This design also upgrades three related surfaces so the new navigation actually 
 
 ## Current Architecture Context
 
-The Home route in [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) already acts as the Command Center and is split into three tabs via `SegmentedControl`:
+The Home route in [app/index.tsx](../../../app/index.tsx) already acts as the Command Center and is split into three tabs via `SegmentedControl`:
 
 - `game`
 - `leaderboard`
@@ -72,14 +72,14 @@ The Home `Game` tab already owns the highest-frequency flows:
 - clearing selection,
 - continuing an active game.
 
-The `Hubs` tab currently acts as the entry point for broader discovery, but the route metadata in [utils/appHubs.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/appHubs.ts) still creates an extra bridge layer:
+The `Hubs` tab currently acts as the entry point for broader discovery, but the route metadata in [utils/appHubs.ts](../../../utils/appHubs.ts) still creates an extra bridge layer:
 
-- `Data` leads to [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx), which then fans out into `Compare`, `Charts`, `Stats`, `ELO`, and `Insights`.
-- `Players` leads to [app/players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/players.tsx), which then fans out into `Roster`, `Profiles`, and `Player Card`.
+- `Data` leads to [app/analytics.tsx](../../../app/analytics.tsx), which then fans out into `Compare`, `Charts`, `Stats`, `ELO`, and `Insights`.
+- `Players` leads to [app/players.tsx](../../../app/players.tsx), which then fans out into `Roster`, `Profiles`, and `Player Card`.
 
 That bridge structure makes good sense for breadth, but it forces extra taps for routes the user already knows they want.
 
-The saved-group management UI in [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) currently:
+The saved-group management UI in [app/add-players.tsx](../../../app/add-players.tsx) currently:
 
 - sorts players alphabetically,
 - sorts groups alphabetically,
@@ -88,7 +88,7 @@ The saved-group management UI in [app/add-players.tsx](C:/Users/izzyh/Desktop/mo
 - does not expose sort overrides,
 - does not show usage or recency hints.
 
-The Home screen already contains a stronger ranking signal for groups. In [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx), `rankedGroups` are derived from:
+The Home screen already contains a stronger ranking signal for groups. In [app/index.tsx](../../../app/index.tsx), `rankedGroups` are derived from:
 
 - direct `groupId` usage counts,
 - recency timestamps,
@@ -96,7 +96,7 @@ The Home screen already contains a stronger ranking signal for groups. In [app/i
 
 That existing logic is the correct source of truth for `Most Played` behavior.
 
-The player profile detail route in [app/player-profile/[playerId].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/[playerId].tsx) already contains:
+The player profile detail route in [app/player-profile/[playerId].tsx](../../../app/player-profile/[playerId].tsx) already contains:
 
 - a searchable player switcher,
 - tabbed profile breakdowns,
@@ -109,8 +109,8 @@ It is therefore already close to being a launchpad; it just does not yet expose 
 
 Analytics empty states are partially in place today:
 
-- [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx) has loading and error-aware hero copy, but no action row when the payload is effectively empty.
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) has multiple empty cards and route-local empty messages, but they are informational rather than action-oriented.
+- [app/analytics.tsx](../../../app/analytics.tsx) has loading and error-aware hero copy, but no action row when the payload is effectively empty.
+- [app/stats.tsx](../../../app/stats.tsx) has multiple empty cards and route-local empty messages, but they are informational rather than action-oriented.
 - the app currently has import and backup helpers in `lib` and `utils`, but not a clearly visible dedicated import route under `app/`.
 
 ## Recommended Architecture
@@ -132,7 +132,7 @@ This is intentionally a layered product model:
 
 ### Why This Approach
 
-The app already has a strong game-first identity in [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx). Completely flattening navigation would weaken that identity by crowding Home with too many equal-weight destinations. Leaving everything as-is would preserve hierarchy but not solve the extra-hop problem.
+The app already has a strong game-first identity in [app/index.tsx](../../../app/index.tsx). Completely flattening navigation would weaken that identity by crowding Home with too many equal-weight destinations. Leaving everything as-is would preserve hierarchy but not solve the extra-hop problem.
 
 The hybrid model is the best fit because it:
 
@@ -145,7 +145,7 @@ The hybrid model is the best fit because it:
 
 ### Home Command Center
 
-Add a compact `Quick Launch` block to the Home `Game` tab in [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx).
+Add a compact `Quick Launch` block to the Home `Game` tab in [app/index.tsx](../../../app/index.tsx).
 
 Recommended placement:
 
@@ -181,7 +181,7 @@ Recommended behavior:
 
 - the user can still reach analytics and player hubs through `Hubs`,
 - the user no longer needs to depend on `Data` or `Players` bridge routes for the common journeys already promoted to Home,
-- the app does not need to remove [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx) or [app/players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/players.tsx),
+- the app does not need to remove [app/analytics.tsx](../../../app/analytics.tsx) or [app/players.tsx](../../../app/players.tsx),
 - those routes remain valid as richer category surfaces.
 
 This means the product becomes flatter in practice without deleting the current organization outright.
@@ -202,7 +202,7 @@ The design goal is to reduce route entry friction, not to collapse every surface
 
 ### Surface Scope
 
-Apply the saved-group discovery improvements inside [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx), specifically in the `Saved groups` panel.
+Apply the saved-group discovery improvements inside [app/add-players.tsx](../../../app/add-players.tsx), specifically in the `Saved groups` panel.
 
 Do not merge `Create saved group` and `Saved groups` into one surface. Creation and browsing serve different intents and should remain visually distinct.
 
@@ -277,7 +277,7 @@ Existing behavior stays:
 
 ### Surface Placement
 
-Add a compact `Quick Actions` block high on [app/player-profile/[playerId].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/[playerId].tsx).
+Add a compact `Quick Actions` block high on [app/player-profile/[playerId].tsx](../../../app/player-profile/[playerId].tsx).
 
 Recommended placement:
 
@@ -388,7 +388,7 @@ Do not send the user back to roster or setup in this scenario, because setup is 
 
 This rule is especially important for:
 
-- player tabs in [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx),
+- player tabs in [app/stats.tsx](../../../app/stats.tsx),
 - profile-level analytics blocks,
 - routes where a chosen player has no qualifying data but the league does.
 
@@ -420,7 +420,7 @@ This teaches the user that blank-but-healthy screens are recoverable and intenti
 
 ## History As The Backup / Import Landing Surface
 
-Because there is no dedicated visible import route under `app/` today, `Import backup` should route to [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx).
+Because there is no dedicated visible import route under `app/` today, `Import backup` should route to [app/history.tsx](../../../app/history.tsx).
 
 This design requires `History` to expose a visible backup/import entry point, because the CTA must land on a real user-facing surface rather than a hidden helper path.
 
@@ -436,7 +436,7 @@ This keeps the CTA honest and aligns import/export with the archive/history ment
 
 ### Quick Launch
 
-Home `Game` tab quick-launch buttons read no new backend data. They are pure route shortcuts layered on top of current route definitions in [utils/appRoutes.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/appRoutes.ts).
+Home `Game` tab quick-launch buttons read no new backend data. They are pure route shortcuts layered on top of current route definitions in [utils/appRoutes.ts](../../../utils/appRoutes.ts).
 
 ### Saved Groups
 

@@ -33,8 +33,16 @@ import {
 } from "@/components/charts/chartVisualSystem";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
-import { getChartMetricValue } from "@/utils/chartMetricValue";
 import { getMetricOrFallback, type MetricDefinition } from "@/utils/metricMap";
+import {
+  buildLineValues,
+  findPointForGame,
+  presentLineValues,
+  splitIntoContiguousRuns,
+  type LineMode,
+} from "@/components/charts/lineChartModel";
+
+export type { LineMode };
 
 type ChartDatum = {
   round?: number;
@@ -48,8 +56,6 @@ type Player = {
   name: string;
   color?: string;
 };
-
-export type LineMode = "raw" | "cumulative" | "average";
 
 type Props = {
   data?: ChartDatum[];
@@ -78,7 +84,9 @@ type Series = {
   id: string;
   name: string;
   color: string;
-  values: number[];
+  /** One entry per game; null where the player did not play. */
+  values: Array<number | null>;
+  /** Only the games the player played, keyed back to the game by index. */
   points: PlotPoint[];
   path: string;
   strokeDasharray?: string | null;
@@ -95,11 +103,6 @@ const PAD_R = 18;
 const PAD_T = 18;
 const PAD_B = 42;
 const INNER_H = CHART_HEIGHT - PAD_T - PAD_B;
-
-function toNumber(value: unknown, fallback = 0): number {
-  const parsed = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
@@ -199,16 +202,6 @@ function filterPlayers(
   return availablePlayers;
 }
 
-function applyMode(values: number[], mode: LineMode): number[] {
-  if (mode === "raw") return values.map((value) => toNumber(value));
-
-  let running = 0;
-  return values.map((value, index) => {
-    running += toNumber(value);
-    return mode === "cumulative" ? running : running / (index + 1);
-  });
-}
-
 function buildAxisTicks(minValue: number, maxValue: number, count = 4): number[] {
   const min = Number.isFinite(minValue) ? minValue : 0;
   const max = Number.isFinite(maxValue) ? maxValue : 1;
@@ -247,20 +240,21 @@ function buildSeries(
   const innerWidth = chartWidth - PAD_L - PAD_R;
 
   return players.map((player, index) => {
-    const values = applyMode(
-      data.map((point) =>
-        toNumber(getChartMetricValue(point?.snapshot?.[player.id], statKey))
-      ),
-      mode
-    );
+    const values = buildLineValues(data, String(player.id), statKey, mode);
 
-    const points = values.map((value, pointIndex) => ({
-      x: getX(pointIndex, Math.max(data.length, 1), innerWidth),
-      y: getY(value, minValue, maxValue),
-      value,
-      label: data[pointIndex]?.label || `Game ${pointIndex + 1}`,
-      index: pointIndex,
-    }));
+    const points = values.flatMap((value, pointIndex) =>
+      value == null
+        ? []
+        : [
+            {
+              x: getX(pointIndex, Math.max(data.length, 1), innerWidth),
+              y: getY(value, minValue, maxValue),
+              value,
+              label: data[pointIndex]?.label || `Game ${pointIndex + 1}`,
+              index: pointIndex,
+            },
+          ]
+    );
 
     return {
       id: String(player.id),
@@ -268,13 +262,24 @@ function buildSeries(
       color: getResolvedChartColor(player.color, index),
       values,
       points,
-      path: createSmoothPath(points),
+      // A missed game leaves a gap: each run of consecutive games is its own
+      // subpath rather than a curve bridged across games the player skipped.
+      path: splitIntoContiguousRuns(points).map(createSmoothPath).join(" "),
     };
   });
 }
 
+/** The series' point for a game, or null when the player did not play it. */
 function buildSelectedLegendValue(series: Series, index: number) {
-  return series.points[index] ?? series.points[series.points.length - 1] ?? null;
+  return findPointForGame(series.points, index);
+}
+
+/** Sorts players who missed the selected game after those who played it. */
+function compareSelectedValues(left: PlotPoint | null, right: PlotPoint | null) {
+  if (left && right) return right.value - left.value;
+  if (left) return -1;
+  if (right) return 1;
+  return 0;
 }
 
 function getModeChipLabel(mode: LineMode) {
@@ -326,11 +331,8 @@ function LineChart({
   const rawValues = useMemo(
     () =>
       visiblePlayers.flatMap((player) =>
-        applyMode(
-          data.map((point) =>
-            toNumber(getChartMetricValue(point?.snapshot?.[player.id], statKey))
-          ),
-          resolvedMode
+        presentLineValues(
+          buildLineValues(data, String(player.id), statKey, resolvedMode)
         )
       ),
     [data, resolvedMode, statKey, visiblePlayers]
@@ -367,11 +369,12 @@ function LineChart({
       ? renderedSeries.find((row) => row.id === focusedPlayerId)
       : null) ??
     [...renderedSeries]
-      .sort((left, right) => {
-        const rightValue = buildSelectedLegendValue(right, safeSelectedIndex)?.value ?? 0;
-        const leftValue = buildSelectedLegendValue(left, safeSelectedIndex)?.value ?? 0;
-        return rightValue - leftValue;
-      })[0] ??
+      .sort((left, right) =>
+        compareSelectedValues(
+          buildSelectedLegendValue(left, safeSelectedIndex),
+          buildSelectedLegendValue(right, safeSelectedIndex)
+        )
+      )[0] ??
     null;
 
   const tickValues = useMemo(() => buildAxisTicks(minValue, maxValue, 4), [maxValue, minValue]);
@@ -385,10 +388,10 @@ function LineChart({
     ? buildSelectedLegendValue(focusedSeries, safeSelectedIndex)
     : null;
   const selectedLabel = selectedPoint?.label || data[safeSelectedIndex]?.label || "Latest";
-  const peakValue = focusedSeries?.values.length
-    ? Math.max(...focusedSeries.values)
-    : 0;
-  const baselineValue = focusedSeries?.values[0] ?? 0;
+  const focusedPlayedValues = focusedSeries ? presentLineValues(focusedSeries.values) : [];
+  const peakValue = focusedPlayedValues.length ? Math.max(...focusedPlayedValues) : 0;
+  // Baseline is the player's first game played, not the first game in the list.
+  const baselineValue = focusedSeries?.points[0]?.value ?? 0;
   const deltaValue = (selectedPoint?.value ?? 0) - baselineValue;
   const stepWidth = data.length > 1 ? innerWidth / (data.length - 1) : 44;
 
@@ -654,15 +657,20 @@ function LineChart({
             </ChartStage>
           </ScrollView>
 
-          {focusedSeries && selectedPoint ? (
+          {focusedSeries ? (
             <ChartFocusCard
               title={focusedSeries.name}
-              value={formatMetricValue(selectedPoint.value, metric)}
-              helper={selectedLabel}
-              story={`Peak ${formatMetricValue(peakValue, metric)} | Delta ${formatMetricValue(deltaValue, {
-                ...metric,
-                format: "signed",
-              })}`}
+              value={selectedPoint ? formatMetricValue(selectedPoint.value, metric) : "—"}
+              helper={selectedPoint ? selectedLabel : `${selectedLabel} · did not play`}
+              story={`Peak ${formatMetricValue(peakValue, metric)}${
+                // No delta for a game the focused player did not play.
+                selectedPoint
+                  ? ` | Delta ${formatMetricValue(deltaValue, {
+                      ...metric,
+                      format: "signed",
+                    })}`
+                  : ""
+              }`}
               accentColor={focusedSeries.color}
               leading={
                 <View style={styles.identityLead}>
@@ -734,7 +742,7 @@ function LineChart({
                       />
                     </View>
                     <Text style={[styles.legendValue, { color: row.color }]}>
-                      {formatMetricValue(entry?.value ?? 0, metric)}
+                      {entry ? formatMetricValue(entry.value, metric) : "—"}
                     </Text>
                   </TouchableOpacity>
                 );

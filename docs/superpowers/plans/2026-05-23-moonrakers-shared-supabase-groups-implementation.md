@@ -12,46 +12,46 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-member-delete-policy.test.cjs`
+- Create: `scripts/shared-groups-member-delete-policy.test.cjs`
   - Source-level guard that the new migration replaces creator-owned delete authority with current-member delete authority.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-cloud-only-bootstrap.test.cjs`
+- Create: `scripts/shared-groups-cloud-only-bootstrap.test.cjs`
   - Source-level guard that `_layout.tsx` stops hydrating visible local groups during bootstrap.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-member-delete-ui.test.cjs`
+- Create: `scripts/shared-groups-member-delete-ui.test.cjs`
   - Source-level guard that `app/add-players.tsx` no longer uses local group mutations and only offers delete to current group members.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\manage-players-groups-no-local-route.test.cjs`
+- Create: `scripts/manage-players-groups-no-local-route.test.cjs`
   - Source-level guard that the legacy route no longer exposes local player/group mutation UI.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260523160000_moonrakers_member_delete_cloud_only_groups.sql`
+- Create: `supabase/migrations/20260523160000_moonrakers_member_delete_cloud_only_groups.sql`
   - Drops the old `groups_manage_own` `FOR ALL` policy and replaces it with separate insert, update, and membership-based delete policies.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\_layout.tsx:160-170`
+- Modify: `app/_layout.tsx:160-170`
   - Remove local group loading from the unsigned / incomplete-profile bootstrap helper.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx:177-445`
+- Modify: `app/add-players.tsx:177-445`
   - Remove local group create/delete fallbacks and gate shared deletion by current membership.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx:697-735`
+- Modify: `app/add-players.tsx:697-735`
   - Render the delete action only for member-owned shared groups and tighten the confirmation copy.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\manage-players-groups.tsx`
+- Modify: `app/manage-players-groups.tsx`
   - Replace the legacy local management screen with a redirect to the shared roster screen.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\safe-area-route-regression.test.cjs`
+- Modify: `scripts/safe-area-route-regression.test.cjs`
   - Remove the legacy route from the safe-area full-screen list once it becomes a redirect-only route.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\non-game-stability.test.cjs`
+- Modify: `scripts/non-game-stability.test.cjs`
   - Update the stability regression so it no longer expects color-map UI from the retired local route.
 
 Do not modify these files in this plan unless a task fails and the failing output proves they are required:
 
-- `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\sharedGroups.ts`
-- `C:\Users\izzyh\Desktop\moonrakers-app\app\game.tsx`
-- `C:\Users\izzyh\Desktop\moonrakers-app\utils\storage\storage.ts`
+- `lib/cloud/sharedGroups.ts`
+- `app/game.tsx`
+- `utils/storage/storage.ts`
 
 `app/game.tsx` already creates shared groups through Supabase only, and `lib/cloud/sharedGroups.ts` already deletes the whole group by removing the `groups` row.
 
 ### Task 1: Lock The Member-Delete Policy With A Failing Migration Test
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-member-delete-policy.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260523160000_moonrakers_member_delete_cloud_only_groups.sql`
+- Create: `scripts/shared-groups-member-delete-policy.test.cjs`
+- Create: `supabase/migrations/20260523160000_moonrakers_member_delete_cloud_only_groups.sql`
 
 - [ ] **Step 1: Write the failing migration source guard**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-member-delete-policy.test.cjs`:
+Create `scripts/shared-groups-member-delete-policy.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -109,7 +109,7 @@ Expected: FAIL with `expected the member-delete migration file to exist`
 
 - [ ] **Step 3: Write the minimal migration**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260523160000_moonrakers_member_delete_cloud_only_groups.sql`:
+Create `supabase/migrations/20260523160000_moonrakers_member_delete_cloud_only_groups.sql`:
 
 ```sql
 drop policy if exists "groups_manage_own" on public.groups;
@@ -157,12 +157,12 @@ git commit -m "feat: allow shared-group deletes by current members"
 ### Task 2: Stop Hydrating Visible Local Groups During Bootstrap
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-cloud-only-bootstrap.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\_layout.tsx:160-170`
+- Create: `scripts/shared-groups-cloud-only-bootstrap.test.cjs`
+- Modify: `app/_layout.tsx:160-170`
 
 - [ ] **Step 1: Write the failing bootstrap regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-cloud-only-bootstrap.test.cjs`:
+Create `scripts/shared-groups-cloud-only-bootstrap.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -206,7 +206,7 @@ Expected: FAIL with `expected _layout.tsx to stop loading local groups during bo
 
 - [ ] **Step 3: Write the minimal bootstrap change**
 
-Update the storage import and the helper in `C:\Users\izzyh\Desktop\moonrakers-app\app\_layout.tsx`:
+Update the storage import and the helper in `app/_layout.tsx`:
 
 ```ts
 import {
@@ -248,14 +248,14 @@ git commit -m "feat: stop hydrating local groups during bootstrap"
 ### Task 3: Make The Roster Screen Cloud-Only And Gate Deletes By Membership
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-member-delete-ui.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx:177-445`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx:697-735`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-cloud-sync.test.cjs`
+- Create: `scripts/shared-groups-member-delete-ui.test.cjs`
+- Modify: `app/add-players.tsx:177-445`
+- Modify: `app/add-players.tsx:697-735`
+- Test: `scripts/shared-groups-cloud-sync.test.cjs`
 
 - [ ] **Step 1: Write the failing roster-screen regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\shared-groups-member-delete-ui.test.cjs`:
+Create `scripts/shared-groups-member-delete-ui.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -329,7 +329,7 @@ Expected: FAIL with `expected app/add-players.tsx to stop using the local addGro
 
 - [ ] **Step 3: Write the minimal roster-screen implementation**
 
-Remove the local store group actions from `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`:
+Remove the local store group actions from `app/add-players.tsx`:
 
 ```ts
 // Remove both of these lines entirely.
@@ -511,14 +511,14 @@ git commit -m "feat: make shared groups cloud-only on the roster screen"
 ### Task 4: Retire The Legacy Local Group Management Route
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\manage-players-groups-no-local-route.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\manage-players-groups.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\safe-area-route-regression.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\non-game-stability.test.cjs`
+- Create: `scripts/manage-players-groups-no-local-route.test.cjs`
+- Modify: `app/manage-players-groups.tsx`
+- Modify: `scripts/safe-area-route-regression.test.cjs`
+- Modify: `scripts/non-game-stability.test.cjs`
 
 - [ ] **Step 1: Write the failing legacy-route regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\manage-players-groups-no-local-route.test.cjs`:
+Create `scripts/manage-players-groups-no-local-route.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -562,7 +562,7 @@ Expected: FAIL with `expected manage-players-groups.tsx to become a redirect-onl
 
 - [ ] **Step 3: Replace the route and update the companion regressions**
 
-Replace `C:\Users\izzyh\Desktop\moonrakers-app\app\manage-players-groups.tsx` with:
+Replace `app/manage-players-groups.tsx` with:
 
 ```tsx
 import React from "react";
@@ -575,7 +575,7 @@ export default function ManagePlayersGroupsScreen() {
 }
 ```
 
-Update the legacy-route list in `C:\Users\izzyh\Desktop\moonrakers-app\scripts\safe-area-route-regression.test.cjs` by removing `"app/manage-players-groups.tsx"` from `safeAreaRoutes`:
+Update the legacy-route list in `scripts/safe-area-route-regression.test.cjs` by removing `"app/manage-players-groups.tsx"` from `safeAreaRoutes`:
 
 ```js
 const safeAreaRoutes = [
@@ -588,7 +588,7 @@ const safeAreaRoutes = [
 ];
 ```
 
-Update the first check in `C:\Users\izzyh\Desktop\moonrakers-app\scripts\non-game-stability.test.cjs` so it validates the redirect route instead of expecting legacy local-management color keys:
+Update the first check in `scripts/non-game-stability.test.cjs` so it validates the redirect route instead of expecting legacy local-management color keys:
 
 ```js
 run("Non-game TypeScript surfaces use the current option and color contracts", () => {

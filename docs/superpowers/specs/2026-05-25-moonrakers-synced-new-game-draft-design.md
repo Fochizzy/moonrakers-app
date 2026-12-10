@@ -10,12 +10,12 @@ Moonrakers will add one account-backed unfinished game draft that survives app r
 
 This design replaces the current route-handoff approach for the new-game flow with a dedicated synced draft boundary that spans:
 
-- [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx)
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx)
-- [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx)
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx)
+- [app/index.tsx](../../../app/index.tsx)
+- [app/add-players.tsx](../../../app/add-players.tsx)
+- [app/game-setup.tsx](../../../app/game-setup.tsx)
+- [app/game.tsx](../../../app/game.tsx)
 
-The unfinished draft becomes the source of truth for setup and live in-progress game state. The current `activeGame` state in [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts) remains important for runtime rendering, but it becomes a projection of the draft instead of the canonical unfinished-session store.
+The unfinished draft becomes the source of truth for setup and live in-progress game state. The current `activeGame` state in [store/useStore.ts](../../../store/useStore.ts) remains important for runtime rendering, but it becomes a projection of the draft instead of the canonical unfinished-session store.
 
 ## Confirmed Product Decisions
 
@@ -41,7 +41,7 @@ The unfinished draft becomes the source of truth for setup and live in-progress 
 - Supporting multiple simultaneous unfinished drafts.
 - Supporting shared collaborative editing of one draft by multiple users.
 - Merging concurrent edits field by field across devices.
-- Rewriting the scoring engine in [engine/gameEngine](C:/Users/izzyh/Desktop/moonrakers-app/engine).
+- Rewriting the scoring engine in [engine/gameEngine](../../../engine).
 - Replacing Zustand or the broader app bootstrap architecture.
 - Solving unrelated history, charts, analytics, or auth redesign work in this sub-project.
 
@@ -49,11 +49,11 @@ The unfinished draft becomes the source of truth for setup and live in-progress 
 
 Today the new-game flow is split across route-local state and route handoff:
 
-- [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) owns the home launch decisions and the only visible in-progress-game interrupt.
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) owns player and group selection concerns.
-- [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx) owns turn-order preparation and start-game bootstrapping.
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx) owns live score entry and end-of-game behavior.
-- [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts) stores `activeGame`, but it is optimized for the live runtime screen rather than for a durable, cross-device unfinished draft lifecycle.
+- [app/index.tsx](../../../app/index.tsx) owns the home launch decisions and the only visible in-progress-game interrupt.
+- [app/add-players.tsx](../../../app/add-players.tsx) owns player and group selection concerns.
+- [app/game-setup.tsx](../../../app/game-setup.tsx) owns turn-order preparation and start-game bootstrapping.
+- [app/game.tsx](../../../app/game.tsx) owns live score entry and end-of-game behavior.
+- [store/useStore.ts](../../../store/useStore.ts) stores `activeGame`, but it is optimized for the live runtime screen rather than for a durable, cross-device unfinished draft lifecycle.
 
 There is not yet a first-class draft object. The current flow behaves more like a sequence of route steps that eventually produce `activeGame` than a resilient session model that can be safely restored, replaced, or synchronized.
 
@@ -141,7 +141,7 @@ The draft payload should include:
 - in-progress game state once gameplay begins
 - winner-selection progress if applicable
 
-The in-progress game state should preserve everything needed to resume [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx) without reconstructing it from guesswork:
+The in-progress game state should preserve everything needed to resume [app/game.tsx](../../../app/game.tsx) without reconstructing it from guesswork:
 
 - turn index
 - rounds
@@ -189,7 +189,7 @@ The route files should consume actions, not re-implement session logic.
 
 ### 4. Local Shadow State
 
-Keep a local draft shadow in [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts) so the UI remains responsive even if network writes are delayed.
+Keep a local draft shadow in [store/useStore.ts](../../../store/useStore.ts) so the UI remains responsive even if network writes are delayed.
 
 The local layer should hold:
 
@@ -218,7 +218,7 @@ This preserves the ergonomics of the current game screen while removing the risk
 
 ### Home
 
-[app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) becomes the decision point for unfinished-draft entry.
+[app/index.tsx](../../../app/index.tsx) becomes the decision point for unfinished-draft entry.
 
 If a synced unfinished draft exists, the user should see a clear interrupt with three actions:
 
@@ -236,7 +236,7 @@ If no unfinished draft exists, home behaves normally.
 
 ### Add Players
 
-[app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) should stop acting like a temporary route-local staging area.
+[app/add-players.tsx](../../../app/add-players.tsx) should stop acting like a temporary route-local staging area.
 
 Instead, it edits the shared draft directly:
 
@@ -248,7 +248,7 @@ This removes the need for fragile route-param serialization as the main transpor
 
 ### Game Setup
 
-[app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx) should edit the draft's setup phase:
+[app/game-setup.tsx](../../../app/game-setup.tsx) should edit the draft's setup phase:
 
 - ordered player list
 - first-captain selection
@@ -258,7 +258,7 @@ Starting the game advances the draft from `setup` to `in_progress` and creates o
 
 ### Game
 
-[app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx) becomes a consumer of the synced unfinished session rather than the sole owner of it.
+[app/game.tsx](../../../app/game.tsx) becomes a consumer of the synced unfinished session rather than the sole owner of it.
 
 Live gameplay edits should update:
 

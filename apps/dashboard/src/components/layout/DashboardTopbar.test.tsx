@@ -9,7 +9,7 @@ const { pushMock, signOutActionMock, usePathnameMock, useSearchParamsMock } = vi
   signOutActionMock: vi.fn(async () => {}),
   usePathnameMock: vi.fn(() => "/charts/relationship_graph"),
   useSearchParamsMock: vi.fn(
-    () => new URLSearchParams({ focusPlayerId: "izzy", comparePlayerId: "corey" }),
+    () => new URLSearchParams({ focusPlayerId: "iris", comparePlayerId: "cyrus" }),
   ),
 }));
 
@@ -32,22 +32,22 @@ describe("DashboardTopbar", () => {
       <DashboardTopbar
         favoriteColor={null}
         playerOptions={[
-          { id: "izzy", label: "Izzy" },
-          { id: "corey", label: "Corey" },
+          { id: "iris", label: "Iris" },
+          { id: "cyrus", label: "Cyrus" },
         ]}
-        profileName="Izzy"
-        signedInPlayerId="izzy"
+        profileName="Iris"
+        signedInPlayerId="iris"
       />,
     );
 
     const selector = screen.getByRole("combobox", { name: "Focus player" });
-    expect(selector).toHaveValue("izzy");
+    expect(selector).toHaveValue("iris");
 
-    await user.selectOptions(selector, "corey");
+    await user.selectOptions(selector, "cyrus");
 
-    expect(selector).toHaveValue("corey");
+    expect(selector).toHaveValue("cyrus");
     expect(pushMock).toHaveBeenCalledWith(
-      "/charts/relationship_graph?focusPlayerId=corey",
+      "/charts/relationship_graph?focusPlayerId=cyrus",
     );
   });
 

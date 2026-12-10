@@ -6,8 +6,15 @@ dist/
 dist-web/
 build/
 *.log
-.env
-.env.local
+# Every env variant (.env.production, .env.development.local, ...) except the
+# placeholder template. The repo is public.
+.env*
+!.env.example
+# Wrangler's local secrets file for `wrangler dev`
+.dev.vars*
+# Local database copies, e.g. an AsyncStorage dump pulled from a device
+tmp-*.db
+*.sqlite
 /android
 /ios
 

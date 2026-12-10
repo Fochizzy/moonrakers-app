@@ -6,7 +6,7 @@ Owner: Codex
 
 ## Summary
 
-Moonrakers will turn the main home Command Center in [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) into a live directory of every registered profile instead of limiting that surface to the current game-driven local roster.
+Moonrakers will turn the main home Command Center in [app/index.tsx](../../../app/index.tsx) into a live directory of every registered profile instead of limiting that surface to the current game-driven local roster.
 
 This live directory is not the same thing as the current gameplay player store. Newly registered profiles must appear on the home screen right away and must contribute to `Registered` counts right away, but they must not enter game-driven analytics until they have at least one saved game. In practice, that means a zero-game player is visible in the home directory and counted as registered, while leaderboard, ELO, per-player stats, matchup views, and other game-derived analytics remain unchanged until that player has real saved-game participation.
 
@@ -41,22 +41,22 @@ The home directory and the supporting player-directory surfaces should be sorted
 
 ## Current Architecture Context
 
-The home screen in [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) currently reads `state.players`, normalizes those rows, and ranks them by play frequency and recency. That means the Command Center today is driven by the gameplay/local-history player set, not by the full set of registered accounts.
+The home screen in [app/index.tsx](../../../app/index.tsx) currently reads `state.players`, normalizes those rows, and ranks them by play frequency and recency. That means the Command Center today is driven by the gameplay/local-history player set, not by the full set of registered accounts.
 
-The dedicated player surfaces in [app/players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/players.tsx) and [app/player-profile/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/index.tsx) also read from that same store-driven `players` array. Those screens are therefore limited to profiles already present in the cloud snapshot or recovered from game history.
+The dedicated player surfaces in [app/players.tsx](../../../app/players.tsx) and [app/player-profile/index.tsx](../../../app/player-profile/index.tsx) also read from that same store-driven `players` array. Those screens are therefore limited to profiles already present in the cloud snapshot or recovered from game history.
 
-The authenticated cloud bootstrap in [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx) hydrates the store from [lib/cloud/loadCloudSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/loadCloudSnapshot.ts), which currently loads:
+The authenticated cloud bootstrap in [app/_layout.tsx](../../../app/_layout.tsx) hydrates the store from [lib/cloud/loadCloudSnapshot.ts](../../../lib/cloud/loadCloudSnapshot.ts), which currently loads:
 
 - the signed-in profile,
 - the signed-in user's groups,
 - the signed-in user's games.
 
-That snapshot is normalized in [lib/cloud/normalizeCloudSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/normalizeCloudSnapshot.ts) into `players`, `groups`, and `games`, but the resulting `players` collection is still derived from the signed-in profile plus game and group participation, not the full registered population.
+That snapshot is normalized in [lib/cloud/normalizeCloudSnapshot.ts](../../../lib/cloud/normalizeCloudSnapshot.ts) into `players`, `groups`, and `games`, but the resulting `players` collection is still derived from the signed-in profile plus game and group participation, not the full registered population.
 
 Analytics already have a split identity:
 
-- top-level `Registered` counts can read `statsSnapshot.global.playersRegistered` in [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx) and [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx),
-- deeper per-player analytics still come from `buildLeaderboard(players, games)` in [utils/statsEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/statsEngine.ts).
+- top-level `Registered` counts can read `statsSnapshot.global.playersRegistered` in [app/analytics.tsx](../../../app/analytics.tsx) and [app/stats.tsx](../../../app/stats.tsx),
+- deeper per-player analytics still come from `buildLeaderboard(players, games)` in [utils/statsEngine.ts](../../../utils/statsEngine.ts).
 
 That existing split is the right seam to preserve.
 
@@ -128,7 +128,7 @@ The important design rule is that the directory has its own read boundary and do
 
 ### Home Command Center
 
-[app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) becomes the primary live directory surface.
+[app/index.tsx](../../../app/index.tsx) becomes the primary live directory surface.
 
 Recommended behavior:
 
@@ -148,17 +148,17 @@ Recommended summary behavior:
 
 The player-oriented support surfaces should stay consistent with the new directory behavior.
 
-[app/player-profile/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/index.tsx) should:
+[app/player-profile/index.tsx](../../../app/player-profile/index.tsx) should:
 
 - use the same live directory source,
 - sort alphabetically,
 - remain a secondary route into the same directory rather than a conflicting alternative model.
 
-[app/players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/players.tsx) can remain the broader player hub, but its copy should no longer imply that roster search is the only way profiles enter the app.
+[app/players.tsx](../../../app/players.tsx) can remain the broader player hub, but its copy should no longer imply that roster search is the only way profiles enter the app.
 
 ### Player Detail Route
 
-The detail screen in [app/player-profile/[playerId].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/[playerId].tsx) currently resolves the selected player from the game-driven store. That must be widened so a zero-game registered profile can still render correctly.
+The detail screen in [app/player-profile/[playerId].tsx](../../../app/player-profile/[playerId].tsx) currently resolves the selected player from the game-driven store. That must be widened so a zero-game registered profile can still render correctly.
 
 Recommended behavior:
 
@@ -183,7 +183,7 @@ The following should reflect newly created profiles immediately:
 - any explicitly labeled `Registered` count,
 - any helper text describing tracked registered accounts.
 
-Examples include [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx) and the overview counts in [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx).
+Examples include [app/analytics.tsx](../../../app/analytics.tsx) and the overview counts in [app/stats.tsx](../../../app/stats.tsx).
 
 ### What Must Stay Game-Driven
 
@@ -286,7 +286,7 @@ The plan should stay conservative and local to these areas:
 
 - cloud helper(s) for registered-profile loading,
 - store shape and bootstrap hydration,
-- home Command Center rendering in [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx),
+- home Command Center rendering in [app/index.tsx](../../../app/index.tsx),
 - secondary player-directory surfaces,
 - profile-detail identity fallback for zero-game profiles,
 - targeted analytics-count wiring.

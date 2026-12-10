@@ -29,7 +29,7 @@ assert.equal(
 assert.equal(
   resolveLaunchRoute({
     session: { user: { id: "u1" } },
-    profile: { id: "u1", player_name: "izzy" },
+    profile: { id: "u1", player_name: "iris" },
     passwordRecoveryPending: false,
   }),
   "/",
@@ -38,7 +38,7 @@ assert.equal(
 assert.equal(
   resolveLaunchRoute({
     session: { user: { id: "u1" } },
-    profile: { id: "u1", player_name: "izzy" },
+    profile: { id: "u1", player_name: "iris" },
     passwordRecoveryPending: false,
   }),
   "/",
@@ -47,7 +47,7 @@ assert.equal(
 assert.equal(
   resolveLaunchRoute({
     session: { user: { id: "u1" } },
-    profile: { id: "u1", player_name: "izzy" },
+    profile: { id: "u1", player_name: "iris" },
     passwordRecoveryPending: true,
   }),
   "/reset-password",
@@ -87,7 +87,7 @@ assert.equal(
   resolveHomeRedirect({
     authBootstrapStatus: "ready",
     session: { user: { id: "u1" } },
-    profile: { id: "u1", player_name: "izzy" },
+    profile: { id: "u1", player_name: "iris" },
     passwordRecoveryPending: false,
   }),
   null,

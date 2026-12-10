@@ -41,10 +41,10 @@ Every signed-in player should see the same shared player directory and the same 
 
 The current shared-cloud bootstrap already loads group and player data from Supabase through:
 
-- [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx)
-- [lib/cloud/loadCloudSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/loadCloudSnapshot.ts)
-- [lib/cloud/loadRegisteredProfiles.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/loadRegisteredProfiles.ts)
-- [lib/cloud/normalizeCloudSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/normalizeCloudSnapshot.ts)
+- [app/_layout.tsx](../../../app/_layout.tsx)
+- [lib/cloud/loadCloudSnapshot.ts](../../../lib/cloud/loadCloudSnapshot.ts)
+- [lib/cloud/loadRegisteredProfiles.ts](../../../lib/cloud/loadRegisteredProfiles.ts)
+- [lib/cloud/normalizeCloudSnapshot.ts](../../../lib/cloud/normalizeCloudSnapshot.ts)
 
 That flow already gives authenticated users a shared cloud snapshot of:
 
@@ -55,16 +55,16 @@ That flow already gives authenticated users a shared cloud snapshot of:
 - `game_participants`
 - `game_rounds`
 
-The store then hydrates those records into the app-wide Zustand state in [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts).
+The store then hydrates those records into the app-wide Zustand state in [store/useStore.ts](../../../store/useStore.ts).
 
 However, the current group model still has mixed behavior:
 
-- [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx) falls back to locally stored groups when no signed-in session is present.
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) can still create and delete groups locally when the profile is not ready.
-- [utils/storage/storage.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/storage/storage.ts) still exposes `loadGroups()` and `saveGroups()` as a general persisted group dataset.
-- [lib/localCache/persistLocalCacheSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/localCache/persistLocalCacheSnapshot.ts) still caches groups alongside players and games.
+- [app/_layout.tsx](../../../app/_layout.tsx) falls back to locally stored groups when no signed-in session is present.
+- [app/add-players.tsx](../../../app/add-players.tsx) can still create and delete groups locally when the profile is not ready.
+- [utils/storage/storage.ts](../../../utils/storage/storage.ts) still exposes `loadGroups()` and `saveGroups()` as a general persisted group dataset.
+- [lib/localCache/persistLocalCacheSnapshot.ts](../../../lib/localCache/persistLocalCacheSnapshot.ts) still caches groups alongside players and games.
 
-The current Supabase authorization model also does not match the confirmed delete rule. In [supabase/migrations/20260422214500_moonrakers_auth_profiles_groups.sql](C:/Users/izzyh/Desktop/moonrakers-app/supabase/migrations/20260422214500_moonrakers_auth_profiles_groups.sql), `groups_manage_own` currently grants creator-owned `FOR ALL` access on `public.groups`. That means creator ownership, not current membership, is the active delete authority.
+The current Supabase authorization model also does not match the confirmed delete rule. In [supabase/migrations/20260422214500_moonrakers_auth_profiles_groups.sql](../../../supabase/migrations/20260422214500_moonrakers_auth_profiles_groups.sql), `groups_manage_own` currently grants creator-owned `FOR ALL` access on `public.groups`. That means creator ownership, not current membership, is the active delete authority.
 
 ## Recommended Architecture
 
@@ -135,19 +135,19 @@ That gives the intended behavior:
 
 The live visible group directory should come only from the authenticated Supabase snapshot loaded through:
 
-- [lib/cloud/loadCloudSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/loadCloudSnapshot.ts)
-- [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx)
+- [lib/cloud/loadCloudSnapshot.ts](../../../lib/cloud/loadCloudSnapshot.ts)
+- [app/_layout.tsx](../../../app/_layout.tsx)
 
 The shared player directory should continue merging:
 
 - shared snapshot players,
 - shared registered profiles
 
-through [utils/registeredProfilePlayer.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/registeredProfilePlayer.ts).
+through [utils/registeredProfilePlayer.ts](../../../utils/registeredProfilePlayer.ts).
 
 ### Add Players Screen
 
-[app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) remains the main UI surface for group management.
+[app/add-players.tsx](../../../app/add-players.tsx) remains the main UI surface for group management.
 
 Required changes:
 
@@ -167,7 +167,7 @@ If the signed-in user is not a member:
 
 ### App Bootstrap
 
-[app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx) should stop treating locally stored groups as a live visible fallback source when no session exists.
+[app/_layout.tsx](../../../app/_layout.tsx) should stop treating locally stored groups as a live visible fallback source when no session exists.
 
 The target behavior is:
 
@@ -177,7 +177,7 @@ The target behavior is:
 
 ### Shared Group Helper
 
-[lib/cloud/sharedGroups.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/sharedGroups.ts) can keep the same basic delete implementation:
+[lib/cloud/sharedGroups.ts](../../../lib/cloud/sharedGroups.ts) can keep the same basic delete implementation:
 
 - delete the `groups` row by `id`
 
@@ -207,7 +207,7 @@ As part of this change, it is reasonable to clear persisted local groups so stal
 
 ## Realtime and Refresh Behavior
 
-The current shared refresh flow in [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx) already subscribes to:
+The current shared refresh flow in [app/_layout.tsx](../../../app/_layout.tsx) already subscribes to:
 
 - `groups`
 - `group_members`
@@ -260,7 +260,7 @@ Add regression coverage proving:
 
 Add app-level regression coverage proving:
 
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) only offers delete for current group members,
+- [app/add-players.tsx](../../../app/add-players.tsx) only offers delete for current group members,
 - group creation no longer falls back to local storage,
 - group deletion no longer falls back to local storage,
 - unsigned or incomplete-profile users do not see live local groups presented as real shared groups.
@@ -269,15 +269,15 @@ Add app-level regression coverage proving:
 
 Add regression coverage proving:
 
-- [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx) no longer hydrates visible groups from local fallback when the user is not signed in,
+- [app/_layout.tsx](../../../app/_layout.tsx) no longer hydrates visible groups from local fallback when the user is not signed in,
 - the visible group dataset for signed-in users comes from the shared Supabase snapshot.
 
 ## Implementation Outline
 
 1. Update Supabase group policies to separate insert, update, and delete authority.
 2. Make `DELETE` on `public.groups` membership-based instead of creator-based.
-3. Remove local group mutation fallbacks from [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx).
-4. Remove local group visibility as a live fallback from [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx).
+3. Remove local group mutation fallbacks from [app/add-players.tsx](../../../app/add-players.tsx).
+4. Remove local group visibility as a live fallback from [app/_layout.tsx](../../../app/_layout.tsx).
 5. Clear or neutralize persisted local groups so stale local-only groups stop appearing.
 6. Add failing regressions first, then implement the smallest changes needed to make them pass.
 

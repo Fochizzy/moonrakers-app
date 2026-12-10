@@ -12,51 +12,51 @@
 
 ## File Structure
 
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\appRoutes.ts`
+- Modify: `utils/appRoutes.ts`
   - Add shared route builders for compare, charts, and History import intent.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
+- Modify: `app/index.tsx`
   - Render the Home `Quick Launch` block and switch it to the new route helpers.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\home-quick-launch.test.cjs`
+- Create: `scripts/home-quick-launch.test.cjs`
   - Lock the new route helpers and Home quick-launch UI.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\groupUsageRanking.ts`
+- Create: `utils/groupUsageRanking.ts`
   - Shared usage / recency / search / hint helpers for saved groups.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`
+- Modify: `app/add-players.tsx`
   - Add group search, sort chips, and usage hints to `Saved groups`.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\group-discovery.test.cjs`
+- Create: `scripts/group-discovery.test.cjs`
   - Lock the shared group helper integration and add-players discovery UI.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\player-profile\[playerId].tsx`
+- Modify: `app/player-profile/[playerId].tsx`
   - Add the `Quick Actions` launchpad plus recent-games scroll target.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-launchpad.test.cjs`
+- Create: `scripts/player-profile-launchpad.test.cjs`
   - Lock `Compare with...`, `Open charts`, and `Recent games`.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\analytics\AnalyticsRecoveryCard.tsx`
+- Create: `components/analytics/AnalyticsRecoveryCard.tsx`
   - Reusable CTA card for healthy-empty analytics states.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\analyticsRecoveryState.ts`
+- Create: `utils/analyticsRecoveryState.ts`
   - Shared state resolver for no-players, no-games, and player-empty scenarios.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
+- Modify: `app/analytics.tsx`
   - Render route-level recovery CTAs when the analytics hub is empty but healthy.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`
+- Modify: `app/stats.tsx`
   - Render state-aware recovery CTAs for overview and player-specific empty states.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-recovery-states.test.cjs`
+- Create: `scripts/analytics-recovery-states.test.cjs`
   - Lock the shared recovery-state branches and route usage.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\backup.ts`
+- Modify: `utils/backup.ts`
   - Export a backup-payload parser so the History import flow can reuse the existing normalization logic.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\migration\importBackupFromPicker.ts`
+- Create: `lib/migration/importBackupFromPicker.ts`
   - File-picker-backed backup import orchestration for History.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\history.tsx`
+- Modify: `app/history.tsx`
   - Add the visible import landing, optional `intent=import` highlight, and post-import refresh.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\history-import-backup-flow.test.cjs`
+- Create: `scripts/history-import-backup-flow.test.cjs`
   - Lock the History import entry point and the picker-backed helper wiring.
 
 ### Task 1: Shared Route Builders And Home Quick Launch
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\appRoutes.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\home-quick-launch.test.cjs`
+- Modify: `utils/appRoutes.ts`
+- Modify: `app/index.tsx`
+- Create: `scripts/home-quick-launch.test.cjs`
 
 - [ ] **Step 1: Write the failing Home quick-launch regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\home-quick-launch.test.cjs`:
+Create `scripts/home-quick-launch.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -142,7 +142,7 @@ Expected: FAIL because `buildCompareRoute`, `buildChartsRoute`, `buildHistoryRou
 
 - [ ] **Step 3: Add route builders and the Quick Launch section**
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\utils\appRoutes.ts` with shared helpers:
+Update `utils/appRoutes.ts` with shared helpers:
 
 ```ts
 export function buildCompareRoute(input?: {
@@ -189,7 +189,7 @@ export function buildHistoryRoute(input?: { intent?: "import" | null }) {
 }
 ```
 
-Update the route import in `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`:
+Update the route import in `app/index.tsx`:
 
 ```tsx
 import {
@@ -202,7 +202,7 @@ import {
 } from "@/utils/appRoutes";
 ```
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx` so the Home `Game` tab renders the shortcuts between the `Start Game` button and the player picker:
+Update `app/index.tsx` so the Home `Game` tab renders the shortcuts between the `Start Game` button and the player picker:
 
 ```tsx
       <SectionCard title="Quick Launch">
@@ -273,14 +273,14 @@ Expected: commit succeeds with only the route-helper and Home quick-launch chang
 ### Task 2: Shared Group Usage Ranking And Saved Group Discovery
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\groupUsageRanking.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\group-discovery.test.cjs`
+- Create: `utils/groupUsageRanking.ts`
+- Modify: `app/index.tsx`
+- Modify: `app/add-players.tsx`
+- Create: `scripts/group-discovery.test.cjs`
 
 - [ ] **Step 1: Write the failing group-discovery regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\group-discovery.test.cjs`:
+Create `scripts/group-discovery.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -370,7 +370,7 @@ Expected: FAIL because the shared helper, group search state, sort chips, and us
 
 - [ ] **Step 3: Extract shared group ranking and add the new saved-group controls**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\utils\groupUsageRanking.ts`:
+Create `utils/groupUsageRanking.ts`:
 
 ```ts
 export type GroupSortMode = "most-played" | "recent" | "az";
@@ -482,7 +482,7 @@ export function formatGroupUsageHint(input: {
 }
 ```
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx` to import and reuse the helper:
+Update `app/index.tsx` to import and reuse the helper:
 
 ```tsx
 import { rankGroupsWithUsage } from "@/utils/groupUsageRanking";
@@ -490,7 +490,7 @@ import { rankGroupsWithUsage } from "@/utils/groupUsageRanking";
 
 Then change `rankedGroups` so it uses `rankGroupsWithUsage(commandGroups, games)`.
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`:
+Update `app/add-players.tsx`:
 
 ```tsx
 import {
@@ -600,12 +600,12 @@ Expected: commit succeeds with only the shared group helper, Home helper reuse, 
 ### Task 3: Player Profile Quick Actions Launchpad
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\player-profile\[playerId].tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-launchpad.test.cjs`
+- Modify: `app/player-profile/[playerId].tsx`
+- Create: `scripts/player-profile-launchpad.test.cjs`
 
 - [ ] **Step 1: Write the failing player-profile launchpad regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-launchpad.test.cjs`:
+Create `scripts/player-profile-launchpad.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -674,7 +674,7 @@ Expected: FAIL because the `Quick Actions` block, compare/charts route handoffs,
 
 - [ ] **Step 3: Add the player-profile launchpad and recent-games scroll target**
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\player-profile\[playerId].tsx`:
+Update `app/player-profile/[playerId].tsx`:
 
 ```tsx
 import { APP_ROUTES, buildChartsRoute, buildCompareRoute, buildPlayerProfileRoute } from "@/utils/appRoutes";
@@ -774,15 +774,15 @@ Expected: commit succeeds with only the player-profile launchpad and recent-game
 ### Task 4: Shared Analytics Recovery States And Route-Level CTA Cards
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\analytics\AnalyticsRecoveryCard.tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\analyticsRecoveryState.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-recovery-states.test.cjs`
+- Create: `components/analytics/AnalyticsRecoveryCard.tsx`
+- Create: `utils/analyticsRecoveryState.ts`
+- Modify: `app/analytics.tsx`
+- Modify: `app/stats.tsx`
+- Create: `scripts/analytics-recovery-states.test.cjs`
 
 - [ ] **Step 1: Write the failing analytics recovery regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-recovery-states.test.cjs`:
+Create `scripts/analytics-recovery-states.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -860,7 +860,7 @@ Expected: FAIL because the shared recovery-state helper and CTA card do not exis
 
 - [ ] **Step 3: Add the shared recovery resolver and wire it into analytics and stats**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\utils\analyticsRecoveryState.ts`:
+Create `utils/analyticsRecoveryState.ts`:
 
 ```ts
 export type AnalyticsRecoveryKind = "none" | "no-players" | "no-games" | "player-empty";
@@ -901,7 +901,7 @@ export function resolveAnalyticsRecoveryState(input: Input) {
 }
 ```
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\components\analytics\AnalyticsRecoveryCard.tsx`:
+Create `components/analytics/AnalyticsRecoveryCard.tsx`:
 
 ```tsx
 import React from "react";
@@ -951,7 +951,7 @@ export default function AnalyticsRecoveryCard({
 }
 ```
 
-Update the imports in `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`:
+Update the imports in `app/analytics.tsx`:
 
 ```tsx
 import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard";
@@ -959,7 +959,7 @@ import { buildHistoryRoute, buildHomeRoute, APP_ROUTES } from "@/utils/appRoutes
 import { resolveAnalyticsRecoveryState } from "@/utils/analyticsRecoveryState";
 ```
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx` to:
+Update `app/analytics.tsx` to:
 
 ```tsx
   const players = useStore((state: any) => state?.players ?? []);
@@ -999,7 +999,7 @@ Render the recovery card below the hero when `kind !== "none"`:
       ) : null}
 ```
 
-Update the imports in `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`:
+Update the imports in `app/stats.tsx`:
 
 ```tsx
 import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard";
@@ -1007,7 +1007,7 @@ import { APP_ROUTES, buildChartsRoute, buildHistoryRoute, buildHomeRoute } from 
 import { resolveAnalyticsRecoveryState } from "@/utils/analyticsRecoveryState";
 ```
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx` so the overview path uses the same no-players / no-games recovery card, while the player-specific branch uses the `player-empty` state:
+Update `app/stats.tsx` so the overview path uses the same no-players / no-games recovery card, while the player-specific branch uses the `player-empty` state:
 
 ```tsx
   const overviewRecoveryState = useMemo(
@@ -1083,14 +1083,14 @@ Expected: commit succeeds with only the shared recovery card, helper, and analyt
 ### Task 5: History Import Landing And Picker-Backed Backup Import
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\backup.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\migration\importBackupFromPicker.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\history.tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\history-import-backup-flow.test.cjs`
+- Modify: `utils/backup.ts`
+- Create: `lib/migration/importBackupFromPicker.ts`
+- Modify: `app/history.tsx`
+- Create: `scripts/history-import-backup-flow.test.cjs`
 
 - [ ] **Step 1: Write the failing History import regression**
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\scripts\history-import-backup-flow.test.cjs`:
+Create `scripts/history-import-backup-flow.test.cjs`:
 
 ```js
 const assert = require("node:assert/strict");
@@ -1174,7 +1174,7 @@ Expected: FAIL because the backup parser export, picker-backed import helper, an
 
 - [ ] **Step 3: Export the parser, create the import helper, and wire History to it**
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\utils\backup.ts`:
+Update `utils/backup.ts`:
 
 ```ts
 export function parseBackupPayload(data: unknown): BackupPayload {
@@ -1182,7 +1182,7 @@ export function parseBackupPayload(data: unknown): BackupPayload {
 }
 ```
 
-Create `C:\Users\izzyh\Desktop\moonrakers-app\lib\migration\importBackupFromPicker.ts`:
+Create `lib/migration/importBackupFromPicker.ts`:
 
 ```ts
 import * as DocumentPicker from "expo-document-picker";
@@ -1243,7 +1243,7 @@ export async function importBackupFromPicker(input: {
 }
 ```
 
-Update `C:\Users\izzyh\Desktop\moonrakers-app\app\history.tsx`:
+Update `app/history.tsx`:
 
 ```tsx
 import { useLocalSearchParams, useRouter } from "expo-router";

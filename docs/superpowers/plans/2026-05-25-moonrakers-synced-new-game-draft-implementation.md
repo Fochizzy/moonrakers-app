@@ -12,58 +12,58 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-domain.test.ts`
+- Create: `scripts/game-draft-domain.test.ts`
   - Pure domain test for draft phase routing and active-game projection.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-cloud-contract.test.cjs`
+- Create: `scripts/game-draft-cloud-contract.test.cjs`
   - Source guard for the new migration and cloud helper contract.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-bootstrap-recovery.test.cjs`
+- Create: `scripts/game-draft-bootstrap-recovery.test.cjs`
   - Source guard for auth bootstrap restore and logout cleanup.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-route-flow.test.cjs`
+- Create: `scripts/game-draft-route-flow.test.cjs`
   - Source guard for home prompt, setup consumption, game writes, and roster draft awareness.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\types.ts`
+- Create: `lib/game-draft/types.ts`
   - Canonical draft, gameplay payload, and sync-state types.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\phase.ts`
+- Create: `lib/game-draft/phase.ts`
   - Draft phase rules, resume-route mapping, and transition helpers.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\buildActiveGameProjection.ts`
+- Create: `lib/game-draft/buildActiveGameProjection.ts`
   - Pure helper that projects an `in_progress` draft into the runtime `activeGame` shape.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\useSyncedGameDraft.ts`
+- Create: `lib/game-draft/useSyncedGameDraft.ts`
   - Shared controller for restore, local shadow persistence, remote sync, and conflict handling.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\normalizeGameDraftRow.ts`
+- Create: `lib/cloud/game-drafts/normalizeGameDraftRow.ts`
   - Normalizer for Supabase draft rows to runtime draft objects.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\loadUserGameDraft.ts`
+- Create: `lib/cloud/game-drafts/loadUserGameDraft.ts`
   - Reads the signed-in user's unfinished draft.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\saveUserGameDraft.ts`
+- Create: `lib/cloud/game-drafts/saveUserGameDraft.ts`
   - Upserts the signed-in user's unfinished draft.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\deleteUserGameDraft.ts`
+- Create: `lib/cloud/game-drafts/deleteUserGameDraft.ts`
   - Deletes the signed-in user's unfinished draft.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260525164000_moonrakers_user_game_drafts.sql`
+- Create: `supabase/migrations/20260525164000_moonrakers_user_game_drafts.sql`
   - Adds `public.user_game_drafts`, RLS policies, and revision bump trigger.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\storage\storageKeys.ts`
+- Modify: `utils/storage/storageKeys.ts`
   - Add a typed `gameDraft` local-shadow storage record.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\store\useStore.ts`
+- Modify: `store/useStore.ts`
   - Add draft shadow state, sync metadata, and store actions/hooks.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\app-status\types.ts`
+- Modify: `lib/app-status/types.ts`
   - Add `game_draft` as a shared status scope.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\auth\useSharedCloudBootstrap.ts`
+- Modify: `lib/auth/useSharedCloudBootstrap.ts`
   - Restore the draft after shared snapshot hydration and clear the local shadow on logout.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
+- Modify: `app/index.tsx`
   - Replace route-param launch orchestration with draft seeding and the `resume / discard / start over` interrupt.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\game-setup.tsx`
+- Modify: `app/game-setup.tsx`
   - Read setup state from the draft and advance it into `in_progress`.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\game.tsx`
+- Modify: `app/game.tsx`
   - Write live gameplay changes through the draft controller and restore runtime projection from the draft.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`
+- Modify: `app/add-players.tsx`
   - Add draft-aware resume CTA and protect drafted players/groups from destructive edits.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-session\useGameSessionController.ts`
+- Modify: `lib/game-session/useGameSessionController.ts`
   - Clear the draft only after completed-game save succeeds.
 
 ## Task 1: Lock The Draft Contract With Failing Tests
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-domain.test.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-cloud-contract.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-bootstrap-recovery.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-route-flow.test.cjs`
+- Create: `scripts/game-draft-domain.test.ts`
+- Create: `scripts/game-draft-cloud-contract.test.cjs`
+- Create: `scripts/game-draft-bootstrap-recovery.test.cjs`
+- Create: `scripts/game-draft-route-flow.test.cjs`
 
 - [ ] **Step 1: Write the failing domain test.**
 
@@ -135,9 +135,9 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
 const migrationPath =
-  "C:/Users/izzyh/Desktop/moonrakers-app/supabase/migrations/20260525164000_moonrakers_user_game_drafts.sql";
+  "supabase/migrations/20260525164000_moonrakers_user_game_drafts.sql";
 const saveHelperPath =
-  "C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/game-drafts/saveUserGameDraft.ts";
+  "lib/cloud/game-drafts/saveUserGameDraft.ts";
 
 assert.ok(fs.existsSync(migrationPath), "expected the draft migration file to exist");
 assert.ok(fs.existsSync(saveHelperPath), "expected the save helper to exist");
@@ -171,7 +171,7 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
 const bootstrap = fs.readFileSync(
-  "C:/Users/izzyh/Desktop/moonrakers-app/lib/auth/useSharedCloudBootstrap.ts",
+  "lib/auth/useSharedCloudBootstrap.ts",
   "utf8",
 );
 
@@ -188,10 +188,10 @@ console.log("game-draft-bootstrap-recovery.test.cjs passed");
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 
-const home = fs.readFileSync("C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx", "utf8");
-const setup = fs.readFileSync("C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx", "utf8");
-const game = fs.readFileSync("C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx", "utf8");
-const roster = fs.readFileSync("C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx", "utf8");
+const home = fs.readFileSync("app/index.tsx", "utf8");
+const setup = fs.readFileSync("app/game-setup.tsx", "utf8");
+const game = fs.readFileSync("app/game.tsx", "utf8");
+const roster = fs.readFileSync("app/add-players.tsx", "utf8");
 
 assert.match(home, /useSyncedGameDraft/);
 assert.match(home, /Resume/);
@@ -230,11 +230,11 @@ git commit -m "test: lock synced game draft contract"
 ## Task 2: Add The Draft Domain And Local Shadow State
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\storage\storageKeys.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\types.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\phase.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\buildActiveGameProjection.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\store\useStore.ts`
+- Modify: `utils/storage/storageKeys.ts`
+- Create: `lib/game-draft/types.ts`
+- Create: `lib/game-draft/phase.ts`
+- Create: `lib/game-draft/buildActiveGameProjection.ts`
+- Modify: `store/useStore.ts`
 
 - [ ] **Step 1: Extend the typed storage schema with a draft shadow record.**
 
@@ -483,11 +483,11 @@ git commit -m "feat: add synced game draft domain state"
 ## Task 3: Add The One-Draft-Per-Profile Supabase Contract
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260525164000_moonrakers_user_game_drafts.sql`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\normalizeGameDraftRow.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\loadUserGameDraft.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\saveUserGameDraft.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\game-drafts\deleteUserGameDraft.ts`
+- Create: `supabase/migrations/20260525164000_moonrakers_user_game_drafts.sql`
+- Create: `lib/cloud/game-drafts/normalizeGameDraftRow.ts`
+- Create: `lib/cloud/game-drafts/loadUserGameDraft.ts`
+- Create: `lib/cloud/game-drafts/saveUserGameDraft.ts`
+- Create: `lib/cloud/game-drafts/deleteUserGameDraft.ts`
 
 - [ ] **Step 1: Create the draft table, RLS, and revision bump trigger.**
 
@@ -652,9 +652,9 @@ git commit -m "feat: add synced game draft cloud contract"
 ## Task 4: Add The Synced Draft Controller And Bootstrap Restore
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\app-status\types.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-draft\useSyncedGameDraft.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\auth\useSharedCloudBootstrap.ts`
+- Modify: `lib/app-status/types.ts`
+- Create: `lib/game-draft/useSyncedGameDraft.ts`
+- Modify: `lib/auth/useSharedCloudBootstrap.ts`
 
 - [ ] **Step 1: Extend the shared app-status scope for draft lifecycle messages.**
 
@@ -806,8 +806,8 @@ git commit -m "feat: add synced game draft restore controller"
 ## Task 5: Rewire Home And Game Setup To The Draft Lifecycle
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\game-setup.tsx`
+- Modify: `app/index.tsx`
+- Modify: `app/game-setup.tsx`
 
 - [ ] **Step 1: Seed and restore home selections from the shared draft instead of route-param packing.**
 
@@ -970,9 +970,9 @@ git commit -m "feat: route launch flow through synced game draft"
 ## Task 6: Rewire Live Gameplay, Finish Semantics, And Roster Awareness
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\game.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-session\useGameSessionController.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`
+- Modify: `app/game.tsx`
+- Modify: `lib/game-session/useGameSessionController.ts`
+- Modify: `app/add-players.tsx`
 
 - [ ] **Step 1: Make the game screen write through the draft controller after every meaningful gameplay mutation.**
 
@@ -1116,14 +1116,14 @@ git commit -m "feat: sync live gameplay through unfinished draft"
 ## Task 7: Final Verification
 
 **Files:**
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-domain.test.ts`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-cloud-contract.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-bootstrap-recovery.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-draft-route-flow.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-flow-shell-upgrades.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\layout-bootstrap-extraction.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\home-command-player-search.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\package-verification-scripts.test.cjs`
+- Test: `scripts/game-draft-domain.test.ts`
+- Test: `scripts/game-draft-cloud-contract.test.cjs`
+- Test: `scripts/game-draft-bootstrap-recovery.test.cjs`
+- Test: `scripts/game-draft-route-flow.test.cjs`
+- Test: `scripts/game-flow-shell-upgrades.test.cjs`
+- Test: `scripts/layout-bootstrap-extraction.test.cjs`
+- Test: `scripts/home-command-player-search.test.cjs`
+- Test: `scripts/package-verification-scripts.test.cjs`
 
 - [ ] **Step 1: Run the new draft-focused tests.**
 

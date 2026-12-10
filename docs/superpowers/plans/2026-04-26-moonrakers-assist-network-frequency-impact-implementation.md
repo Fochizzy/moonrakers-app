@@ -12,55 +12,55 @@
 
 ## File Structure
 
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-network-data.test.cjs`
+- Modify: `scripts/assist-network-data.test.cjs`
   - Add red/green coverage for exact composition filtering, frequency-per-game output, and baseline delta math.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-network-style.test.cjs`
+- Modify: `scripts/assist-network-style.test.cjs`
   - Replace the assist-control expectations with frequency-label, no-controls, and impact-section expectations.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-network-routing.test.cjs`
+- Modify: `scripts/assist-network-routing.test.cjs`
   - Verify the detail route prefers exact scope ids and no longer passes assist-mode plumbing into the Assist Network.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\chart-setup-control-system.test.cjs`
+- Modify: `scripts/chart-setup-control-system.test.cjs`
   - Verify the charts setup removes the Assist metric section and preserves an exact `2+` player selection for `relationship_graph`.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\chartHubRouteState.ts`
+- Modify: `utils/chartHubRouteState.ts`
   - Add a helper that preserves explicit `relationship_graph` scope ids instead of letting generic defaults refill the selection.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\index.tsx`
+- Modify: `app/charts/index.tsx`
   - Remove assist-mode setup state/plumbing for the Assist Network and keep explicit `2+` player scope ids stable in the setup sheet.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+- Modify: `app/charts/[chartKey].tsx`
   - Remove assist-mode route params for the Assist Network and prefer explicit route ids when returning to Adjust/opening detail.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkDataset.ts`
+- Modify: `components/charts/AssistNetworkOverview/buildAssistNetworkDataset.ts`
   - Change the dataset from count/prestige-only output to exact-scope-aware frequency output.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkImpact.ts`
+- Create: `components/charts/AssistNetworkOverview/buildAssistNetworkImpact.ts`
   - Compute exact-table versus overall-baseline deltas for `Total Prestige`, `Winning`, and `Efficiency`.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkLayout.ts`
+- Modify: `components/charts/AssistNetworkOverview/buildAssistNetworkLayout.ts`
   - Convert the layout builder to frequency-first node and edge values.
-- Delete: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkControls.tsx`
+- Delete: `components/charts/AssistNetworkOverview/AssistNetworkControls.tsx`
   - This file becomes dead once assist-mode switching is removed from the Assist Network.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkOverview.tsx`
+- Modify: `components/charts/AssistNetworkOverview/AssistNetworkOverview.tsx`
   - Remove the control strip, render the exact-scope network, and add the lower impact section.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkImpactSection.tsx`
+- Create: `components/charts/AssistNetworkOverview/AssistNetworkImpactSection.tsx`
   - Render the three exact-table impact cards below the graph.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkDetailsCard.tsx`
+- Modify: `components/charts/AssistNetworkOverview/AssistNetworkDetailsCard.tsx`
   - Update wording from metric-switching language to frequency-first exact-sample language.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RelationshipGraph.tsx`
+- Modify: `components/charts/RelationshipGraph.tsx`
   - Remove assist-mode tabs for the Assist Network path, color edges from the source player, size arrows from frequency, render `0.8/game` style labels, and allow the external overview to hide duplicate top readouts.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\chartCatalog.ts`
+- Modify: `components/charts/chartCatalog.ts`
   - Update the featured takeaway copy so the hub describes exact-table assist behavior instead of a generic current sample.
 
 Do not modify these unrelated dirty files in this checkout:
 
-- `C:\Users\izzyh\Desktop\moonrakers-app\app\game-setup.tsx`
-- `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\PageShell.tsx`
-- `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\ScreenBackground.tsx`
-- `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-setup-single-surface.test.cjs`
-- `C:\Users\izzyh\Desktop\moonrakers-app\scripts\game-setup-turn-order.test.cjs`
-- `C:\Users\izzyh\Desktop\moonrakers-app\utils\gameSetupTurnOrder.ts`
+- `app/game-setup.tsx`
+- `components/ui/PageShell.tsx`
+- `components/ui/ScreenBackground.tsx`
+- `scripts/game-setup-single-surface.test.cjs`
+- `scripts/game-setup-turn-order.test.cjs`
+- `utils/gameSetupTurnOrder.ts`
 
 ### Task 1: Lock The Exact-Scope And Frequency Contracts With Failing Regressions
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-network-data.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-network-style.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-network-routing.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\chart-setup-control-system.test.cjs`
+- Modify: `scripts/assist-network-data.test.cjs`
+- Modify: `scripts/assist-network-style.test.cjs`
+- Modify: `scripts/assist-network-routing.test.cjs`
+- Modify: `scripts/chart-setup-control-system.test.cjs`
 
 - [ ] **Step 1: Add failing data tests for exact sample frequency and impact math**
 
@@ -80,40 +80,40 @@ run("buildAssistNetworkDataset derives frequency-per-game from the exact-match s
   const dataset = buildAssistNetworkDataset({
     games: [
       {
-        id: "james-greg-a",
-        players: [{ id: "james" }, { id: "greg" }],
-        rounds: [{ playerId: "james", assistRecipients: { greg: 1 }, assistPrestigeRecipients: { greg: 2 } }],
+        id: "jonah-glen-a",
+        players: [{ id: "jonah" }, { id: "glen" }],
+        rounds: [{ playerId: "jonah", assistRecipients: { glen: 1 }, assistPrestigeRecipients: { glen: 2 } }],
         totals: {},
         timeline: [],
       },
       {
-        id: "james-greg-b",
-        players: [{ id: "james" }, { id: "greg" }],
+        id: "jonah-glen-b",
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [],
         totals: {},
         timeline: [],
       },
       {
-        id: "james-greg-izzy",
-        players: [{ id: "james" }, { id: "greg" }, { id: "izzy" }],
-        rounds: [{ playerId: "james", assistRecipients: { greg: 1 }, assistPrestigeRecipients: { greg: 5 } }],
+        id: "jonah-glen-iris",
+        players: [{ id: "jonah" }, { id: "glen" }, { id: "iris" }],
+        rounds: [{ playerId: "jonah", assistRecipients: { glen: 1 }, assistPrestigeRecipients: { glen: 5 } }],
         totals: {},
         timeline: [],
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 2);
   assert.equal(dataset.edges[0].assistCount, 1);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 0.5);
-  assert.equal(dataset.nodes.find((node) => node.id === "james").involvementFrequencyPerGame, 0.5);
+  assert.equal(dataset.nodes.find((node) => node.id === "jonah").involvementFrequencyPerGame, 0.5);
 });
 
 run("buildAssistNetworkImpact compares exact-table results against overall baseline", () => {
   const impact = buildAssistNetworkImpact({
     games: exactAndOverallFixtureGames,
-    exactScopePlayerIds: ["james", "greg"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(impact.sampleGameCount, 2);
@@ -198,9 +198,9 @@ git commit -m "test: lock assist network exact-scope frequency contracts"
 ### Task 2: Preserve Exact `2+` Scope Through The Charts Hub And Detail Route
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\chartHubRouteState.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\index.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+- Modify: `utils/chartHubRouteState.ts`
+- Modify: `app/charts/index.tsx`
+- Modify: `app/charts/[chartKey].tsx`
 
 - [ ] **Step 1: Add a chart-aware scope helper**
 
@@ -317,8 +317,8 @@ git commit -m "feat: preserve exact assist network scope ids"
 ### Task 3: Enrich The Assist Network Dataset With Frequency And Baseline Impact Math
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkDataset.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkImpact.ts`
+- Modify: `components/charts/AssistNetworkOverview/buildAssistNetworkDataset.ts`
+- Create: `components/charts/AssistNetworkOverview/buildAssistNetworkImpact.ts`
 
 - [ ] **Step 1: Expand the dataset builder to return frequency-aware edge and node fields**
 
@@ -476,12 +476,12 @@ git commit -m "feat: add assist network frequency and impact builders"
 ### Task 4: Render One Frequency-First Network Surface With The Lower Impact Section
 
 **Files:**
-- Delete: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkControls.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkLayout.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RelationshipGraph.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkOverview.tsx`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkImpactSection.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkDetailsCard.tsx`
+- Delete: `components/charts/AssistNetworkOverview/AssistNetworkControls.tsx`
+- Modify: `components/charts/AssistNetworkOverview/buildAssistNetworkLayout.ts`
+- Modify: `components/charts/RelationshipGraph.tsx`
+- Modify: `components/charts/AssistNetworkOverview/AssistNetworkOverview.tsx`
+- Create: `components/charts/AssistNetworkOverview/AssistNetworkImpactSection.tsx`
+- Modify: `components/charts/AssistNetworkOverview/AssistNetworkDetailsCard.tsx`
 
 - [ ] **Step 1: Convert the layout builder from assist-mode switching to frequency-first values**
 
@@ -649,14 +649,14 @@ git commit -m "feat: render assist network as exact-scope frequency view"
 ### Task 5: Finish Copy, Run Verification, And Record Any Typecheck Noise
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\chartCatalog.ts`
+- Modify: `components/charts/chartCatalog.ts`
 - Verify only:
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\index.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkDataset.ts`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\buildAssistNetworkImpact.ts`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\AssistNetworkOverview\AssistNetworkOverview.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RelationshipGraph.tsx`
+  - `app/charts/index.tsx`
+  - `app/charts/[chartKey].tsx`
+  - `components/charts/AssistNetworkOverview/buildAssistNetworkDataset.ts`
+  - `components/charts/AssistNetworkOverview/buildAssistNetworkImpact.ts`
+  - `components/charts/AssistNetworkOverview/AssistNetworkOverview.tsx`
+  - `components/charts/RelationshipGraph.tsx`
 
 - [ ] **Step 1: Align the chart-catalog summary copy with exact-table behavior**
 
@@ -711,7 +711,7 @@ git commit -m "chore: finish assist network frequency impact rollout"
 
 ## Execution Handoff
 
-Plan complete and saved to `C:\Users\izzyh\Desktop\moonrakers-app\docs\superpowers\plans\2026-04-26-moonrakers-assist-network-frequency-impact-implementation.md`. Two execution options:
+Plan complete and saved to `docs/superpowers/plans/2026-04-26-moonrakers-assist-network-frequency-impact-implementation.md`. Two execution options:
 
 1. Subagent-Driven (recommended) - I dispatch a fresh subagent per task, review between tasks, fast iteration
 2. Inline Execution - Execute tasks in this session using executing-plans, batch execution with checkpoints
