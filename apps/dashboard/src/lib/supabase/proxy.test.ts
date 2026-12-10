@@ -61,7 +61,7 @@ describe("updateSession", () => {
       return { data: { user: { id: "viewer-id" } }, error: null };
     });
 
-    createServerClientMock.mockImplementation((_url, _key, options) => ({
+    createServerClientMock.mockImplementation(() => ({
       auth: {
         getUser: getUserMock,
       },
@@ -110,7 +110,7 @@ describe("updateSession", () => {
       return { data: { user: null }, error: null };
     });
 
-    createServerClientMock.mockImplementation((_url, _key, options) => ({
+    createServerClientMock.mockImplementation(() => ({
       auth: {
         getUser: getUserMock,
       },
