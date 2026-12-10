@@ -2,9 +2,9 @@
 -- address, so the app has one admin allowlist and no migration has to name
 -- the admin.
 --
--- NOT YET APPLIED. Awaiting the owner's approval. When it is applied with the
--- Supabase MCP apply_migration tool, rename this file to the version that tool
--- stamps on it.
+-- Applied to production on 2026-12-10 with the owner's approval, using the
+-- Supabase MCP apply_migration tool. This file is named for the version that
+-- tool stamped on it.
 --
 -- Behaviour is unchanged for the current admin: private.beta_admins holds the
 -- same login identity the old literal checked, stored lower-cased, and
