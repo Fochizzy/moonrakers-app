@@ -58,6 +58,14 @@ describe("requireDashboardAccess", () => {
     );
   });
 
+  it("still says the session expired after the proxy cleared the session cookies", async () => {
+    state.cookieNames = ["mr-session-expired"];
+
+    await expect(requireDashboardAccess()).rejects.toThrow(
+      "NEXT_REDIRECT:/auth?reason=session-expired",
+    );
+  });
+
   it("lets a signed-in player with a complete profile through", async () => {
     state.cookieNames = ["sb-demo-auth-token"];
     state.claims = { sub: "user-1" };
@@ -73,6 +81,8 @@ describe("signInReasonForCookies", () => {
     [["sb-demo-auth-token"], "session-expired"],
     [["sb-demo-auth-token.0", "sb-demo-auth-token.1"], "session-expired"],
     [["sb-127-auth-token"], "session-expired"],
+    [["mr-session-expired"], "session-expired"],
+    [["theme", "mr-session-expired"], "session-expired"],
     [[], "sign-in-required"],
     [["sb-demo-auth-token-code-verifier"], "sign-in-required"],
     [["theme", "_ga"], "sign-in-required"],
