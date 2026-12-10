@@ -8,8 +8,10 @@ const path = require("node:path");
 
 const migrationDir = path.resolve(__dirname, "..", "supabase", "migrations");
 
-// The first migration written under this rule. Applying it renames the file
-// to a later version, so the cutoff still covers it.
+// When this rule began. The digest gate migration was first written under
+// this version. Renaming it to sort after newer applied migrations, or to its
+// stamped version once applied, only moves it later, so the cutoff still
+// covers it.
 const FIRST_GUARDED_VERSION = "20261210060343";
 
 // Product mailboxes and reserved example domains are fine; a person is not.
