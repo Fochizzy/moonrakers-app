@@ -1,4 +1,4 @@
-import { getChartMetricValue } from "@/utils/chartMetricValue";
+import { getChartMetricValueOrNull } from "@/utils/chartMetricValue";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import type { SnapshotPoint, StorePlayer } from "@/utils/charts";
@@ -9,7 +9,9 @@ export type ConsistencyBandRow = {
   playerId: string;
   name: string;
   color: string;
+  /** The player's values in the games they played, in game order. */
   values: number[];
+  gamesPlayed: number;
   low: number;
   high: number;
   median: number;
@@ -28,6 +30,12 @@ export type ConsistencyBandModel = {
 };
 
 const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6", "#EF4444"];
+
+/**
+ * A spread needs two games: one game always has a deviation of 0, which would
+ * make anyone who played once the "most stable" player.
+ */
+const MIN_GAMES_FOR_SPREAD = 2;
 
 function playerName(player?: SimplePlayer | null) {
   return String(player?.name || "Unknown").trim() || "Unknown";
@@ -78,38 +86,47 @@ export function buildConsistencyBandModel(args: {
   const data = Array.isArray(args.data) ? args.data : [];
   const metricKey = String(args.metricKey || "totalPrestige");
 
-  const series = players.map((player, index) => {
-    const values = data.map((point) =>
-      getChartMetricValue(point?.snapshot?.[player.id], metricKey)
-    );
-    const low = values.length ? Math.min(...values) : 0;
-    const high = values.length ? Math.max(...values) : 0;
-    const average = values.length
-      ? values.reduce((sum, value) => sum + value, 0) / values.length
-      : 0;
+  // Only the games each player actually played count. A game they missed has
+  // no snapshot entry and is skipped, not read as a score of 0. A player with
+  // no games in scope has nothing to plot and gets no row.
+  const series = players.flatMap<ConsistencyBandRow>((player, index) => {
+    const values = data.flatMap((point) => {
+      const value = getChartMetricValueOrNull(point?.snapshot?.[player.id], metricKey);
+      return value == null || !Number.isFinite(value) ? [] : [value];
+    });
+    if (!values.length) return [];
 
-    return {
-      playerId: player.id,
-      name: playerName(player),
-      color: playerColor(player, index),
-      values,
-      low,
-      high,
-      median: median(values),
-      average,
-      deviation: round(deviation(values), 3),
-      spread: high - low,
-    };
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+
+    return [
+      {
+        playerId: player.id,
+        name: playerName(player),
+        color: playerColor(player, index),
+        values,
+        gamesPlayed: values.length,
+        low,
+        high,
+        median: median(values),
+        average,
+        deviation: round(deviation(values), 3),
+        spread: high - low,
+      },
+    ];
   });
 
+  const spreadSeries = series.filter((row) => row.gamesPlayed >= MIN_GAMES_FOR_SPREAD);
+
   const mostStable =
-    [...series].sort((left, right) => {
+    [...spreadSeries].sort((left, right) => {
       if (left.deviation !== right.deviation) return left.deviation - right.deviation;
       return left.spread - right.spread;
     })[0] ?? null;
 
   const mostSwingy =
-    [...series].sort((left, right) => {
+    [...spreadSeries].sort((left, right) => {
       if (right.deviation !== left.deviation) return right.deviation - left.deviation;
       return right.spread - left.spread;
     })[0] ?? null;

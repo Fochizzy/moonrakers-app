@@ -15,6 +15,33 @@ export function toChartNumber(value: unknown): number {
     : Number(value) || 0;
 }
 
+/**
+ * Whether a snapshot holds an entry for a player. Per-game snapshots leave a
+ * player out entirely for a game they did not play, so a missing entry means
+ * "absent", which is different from a game they played and scored 0 in.
+ */
+export function hasChartMetricEntry(entry: unknown): boolean {
+  if (typeof entry === "number") return Number.isFinite(entry);
+  return Boolean(entry) && typeof entry === "object" && !Array.isArray(entry);
+}
+
+/**
+ * Like getChartMetricValue, but returns null when the player has no entry in
+ * the snapshot (they did not play that game) instead of reading it as 0.
+ * Time-series charts (line, bump, consistency) must use this one.
+ */
+export function getChartMetricValueOrNull(
+  entry: unknown,
+  statKey: string,
+): number | null {
+  if (!hasChartMetricEntry(entry)) return null;
+  return getChartMetricValue(entry, statKey);
+}
+
+/**
+ * Reads one metric from a snapshot entry. A missing entry reads as 0; charts
+ * that plot games over time should call getChartMetricValueOrNull instead.
+ */
 export function getChartMetricValue(entry: unknown, statKey: string): number {
   if (!entry) return 0;
   if (typeof entry === 'number') return toChartNumber(entry);

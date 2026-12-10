@@ -25,6 +25,7 @@ import {
 } from "./chartVisualSystem";
 import { getMetricOrFallback } from "@/utils/metricMap";
 import { buildBumpChartModel } from "./bumpChartModel";
+import { splitIntoContiguousRuns } from "./lineChartModel";
 import type { SnapshotPoint as ChartSnapshotPoint } from "@/utils/charts";
 
 type Player = {
@@ -267,15 +268,24 @@ export default function BumpChart({
             })}
 
             {series.map((series, seriesIndex) => {
-              const points = series.ranks.map((rank, index) => ({
-                x:
-                  56 +
-                  (series.ranks.length <= 1
-                    ? 0
-                    : (index * innerWidth) / (series.ranks.length - 1)),
-                y: 24 + ((rank - 1) / rankRange) * innerHeight,
-              }));
-              const path = buildPath(points);
+              // Only games the player played get a point; a missed game
+              // leaves a gap in the line rather than a last-place rank.
+              const points = series.ranks.flatMap((rank, index) =>
+                rank == null
+                  ? []
+                  : [
+                      {
+                        index,
+                        x:
+                          56 +
+                          (model.labels.length <= 1
+                            ? 0
+                            : (index * innerWidth) / (model.labels.length - 1)),
+                        y: 24 + ((rank - 1) / rankRange) * innerHeight,
+                      },
+                    ]
+              );
+              const path = splitIntoContiguousRuns(points).map(buildPath).join(" ");
               const isFocused = series.playerId === focusedSeries?.playerId;
               const latestPoint = points[points.length - 1] ?? null;
 
@@ -354,7 +364,7 @@ export default function BumpChart({
         <ChartFocusCard
           title={focusedSeries.name}
           value={`#${focusedSeries.latestRank}`}
-          helper={latestLabel}
+          helper={model.labels[focusedSeries.latestGameIndex] ?? latestLabel}
           story={
             biggestClimber && biggestClimber.playerId !== focusedSeries.playerId
               ? `Start #${focusedSeries.startRank} | Change ${formatRankChange(

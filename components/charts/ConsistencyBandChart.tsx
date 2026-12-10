@@ -179,7 +179,8 @@ export default function ConsistencyBandChart({
                     />
                   </View>
                   <Text style={styles.playerMeta}>
-                    Median {round(series.median, 1)} | sigma {round(series.deviation, 2)}
+                    Median {round(series.median, 1)} | sigma {round(series.deviation, 2)} |{" "}
+                    {series.gamesPlayed} game{series.gamesPlayed === 1 ? "" : "s"}
                   </Text>
                 </View>
 
