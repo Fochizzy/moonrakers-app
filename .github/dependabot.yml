@@ -31,6 +31,13 @@ updates:
       - dependency-name: "react"
       - dependency-name: "react-dom"
       - dependency-name: "*react-native*"
+      # Ignoring a package doesn't stop it being bumped as the parent of one
+      # that isn't ignored. decode-uri-component's advisories are fixed only
+      # by expo-router 58 (Expo SDK 58), so its security update moved
+      # expo-router across the SDK twice (PRs #10 and #29). Ignoring the
+      # dependency itself stops that. The alert stays open in the Security
+      # tab. Remove this entry with the SDK 58 upgrade.
+      - dependency-name: "decode-uri-component"
     groups:
       # Everything that changes how the dashboard is built and deployed to
       # Cloudflare, in one PR. eslint-config-next is pinned to next's exact
