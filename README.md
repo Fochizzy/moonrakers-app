@@ -36,6 +36,7 @@ The mobile and web clients share a Supabase-backed source of truth. Analytical m
 - Public access is constrained through RLS and narrowly scoped functions.
 - CI runs full-tree typechecking and linting, 400+ automated guards, and the dashboard's own typecheck, lint, Vitest suite, production build, and Playwright smoke test.
 - The dashboard's Playwright smoke test runs signed out against `next dev`, with no credentials.
+- Dependabot opens weekly, grouped minor and patch updates for npm and GitHub Actions. It leaves Expo SDK packages alone: those move together with `npx expo install --fix` and ship in a versioned build.
 - Android releases use versioned EAS builds, store submission profiles, and runtime-scoped over-the-air updates.
 - Design notes under `docs/superpowers/specs/` preserve the problem, constraints, decisions, and verification plan for significant changes.
 
