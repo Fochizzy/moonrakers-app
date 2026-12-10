@@ -13,13 +13,13 @@ vi.mock("next/navigation", () => ({
 const rows: BetaSignupRow[] = [
   {
     id: "row-1",
-    email: "player@gmail.com",
+    email: "player@example.com",
     createdAt: "2026-08-16T10:00:00.000Z",
     invitedAt: null,
   },
   {
     id: "row-2",
-    email: "other@gmail.com",
+    email: "other@example.com",
     createdAt: "2026-08-15T10:00:00.000Z",
     invitedAt: "2026-08-15T12:00:00.000Z",
   },
@@ -48,10 +48,10 @@ describe("BetaSignupList", () => {
     render(<BetaSignupList rows={rows} />);
 
     expect(
-      rowFor("player@gmail.com").getByRole("button", { name: "Send invite" }),
+      rowFor("player@example.com").getByRole("button", { name: "Send invite" }),
     ).toBeInTheDocument();
 
-    const sentRow = rowFor("other@gmail.com");
+    const sentRow = rowFor("other@example.com");
     expect(sentRow.getByRole("button", { name: "Resend" })).toBeInTheDocument();
     expect(sentRow.getByText(/^Sent /)).toBeInTheDocument();
   });
@@ -61,8 +61,8 @@ describe("BetaSignupList", () => {
     render(<BetaSignupList rows={rows} />);
 
     await userEvent.click(
-      rowFor("player@gmail.com").getByRole("button", {
-        name: "Remove player@gmail.com",
+      rowFor("player@example.com").getByRole("button", {
+        name: "Remove player@example.com",
       }),
     );
 
@@ -77,14 +77,14 @@ describe("BetaSignupList", () => {
     render(<BetaSignupList rows={rows} />);
 
     await userEvent.click(
-      rowFor("player@gmail.com").getByRole("button", {
-        name: "Remove player@gmail.com",
+      rowFor("player@example.com").getByRole("button", {
+        name: "Remove player@example.com",
       }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.getByText("player@gmail.com")).toBeInTheDocument();
+    expect(screen.getByText("player@example.com")).toBeInTheDocument();
   });
 
   it("removes the row once the second click confirms it", async () => {
@@ -92,8 +92,8 @@ describe("BetaSignupList", () => {
     render(<BetaSignupList rows={rows} />);
 
     await userEvent.click(
-      rowFor("player@gmail.com").getByRole("button", {
-        name: "Remove player@gmail.com",
+      rowFor("player@example.com").getByRole("button", {
+        name: "Remove player@example.com",
       }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
@@ -102,14 +102,14 @@ describe("BetaSignupList", () => {
       "/api/beta-access/delete",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ email: "player@gmail.com" }),
+        body: JSON.stringify({ email: "player@example.com" }),
       }),
     );
-    expect(screen.queryByText("player@gmail.com")).not.toBeInTheDocument();
+    expect(screen.queryByText("player@example.com")).not.toBeInTheDocument();
     // The counts above the table are server-rendered.
     expect(refresh).toHaveBeenCalled();
     // The other row is untouched.
-    expect(screen.getByText("other@gmail.com")).toBeInTheDocument();
+    expect(screen.getByText("other@example.com")).toBeInTheDocument();
   });
 
   it("keeps the row and shows why when the delete is refused", async () => {
@@ -117,13 +117,13 @@ describe("BetaSignupList", () => {
     render(<BetaSignupList rows={rows} />);
 
     await userEvent.click(
-      rowFor("player@gmail.com").getByRole("button", {
-        name: "Remove player@gmail.com",
+      rowFor("player@example.com").getByRole("button", {
+        name: "Remove player@example.com",
       }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Yes, remove" }));
 
-    expect(screen.getByText("player@gmail.com")).toBeInTheDocument();
+    expect(screen.getByText("player@example.com")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
       "That address is not on the signup list.",
     );
@@ -135,14 +135,14 @@ describe("BetaSignupList", () => {
     render(<BetaSignupList rows={rows} />);
 
     await userEvent.click(
-      rowFor("player@gmail.com").getByRole("button", { name: "Send invite" }),
+      rowFor("player@example.com").getByRole("button", { name: "Send invite" }),
     );
 
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Brevo rejected the send.",
     );
     expect(
-      rowFor("player@gmail.com").queryByText(/^Sent /),
+      rowFor("player@example.com").queryByText(/^Sent /),
     ).not.toBeInTheDocument();
   });
 });

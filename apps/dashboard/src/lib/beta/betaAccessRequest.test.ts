@@ -9,7 +9,7 @@ import {
 
 describe("normalizeBetaEmail", () => {
   it("lower-cases and trims so the unique index cannot be sidestepped", () => {
-    expect(normalizeBetaEmail("  Someone@Gmail.COM ")).toBe("someone@gmail.com");
+    expect(normalizeBetaEmail("  Someone@Example.COM ")).toBe("someone@example.com");
   });
 
   it("treats a non-string as empty rather than throwing", () => {
@@ -21,9 +21,9 @@ describe("normalizeBetaEmail", () => {
 
 describe("parseBetaAccessRequest", () => {
   it("accepts an ordinary address", () => {
-    expect(parseBetaAccessRequest("player@gmail.com")).toEqual({
+    expect(parseBetaAccessRequest("player@example.com")).toEqual({
       ok: true,
-      email: "player@gmail.com",
+      email: "player@example.com",
     });
   });
 
@@ -35,16 +35,16 @@ describe("parseBetaAccessRequest", () => {
   });
 
   it.each([
-    ["no at sign", "player.gmail.com"],
-    ["no domain dot", "player@gmail"],
-    ["spaces inside", "play er@gmail.com"],
-    ["two at signs", "a@b@gmail.com"],
+    ["no at sign", "player.example.com"],
+    ["no domain dot", "player@example"],
+    ["spaces inside", "play er@example.com"],
+    ["two at signs", "a@b@example.com"],
   ])("rejects %s", (_label, value) => {
     expect(parseBetaAccessRequest(value).ok).toBe(false);
   });
 
   it("rejects an address longer than the column allows", () => {
-    const tooLong = `${"a".repeat(MAX_EMAIL_LENGTH)}@gmail.com`;
+    const tooLong = `${"a".repeat(MAX_EMAIL_LENGTH)}@example.com`;
 
     expect(parseBetaAccessRequest(tooLong).ok).toBe(false);
   });
