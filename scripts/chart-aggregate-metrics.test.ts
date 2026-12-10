@@ -147,7 +147,7 @@ for (const [name, read] of Object.entries(readers)) {
 // --- Direct / Assist Efficiency: per contract and per assist everywhere -----
 
 // The game engine's definitions. The entry also carries per-turn values under
-// the same keys, as server snapshots from before migration 20261210084301 do;
+// the same keys, as server snapshots from before migration 20261210085409 do;
 // no reader may use them.
 const efficiencyEntry = {
   directPrestige: 10,

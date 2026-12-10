@@ -118,7 +118,7 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
       return toChartNumber(source.efficiency) || (turns > 0 ? score / turns : 0);
     // Per assist and per contract, as the game engine defines them. Computed
     // from the components, not read from the entry: server snapshots from
-    // before migration 20261210084301 store a per-turn value under the same key.
+    // before migration 20261210085409 store a per-turn value under the same key.
     case 'assistEfficiency':
       return getAssistEfficiency(assistPrestigeReceived, assists);
     case 'directEfficiency':

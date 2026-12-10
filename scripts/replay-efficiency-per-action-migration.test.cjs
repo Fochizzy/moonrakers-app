@@ -5,7 +5,7 @@ const path = require("node:path");
 // The get_chart_dataset replay snapshot publishes Direct Efficiency per contract
 // and Assist Efficiency per assist, the game engine's definitions
 // (engine/gameEngine.ts getDirectEfficiency / getAssistEfficiency).
-// 20261204141330 installed the replay dividing both by turns; 20261210084301
+// 20261204141330 installed the replay dividing both by turns; 20261210085409
 // patches the installed function by text. A text patch only works if its
 // expressions are exactly the ones the installer wrote, so this guard applies
 // the patch to the installer's own replay text instead of trusting a copy.
@@ -15,7 +15,7 @@ const path = require("node:path");
 const projectRoot = path.resolve(__dirname, "..");
 const migrationsDir = path.join(projectRoot, "supabase", "migrations");
 const INSTALLER = "20261204141330_moonrakers_replay_prestige_losses.sql";
-const PATCH = "20261210084301_moonrakers_replay_efficiency_per_action.sql";
+const PATCH = "20261210085409_moonrakers_replay_efficiency_per_action.sql";
 
 const read = (name) => fs.readFileSync(path.join(migrationsDir, name), "utf8");
 const count = (haystack, needle) => haystack.split(needle).length - 1;

@@ -1,6 +1,6 @@
 -- Run with psql -v ON_ERROR_STOP=1 against a disposable migrated database.
 -- The replay snapshot from get_chart_dataset publishes Direct Efficiency per
--- contract and Assist Efficiency per assist (migration 20261210084301), as
+-- contract and Assist Efficiency per assist (migration 20261210085409), as
 -- engine/gameEngine.ts getDirectEfficiency / getAssistEfficiency define them.
 begin;
 
