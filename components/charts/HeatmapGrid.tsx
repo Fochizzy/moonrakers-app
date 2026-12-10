@@ -282,6 +282,8 @@ export default function HeatmapGrid({
                 const intensity = safeNumber(rawCell.intensity, 0);
                 const rawValue = safeNumber(rawCell.rawValue, 0);
                 const displayValue = rawCell.displayValue ?? rawValue;
+                // A game this player did not play: no value to show.
+                const absent = rawCell.absent === true;
                 const fill = safeString(
                   rawCell.fill,
                   withAlpha(rowColor, 0.12)
@@ -311,6 +313,7 @@ export default function HeatmapGrid({
                           displayValue,
                           color: rowColor,
                           mode: safeMode(selectedMode, "raw"),
+                          ...(absent ? { absent: true, text: "—" } : {}),
                         })
                       }
                     />
@@ -348,7 +351,9 @@ export default function HeatmapGrid({
                       fontWeight="800"
                       textAnchor="middle"
                     >
-                      {formatDisplayValue(displayValue, safeMode(selectedMode, "raw"))}
+                      {absent
+                        ? "—"
+                        : formatDisplayValue(displayValue, safeMode(selectedMode, "raw"))}
                     </SvgText>
                   </React.Fragment>
                 );

@@ -13,6 +13,8 @@ export type MatrixCell = {
   intensity: number;
   text?: string;
   textColor?: string;
+  /** The player did not play this game: the cell has no value to show. */
+  absent?: boolean;
 };
 
 export type MatrixSummary = {
@@ -20,6 +22,10 @@ export type MatrixSummary = {
   peak: number;
   latest: number;
   consistency: number;
+  /** Games the player played; summaries only cover these. */
+  gamesPlayed?: number;
+  /** Round (1-based column) of the player's last game played; 0 if none. */
+  latestRound?: number;
 };
 
 export type MatrixRow = {
@@ -55,6 +61,8 @@ export type SelectedCell = {
   color: string;
   mode: HeatmapMode;
   text?: string;
+  /** The selected cell is a game the player did not play. */
+  absent?: boolean;
 };
 
 export const HEATMAP_LAYOUT = {

@@ -1,5 +1,10 @@
+import {
+  getAllContractsEfficiency,
+  getAssistEfficiency,
+  getDirectEfficiency,
+} from '@/engine/gameEngine';
 import { isUnlinkedSnapshotId } from '@/lib/ids/playerSnapshotId';
-import { StoredGame } from '@/utils/compareTypes';
+import type { StoredGame } from '@/utils/compareTypes';
 import { getGameTurnCount, getTotalPrestigeFromTotals } from '@/utils/gameTotals';
 import { readFiniteNumber } from '@/utils/numbers';
 import { computeSeatAdvantageSpreadFromArrays } from '@/utils/seatAdvantage';
@@ -522,10 +527,16 @@ export default function buildOverallPlayerRow(
   const contractFailureRate = pct(totalFailures, totalSuccesses + totalFailures);
   const contractFailureRatio = totalSuccesses + totalFailures > 0 ? totalFailures / (totalSuccesses + totalFailures) : 0;
 
-  const allEffDenominator = totalSuccesses + totalAssistGiven;
-  const allEfficiency = allEffDenominator > 0 ? totalPrestige / allEffDenominator : 0;
-  const assistEfficiency = totalAssistGiven > 0 ? totalAssistReceived / totalAssistGiven : 0;
-  const directEfficiency = totalSuccesses > 0 ? totalDirectPrestige / totalSuccesses : 0;
+  // The game engine's definitions. Overall Efficiency counts direct and
+  // assist prestige only: total prestige would add objectives and losses.
+  const allEfficiency = getAllContractsEfficiency(
+    totalDirectPrestige,
+    totalAssistReceived,
+    totalSuccesses,
+    totalAssistGiven
+  );
+  const assistEfficiency = getAssistEfficiency(totalAssistReceived, totalAssistGiven);
+  const directEfficiency = getDirectEfficiency(totalDirectPrestige, totalSuccesses);
   const stayAtBaseRate = pct(totalStayAtBase, gamesPlayed);
 
   const rawAssistNet = totalAssistReceived - totalAssistGiven;

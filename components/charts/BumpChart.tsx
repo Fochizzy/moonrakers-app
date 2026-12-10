@@ -24,7 +24,8 @@ import {
   withChartAlpha,
 } from "./chartVisualSystem";
 import { getMetricOrFallback } from "@/utils/metricMap";
-import { buildBumpChartModel } from "./bumpChartModel";
+import { buildBumpChartModel, describeLatestRank } from "./bumpChartModel";
+import { splitIntoContiguousRuns } from "./lineChartModel";
 import type { SnapshotPoint as ChartSnapshotPoint } from "@/utils/charts";
 
 type Player = {
@@ -133,6 +134,9 @@ export default function BumpChart({
   const stagePreset = getChartStagePreset("comparison");
   const beamColor = focusedSeries?.color ?? CHART_COLORS.blue;
   const latestLabel = model.labels[model.labels.length - 1] ?? "Latest";
+  const legendOrder = new Map(
+    model.legendSeries.map((row, index) => [row.playerId, index] as const)
+  );
   const defsKey = sanitizeId(`${metric.key}-${model.labels.length}-${series.length}`);
   const backgroundId = `bump-bg-${defsKey}`;
   const beamId = `bump-beam-${defsKey}`;
@@ -267,15 +271,24 @@ export default function BumpChart({
             })}
 
             {series.map((series, seriesIndex) => {
-              const points = series.ranks.map((rank, index) => ({
-                x:
-                  56 +
-                  (series.ranks.length <= 1
-                    ? 0
-                    : (index * innerWidth) / (series.ranks.length - 1)),
-                y: 24 + ((rank - 1) / rankRange) * innerHeight,
-              }));
-              const path = buildPath(points);
+              // Only games the player played get a point; a missed game
+              // leaves a gap in the line rather than a last-place rank.
+              const points = series.ranks.flatMap((rank, index) =>
+                rank == null
+                  ? []
+                  : [
+                      {
+                        index,
+                        x:
+                          56 +
+                          (model.labels.length <= 1
+                            ? 0
+                            : (index * innerWidth) / (model.labels.length - 1)),
+                        y: 24 + ((rank - 1) / rankRange) * innerHeight,
+                      },
+                    ]
+              );
+              const path = splitIntoContiguousRuns(points).map(buildPath).join(" ");
               const isFocused = series.playerId === focusedSeries?.playerId;
               const latestPoint = points[points.length - 1] ?? null;
 
@@ -354,7 +367,7 @@ export default function BumpChart({
         <ChartFocusCard
           title={focusedSeries.name}
           value={`#${focusedSeries.latestRank}`}
-          helper={latestLabel}
+          helper={model.labels[focusedSeries.latestGameIndex] ?? latestLabel}
           story={
             biggestClimber && biggestClimber.playerId !== focusedSeries.playerId
               ? `Start #${focusedSeries.startRank} | Change ${formatRankChange(
@@ -393,7 +406,12 @@ export default function BumpChart({
       <View style={styles.legendGrid}>
         {series
           .slice()
-          .sort((left, right) => left.latestRank - right.latestRank)
+          // Ranks from different games are not comparable: follow the model's
+          // order (latest game first, then players who missed it).
+          .sort(
+            (left, right) =>
+              (legendOrder.get(left.playerId) ?? 0) - (legendOrder.get(right.playerId) ?? 0)
+          )
           .map((series) => (
             <Pressable
               key={`legend-${series.playerId}`}
@@ -441,7 +459,7 @@ export default function BumpChart({
                 </View>
               </View>
               <Text style={[styles.legendMetric, { color: series.color }]}>
-                #{series.latestRank}
+                {describeLatestRank(series, model)}
               </Text>
               <Text style={styles.legendHelper}>
                 {series.rankChange > 0

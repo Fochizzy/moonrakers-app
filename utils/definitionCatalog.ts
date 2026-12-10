@@ -125,7 +125,7 @@ const RAW_DEFINITION_GROUPS: DefinitionGroup[] = [
       {
         key: "assistEfficiency",
         title: "Assist Efficiency",
-        body: "Assist prestige received per assist action. Higher means support chances are turning into more value.",
+        body: "Assist prestige received per assist given. Higher means support chances are turning into more value.",
       },
       {
         key: "assistedEfficiency",
@@ -135,7 +135,7 @@ const RAW_DEFINITION_GROUPS: DefinitionGroup[] = [
       {
         key: "directEfficiency",
         title: "Direct Efficiency",
-        body: "Direct prestige produced per contract or direct scoring attempt.",
+        body: "Direct prestige produced per contract completed.",
       },
       {
         key: "prestigePerTurn",
