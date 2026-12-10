@@ -34,8 +34,8 @@ The mobile and web clients share a Supabase-backed source of truth. Analytical m
 
 - Database migrations are versioned in `supabase/migrations/`.
 - Public access is constrained through RLS and narrowly scoped functions.
-- CI runs full-tree typechecking and linting, 400+ automated guards, and the dashboard's own typecheck, lint, Vitest suite, and production build.
-- The dashboard has a Vitest unit suite and a Playwright smoke test that runs signed out, with no credentials.
+- CI runs full-tree typechecking and linting, 400+ automated guards, and the dashboard's own typecheck, lint, Vitest suite, production build, and Playwright smoke test.
+- The dashboard's Playwright smoke test runs signed out against `next dev`, with no credentials.
 - Android releases use versioned EAS builds, store submission profiles, and runtime-scoped over-the-air updates.
 - Design notes under `docs/superpowers/specs/` preserve the problem, constraints, decisions, and verification plan for significant changes.
 

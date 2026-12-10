@@ -50,3 +50,22 @@ jobs:
       # back to the public publishable key, and no page fetches at build time.
       - name: Dashboard build
         run: npm run dashboard:build
+
+      # Signed-out smoke test against `next dev`. playwright.config.ts points
+      # Supabase at a closed local port, so no credentials are involved.
+      # --with-deps installs the Linux libraries Chromium needs.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Dashboard smoke test
+        id: e2e
+        run: npm run dashboard:e2e
+
+      - name: Upload Playwright traces
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: apps/dashboard/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
