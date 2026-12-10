@@ -1,3 +1,4 @@
+import { getAssistEfficiency, getDirectEfficiency } from "@/engine/gameEngine";
 import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { readFiniteNumber } from "@/utils/numbers";
 
@@ -15,6 +16,33 @@ export function toChartNumber(value: unknown): number {
     : Number(value) || 0;
 }
 
+/**
+ * Whether a snapshot holds an entry for a player. Per-game snapshots leave a
+ * player out entirely for a game they did not play, so a missing entry means
+ * "absent", which is different from a game they played and scored 0 in.
+ */
+export function hasChartMetricEntry(entry: unknown): boolean {
+  if (typeof entry === "number") return Number.isFinite(entry);
+  return Boolean(entry) && typeof entry === "object" && !Array.isArray(entry);
+}
+
+/**
+ * Like getChartMetricValue, but returns null when the player has no entry in
+ * the snapshot (they did not play that game) instead of reading it as 0.
+ * Time-series charts (line, bump, consistency) must use this one.
+ */
+export function getChartMetricValueOrNull(
+  entry: unknown,
+  statKey: string,
+): number | null {
+  if (!hasChartMetricEntry(entry)) return null;
+  return getChartMetricValue(entry, statKey);
+}
+
+/**
+ * Reads one metric from a snapshot entry. A missing entry reads as 0; charts
+ * that plot games over time should call getChartMetricValueOrNull instead.
+ */
 export function getChartMetricValue(entry: unknown, statKey: string): number {
   if (!entry) return 0;
   if (typeof entry === 'number') return toChartNumber(entry);
@@ -88,14 +116,20 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
       return turns;
     case 'efficiency':
       return toChartNumber(source.efficiency) || (turns > 0 ? score / turns : 0);
+    // Per assist and per contract, as the game engine defines them. Computed
+    // from the components, not read from the entry: server snapshots from
+    // before migration 20261210085409 store a per-turn value under the same key.
     case 'assistEfficiency':
-      return toChartNumber(source.assistEfficiency) || (turns > 0 ? assistPrestigeReceived / turns : 0);
+      return getAssistEfficiency(assistPrestigeReceived, assists);
     case 'directEfficiency':
-      return toChartNumber(source.directEfficiency) || (turns > 0 ? directPrestige / turns : 0);
+      return getDirectEfficiency(directPrestige, contracts);
     case 'contractSuccessRate': {
       const attempts = contracts + failures;
       return attempts > 0 ? (contracts / attempts) * 100 : 0;
     }
+    // These two match the server's get_chart_dataset snapshot (migration
+    // 20261204141330), as do the bar chart and heatmap readers:
+    // net = total prestige; balance = prestige from help minus own direct.
     case 'netPrestige':
       return totalPrestige;
     case 'supportBalance':

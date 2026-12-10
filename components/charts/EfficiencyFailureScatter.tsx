@@ -7,9 +7,9 @@ import {
   buildEfficiencyFailureScatterLayout,
   resolveEfficiencyFailureScatterLabelPlacement,
 } from "@/components/charts/efficiencyFailureScatterLayout";
-import { getChartMetricValue } from "@/utils/chartMetricValue";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
+import { buildScatterPoints } from "./efficiencyFailureScatterPoints";
 
 type Player = { id: string; name?: string; color?: string };
 type SnapshotPoint = {
@@ -110,29 +110,13 @@ export default function EfficiencyFailureScatter({
     [data, players, scopedPlayerIds]
   );
 
+  // Players with no games in range get no point (not one at 0, 0).
   const points = useMemo(
     () =>
-      visiblePlayers.map((player, index) => {
-        let x = 0;
-        let y = 0;
-        let count = 0;
-
-        for (const snap of data) {
-          const entry = snap?.snapshot?.[player.id];
-          if (entry == null) continue;
-          x += getChartMetricValue(entry, xMetric);
-          y += getChartMetricValue(entry, yMetric);
-          count += 1;
-        }
-
-        return {
-          id: player.id,
-          name: player.name || `Player ${index + 1}`,
-          color: getColor(player.color, index),
-          x: count ? x / count : 0,
-          y: count ? y / count : 0,
-        };
-      }),
+      buildScatterPoints(data, visiblePlayers, xMetric, yMetric).map((point) => ({
+        ...point,
+        color: getColor(visiblePlayers[point.index]?.color, point.index),
+      })),
     [data, visiblePlayers, xMetric, yMetric]
   );
   const chartMetrics = useMemo(

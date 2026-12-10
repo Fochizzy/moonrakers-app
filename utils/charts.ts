@@ -1,4 +1,8 @@
-import type { Round } from "@/engine/gameEngine";
+import {
+  getAssistEfficiency,
+  getDirectEfficiency,
+  type Round,
+} from "@/engine/gameEngine";
 import { isUnlinkedSnapshotId } from "@/lib/ids/playerSnapshotId";
 import { buildReplayTimeline } from "@/utils/buildReplayTimeline";
 import { buildRunningPrestige } from "@/utils/elo";
@@ -648,17 +652,12 @@ function getMetricValue(
       return turns;
     case "efficiency":
       return toNumber(totals?.efficiency) || (turns > 0 ? score / turns : 0);
+    // Per assist and per contract, as the game engine defines them,
+    // computed from the components rather than any stored value.
     case "assistEfficiency":
-      return (
-        toNumber(totals?.assistEfficiency) ||
-        toNumber(totals?.assistedEfficiency) ||
-        (turns > 0 ? assistPrestigeReceived / turns : 0)
-      );
+      return getAssistEfficiency(assistPrestigeReceived, assists);
     case "directEfficiency":
-      return (
-        toNumber(totals?.directEfficiency) ||
-        (turns > 0 ? directPrestige / turns : 0)
-      );
+      return getDirectEfficiency(directPrestige, contracts);
     case "contractSuccessRate": {
       const attempts = contracts + failures;
       return attempts > 0 ? (contracts / attempts) * 100 : 0;
@@ -1297,13 +1296,9 @@ function normalizeTotalsEntry(
     turns,
     turnCount: turns,
     efficiency: toNumber(entry?.efficiency) || (turns > 0 ? totalPrestige / turns : 0),
-    assistEfficiency:
-      toNumber(entry?.assistEfficiency) ||
-      toNumber(entry?.assistedEfficiency) ||
-      (turns > 0 ? assistPrestigeReceived / turns : 0),
-    directEfficiency:
-      toNumber(entry?.directEfficiency) ||
-      (turns > 0 ? directPrestige / turns : 0),
+    // Per assist and per contract (engine definitions), from the components.
+    assistEfficiency: getAssistEfficiency(assistPrestigeReceived, entry?.assists),
+    directEfficiency: getDirectEfficiency(directPrestige, entry?.contracts),
     assistPrestigeBySource,
     assistPrestigeByPlayer: assistPrestigeBySource,
     assistPrestigeFromPlayers: assistPrestigeBySource,
@@ -1360,8 +1355,14 @@ function mergeTotalsEntry(existing: PlayerTotals | undefined, incoming: PlayerTo
     turns,
     turnCount: turns,
     efficiency: turns > 0 ? totalPrestige / turns : 0,
-    assistEfficiency: turns > 0 ? assistPrestigeReceived / turns : 0,
-    directEfficiency: turns > 0 ? directPrestige / turns : 0,
+    assistEfficiency: getAssistEfficiency(
+      assistPrestigeReceived,
+      toNumber(a.assists) + toNumber(b.assists)
+    ),
+    directEfficiency: getDirectEfficiency(
+      directPrestige,
+      toNumber(a.contracts) + toNumber(b.contracts)
+    ),
     assistPrestigeBySource: mergeAssistMaps(
       a.assistPrestigeBySource,
       b.assistPrestigeBySource
@@ -1729,10 +1730,9 @@ export function buildUnifiedSnapshots(
         failures,
         turns: inferredTurns,
         efficiency: inferredTurns > 0 ? score / inferredTurns : 0,
-        assistEfficiency:
-          inferredTurns > 0 ? assistPrestigeReceived / inferredTurns : 0,
-        directEfficiency:
-          inferredTurns > 0 ? directPrestige / inferredTurns : 0,
+        // Per assist and per contract, as the game engine defines them.
+        assistEfficiency: getAssistEfficiency(assistPrestigeReceived, assists),
+        directEfficiency: getDirectEfficiency(directPrestige, contracts),
         contractSuccessRate:
           contracts + failures > 0 ? (contracts / (contracts + failures)) * 100 : 0,
         netPrestige: totalPrestige,
@@ -1821,8 +1821,11 @@ export function buildReplaySnapshotsFromGame(
           failures,
           turns,
           efficiency: turns > 0 ? score / turns : 0,
-          assistEfficiency: turns > 0 ? assistPrestigeReceived / turns : 0,
-          directEfficiency: turns > 0 ? directPrestige / turns : 0,
+          assistEfficiency: getAssistEfficiency(
+            assistPrestigeReceived,
+            tagged ? total.assists : assists
+          ),
+          directEfficiency: getDirectEfficiency(directPrestige, contracts),
           contractSuccessRate: contracts + failures > 0 ? (contracts / (contracts + failures)) * 100 : 0,
           netPrestige: totalPrestige,
           supportBalance: assistPrestigeReceived - directPrestige,
@@ -1840,9 +1843,14 @@ export function buildSparkSeries(
 ): number[] {
   if (!playerId) return [];
 
-  return (snapshots ?? [])
-    .map((point) => toNumber(point?.snapshot?.[String(playerId)]?.[metricKey]))
-    .filter((value) => Number.isFinite(value));
+  // A game the player did not play has no entry: skip it rather than plot a
+  // 0 they never scored. A played game with a real 0 still counts.
+  return (snapshots ?? []).flatMap((point) => {
+    const entry = point?.snapshot?.[String(playerId)];
+    if (!entry || typeof entry !== "object") return [];
+    const value = toNumber(entry[metricKey]);
+    return Number.isFinite(value) ? [value] : [];
+  });
 }
 
 export function normalizeReplayMetric(
