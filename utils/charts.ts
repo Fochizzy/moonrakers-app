@@ -1840,9 +1840,14 @@ export function buildSparkSeries(
 ): number[] {
   if (!playerId) return [];
 
-  return (snapshots ?? [])
-    .map((point) => toNumber(point?.snapshot?.[String(playerId)]?.[metricKey]))
-    .filter((value) => Number.isFinite(value));
+  // A game the player did not play has no entry: skip it rather than plot a
+  // 0 they never scored. A played game with a real 0 still counts.
+  return (snapshots ?? []).flatMap((point) => {
+    const entry = point?.snapshot?.[String(playerId)];
+    if (!entry || typeof entry !== "object") return [];
+    const value = toNumber(entry[metricKey]);
+    return Number.isFinite(value) ? [value] : [];
+  });
 }
 
 export function normalizeReplayMetric(

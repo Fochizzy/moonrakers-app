@@ -4,7 +4,11 @@
 // snapshots come from the same builders the chart detail screen uses.
 import assert from "node:assert/strict";
 
-import { buildUnifiedSnapshots, collectUnifiedGames } from "../utils/charts.ts";
+import {
+  buildSparkSeries,
+  buildUnifiedSnapshots,
+  collectUnifiedGames,
+} from "../utils/charts.ts";
 import {
   buildLocalChartDetailState,
   keepSnapshotsWithChartedPlayers,
@@ -24,6 +28,11 @@ import {
   findPointForGame,
   splitIntoContiguousRuns,
 } from "../components/charts/lineChartModel.ts";
+import {
+  buildHeatmapInsight,
+  buildMatrixRow,
+  sortRows,
+} from "../components/charts/heatmapMatrixModel.ts";
 
 const METRIC = "totalPrestige";
 
@@ -377,6 +386,86 @@ assert.deepEqual(
   rowFor(bumpWithGhost.series, "bolt").ranks,
   [3, 1, 2, 2, 2],
   "expected a player with no games to push nobody down the ranks",
+);
+
+// --- Heatmap: a missed game is a blank cell, not a 0 ----------------------
+
+function heatRow(playerId: string, mode: string, data = snapshots) {
+  const player = allPlayers.find((entry) => entry.id === playerId);
+  assert.ok(player, `expected fixture player ${playerId}`);
+  return buildMatrixRow(player, data as never, METRIC, mode as never, 0);
+}
+
+const cometRaw = heatRow("comet", "raw");
+assert.deepEqual(
+  cometRaw.cells.map((cell) => (cell.absent ? null : cell.rawValue)),
+  [8, null, 0, null, 11],
+  "expected blank cells for the games Comet missed and a real 0 for G3",
+);
+assert.equal(cometRaw.cells[1]?.text, "—", "expected a missed game's cell to read as a dash");
+approx(cometRaw.summary.average, 19 / 3, "expected the heatmap average over Comet's 3 games");
+assert.equal(cometRaw.summary.peak, 11, "expected Comet's peak to be 11");
+assert.equal(cometRaw.summary.latest, 11, "expected Comet's latest to be their G6 value");
+assert.equal(cometRaw.summary.gamesPlayed, 3, "expected the heatmap to count 3 games played");
+approx(
+  cometRaw.summary.consistency,
+  Math.sqrt(((8 - 19 / 3) ** 2 + (0 - 19 / 3) ** 2 + (11 - 19 / 3) ** 2) / 3),
+  "expected the heatmap spread over games played only",
+);
+
+// With absences read as 0, the average was 3.8 and G1 sat 4.2 above it.
+approx(
+  heatRow("comet", "relativeToPlayerAverage").cells[0]?.displayValue ?? NaN,
+  8 - 19 / 3,
+  "expected 'vs own average' to compare with the average over games played",
+);
+assert.deepEqual(
+  heatRow("comet", "swing").cells.map((cell) => (cell.absent ? null : cell.displayValue)),
+  [0, null, -8, null, 11],
+  "expected swing to compare each game with the previous game played",
+);
+assert.deepEqual(
+  heatRow("comet", "rank").cells.map((cell) => (cell.absent ? null : cell.displayValue)),
+  [2, null, 3, null, 1],
+  "expected no rank for the games Comet missed",
+);
+assert.equal(
+  heatRow("comet", "relativeToLobby").cells[0]?.displayValue,
+  0,
+  "expected 'vs lobby' to compare with the players in that game (Comet 8 vs avg 8)",
+);
+
+// Dune played once (20): highest average and peak, but one game.
+const heatRows = allPlayers.map((player, index) =>
+  buildMatrixRow(player, unifiedSnapshots as never, METRIC, "raw", index),
+);
+const heatInsight = buildHeatmapInsight(heatRows);
+assert.equal(heatInsight?.topAverage?.id, "astra", "expected the heatmap lead to need two games");
+assert.equal(heatInsight?.topPeak?.id, "dune", "expected a one-game peak to still count as the peak");
+assert.equal(heatInsight?.mostStable?.id, "astra", "expected Steadiest to need two games");
+assert.equal(
+  sortRows(heatRows, "consistency").at(-1)?.id,
+  "dune",
+  "expected the Stable sort to list a one-game row last",
+);
+// G6 is the latest column; Dune last played in G5.
+assert.deepEqual(
+  sortRows(heatRows, "latest").map((row) => row.id),
+  ["comet", "bolt", "astra", "dune"],
+  "expected the Latest sort to rank the latest game first, then older games",
+);
+
+// --- Sparkline: skip missed games -------------------------------------------
+
+assert.deepEqual(
+  buildSparkSeries(snapshots, "comet", METRIC),
+  [8, 0, 11],
+  "expected the sparkline to skip the games Comet missed and keep the real 0",
+);
+assert.deepEqual(
+  buildSparkSeries(snapshots, "astra", METRIC),
+  [10, 12, 8, 9, 5],
+  "expected the sparkline to keep every game for a player who played them all",
 );
 
 // --- Unlinked guests: each seat is its own player, absent everywhere else --
