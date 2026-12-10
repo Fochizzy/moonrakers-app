@@ -16,6 +16,7 @@ import { resolveMetricValue } from "../components/charts/heatmapMatrixModel.ts";
 import { getChartMetricValue } from "../utils/chartMetricValue.ts";
 import { buildUnifiedSnapshots, collectUnifiedGames } from "../utils/charts.ts";
 import { buildPlayerMetrics } from "../utils/playerMetrics.ts";
+import buildOverallPlayerRow from "../utils/buildOverallPlayerRow.ts";
 import { getAssistEfficiency, getDirectEfficiency } from "../engine/gameEngine.ts";
 
 function approx(actual: number, expected: number, message: string) {
@@ -194,5 +195,41 @@ const efficiencySnapshot = buildUnifiedSnapshots(
 )[0]?.snapshot?.astra as Record<string, number> | undefined;
 assert.equal(efficiencySnapshot?.directEfficiency, 2.5, "expected the snapshot's direct efficiency per contract");
 assert.equal(efficiencySnapshot?.assistEfficiency, 2, "expected the snapshot's assist efficiency per assist");
+
+// The compare screens' player row (Overall Efficiency falls back to its
+// `efficiency`). A player who scores partly from objectives: the engine
+// counts only direct and assist prestige, 16 over 4 contracts + 3 assists.
+const compareRow = buildOverallPlayerRow(
+  "astra",
+  new Map([["astra", { id: "astra", name: "Astra" }]]) as never,
+  [
+    {
+      id: "game-compare",
+      createdAt: 1_000,
+      players: [{ id: "astra", name: "Astra" }],
+      rounds: [],
+      timeline: [],
+      totals: {
+        astra: {
+          directPrestige: 10,
+          assistPrestigeReceived: 6,
+          objectivePrestige: 4,
+          totalPrestige: 20,
+          contracts: 4,
+          assists: 3,
+          score: 20,
+        },
+      },
+    },
+  ],
+);
+assert.equal(compareRow?.gamesPlayed, 1, "precondition: the compare row counts the game");
+assert.equal(
+  compareRow?.efficiency,
+  Math.round((16 / 7) * 100) / 100,
+  "expected the compare row's Overall Efficiency to leave objective prestige out, as the engine does",
+);
+assert.equal(compareRow?.directEfficiency, 2.5, "expected the compare row's direct efficiency per contract");
+assert.equal(compareRow?.assistEfficiency, 2, "expected the compare row's assist efficiency per assist");
 
 console.log("chart-aggregate-metrics.test.ts passed");
