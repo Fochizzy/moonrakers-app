@@ -7,6 +7,7 @@ import {
 } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { SignOutForm } from "@/components/auth/SignOutForm";
 
 export type DashboardPlayerOption = {
   id: string;
@@ -94,6 +95,7 @@ export function DashboardTopbar({
         />
         <span className="stat__label">Active pilot</span>
         <span className="topbar__name">{profileName}</span>
+        <SignOutForm className="topbar__signout" />
       </div>
 
       {playerOptions.length > 0 ? (

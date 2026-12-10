@@ -3,33 +3,48 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import type { SignInReason } from "@/lib/auth/signInReasons";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
 type AuthMode = "sign-in" | "create-account";
 type Notice = { tone: "error" | "info"; text: string } | null;
 
 /**
- * Both the session guard and the recovery callback bounce here with a reason in
- * the query string, and the panel used to ignore it — the user arrived at a
- * login form with no idea why.
+ * The session guard, the sign-out action and the recovery callback all bounce
+ * here with a reason in the query string, and the panel used to ignore it — the
+ * user arrived at a login form with no idea why. Typed against every reason so
+ * a new one cannot ship without its notice.
  */
 const ARRIVAL_NOTICES = {
   "session-expired": {
     tone: "info",
     text: "Your session expired. Sign in again to pick up where you left off.",
   },
-  "reset-sent": {
+  "sign-in-required": {
     tone: "info",
-    text: "Check your email for the recovery link, then set a new password.",
+    text: "Sign in to open your games, ratings, and analytics.",
   },
-} satisfies Record<string, Notice>;
+  "signed-out": {
+    tone: "info",
+    text: "You are signed out.",
+  },
+  "recovery-expired": {
+    tone: "error",
+    text: "That reset link has expired or was already used. Enter your email to get a new one.",
+  },
+} satisfies Record<SignInReason, NonNullable<Notice>>;
+
+/** Own keys only, so `?reason=toString` cannot reach Object.prototype. */
+function arrivalNotice(reason: string | undefined): Notice {
+  return reason && Object.hasOwn(ARRIVAL_NOTICES, reason)
+    ? ARRIVAL_NOTICES[reason as SignInReason]
+    : null;
+}
 
 export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
   const [mode, setMode] = useState<AuthMode>("sign-in");
-  const [notice, setNotice] = useState<Notice>(
-    arrivalReason === "session-expired" || arrivalReason === "reset-sent"
-      ? ARRIVAL_NOTICES[arrivalReason]
-      : null,
+  const [notice, setNotice] = useState<Notice>(() =>
+    arrivalNotice(arrivalReason),
   );
   const [pending, setPending] = useState(false);
 

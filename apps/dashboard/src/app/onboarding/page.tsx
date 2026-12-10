@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/OnboardingForm";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { normalizeDashboardProfile } from "@/lib/auth/profileReadiness";
+import { resolveSignedOutHref } from "@/lib/auth/serverAccess";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 import { saveOnboardingProfile } from "./actions";
 
 export default async function OnboardingPage() {
+  const signedOutHref = await resolveSignedOutHref();
   const supabase = await createServerSupabaseClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user?.id) {
-    redirect("/auth?reason=session-expired");
+    redirect(signedOutHref);
   }
 
   const { data: profileRow } = await supabase
