@@ -29,14 +29,6 @@ const NATIVE_GAME_HISTORY_CHART_KEYS = new Set([
   "head_to_head",
   "rivalry_graph",
 ]);
-const LINE_HISTORY_CHART_KEYS = new Set([
-  "line_chart",
-  "line",
-  "multi_line_chart",
-  "multi-line-chart",
-  "multi-line",
-  "prestige_over_time",
-]);
 const PLACEHOLDER_CHART_TITLE = "Analytics chart";
 const PLACEHOLDER_CHART_SUBTITLE_PREFIX = "Server-authored placeholder dataset";
 

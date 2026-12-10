@@ -5,6 +5,11 @@ on:
     branches: [master]
   pull_request:
 
+# The job only reads the code. Without this block the token gets the repo's
+# default scopes, which can include write access.
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -13,6 +18,10 @@ jobs:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Nothing here pushes, so don't leave the token in .git/config for
+          # the npm install scripts and tests that run after checkout.
+          persist-credentials: false
 
       # .nvmrc pins Node 24, which matches local dev: the .test.ts guards rely
       # on Node's native TypeScript type stripping, on by default from 23.6.
