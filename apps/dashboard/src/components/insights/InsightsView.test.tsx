@@ -75,7 +75,7 @@ describe("InsightsView", () => {
                 assistsReceived: 39,
                 prestigeReceived: 29,
               },
-              { id: "p2", label: "Corey", assistsGiven: 31 },
+              { id: "p2", label: "Cyrus", assistsGiven: 31 },
             ],
             edges: [
               {
@@ -93,7 +93,7 @@ describe("InsightsView", () => {
     );
 
     expect(screen.getByText("Assist network")).toBeInTheDocument();
-    expect(screen.getByText("Corey → Fochizzy")).toBeInTheDocument();
+    expect(screen.getByText("Cyrus → Fochizzy")).toBeInTheDocument();
     expect(screen.getByText("0.94")).toBeInTheDocument();
     expect(screen.getByText("24")).toBeInTheDocument();
   });

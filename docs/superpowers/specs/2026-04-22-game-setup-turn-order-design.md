@@ -6,11 +6,11 @@ Owner: Codex
 
 ## Summary
 
-Moonrakers will replace the current left-right turn-order controls in [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx) with a vertical drag-and-drop reorder flow.
+Moonrakers will replace the current left-right turn-order controls in [app/game-setup.tsx](../../../app/game-setup.tsx) with a vertical drag-and-drop reorder flow.
 
 The interaction is drag-and-drop, but not freeform. Each player card will move within a fixed vertical list, snapping into valid order slots as the user drags. The setup screen will show a realtime text confirmation of the current turn order at the top and a `Submit` action at the bottom.
 
-Visually, the page should align with the established ELO page language in [app/elo.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/elo.tsx), using the same dark chart-shell presentation, card styling, spacing rhythm, and color system instead of the current setup-specific look.
+Visually, the page should align with the established ELO page language in [app/elo.tsx](../../../app/elo.tsx), using the same dark chart-shell presentation, card styling, spacing rhythm, and color system instead of the current setup-specific look.
 
 When the user submits, the setup screen will start the active game using the reordered player list while preserving each player's profile identity, chosen card art, color, initials, and computed `startOrder`. The game screen does not need a new visual turn-order presentation for this change.
 
@@ -43,9 +43,9 @@ When the user submits, the setup screen will start the active game using the reo
 
 ## Current Architecture Context
 
-The current setup flow already resolves selected players, builds a `turnOrder` array, and starts the active game through `startActiveGame(...)` in [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts).
+The current setup flow already resolves selected players, builds a `turnOrder` array, and starts the active game through `startActiveGame(...)` in [store/useStore.ts](../../../store/useStore.ts).
 
-Today, [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx):
+Today, [app/game-setup.tsx](../../../app/game-setup.tsx):
 
 - parses selected players or group members from route params,
 - resolves colors with `resolveStoredPlayerColor(...)`,
@@ -53,13 +53,13 @@ Today, [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup
 - reorders players with left-right move buttons,
 - sends `id`, `name`, `initials`, `color`, `assignedCardArtIndex`, and `startOrder` into `startActiveGame(...)`.
 
-[components/player/PlayerCardIcon.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/player/PlayerCardIcon.tsx) already renders a player's card art using `assignedCardArtIndex` or a stable fallback derived from profile identity and color. That means this feature should reuse the existing profile and card presentation rather than invent a new card model.
+[components/player/PlayerCardIcon.tsx](../../../components/player/PlayerCardIcon.tsx) already renders a player's card art using `assignedCardArtIndex` or a stable fallback derived from profile identity and color. That means this feature should reuse the existing profile and card presentation rather than invent a new card model.
 
-The ELO screen in [app/elo.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/elo.tsx) also establishes a reusable visual system through:
+The ELO screen in [app/elo.tsx](../../../app/elo.tsx) also establishes a reusable visual system through:
 
-- [components/charts/ChartShell.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/ChartShell.tsx)
-- [components/charts/ChartInfoCard.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/ChartInfoCard.tsx)
-- [components/charts/chartVisualSystem.ts](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/chartVisualSystem.ts)
+- [components/charts/ChartShell.tsx](../../../components/charts/ChartShell.tsx)
+- [components/charts/ChartInfoCard.tsx](../../../components/charts/ChartInfoCard.tsx)
+- [components/charts/chartVisualSystem.ts](../../../components/charts/chartVisualSystem.ts)
 
 That means the main need is a UI and interaction rewrite of the reorder surface while reusing the same visual shell language the app already uses for ELO, not inventing a separate setup-only design system.
 
@@ -67,7 +67,7 @@ That means the main need is a UI and interaction rewrite of the reorder surface 
 
 ### Core Direction
 
-Use `react-native-draggable-flatlist` inside [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx) to render the turn-order list as a vertical, slot-based drag list.
+Use `react-native-draggable-flatlist` inside [app/game-setup.tsx](../../../app/game-setup.tsx) to render the turn-order list as a vertical, slot-based drag list.
 
 The screen will have three main zones:
 
@@ -103,7 +103,7 @@ This should make `Game Setup` feel like part of the same modern Moonrakers analy
 
 ### ELO Visual Language
 
-The screen should visually follow [app/elo.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/elo.tsx):
+The screen should visually follow [app/elo.tsx](../../../app/elo.tsx):
 
 - dark navy background from the chart visual system
 - compact, premium card stack instead of large glowing setup-specific blocks
@@ -214,7 +214,7 @@ During and after reorder:
 
 ### Setup State
 
-Keep `turnOrder` as the local source of truth in [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx), but let drag-and-drop update it instead of left-right button handlers.
+Keep `turnOrder` as the local source of truth in [app/game-setup.tsx](../../../app/game-setup.tsx), but let drag-and-drop update it instead of left-right button handlers.
 
 The list entries should continue to preserve player profile fields already available from selection:
 
@@ -261,7 +261,7 @@ It only needs the richer ordered player payload it already consumes indirectly t
 
 ## Component Structure
 
-Recommended in-place structure for [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx):
+Recommended in-place structure for [app/game-setup.tsx](../../../app/game-setup.tsx):
 
 - keep existing param parsing and resolved-player setup
 - replace the current setup-specific background and card system with the chart visual system used by `elo.tsx`

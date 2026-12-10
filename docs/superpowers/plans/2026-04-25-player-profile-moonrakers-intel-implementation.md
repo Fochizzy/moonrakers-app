@@ -12,24 +12,24 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playerProfileMoonrakers.ts`
+- Create: `utils/playerProfileMoonrakers.ts`
   - Pure profile rollups for playstyle, best/worst condition, base discipline, objective profile, and support profile.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\player\MoonrakersIntelSection.tsx`
+- Create: `components/player/MoonrakersIntelSection.tsx`
   - Dense profile-card renderer for the new Moonrakers block plus the insufficient-data state.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-moonrakers.test.cjs`
+- Create: `scripts/player-profile-moonrakers.test.cjs`
   - Data-level regression tests and a source smoke check for the profile labels/wiring.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playstyleEngine.ts`
+- Modify: `utils/playstyleEngine.ts`
   - Add the prestige split fields the profile needs while keeping the current stats page contract stable.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\player-profile\[playerId].tsx`
+- Modify: `app/player-profile/[playerId].tsx`
   - Build the Moonrakers intel model and render the new section between the existing ELO block and recent games.
 
 ### Task 1: Lock The New Behavior With A Failing Regression Script
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-moonrakers.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playerProfileMoonrakers.ts`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\components\player\MoonrakersIntelSection.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\app\player-profile\[playerId].tsx`
+- Create: `scripts/player-profile-moonrakers.test.cjs`
+- Test: `utils/playerProfileMoonrakers.ts`
+- Test: `components/player/MoonrakersIntelSection.tsx`
+- Test: `app/player-profile/[playerId].tsx`
 
 - [ ] **Step 1: Write the failing regression script**
 
@@ -322,9 +322,9 @@ Expected: `FAIL` because `../utils/playerProfileMoonrakers.ts` does not exist ye
 ### Task 2: Build The Pure Moonrakers Intel Data Model
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playstyleEngine.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playerProfileMoonrakers.ts`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-moonrakers.test.cjs`
+- Modify: `utils/playstyleEngine.ts`
+- Create: `utils/playerProfileMoonrakers.ts`
+- Test: `scripts/player-profile-moonrakers.test.cjs`
 
 - [ ] **Step 1: Extend `PlaystyleSample` with the missing prestige split fields**
 
@@ -450,9 +450,9 @@ Expected: data assertions pass, but the smoke assertions still fail because the 
 ### Task 3: Render Moonrakers Intel Inside The Player Profile
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\components\player\MoonrakersIntelSection.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\player-profile\[playerId].tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-moonrakers.test.cjs`
+- Create: `components/player/MoonrakersIntelSection.tsx`
+- Modify: `app/player-profile/[playerId].tsx`
+- Test: `scripts/player-profile-moonrakers.test.cjs`
 
 - [ ] **Step 1: Add the focused render component**
 

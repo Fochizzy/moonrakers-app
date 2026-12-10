@@ -120,7 +120,7 @@ async function run() {
       {
         id: "participant-1",
         profile_id: "ff4d1f2b-5b12-4b38-90a6-469257356d7e",
-        player_name_snapshot: "Izzy",
+        player_name_snapshot: "Iris",
         start_order: 0,
         total_prestige: 12,
         direct_prestige: 9,
@@ -131,7 +131,7 @@ async function run() {
       {
         id: "participant-2",
         profile_id: "1bfad68a-e8aa-4b5b-ae59-bfbffcc5e2b8",
-        player_name_snapshot: "Greg",
+        player_name_snapshot: "Glen",
         start_order: 1,
         total_prestige: 8,
         direct_prestige: 8,

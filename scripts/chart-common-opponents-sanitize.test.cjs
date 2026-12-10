@@ -43,8 +43,8 @@ const {
 } = require("../utils/charts.ts");
 
 const riskyPlayer = {
-  id: "greg",
-  name: "Greg",
+  id: "glen",
+  name: "Glen",
   color: "#3B82F6",
   initials: "G",
   assignedCardArtIndex: 2,
@@ -58,49 +58,49 @@ Object.defineProperty(riskyPlayer, "normalized", {
 });
 
 const players = [
-  { id: "izzy", name: "Izzy", color: "#A855F7", initials: "I" },
+  { id: "iris", name: "Iris", color: "#A855F7", initials: "I" },
   riskyPlayer,
-  { id: "james", name: "James", color: "#22C55E", initials: "J" },
+  { id: "jonah", name: "Jonah", color: "#22C55E", initials: "J" },
 ];
 
 const games = [
   {
     id: "game-1",
     players: [
-      { id: "izzy", name: "Izzy" },
-      { id: "greg", name: "Greg" },
-      { id: "james", name: "James" },
+      { id: "iris", name: "Iris" },
+      { id: "glen", name: "Glen" },
+      { id: "jonah", name: "Jonah" },
     ],
     totals: {
-      izzy: { totalPrestige: 5 },
-      greg: { totalPrestige: 7 },
-      james: { totalPrestige: 6 },
+      iris: { totalPrestige: 5 },
+      glen: { totalPrestige: 7 },
+      jonah: { totalPrestige: 6 },
     },
   },
   {
     id: "game-2",
     players: [
-      { id: "izzy", name: "Izzy" },
-      { id: "greg", name: "Greg" },
+      { id: "iris", name: "Iris" },
+      { id: "glen", name: "Glen" },
     ],
     totals: {
-      izzy: { totalPrestige: 4 },
-      greg: { totalPrestige: 8 },
+      iris: { totalPrestige: 4 },
+      glen: { totalPrestige: 8 },
     },
   },
 ];
 
 const options = buildCommonOpponentOptions({
-  playerId: "izzy",
+  playerId: "iris",
   players,
   games,
   limit: 5,
 });
 
 assert.equal(options.length, 2, "expected common opponent options to be returned");
-assert.equal(options[0].id, "greg", "expected Greg to be the most frequent opponent");
-assert.equal(options[0].gamesPlayed, 2, "expected Greg to count both shared games");
-assert.equal(options[0].name, "Greg", "expected the plain player shape to keep visible player fields");
+assert.equal(options[0].id, "glen", "expected Glen to be the most frequent opponent");
+assert.equal(options[0].gamesPlayed, 2, "expected Glen to count both shared games");
+assert.equal(options[0].name, "Glen", "expected the plain player shape to keep visible player fields");
 assert.ok(
   !Object.prototype.hasOwnProperty.call(options[0], "normalized"),
   "expected sanitized opponent cards to avoid copying hidden player properties"

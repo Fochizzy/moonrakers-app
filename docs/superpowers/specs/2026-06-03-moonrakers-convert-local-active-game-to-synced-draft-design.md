@@ -45,17 +45,17 @@ This feature does not introduce a second unfinished-session model. It closes the
 
 The app already has a canonical synced draft system:
 
-- [lib/game-draft/useSyncedGameDraft.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/game-draft/useSyncedGameDraft.ts)
-- [lib/game-draft/buildActiveGameProjection.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/game-draft/buildActiveGameProjection.ts)
-- [lib/game-draft/types.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/game-draft/types.ts)
+- [lib/game-draft/useSyncedGameDraft.ts](../../../lib/game-draft/useSyncedGameDraft.ts)
+- [lib/game-draft/buildActiveGameProjection.ts](../../../lib/game-draft/buildActiveGameProjection.ts)
+- [lib/game-draft/types.ts](../../../lib/game-draft/types.ts)
 
 That system persists one unfinished draft per signed-in user, mirrors it into a local shadow, and projects `gameDraft` back into `activeGame` during gameplay.
 
 The remaining gap is legacy local runtime state:
 
-- [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts) still contains `activeGame` mutation helpers such as `startActiveGame`, `patchActiveGame`, and `clearActiveGame`
-- [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx) still treats `activeGame` as the home-screen resume signal
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx) can still render from `activeGame` even if there is no synced draft yet
+- [store/useStore.ts](../../../store/useStore.ts) still contains `activeGame` mutation helpers such as `startActiveGame`, `patchActiveGame`, and `clearActiveGame`
+- [app/index.tsx](../../../app/index.tsx) still treats `activeGame` as the home-screen resume signal
+- [app/game.tsx](../../../app/game.tsx) can still render from `activeGame` even if there is no synced draft yet
 
 The synced draft is already the preferred unfinished-session model. This feature only needs to migrate the leftover legacy `activeGame` seam into that model at resume time.
 
@@ -115,7 +115,7 @@ This helper must stay pure and side-effect free so it can be covered with direct
 
 ### 2. Extend The Synced Draft Controller
 
-Add one shared action to [lib/game-draft/useSyncedGameDraft.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/game-draft/useSyncedGameDraft.ts), for example:
+Add one shared action to [lib/game-draft/useSyncedGameDraft.ts](../../../lib/game-draft/useSyncedGameDraft.ts), for example:
 
 - `ensureDraftForLegacyActiveGame(activeGame)`
 
@@ -138,17 +138,17 @@ Integrate the shared action in two places.
 
 Primary entry point:
 
-- [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx)
+- [app/index.tsx](../../../app/index.tsx)
 
 Before the home-screen `Continue` action routes to `/game`, it should call the shared conversion helper when `activeGame && !gameDraft`.
 
 Safety net:
 
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx)
+- [app/game.tsx](../../../app/game.tsx)
 
 Add a safety-net effect so direct navigation to `/game` also converts legacy state if `activeGame` exists without a draft. This avoids a dependency on only one navigation path.
 
-After conversion succeeds locally, [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts) will already project the synced draft back into `activeGame` through `hydrateGameDraft(...)`.
+After conversion succeeds locally, [store/useStore.ts](../../../store/useStore.ts) will already project the synced draft back into `activeGame` through `hydrateGameDraft(...)`.
 
 ### 4. Sync Failure Behavior
 
@@ -184,7 +184,7 @@ This warning is about future finishability, not about draft conversion itself.
 
 No changes are required to the existing `Finish Game` contract.
 
-[lib/game-session/useGameSessionController.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/game-session/useGameSessionController.ts) already saves from the live `activeGame` payload. After conversion, `activeGame` remains available as the runtime projection of the synced draft, so the current finish path keeps working.
+[lib/game-session/useGameSessionController.ts](../../../lib/game-session/useGameSessionController.ts) already saves from the live `activeGame` payload. After conversion, `activeGame` remains available as the runtime projection of the synced draft, so the current finish path keeps working.
 
 That means:
 

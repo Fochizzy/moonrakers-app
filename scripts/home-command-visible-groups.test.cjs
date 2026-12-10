@@ -26,13 +26,13 @@ const {
 } = require(path.join(__dirname, "..", "utils", "homeCommandSelection.ts"));
 
 const rankedGroups = [
-  { id: "g1", name: "Usual Suspects", playerIds: ["izzy", "corey", "greg"] },
-  { id: "g2", name: "Showdown", playerIds: ["greg", "james"] },
-  { id: "g3", name: "Wake Up!", playerIds: ["corey", "izzy", "james"] },
+  { id: "g1", name: "Usual Suspects", playerIds: ["iris", "cyrus", "glen"] },
+  { id: "g2", name: "Showdown", playerIds: ["glen", "jonah"] },
+  { id: "g3", name: "Wake Up!", playerIds: ["cyrus", "iris", "jonah"] },
 ];
 
 assert.deepEqual(
-  filterGroupsForSignedInPlayer(rankedGroups, "izzy").map((group) => group.id),
+  filterGroupsForSignedInPlayer(rankedGroups, "iris").map((group) => group.id),
   ["g1", "g3"],
   "expected the home command groups list to keep only groups containing the signed-in player",
 );

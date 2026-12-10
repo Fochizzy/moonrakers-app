@@ -20,8 +20,8 @@ const legacyDraft = buildDraftFromLegacyActiveGame({
   activeGame: {
     id: "1780478629138",
     players: [
-      { id: "player-1", name: "Izzy", startOrder: 0 },
-      { id: "player-2", name: "Greg", startOrder: 1 },
+      { id: "player-1", name: "Iris", startOrder: 0 },
+      { id: "player-2", name: "Glen", startOrder: 1 },
     ],
     turnIndex: 0,
     rounds: [],

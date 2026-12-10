@@ -333,30 +333,30 @@ function read(relPath) {
 {
   const ordered = rankPlaystyleLeaderboard({
     leaderboard: [
-      { id: "james", name: "James", color: "#1D4ED8" },
-      { id: "greg", name: "Greg", color: "#9333EA" },
-      { id: "izzy", name: "Izzy", color: "#7C3AED" },
-      { id: "corey", name: "Corey", color: "#0F766E" },
+      { id: "jonah", name: "Jonah", color: "#1D4ED8" },
+      { id: "glen", name: "Glen", color: "#9333EA" },
+      { id: "iris", name: "Iris", color: "#7C3AED" },
+      { id: "cyrus", name: "Cyrus", color: "#0F766E" },
       { id: "alex", name: "Alex", color: "#16A34A" },
     ],
-    authProfileId: "izzy",
+    authProfileId: "iris",
     samples: [
-      { playerId: "greg" },
-      { playerId: "greg" },
-      { playerId: "greg" },
-      { playerId: "greg" },
-      { playerId: "corey" },
-      { playerId: "corey" },
-      { playerId: "corey" },
-      { playerId: "james" },
-      { playerId: "james" },
+      { playerId: "glen" },
+      { playerId: "glen" },
+      { playerId: "glen" },
+      { playerId: "glen" },
+      { playerId: "cyrus" },
+      { playerId: "cyrus" },
+      { playerId: "cyrus" },
+      { playerId: "jonah" },
+      { playerId: "jonah" },
       { playerId: "alex" },
     ],
   });
 
   assert.deepEqual(
     ordered.map((player) => player.id),
-    ["izzy", "greg", "corey", "james", "alex"],
+    ["iris", "glen", "cyrus", "jonah", "alex"],
   );
 }
 

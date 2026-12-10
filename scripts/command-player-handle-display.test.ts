@@ -10,10 +10,10 @@ import {
 // player_name and canonical usernames in display_name. The compatibility
 // resolver must publish the username during that window.
 const LEAGUE = [
-  { id: "1", name: "Izzy", displayName: "Fochizzy", initials: "I" },
-  { id: "2", name: "Corey", displayName: "Lurker", initials: "C" },
-  { id: "3", name: "Greg", displayName: "GregMtG", initials: "G" },
-  { id: "4", name: "James", displayName: "RevLoki", initials: "J" },
+  { id: "1", name: "Iris", displayName: "Fochizzy", initials: "I" },
+  { id: "2", name: "Cyrus", displayName: "Lurker", initials: "C" },
+  { id: "3", name: "Glen", displayName: "GregMtG", initials: "G" },
+  { id: "4", name: "Jonah", displayName: "RevLoki", initials: "J" },
 ];
 
 // The username is what gets published.
@@ -51,7 +51,7 @@ for (const [query, expected] of [
 }
 
 // Legacy display names are not a search field.
-for (const realName of ["Corey", "James"]) {
+for (const realName of ["Iris", "Cyrus", "Glen", "Jonah"]) {
   assert.deepEqual(
     LEAGUE.filter((player) => matchesPlayerNameQuery(player, realName)),
     [],
@@ -61,13 +61,13 @@ for (const realName of ["Corey", "James"]) {
 
 // Partial username matching still works.
 assert.deepEqual(
-  LEAGUE.filter((player) => matchesPlayerNameQuery(player, "Izzy")).map(
+  LEAGUE.filter((player) => matchesPlayerNameQuery(player, "chiz")).map(
     (player) => player.displayName,
   ),
   ["Fochizzy"],
 );
 assert.deepEqual(
-  LEAGUE.filter((player) => matchesPlayerNameQuery({ displayName: player.displayName }, "Greg")).map(
+  LEAGUE.filter((player) => matchesPlayerNameQuery({ displayName: player.displayName }, "MtG")).map(
     (player) => player.displayName,
   ),
   ["GregMtG"],

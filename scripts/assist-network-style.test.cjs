@@ -244,33 +244,33 @@ run("Assist network overview composes controls, details, and the graph surface t
 
   const tree = AssistNetworkOverview({
     players: [
-      { id: "greg", name: "Greg", color: "sky" },
-      { id: "izzy", name: "Izzy", color: "purple" },
-      { id: "james", name: "James", color: "green" },
+      { id: "glen", name: "Glen", color: "sky" },
+      { id: "iris", name: "Iris", color: "purple" },
+      { id: "jonah", name: "Jonah", color: "green" },
     ],
     games: [
       {
         id: "game-1",
         players: [
-          { id: "greg", name: "Greg" },
-          { id: "izzy", name: "Izzy" },
-          { id: "james", name: "James" },
+          { id: "glen", name: "Glen" },
+          { id: "iris", name: "Iris" },
+          { id: "jonah", name: "Jonah" },
         ],
         rounds: [
           {
-            playerId: "greg",
-            assistRecipients: { izzy: 1, james: 1 },
-            assistPrestigeRecipients: { izzy: 2, james: 1 },
+            playerId: "glen",
+            assistRecipients: { iris: 1, jonah: 1 },
+            assistPrestigeRecipients: { iris: 2, jonah: 1 },
           },
           {
-            playerId: "izzy",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 3 },
+            playerId: "iris",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 3 },
           },
         ],
       },
     ],
-    scopedPlayerIds: ["greg", "izzy", "james"],
+    scopedPlayerIds: ["glen", "iris", "jonah"],
   });
 
   const nodes = flatten(tree);
@@ -326,22 +326,22 @@ run("Assist network overview composes controls, details, and the graph surface t
       })),
     [
       {
-        sourceId: "greg",
-        targetId: "izzy",
+        sourceId: "glen",
+        targetId: "iris",
         assistCount: 1,
         assistPrestige: 3,
         assistFrequencyPerGame: 1,
       },
       {
-        sourceId: "izzy",
-        targetId: "greg",
+        sourceId: "iris",
+        targetId: "glen",
         assistCount: 1,
         assistPrestige: 2,
         assistFrequencyPerGame: 1,
       },
       {
-        sourceId: "james",
-        targetId: "greg",
+        sourceId: "jonah",
+        targetId: "glen",
         assistCount: 1,
         assistPrestige: 1,
         assistFrequencyPerGame: 1,
@@ -387,26 +387,26 @@ run("Relationship graph offsets reciprocal assist labels so both directions stay
 
   const tree = RelationshipGraph({
     players: [
-      { id: "greg", name: "Greg", color: "#3B82F6" },
-      { id: "james", name: "James", color: "#22C55E" },
+      { id: "glen", name: "Glen", color: "#3B82F6" },
+      { id: "jonah", name: "Jonah", color: "#22C55E" },
     ],
     relationships: [
       {
-        sourceId: "james",
-        targetId: "greg",
+        sourceId: "jonah",
+        targetId: "glen",
         assistCount: 6,
         assistPrestige: 4,
         assistFrequencyPerGame: 1.2,
       },
       {
-        sourceId: "greg",
-        targetId: "james",
+        sourceId: "glen",
+        targetId: "jonah",
         assistCount: 5,
         assistPrestige: 5,
         assistFrequencyPerGame: 1.0,
       },
     ],
-    scopedPlayerIds: ["greg", "james"],
+    scopedPlayerIds: ["glen", "jonah"],
     variant: "assist_network",
     mode: "flow",
     showHeader: false,
@@ -456,28 +456,28 @@ run("Assist network overview replaces the graph with a strict warning when exact
 
   const tree = AssistNetworkOverview({
     players: [
-      { id: "greg", name: "Greg", color: "sky" },
-      { id: "izzy", name: "Izzy", color: "purple" },
-      { id: "james", name: "James", color: "green" },
+      { id: "glen", name: "Glen", color: "sky" },
+      { id: "iris", name: "Iris", color: "purple" },
+      { id: "jonah", name: "Jonah", color: "green" },
     ],
     games: [
       {
         id: "game-1",
         players: [
-          { id: "greg", name: "Greg" },
-          { id: "izzy", name: "Izzy" },
-          { id: "james", name: "James" },
+          { id: "glen", name: "Glen" },
+          { id: "iris", name: "Iris" },
+          { id: "jonah", name: "Jonah" },
         ],
         totals: {
-          greg: { totalPrestige: 10, efficiency: 10, assists: 1 },
-          izzy: { totalPrestige: 12, efficiency: 12, assistPrestigeReceived: 2 },
-          james: { totalPrestige: 9, efficiency: 9 },
+          glen: { totalPrestige: 10, efficiency: 10, assists: 1 },
+          iris: { totalPrestige: 12, efficiency: 12, assistPrestigeReceived: 2 },
+          jonah: { totalPrestige: 9, efficiency: 9 },
         },
         rounds: [],
       },
     ],
-    scopedPlayerIds: ["greg", "izzy", "james"],
-    exactScopePlayerIds: ["greg", "izzy", "james"],
+    scopedPlayerIds: ["glen", "iris", "jonah"],
+    exactScopePlayerIds: ["glen", "iris", "jonah"],
   });
 
   const nodes = flatten(tree);
@@ -542,50 +542,50 @@ run("Assist network overview excludes two-player games from the relationship sam
 
   const tree = AssistNetworkOverview({
     players: [
-      { id: "james", name: "James", color: "sky" },
-      { id: "greg", name: "Greg", color: "purple" },
-      { id: "izzy", name: "Izzy", color: "green" },
+      { id: "jonah", name: "Jonah", color: "sky" },
+      { id: "glen", name: "Glen", color: "purple" },
+      { id: "iris", name: "Iris", color: "green" },
     ],
     games: [
       {
         id: "two-player",
         players: [
-          { id: "james", name: "James" },
-          { id: "greg", name: "Greg" },
+          { id: "jonah", name: "Jonah" },
+          { id: "glen", name: "Glen" },
         ],
         rounds: [
           {
             id: "r1",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 9 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 9 },
           },
           {
             id: "r2",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 3 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 3 },
           },
         ],
       },
       {
         id: "three-player",
         players: [
-          { id: "james", name: "James" },
-          { id: "greg", name: "Greg" },
-          { id: "izzy", name: "Izzy" },
+          { id: "jonah", name: "Jonah" },
+          { id: "glen", name: "Glen" },
+          { id: "iris", name: "Iris" },
         ],
         rounds: [
           {
             id: "r3",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 4 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 4 },
           },
         ],
       },
     ],
-    scopedPlayerIds: ["james", "greg", "izzy"],
+    scopedPlayerIds: ["jonah", "glen", "iris"],
   });
 
   const nodes = flatten(tree);
@@ -625,8 +625,8 @@ run("Assist network overview excludes two-player games from the relationship sam
     })),
     [
       {
-        sourceId: "greg",
-        targetId: "james",
+        sourceId: "glen",
+        targetId: "jonah",
         assistCount: 1,
         assistPrestige: 4,
         assistFrequencyPerGame: 1,

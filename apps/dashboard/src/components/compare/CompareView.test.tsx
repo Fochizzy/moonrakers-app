@@ -36,15 +36,15 @@ describe("CompareView", () => {
         setup={{
           focusPlayerOptions: [
             { key: "fochizzy", label: "Fochizzy" },
-            { key: "corey", label: "Corey" },
+            { key: "cyrus", label: "Cyrus" },
           ],
           comparePlayerOptions: [
             { key: "fochizzy", label: "Fochizzy" },
-            { key: "corey", label: "Corey" },
+            { key: "cyrus", label: "Cyrus" },
           ],
           defaults: {
             focusPlayerId: "fochizzy",
-            comparePlayerId: "corey",
+            comparePlayerId: "cyrus",
             scopedPlayerIds: [],
             metricKey: null,
             lineMode: null,
@@ -68,7 +68,7 @@ describe("CompareView", () => {
             },
             sourcePlayers: [
               { id: "fochizzy", name: "Fochizzy" },
-              { id: "corey", name: "Corey" },
+              { id: "cyrus", name: "Cyrus" },
             ],
             sourceGames: [
               {
@@ -76,7 +76,7 @@ describe("CompareView", () => {
                 createdAt: 1,
                 players: [
                   { id: "fochizzy", name: "Fochizzy" },
-                  { id: "corey", name: "Corey" },
+                  { id: "cyrus", name: "Cyrus" },
                 ],
                 totals: {
                   fochizzy: {
@@ -90,7 +90,7 @@ describe("CompareView", () => {
                     contracts: 3,
                     turns: 6,
                   },
-                  corey: {
+                  cyrus: {
                     score: 12,
                     totalPrestige: 12,
                     directPrestige: 5,

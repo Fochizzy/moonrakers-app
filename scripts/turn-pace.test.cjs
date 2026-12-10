@@ -5,8 +5,8 @@ require("./support/ts-require.cjs");
 const { buildGamePace, formatDuration } = require("../utils/turnPace.ts");
 
 const players = [
-  { id: "p1", name: "Izzy" },
-  { id: "p2", name: "Greg" },
+  { id: "p1", name: "Iris" },
+  { id: "p2", name: "Glen" },
 ];
 
 const MINUTE = 60_000;
@@ -51,18 +51,18 @@ assert.equal(pace.measuredTurns, 3, "expected only main-round gaps to be measure
 assert.equal(pace.medianTurnMs, 2 * MINUTE, "expected the median gap");
 assert.equal(pace.longestTurnMs, 4 * MINUTE, "expected the longest gap");
 
-const izzy = pace.players.find((player) => player.playerId === "p1");
-const greg = pace.players.find((player) => player.playerId === "p2");
-assert.equal(izzy.turns, 1, "expected one measured turn for the second-seat player");
-assert.equal(izzy.medianTurnMs, 4 * MINUTE, "expected the slow turn to belong to p1");
-assert.equal(greg.turns, 2, "expected two measured turns for p2");
+const iris = pace.players.find((player) => player.playerId === "p1");
+const glen = pace.players.find((player) => player.playerId === "p2");
+assert.equal(iris.turns, 1, "expected one measured turn for the second-seat player");
+assert.equal(iris.medianTurnMs, 4 * MINUTE, "expected the slow turn to belong to p1");
+assert.equal(glen.turns, 2, "expected two measured turns for p2");
 assert.equal(
   pace.players[0].playerId,
   "p1",
   "expected players sorted slowest median first",
 );
 assert.ok(
-  Math.abs(izzy.tableShare + greg.tableShare - 1) < 1e-9,
+  Math.abs(iris.tableShare + glen.tableShare - 1) < 1e-9,
   "expected table share to sum to 1",
 );
 

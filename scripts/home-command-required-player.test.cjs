@@ -26,20 +26,20 @@ const {
 } = require(path.join(__dirname, "..", "utils", "homeCommandSelection.ts"));
 
 assert.deepEqual(
-  ensureRequiredPlayerSelection([], "izzy"),
-  ["izzy"],
+  ensureRequiredPlayerSelection([], "iris"),
+  ["iris"],
   "expected the signed-in player to auto-select when the game picker opens empty",
 );
 
 assert.deepEqual(
-  ensureRequiredPlayerSelection(["greg", "james", "ada", "nova", "bolt"], "izzy"),
-  ["izzy", "greg", "james", "ada", "nova"],
+  ensureRequiredPlayerSelection(["glen", "jonah", "ada", "nova", "bolt"], "iris"),
+  ["iris", "glen", "jonah", "ada", "nova"],
   "expected the signed-in player to stay in a full five-seat selection",
 );
 
 assert.deepEqual(
-  ensureRequiredPlayerSelection(["greg", "izzy", "james"], "izzy"),
-  ["greg", "izzy", "james"],
+  ensureRequiredPlayerSelection(["glen", "iris", "jonah"], "iris"),
+  ["glen", "iris", "jonah"],
   "expected an existing signed-in player selection to remain stable",
 );
 

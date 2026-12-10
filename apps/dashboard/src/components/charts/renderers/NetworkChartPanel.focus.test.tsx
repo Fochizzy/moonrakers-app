@@ -5,12 +5,12 @@ import { NetworkChartPanel } from "./NetworkChartPanel";
 
 const networkData = {
   nodes: [
-    { id: "izzy", label: "Izzy", color: "#3B82F6" },
-    { id: "corey", label: "Corey", color: "#F59E0B" },
+    { id: "iris", label: "Iris", color: "#3B82F6" },
+    { id: "cyrus", label: "Cyrus", color: "#F59E0B" },
   ],
   edges: [
-    { id: "izzy-corey", fromId: "izzy", toId: "corey", weight: 3 },
-    { id: "corey-izzy", fromId: "corey", toId: "izzy", weight: 2 },
+    { id: "iris-cyrus", fromId: "iris", toId: "cyrus", weight: 3 },
+    { id: "cyrus-iris", fromId: "cyrus", toId: "iris", weight: 2 },
   ],
 };
 
@@ -21,16 +21,16 @@ describe("NetworkChartPanel focus", () => {
         payload={{
           data: {
             ...networkData,
-            meta: { focusPlayerId: "corey" },
+            meta: { focusPlayerId: "cyrus" },
           },
         }}
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Focus: Corey");
+    expect(screen.getByRole("status")).toHaveTextContent("Focus: Cyrus");
     expect(screen.getByLabelText("Assist network diagram")).toHaveAttribute(
       "data-focus-player-id",
-      "corey",
+      "cyrus",
     );
 
     rerender(
@@ -38,16 +38,16 @@ describe("NetworkChartPanel focus", () => {
         payload={{
           data: {
             ...networkData,
-            meta: { focusPlayerId: "izzy" },
+            meta: { focusPlayerId: "iris" },
           },
         }}
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Focus: Izzy");
+    expect(screen.getByRole("status")).toHaveTextContent("Focus: Iris");
     expect(screen.getByLabelText("Assist network diagram")).toHaveAttribute(
       "data-focus-player-id",
-      "izzy",
+      "iris",
     );
   });
 

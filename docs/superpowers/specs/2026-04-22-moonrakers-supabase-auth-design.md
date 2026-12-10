@@ -38,7 +38,7 @@ Only one player needs to be logged in to run a table. That signed-in host can se
 
 ## Current Architecture Context
 
-The current app uses a single Zustand store in [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts) as the main application state boundary. Screens such as [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx), [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx), [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx), [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx), and [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx) read directly from that store.
+The current app uses a single Zustand store in [store/useStore.ts](../../../store/useStore.ts) as the main application state boundary. Screens such as [app/index.tsx](../../../app/index.tsx), [app/game-setup.tsx](../../../app/game-setup.tsx), [app/game.tsx](../../../app/game.tsx), [app/stats.tsx](../../../app/stats.tsx), and [app/history.tsx](../../../app/history.tsx) read directly from that store.
 
 Players, groups, and games are currently modeled as local records. The app already has strong client-side stats shaping and game totals logic, plus local backup/import helpers under `utils/backup.ts`, `utils/autoBackupCSV.ts`, and `utils/csv/*`. That makes a hybrid migration more practical than a full server-first rewrite.
 
@@ -409,15 +409,15 @@ Enable RLS on all exposed tables.
 
 Likely first-wave code touchpoints:
 
-- [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx)
-- [app/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/index.tsx)
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx)
-- [app/manage-players-groups.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/manage-players-groups.tsx)
-- [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx)
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx)
-- [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx)
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx)
-- [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts)
+- [app/_layout.tsx](../../../app/_layout.tsx)
+- [app/index.tsx](../../../app/index.tsx)
+- [app/add-players.tsx](../../../app/add-players.tsx)
+- [app/manage-players-groups.tsx](../../../app/manage-players-groups.tsx)
+- [app/game-setup.tsx](../../../app/game-setup.tsx)
+- [app/game.tsx](../../../app/game.tsx)
+- [app/history.tsx](../../../app/history.tsx)
+- [app/stats.tsx](../../../app/stats.tsx)
+- [store/useStore.ts](../../../store/useStore.ts)
 - `utils/storage/*`
 
 New likely modules:

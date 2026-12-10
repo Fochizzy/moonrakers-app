@@ -23,24 +23,24 @@ describe("playerAccent", () => {
   });
 
   it("keeps unique colors and moves a clash to a free palette entry", () => {
-    // Mirrors the archived games where Corey and GregMTG are both stored blue.
+    // Mirrors the archived games where Lurker and GregMTG are both stored blue.
     const accents = assignDistinctAccents([
-      { id: "a-corey", color: "Blue" },
-      { id: "b-greg", color: "blue" },
-      { id: "c-james", color: "green" },
+      { id: "a-cyrus", color: "Blue" },
+      { id: "b-glen", color: "blue" },
+      { id: "c-jonah", color: "green" },
     ]);
 
-    expect(accents["a-corey"]).toBe("#3B82F6");
-    expect(accents["c-james"]).toBe("#22C55E");
-    expect(accents["b-greg"]).not.toBe("#3B82F6");
+    expect(accents["a-cyrus"]).toBe("#3B82F6");
+    expect(accents["c-jonah"]).toBe("#22C55E");
+    expect(accents["b-glen"]).not.toBe("#3B82F6");
     expect(new Set(Object.values(accents)).size).toBe(3);
   });
 
   it("assigns the same accent regardless of the order rows are displayed in", () => {
     const players = [
-      { id: "a-corey", color: "blue" },
-      { id: "b-greg", color: "blue" },
-      { id: "c-james", color: "green" },
+      { id: "a-cyrus", color: "blue" },
+      { id: "b-glen", color: "blue" },
+      { id: "c-jonah", color: "green" },
     ];
 
     expect(assignDistinctAccents([...players].reverse())).toEqual(

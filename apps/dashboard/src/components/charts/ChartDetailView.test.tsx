@@ -87,7 +87,7 @@ describe("ChartDetailView", () => {
         chartKey="radar"
         controls={{
           ...baseSetup.defaults,
-          focusPlayerId: "corey",
+          focusPlayerId: "cyrus",
           comparePlayerId: "fochizzy",
         }}
         dataset={{
@@ -103,11 +103,11 @@ describe("ChartDetailView", () => {
             meta: {
               hasData: false,
               pointCount: 0,
-              focusPlayerId: "corey",
+              focusPlayerId: "cyrus",
               comparePlayerId: "fochizzy",
             },
             sourcePlayers: [
-              { id: "corey", name: "Corey" },
+              { id: "cyrus", name: "Cyrus" },
               { id: "fochizzy", name: "Fochizzy" },
             ],
             sourceGames: [
@@ -115,11 +115,11 @@ describe("ChartDetailView", () => {
                 id: "game-1",
                 createdAt: 1,
                 players: [
-                  { id: "corey", name: "Corey" },
+                  { id: "cyrus", name: "Cyrus" },
                   { id: "fochizzy", name: "Fochizzy" },
                 ],
                 totals: {
-                  corey: {
+                  cyrus: {
                     score: 16,
                     totalPrestige: 16,
                     directPrestige: 7,
@@ -151,11 +151,11 @@ describe("ChartDetailView", () => {
         setup={{
           ...baseSetup,
           focusPlayerOptions: [
-            { key: "corey", label: "Corey" },
+            { key: "cyrus", label: "Cyrus" },
             { key: "fochizzy", label: "Fochizzy" },
           ],
           comparePlayerOptions: [
-            { key: "corey", label: "Corey" },
+            { key: "cyrus", label: "Cyrus" },
             { key: "fochizzy", label: "Fochizzy" },
           ],
           defaults: {
@@ -171,7 +171,7 @@ describe("ChartDetailView", () => {
     expect(screen.getByText("Radar Profile")).toBeInTheDocument();
     expect(screen.queryByText("No chart data yet")).not.toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: /focus player/i })).toHaveValue(
-      "corey",
+      "cyrus",
     );
   });
 
@@ -195,7 +195,7 @@ describe("ChartDetailView", () => {
           focusPlayerOptions: [{ key: "focus-player", label: "Fochizzy" }],
           opponentOptions: [
             { key: "none", label: "None" },
-            { key: "rival-player", label: "Corey" },
+            { key: "rival-player", label: "Cyrus" },
           ],
           defaults: {
             ...baseSetup.defaults,
