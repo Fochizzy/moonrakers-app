@@ -5,29 +5,80 @@ on:
     branches: [master]
   pull_request:
 
+# The job only reads the code. Without this block the token gets the repo's
+# default scopes, which can include write access.
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
-      - uses: actions/checkout@v5
-
-      # Node 24 matches local dev: the .test.ts guards rely on Node's native
-      # TypeScript type stripping, which is on by default from 23.6.
-      - uses: actions/setup-node@v5
+      # Actions are pinned to commit SHAs: a tag like @v5 can be moved to
+      # point at different code, a SHA cannot. Dependabot updates the SHA and
+      # the version comment together. scripts/workflow-pinned-actions.test.cjs
+      # fails on an unpinned `uses:`.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          node-version: 24
+          # Nothing here pushes, so don't leave the token in .git/config for
+          # the npm install scripts and tests that run after checkout.
+          persist-credentials: false
+
+      # .nvmrc pins Node 24, which matches local dev: the .test.ts guards rely
+      # on Node's native TypeScript type stripping, on by default from 23.6.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # Same gate as local `npm run verify`: full-tree tsc + all 375+ guards.
-      - name: Typecheck
-        run: npm run typecheck
+      # The local gate itself: full-tree tsc, then every guard in scripts/.
+      - name: Typecheck and tests (npm run verify)
+        run: npm run verify
 
-      - name: Tests
-        run: npm run test
+      # Whole tree under the root config. Errors fail the job; warnings are
+      # printed and do not.
+      - name: Lint
+        run: npm run lint:all
 
-      - name: Lint (focused)
-        run: npm run lint
+      # The dashboard imports modules from the mobile tree, so a change outside
+      # apps/dashboard can break it. These run its own tsconfig, Vitest suite
+      # and ESLint config (apps/dashboard/eslint.config.mjs).
+      - name: Dashboard typecheck
+        run: npm run dashboard:typecheck
+
+      - name: Dashboard tests
+        run: npm run dashboard:test
+
+      - name: Dashboard lint
+        run: npm run dashboard:lint
+
+      # `next build` only: no OpenNext bundling, no wrangler, no Cloudflare
+      # credentials. With no NEXT_PUBLIC_SUPABASE_* set, src/lib/env.ts falls
+      # back to the public publishable key, and no page fetches at build time.
+      - name: Dashboard build
+        run: npm run dashboard:build
+
+      # Signed-out smoke test against `next dev`. playwright.config.ts points
+      # Supabase at a closed local port, so no credentials are involved.
+      # --with-deps installs the Linux libraries Chromium needs.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Dashboard smoke test
+        id: e2e
+        run: npm run dashboard:e2e
+
+      - name: Upload Playwright traces
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results
+          path: apps/dashboard/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

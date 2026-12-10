@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { DashboardProfile } from "@/lib/auth/profileReadiness";
@@ -33,6 +34,7 @@ export function OnboardingForm({
   action,
   initialProfile,
 }: OnboardingFormProps) {
+  const router = useRouter();
   const [color, setColor] = useState(() =>
     normalizeInitialColor(initialProfile?.favorite_color),
   );
@@ -52,7 +54,9 @@ export function OnboardingForm({
         return;
       }
 
-      window.location.assign("/");
+      // saveOnboardingProfile revalidates "/", so a client-side navigation
+      // already renders the dashboard with the saved profile.
+      router.push("/");
     } catch (caught) {
       setError(
         caught instanceof Error
