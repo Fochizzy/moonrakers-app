@@ -925,9 +925,14 @@ a.tile:hover {
 }
 
 .auth-panel__submit,
-.auth-panel__reset {
+.auth-panel__reset,
+.auth-panel__cancel .btn {
   justify-content: center;
   padding: 0.65rem 1rem;
+}
+
+.auth-panel__cancel {
+  display: grid;
 }
 
 .auth-panel__preview {
@@ -1110,6 +1115,15 @@ a.tile:hover {
   color: var(--text-strong);
   font-size: var(--t-md);
   font-weight: 700;
+}
+
+.topbar__signout {
+  margin-left: var(--s2);
+}
+
+.topbar__signout .btn {
+  padding: 0.3rem 0.65rem;
+  font-size: var(--t-xs);
 }
 
 .topbar__controls {

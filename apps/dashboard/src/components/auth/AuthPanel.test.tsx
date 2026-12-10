@@ -43,13 +43,27 @@ describe("AuthPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/session expired/i);
   });
 
-  it("renders the recovery notice from the callback mode", async () => {
-    render(await AuthPage({
-      searchParams: Promise.resolve({ mode: "reset-sent" }),
-    }));
+  it.each([
+    ["sign-in-required", "status", /sign in to open/i],
+    ["signed-out", "status", /you are signed out/i],
+    ["recovery-expired", "alert", /reset link has expired/i],
+  ])("explains reason=%s without claiming a session expired", async (reason, role, text) => {
+    render(await AuthPage({ searchParams: Promise.resolve({ reason }) }));
 
-    expect(screen.getByRole("status")).toHaveTextContent(/check your email/i);
+    const notice = screen.getByRole(role);
+    expect(notice).toHaveTextContent(text);
+    expect(notice).not.toHaveTextContent(/session expired/i);
   });
+
+  it.each(["nonsense", "toString", "__proto__", "reset-sent"])(
+    "shows no notice for reason=%s",
+    async (reason) => {
+      render(await AuthPage({ searchParams: Promise.resolve({ reason }) }));
+
+      expect(screen.queryByRole("status")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
 
   it("offers the signed-out preview so the form is not a dead end", () => {
     render(<AuthPanel />);
