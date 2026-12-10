@@ -8,26 +8,45 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v5
 
-      # Node 24 matches local dev: the .test.ts guards rely on Node's native
-      # TypeScript type stripping, which is on by default from 23.6.
+      # .nvmrc pins Node 24, which matches local dev: the .test.ts guards rely
+      # on Node's native TypeScript type stripping, on by default from 23.6.
       - uses: actions/setup-node@v5
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      # Same gate as local `npm run verify`: full-tree tsc + all 375+ guards.
-      - name: Typecheck
-        run: npm run typecheck
+      # The local gate itself: full-tree tsc, then every guard in scripts/.
+      - name: Typecheck and tests (npm run verify)
+        run: npm run verify
 
-      - name: Tests
-        run: npm run test
+      # Whole tree under the root config. Errors fail the job; warnings are
+      # printed and do not.
+      - name: Lint
+        run: npm run lint:all
 
-      - name: Lint (focused)
-        run: npm run lint
+      # The dashboard imports modules from the mobile tree, so a change outside
+      # apps/dashboard can break it. These run its own tsconfig, Vitest suite
+      # and ESLint config (apps/dashboard/eslint.config.mjs).
+      - name: Dashboard typecheck
+        run: npm run dashboard:typecheck
+
+      - name: Dashboard tests
+        run: npm run dashboard:test
+
+      - name: Dashboard lint
+        run: npm run dashboard:lint
+
+      # `next build` only: no OpenNext bundling, no wrangler, no Cloudflare
+      # credentials. With no NEXT_PUBLIC_SUPABASE_* set, src/lib/env.ts falls
+      # back to the public publishable key, and no page fetches at build time.
+      - name: Dashboard build
+        run: npm run dashboard:build

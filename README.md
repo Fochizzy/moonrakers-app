@@ -34,20 +34,25 @@ The mobile and web clients share a Supabase-backed source of truth. Analytical m
 
 - Database migrations are versioned in `supabase/migrations/`.
 - Public access is constrained through RLS and narrowly scoped functions.
-- CI runs full-tree typechecking, focused linting, and 375+ automated guards.
-- The dashboard has unit and end-to-end suites through Vitest and Playwright.
+- CI runs full-tree typechecking and linting, 400+ automated guards, and the dashboard's own typecheck, lint, Vitest suite, and production build.
+- The dashboard has a Vitest unit suite and a Playwright smoke test that runs signed out, with no credentials.
 - Android releases use versioned EAS builds, store submission profiles, and runtime-scoped over-the-air updates.
 - Design notes under `docs/superpowers/specs/` preserve the problem, constraints, decisions, and verification plan for significant changes.
 
 ## Development
 
+Node 24 is required (`.nvmrc`); CI reads the same file.
+
 ```bash
 npm install
-npm start                 # Expo development server
-npm run dashboard:dev     # Next.js dashboard
-npm run verify            # Typecheck + application test suites
-npm run dashboard:test    # Dashboard unit tests
-npm run dashboard:e2e     # Dashboard end-to-end tests
+npm start                    # Expo development server
+npm run dashboard:dev        # Next.js dashboard
+npm run verify               # Typecheck + application test suites
+npm run lint:all             # ESLint across the app, scripts, and packages
+npm run dashboard:typecheck  # Dashboard tsc
+npm run dashboard:test       # Dashboard unit tests (Vitest)
+npm run dashboard:lint       # Dashboard ESLint
+npm run dashboard:e2e        # Dashboard smoke test (Playwright; needs `npx playwright install chromium` once)
 ```
 
 Copy `.env.example` to `.env` and provide the documented Supabase values for local development. Deployment credentials and service-account keys must remain outside the repository.
