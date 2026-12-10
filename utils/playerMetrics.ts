@@ -1,3 +1,9 @@
+import {
+  getAllContractsEfficiency,
+  getAssistEfficiency,
+  getDirectEfficiency,
+} from "@/engine/gameEngine";
+
 export type MetricKey =
   | 'score'
   | 'totalPrestige'
@@ -79,14 +85,17 @@ export function buildPlayerMetrics(player: SourcePlayerLike): PlayerMetrics {
   const turnsAtBase = Math.max(0, toNumber(player.turnsAtBase));
   const turns = pickTurns(player);
 
-  const allContractsEfficiency =
-    turns > 0 ? (contracts / turns) * 100 : 0;
+  // The game engine's definitions: prestige per contract / per assist.
+  const allContractsEfficiency = getAllContractsEfficiency(
+    directPrestige,
+    assistPrestigeReceived,
+    contracts,
+    assists
+  );
 
-  const assistEfficiency =
-    turns > 0 ? (assistPrestigeReceived / turns) * 100 : 0;
+  const assistEfficiency = getAssistEfficiency(assistPrestigeReceived, assists);
 
-  const directEfficiency =
-    turns > 0 ? (directPrestige / turns) * 100 : 0;
+  const directEfficiency = getDirectEfficiency(directPrestige, contracts);
 
   const contractSuccessRate =
     contracts + failures > 0 ? (contracts / (contracts + failures)) * 100 : 0;

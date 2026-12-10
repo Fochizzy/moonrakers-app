@@ -1,6 +1,7 @@
 // Pure data model for the bar chart: one row per player, aggregated over
 // the games (snapshots) they played. Kept free of React so it can be tested
 // by running it.
+import { getAssistEfficiency, getDirectEfficiency } from "@/engine/gameEngine";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
@@ -239,10 +240,11 @@ export function resolveBaseMetric(
       return turns;
     case "efficiency":
       return turns > 0 ? score / turns : 0;
+    // Per assist and per contract, as the game engine defines them.
     case "assistEfficiency":
-      return turns > 0 ? assistPrestigeReceived / turns : 0;
+      return getAssistEfficiency(assistPrestigeReceived, assists);
     case "directEfficiency":
-      return turns > 0 ? directPrestige / turns : 0;
+      return getDirectEfficiency(directPrestige, contracts);
     case "contractSuccessRate":
       return safeDivide(contracts, contracts + failures) * 100;
     // Same as the server's get_chart_dataset snapshot and the shared reader.
@@ -367,8 +369,8 @@ export const POOLED_RATIO_METRICS: Readonly<
     scale: 100,
   },
   efficiency: { numerator: ["score"], denominator: ["turns"], scale: 1 },
-  assistEfficiency: { numerator: ["assistPrestigeReceived"], denominator: ["turns"], scale: 1 },
-  directEfficiency: { numerator: ["directPrestige"], denominator: ["turns"], scale: 1 },
+  assistEfficiency: { numerator: ["assistPrestigeReceived"], denominator: ["assists"], scale: 1 },
+  directEfficiency: { numerator: ["directPrestige"], denominator: ["contracts"], scale: 1 },
 };
 
 /**

@@ -1,3 +1,4 @@
+import { getAssistEfficiency, getDirectEfficiency } from "@/engine/gameEngine";
 import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { readFiniteNumber } from "@/utils/numbers";
 
@@ -115,10 +116,13 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
       return turns;
     case 'efficiency':
       return toChartNumber(source.efficiency) || (turns > 0 ? score / turns : 0);
+    // Per assist and per contract, as the game engine defines them. Computed
+    // from the components, not read from the entry: server snapshots store
+    // a per-turn value under the same key.
     case 'assistEfficiency':
-      return toChartNumber(source.assistEfficiency) || (turns > 0 ? assistPrestigeReceived / turns : 0);
+      return getAssistEfficiency(assistPrestigeReceived, assists);
     case 'directEfficiency':
-      return toChartNumber(source.directEfficiency) || (turns > 0 ? directPrestige / turns : 0);
+      return getDirectEfficiency(directPrestige, contracts);
     case 'contractSuccessRate': {
       const attempts = contracts + failures;
       return attempts > 0 ? (contracts / attempts) * 100 : 0;

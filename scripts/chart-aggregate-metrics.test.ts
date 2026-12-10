@@ -14,6 +14,9 @@ import {
 import { buildScatterPoints } from "../components/charts/efficiencyFailureScatterPoints.ts";
 import { resolveMetricValue } from "../components/charts/heatmapMatrixModel.ts";
 import { getChartMetricValue } from "../utils/chartMetricValue.ts";
+import { buildUnifiedSnapshots, collectUnifiedGames } from "../utils/charts.ts";
+import { buildPlayerMetrics } from "../utils/playerMetrics.ts";
+import { getAssistEfficiency, getDirectEfficiency } from "../engine/gameEngine.ts";
 
 function approx(actual: number, expected: number, message: string) {
   assert.ok(
@@ -33,7 +36,7 @@ const data = [
     round: 1,
     winnerId: "astra",
     snapshot: {
-      astra: { contracts: 1, failures: 1, turns: 4, score: 8, elo: 1200 },
+      astra: { contracts: 1, failures: 1, turns: 4, score: 8, elo: 1200, directPrestige: 5, assists: 2, assistPrestigeReceived: 3 },
       bolt: { contracts: 0, failures: 2, turns: 4, score: 6, elo: 1200 },
     },
   },
@@ -41,14 +44,14 @@ const data = [
     round: 2,
     winnerId: "astra",
     snapshot: {
-      astra: { contracts: 3, failures: 0, turns: 6, score: 18, elo: 1220 },
+      astra: { contracts: 3, failures: 0, turns: 6, score: 18, elo: 1220, directPrestige: 12 },
     },
   },
   {
     round: 3,
     winnerId: "someone-else",
     snapshot: {
-      astra: { contracts: 0, failures: 0, turns: 5, score: 5, elo: 1240 },
+      astra: { contracts: 0, failures: 0, turns: 5, score: 5, elo: 1240, assists: 1, assistPrestigeReceived: 4 },
     },
   },
 ];
@@ -71,6 +74,16 @@ approx(
 approx(barTotals("winRate").astra, 200 / 3, "expected a win rate of 2 wins in 3 games");
 approx(barTotals("efficiency").astra, 31 / 15, "expected efficiency as total score over total turns");
 approx(barTotals("elo").astra, 1220, "expected Elo averaged over games, not summed");
+approx(
+  barTotals("directEfficiency").astra,
+  17 / 4,
+  "expected direct efficiency pooled per contract: 17 direct prestige over 4 contracts",
+);
+approx(
+  barTotals("assistEfficiency").astra,
+  7 / 3,
+  "expected assist efficiency pooled per assist: 7 assist prestige over 3 assists",
+);
 assert.equal(barTotals("score").astra, 31, "expected an additive metric to still be summed");
 approx(barTotals("contractSuccessRate").bolt, 0, "expected Bolt's 0 of 2 attempts to read 0%");
 approx(
@@ -129,5 +142,57 @@ for (const [name, read] of Object.entries(readers)) {
     `expected the ${name} reader's support balance to match the server (received - direct)`,
   );
 }
+
+// --- Direct / Assist Efficiency: per contract and per assist everywhere -----
+
+// The game engine's definitions. The entry also carries per-turn values under
+// the same keys, as the server's snapshot does; no reader may use them.
+const efficiencyEntry = {
+  directPrestige: 10,
+  contracts: 4,
+  assistPrestigeReceived: 6,
+  assists: 3,
+  turns: 5,
+  directEfficiency: 10 / 5,
+  assistEfficiency: 6 / 5,
+};
+assert.equal(getDirectEfficiency(10, 4), 2.5, "precondition: engine direct efficiency is per contract");
+assert.equal(getAssistEfficiency(6, 3), 2, "precondition: engine assist efficiency is per assist");
+const efficiencyReaders = {
+  shared: (key: string) => getChartMetricValue(efficiencyEntry, key),
+  bar: (key: string) => resolveBaseMetric(efficiencyEntry, key),
+  heatmap: (key: string) => resolveMetricValue(efficiencyEntry, key),
+  csv: (key: string) =>
+    Number(buildPlayerMetrics(efficiencyEntry as never)[key as "directEfficiency"]),
+};
+for (const [name, read] of Object.entries(efficiencyReaders)) {
+  assert.equal(read("directEfficiency"), 2.5, `expected the ${name} direct efficiency per contract`);
+  assert.equal(read("assistEfficiency"), 2, `expected the ${name} assist efficiency per assist`);
+}
+assert.equal(
+  buildPlayerMetrics(efficiencyEntry as never).allContractsEfficiency,
+  16 / 7,
+  "expected the CSV overall efficiency per contract or assist, as the engine defines it",
+);
+
+// The multi-game snapshot builder must store the same, even when a game's
+// saved totals carry a per-turn value.
+const efficiencySnapshot = buildUnifiedSnapshots(
+  collectUnifiedGames({
+    games: [
+      {
+        id: "game-eff",
+        createdAt: 1_000,
+        players: [{ id: "astra", name: "Astra" }],
+        rounds: [],
+        timeline: [],
+        totals: { astra: { ...efficiencyEntry, score: 10, totalPrestige: 16 } },
+      },
+    ],
+  } as never),
+  [{ id: "astra", name: "Astra" }] as never,
+)[0]?.snapshot?.astra as Record<string, number> | undefined;
+assert.equal(efficiencySnapshot?.directEfficiency, 2.5, "expected the snapshot's direct efficiency per contract");
+assert.equal(efficiencySnapshot?.assistEfficiency, 2, "expected the snapshot's assist efficiency per assist");
 
 console.log("chart-aggregate-metrics.test.ts passed");

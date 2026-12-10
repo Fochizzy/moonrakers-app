@@ -5,6 +5,7 @@
 // A game a player did not play has no snapshot entry. Its cell is marked
 // absent and left blank, and every summary (average, peak, latest,
 // consistency) covers only the games the player played.
+import { getAssistEfficiency, getDirectEfficiency } from "@/engine/gameEngine";
 import { hasChartMetricEntry } from "@/utils/chartMetricValue";
 import { getMetricOrFallback } from "@/utils/metricMap";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
@@ -228,10 +229,11 @@ export function resolveMetricValue(
       return wins;
     case "efficiency":
       return turns > 0 ? score / turns : 0;
+    // Per assist and per contract, as the game engine defines them.
     case "assistEfficiency":
-      return turns > 0 ? assistPrestigeReceived / turns : 0;
+      return getAssistEfficiency(assistPrestigeReceived, assists);
     case "directEfficiency":
-      return turns > 0 ? directPrestige / turns : 0;
+      return getDirectEfficiency(directPrestige, contracts);
     case "contractSuccessRate":
       return safeDivide(contracts, contracts + failures) * 100;
     // Same as the server's get_chart_dataset snapshot and the shared reader.

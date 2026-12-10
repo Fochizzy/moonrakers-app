@@ -193,6 +193,29 @@ export function getScoreForFailures(failures: number): number {
   return Math.max(0, n(failures)) * 4;
 }
 
+/** Direct prestige per contract completed; 0 with no contracts. */
+export function getDirectEfficiency(directPrestige: unknown, contracts: unknown): number {
+  return safeDivide(n(directPrestige), n(contracts));
+}
+
+/** Assist prestige received per assist; 0 with no assists. */
+export function getAssistEfficiency(assistPrestigeReceived: unknown, assists: unknown): number {
+  return safeDivide(n(assistPrestigeReceived), n(assists));
+}
+
+/** Direct plus assist prestige per contract or assist; 0 with neither. */
+export function getAllContractsEfficiency(
+  directPrestige: unknown,
+  assistPrestigeReceived: unknown,
+  contracts: unknown,
+  assists: unknown
+): number {
+  return safeDivide(
+    n(directPrestige) + n(assistPrestigeReceived),
+    n(contracts) + n(assists)
+  );
+}
+
 export function buildTotals(
   rounds: Round[],
   players: PlayerLike[]
@@ -280,25 +303,21 @@ export function buildTotals(
       getScoreForFailures(totalsForPlayer.failures) +
       n(totalsForPlayer.headToHeadScoreBonus);
 
-    const allEffNumerator =
-      n(totalsForPlayer.directPrestige) +
-      n(totalsForPlayer.assistPrestigeReceived);
-    const allEffDenominator =
-      n(totalsForPlayer.contracts) + n(totalsForPlayer.assists);
-
-    totalsForPlayer.allContractsEfficiency = safeDivide(
-      allEffNumerator,
-      allEffDenominator
+    totalsForPlayer.allContractsEfficiency = getAllContractsEfficiency(
+      totalsForPlayer.directPrestige,
+      totalsForPlayer.assistPrestigeReceived,
+      totalsForPlayer.contracts,
+      totalsForPlayer.assists
     );
 
-    totalsForPlayer.assistEfficiency = safeDivide(
-      n(totalsForPlayer.assistPrestigeReceived),
-      n(totalsForPlayer.assists)
+    totalsForPlayer.assistEfficiency = getAssistEfficiency(
+      totalsForPlayer.assistPrestigeReceived,
+      totalsForPlayer.assists
     );
 
-    totalsForPlayer.directEfficiency = safeDivide(
-      n(totalsForPlayer.directPrestige),
-      n(totalsForPlayer.contracts)
+    totalsForPlayer.directEfficiency = getDirectEfficiency(
+      totalsForPlayer.directPrestige,
+      totalsForPlayer.contracts
     );
   }
 
