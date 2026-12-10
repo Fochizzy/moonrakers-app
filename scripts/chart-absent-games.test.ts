@@ -310,4 +310,82 @@ assert.deepEqual(
   "expected a player with no games to push nobody down the ranks",
 );
 
+// --- Unlinked guests: each seat is its own player, absent everywhere else --
+// A guest seat's id comes from its participant row, so two guests with the
+// same name in different games stay separate players, each in one game only.
+
+const guestA = { id: "unlinked-snapshot:row-1", name: "Guest" };
+const guestB = { id: "unlinked-snapshot:row-2", name: "Guest" };
+const guestGames = [
+  { seats: [astra, guestA], scores: { astra: 10, [guestA.id]: 14 } },
+  { seats: [astra, guestB], scores: { astra: 6, [guestB.id]: 3 } },
+].map((game, index) => ({
+  id: `guest-game-${index + 1}`,
+  createdAt: 10_000 + index,
+  players: game.seats,
+  rounds: [],
+  timeline: [],
+  totals: Object.fromEntries(
+    Object.entries(game.scores).map(([playerId, value]) => [
+      playerId,
+      { score: value, totalPrestige: value, directPrestige: value },
+    ]),
+  ),
+}));
+
+const guestState = buildLocalChartDetailState({
+  chartKey: "line_chart",
+  games: guestGames,
+  players: [astra],
+} as never);
+const guestChartIds = guestState.chartPlayers.map((player) => player.id).sort();
+assert.deepEqual(
+  guestChartIds,
+  ["astra", guestA.id, guestB.id].sort(),
+  "precondition: two same-named guests stay two separate chart players",
+);
+
+assert.deepEqual(
+  buildLineValues(guestState.snapshots, guestA.id, METRIC, "raw"),
+  [14, null],
+  "expected the first guest to be absent from the second game, not 0",
+);
+assert.deepEqual(
+  buildLineValues(guestState.snapshots, guestB.id, METRIC, "raw"),
+  [null, 3],
+  "expected the second guest to be absent from the first game, not 0",
+);
+
+const guestBump = buildBumpChartModel({
+  players: guestState.chartPlayers,
+  data: guestState.snapshots,
+  metricKey: METRIC,
+});
+assert.deepEqual(
+  rowFor(guestBump.series, "astra").ranks,
+  [2, 1],
+  "expected Astra to be ranked only against the guest who was in each game",
+);
+assert.deepEqual(
+  rowFor(guestBump.series, guestA.id).ranks,
+  [1, null],
+  "expected the first guest to have no rank in the game they were not in",
+);
+
+const guestConsistency = buildConsistencyBandModel({
+  players: guestState.chartPlayers,
+  data: guestState.snapshots,
+  metricKey: METRIC,
+});
+assert.deepEqual(
+  rowFor(guestConsistency.series, guestA.id).values,
+  [14],
+  "expected a guest's band to hold only their one game",
+);
+assert.equal(
+  guestConsistency.mostStable?.playerId,
+  "astra",
+  "expected a one-game guest never to be Most Stable",
+);
+
 console.log("chart-absent-games.test.ts passed");
