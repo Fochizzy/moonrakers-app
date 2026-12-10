@@ -245,10 +245,11 @@ export function resolveBaseMetric(
       return turns > 0 ? directPrestige / turns : 0;
     case "contractSuccessRate":
       return safeDivide(contracts, contracts + failures) * 100;
+    // Same as the server's get_chart_dataset snapshot and the shared reader.
     case "netPrestige":
-      return totalPrestige - assistPrestigeSent;
+      return totalPrestige;
     case "supportBalance":
-      return assistPrestigeReceived - assistPrestigeSent;
+      return assistPrestigeReceived - directPrestige;
     case "elo":
       return elo;
     case "eloDelta":

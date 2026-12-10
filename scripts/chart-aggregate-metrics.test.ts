@@ -1,7 +1,8 @@
 // Runs the bar chart and scatter models, and the three metric readers, on a
 // small fixture. Checks that rates are pooled rather than added up across
 // games, that a charted player with no games is left out rather than drawn
-// at 0, and that netPrestige / supportBalance mean the same on every chart.
+// at 0, and that every reader computes netPrestige / supportBalance as the
+// server does.
 import assert from "node:assert/strict";
 
 import {
@@ -96,30 +97,36 @@ approx(scatter[0]?.y ?? NaN, 4 / 3, "expected Astra's contracts averaged over 3 
 assert.equal(scatter[1]?.gamesPlayed, 1, "expected Bolt's point to cover 1 game");
 assert.equal(scatter[1]?.index, 1, "expected the point to keep its player's position");
 
-// --- netPrestige / supportBalance agree across the three readers -------------
+// --- netPrestige / supportBalance match the server on every reader -----------
 
-const entry = {
+// The server's get_chart_dataset snapshot (migration 20261204141330) writes
+// netPrestige = prestige and supportBalance = received - direct alongside
+// the components. Each reader, working from the components alone, must
+// arrive at the server's values. assistPrestigeSent is present so a reader
+// that subtracted it would be caught.
+const serverValues = { netPrestige: 16, supportBalance: 4 - 10 };
+const components = {
   directPrestige: 10,
   assistPrestigeReceived: 4,
   assistPrestigeSent: 3,
   objectivePrestige: 2,
 };
 const readers = {
-  shared: (key: string) => getChartMetricValue(entry, key),
-  bar: (key: string) => resolveBaseMetric(entry, key),
-  heatmap: (key: string) => resolveMetricValue(entry, key),
+  shared: (key: string) => getChartMetricValue(components, key),
+  bar: (key: string) => resolveBaseMetric(components, key),
+  heatmap: (key: string) => resolveMetricValue(components, key),
 };
 for (const [name, read] of Object.entries(readers)) {
   assert.equal(read("totalPrestige"), 16, `expected the ${name} reader's total prestige to be 16`);
   assert.equal(
     read("netPrestige"),
-    13,
-    `expected the ${name} reader's net prestige to be total minus assist prestige given`,
+    serverValues.netPrestige,
+    `expected the ${name} reader's net prestige to match the server (total prestige)`,
   );
   assert.equal(
     read("supportBalance"),
-    1,
-    `expected the ${name} reader's support balance to be received minus given`,
+    serverValues.supportBalance,
+    `expected the ${name} reader's support balance to match the server (received - direct)`,
   );
 }
 

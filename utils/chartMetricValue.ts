@@ -58,11 +58,6 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
     toChartNumber(source.assistsReceived) ||
     toChartNumber(source.assistIn);
 
-  // Assist prestige that went to the players who helped on this player's turns.
-  const assistPrestigeSent =
-    toChartNumber(source.assistPrestigeSent) ||
-    toChartNumber(source.assistsSent);
-
   const objectivePrestige =
     toChartNumber(source.objectivePrestige) ||
     toChartNumber(source.objectiveCount);
@@ -128,13 +123,13 @@ export function getChartMetricValue(entry: unknown, statKey: string): number {
       const attempts = contracts + failures;
       return attempts > 0 ? (contracts / attempts) * 100 : 0;
     }
-    // Same definitions as the bar chart, heatmap and assist network:
-    // net = total prestige minus assist prestige given to helpers;
-    // balance = assist prestige received minus assist prestige given.
+    // These two match the server's get_chart_dataset snapshot (migration
+    // 20261204141330), as do the bar chart and heatmap readers:
+    // net = total prestige; balance = prestige from help minus own direct.
     case 'netPrestige':
-      return totalPrestige - assistPrestigeSent;
+      return totalPrestige;
     case 'supportBalance':
-      return assistPrestigeReceived - assistPrestigeSent;
+      return assistPrestigeReceived - directPrestige;
     default:
       return toChartNumber(source[statKey]);
   }

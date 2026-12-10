@@ -234,10 +234,11 @@ export function resolveMetricValue(
       return turns > 0 ? directPrestige / turns : 0;
     case "contractSuccessRate":
       return safeDivide(contracts, contracts + failures) * 100;
+    // Same as the server's get_chart_dataset snapshot and the shared reader.
     case "netPrestige":
-      return totalPrestige - assistPrestigeSent;
+      return totalPrestige;
     case "supportBalance":
-      return assistPrestigeReceived - assistPrestigeSent;
+      return assistPrestigeReceived - directPrestige;
     case "elo":
       // Ratings start at 0, so 0 is a real value; fall back only when missing.
       return Number.isFinite(Number(record?.elo))
