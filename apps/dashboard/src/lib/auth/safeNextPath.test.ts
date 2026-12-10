@@ -6,7 +6,7 @@ describe("safeNextPath", () => {
   it.each([
     ["/", "/"],
     ["/stats", "/stats"],
-    ["/charts/relationship_graph?focusPlayerId=izzy#top", "/charts/relationship_graph?focusPlayerId=izzy#top"],
+    ["/charts/relationship_graph?focusPlayerId=p-1#top", "/charts/relationship_graph?focusPlayerId=p-1#top"],
     ["/a/../stats", "/stats"],
     // Encoded slashes stay inside the path; browsers do not decode them into
     // an authority.

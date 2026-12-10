@@ -27,7 +27,7 @@ vi.mock("../supabase/server", () => ({
       select: () => ({
         eq: () => ({
           maybeSingle: async () => ({
-            data: { id: "user-1", player_name: "Izzy" },
+            data: { id: "user-1", player_name: "Rook" },
             error: null,
           }),
         }),

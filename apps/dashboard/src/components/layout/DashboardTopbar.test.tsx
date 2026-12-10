@@ -59,8 +59,8 @@ describe("DashboardTopbar", () => {
       <DashboardTopbar
         favoriteColor={null}
         playerOptions={[]}
-        profileName="Izzy"
-        signedInPlayerId="izzy"
+        profileName="Rook"
+        signedInPlayerId="p-1"
       />,
     );
 

@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   cookieNames: [] as string[],
   exchangeError: null as Error | null,
   user: { id: "user-1" } as { id: string } | null,
-  profile: { id: "user-1", player_name: "Izzy" } as Record<string, unknown> | null,
+  profile: { id: "user-1", player_name: "Rook" } as Record<string, unknown> | null,
   exchangeCodeForSession: undefined as unknown as ReturnType<typeof vi.fn>,
 }));
 
@@ -44,7 +44,7 @@ beforeEach(() => {
   state.cookieNames = [];
   state.exchangeError = null;
   state.user = { id: "user-1" };
-  state.profile = { id: "user-1", player_name: "Izzy" };
+  state.profile = { id: "user-1", player_name: "Rook" };
   state.exchangeCodeForSession = vi.fn(async () => ({
     error: state.exchangeError,
   }));
@@ -88,7 +88,7 @@ describe("auth callback: next", () => {
   // Written exactly as they would appear in a crafted link.
   it.each([
     ["/stats", "/stats"],
-    ["%2Fcharts%2Felo%3FfocusPlayerId%3Dizzy", "/charts/elo?focusPlayerId=izzy"],
+    ["%2Fcharts%2Felo%3FfocusPlayerId%3Dp-1", "/charts/elo?focusPlayerId=p-1"],
     ["https://evil.example/phish", "/"],
     ["https%3A%2F%2Fevil.example", "/"],
     ["//evil.example", "/"],
