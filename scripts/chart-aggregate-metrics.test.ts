@@ -14,7 +14,13 @@ import {
 import { buildScatterPoints } from "../components/charts/efficiencyFailureScatterPoints.ts";
 import { resolveMetricValue } from "../components/charts/heatmapMatrixModel.ts";
 import { getChartMetricValue } from "../utils/chartMetricValue.ts";
-import { buildUnifiedSnapshots, collectUnifiedGames } from "../utils/charts.ts";
+import {
+  buildReplaySnapshotsFromGame,
+  buildUnifiedSnapshots,
+  canonicalizeGames,
+  collectUnifiedGames,
+} from "../utils/charts.ts";
+import { normalizeGameWithComputedTotals } from "../utils/gameTotals.ts";
 import { buildPlayerMetrics } from "../utils/playerMetrics.ts";
 import buildOverallPlayerRow from "../utils/buildOverallPlayerRow.ts";
 import { getAssistEfficiency, getDirectEfficiency } from "../engine/gameEngine.ts";
@@ -196,6 +202,74 @@ const efficiencySnapshot = buildUnifiedSnapshots(
 )[0]?.snapshot?.astra as Record<string, number> | undefined;
 assert.equal(efficiencySnapshot?.directEfficiency, 2.5, "expected the snapshot's direct efficiency per contract");
 assert.equal(efficiencySnapshot?.assistEfficiency, 2, "expected the snapshot's assist efficiency per assist");
+
+// Canonicalising merges a player's seats (here Astra under two ids). The
+// merged totals must be per contract / per assist over the combined
+// components: 10 direct over 4 contracts, 6 received over 2 assists. Both
+// seats carry per-turn values that must not survive.
+const [canonicalGame] = canonicalizeGames(
+  collectUnifiedGames({
+    games: [
+      {
+        id: "game-merge",
+        createdAt: 1_000,
+        players: [
+          { id: "astra", name: "Astra" },
+          { id: "astra-old-seat", name: "Astra" },
+        ],
+        rounds: [],
+        timeline: [],
+        totals: {
+          astra: {
+            directPrestige: 6, contracts: 2, assistPrestigeReceived: 2, assists: 1, turns: 3,
+            directEfficiency: 2, assistEfficiency: 2 / 3,
+          },
+          "astra-old-seat": {
+            directPrestige: 4, contracts: 2, assistPrestigeReceived: 4, assists: 1, turns: 2,
+            directEfficiency: 2, assistEfficiency: 2,
+          },
+        },
+      },
+    ],
+  } as never),
+  [{ id: "astra", name: "Astra" }] as never,
+) as Array<{ totals: Record<string, Record<string, number>> }>;
+assert.deepEqual(Object.keys(canonicalGame?.totals ?? {}), ["astra"], "precondition: the two seats merge");
+assert.equal(canonicalGame?.totals.astra?.directEfficiency, 2.5, "expected merged direct efficiency per contract");
+assert.equal(canonicalGame?.totals.astra?.assistEfficiency, 3, "expected merged assist efficiency per assist");
+
+// The single-game replay builds a snapshot per turn from the rounds. Astra
+// scores 6 then 4 over two turns but completes one contract, and gives one
+// assist; Bolt's assist gives Astra 3. Per turn would read 5 and 1.5.
+const replayGame = collectUnifiedGames({
+  games: [
+    normalizeGameWithComputedTotals({
+      id: "game-replay",
+      players: [
+        { id: "astra", name: "Astra" },
+        { id: "bolt", name: "Bolt" },
+      ],
+      rounds: [
+        {
+          id: "r1", playerId: "astra", prestige: 6, contracts: 1, metaType: "main",
+          assistRecipients: { bolt: 1 }, assistPrestigeRecipients: { bolt: 2 },
+        },
+        {
+          id: "r2", playerId: "bolt", prestige: 4, contracts: 1, metaType: "main",
+          assistRecipients: { astra: 1 }, assistPrestigeRecipients: { astra: 3 },
+        },
+        { id: "r3", playerId: "astra", prestige: 4, contracts: 0, metaType: "main" },
+      ],
+    } as never),
+  ],
+} as never)[0];
+const replayFinal = buildReplaySnapshotsFromGame(replayGame).at(-1)?.snapshot?.astra as
+  | Record<string, number>
+  | undefined;
+assert.equal(replayFinal?.contracts, 1, "precondition: the replay counts one contract for Astra");
+assert.equal(replayFinal?.assists, 1, "precondition: the replay counts one assist given by Astra");
+assert.equal(replayFinal?.directEfficiency, 10, "expected replay direct efficiency per contract");
+assert.equal(replayFinal?.assistEfficiency, 3, "expected replay assist efficiency per assist");
 
 // The compare screens' player row (Overall Efficiency falls back to its
 // `efficiency`). A player who scores partly from objectives: the engine
