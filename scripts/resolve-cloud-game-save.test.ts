@@ -138,17 +138,17 @@ const correction = resolveCloudGameSaveState({
     id: "correction-draft",
     correctingGameId: "saved-game",
     groupName: "Friday Crew",
-    players: [{ id: GREG_ID, name: "Greg" }, { id: IZZY_ID, name: "Izzy" }],
-    totals: { [GREG_ID]: { score: 14 } },
+    players: [{ id: GLEN_ID, name: "Glen" }, { id: IRIS_ID, name: "Iris" }],
+    totals: { [GLEN_ID]: { score: 14 } },
   },
-  winnerId: GREG_ID,
-  playerDirectory: [{ id: "44444444-4444-4444-8444-444444444444", name: "Greg" }, playerDirectory[1]!],
-  groupDirectory: [{ id: FRIDAY_CREW_ID, name: "Friday Crew", playerIds: [GREG_ID, IZZY_ID] }],
+  winnerId: GLEN_ID,
+  playerDirectory: [{ id: "44444444-4444-4444-8444-444444444444", name: "Glen" }, playerDirectory[1]!],
+  groupDirectory: [{ id: FRIDAY_CREW_ID, name: "Friday Crew", playerIds: [GLEN_ID, IRIS_ID] }],
 });
 assert.deepEqual(correction.unresolvedPlayerNames, []);
-assert.deepEqual(correction.activeGame.players.map((player) => player.id), [GREG_ID, IZZY_ID]);
-assert.equal(correction.winnerId, GREG_ID);
-assert.equal(correction.activeGame.totals?.[GREG_ID]?.score, 14);
+assert.deepEqual(correction.activeGame.players.map((player) => player.id), [GLEN_ID, IRIS_ID]);
+assert.equal(correction.winnerId, GLEN_ID);
+assert.equal(correction.activeGame.totals?.[GLEN_ID]?.score, 14);
 assert.equal(correction.activeGame.groupId, undefined);
 assert.equal(correction.createGroupRequest, null);
 
