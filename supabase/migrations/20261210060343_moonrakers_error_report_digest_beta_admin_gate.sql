@@ -18,6 +18,7 @@
 --
 -- Only the gate changes. The rest of the body is copied verbatim from
 -- 20260816110000_moonrakers_error_report_digest.sql (live as 20260816093648).
+-- The last block also removes the default PUBLIC grant from the gate itself.
 
 create or replace function public.get_error_report_digest()
 returns jsonb
@@ -81,3 +82,14 @@ $$;
 -- matches the surface set by moonrakers_lock_rpc_surface.
 revoke all on function public.get_error_report_digest() from public, anon;
 grant execute on function public.get_error_report_digest() to authenticated, service_role;
+
+-- private.is_beta_admin() still holds Postgres's default EXECUTE grant to
+-- PUBLIC. That is harmless while no API role has USAGE on schema private, but
+-- moonrakers_beta_admins_rls already declined to rely on schema usage alone,
+-- and neither does this. Every real caller keeps access:
+--   * the admin RLS policies on beta_access_requests and bug_reports are all
+--     `to authenticated`, and authenticated keeps its own grant below;
+--   * public.is_beta_admin() and public.get_error_report_digest() are
+--     security definer functions owned by postgres, the gate's owner.
+revoke all on function private.is_beta_admin() from public, anon;
+grant execute on function private.is_beta_admin() to authenticated;
