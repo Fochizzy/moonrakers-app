@@ -55,7 +55,10 @@ for (const helper of [
 ]) {
   assert.match(
     helperSource,
-    new RegExp(`create or replace function\\s+${helper.replace(/\./g, "\\.")}`, "i"),
+    new RegExp(
+      `create or replace function\\s+${helper.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      "i",
+    ),
     `expected the cluster restore to recreate ${helper}`,
   );
 }

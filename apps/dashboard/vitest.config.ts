@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { defineConfig, type Plugin } from "vitest/config";
+import { configDefaults, defineConfig, type Plugin } from "vitest/config";
 
 const dashboardRoot = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(dashboardRoot, "..", "..");
@@ -85,6 +85,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // tests/e2e holds Playwright specs; they run under `npm run e2e`, not here.
+    exclude: [...configDefaults.exclude, "tests/e2e/**"],
     setupFiles: ["src/test/setup.ts"],
   },
   resolve: {
