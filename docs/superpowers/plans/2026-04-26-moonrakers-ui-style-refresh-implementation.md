@@ -12,65 +12,65 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\ui-style-background-policy.test.cjs`
+- Create: `scripts/ui-style-background-policy.test.cjs`
   - Regression for background preset wiring, selective icon usage contracts, and no-repeat copy markers.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\ui-style-above-the-fold.test.cjs`
+- Create: `scripts/ui-style-above-the-fold.test.cjs`
   - Source-level regression for compact auth/home/hub layouts and reduced hero copy.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\ScreenBackground.tsx`
+- Modify: `components/ui/ScreenBackground.tsx`
   - Add the new background asset mapping and stronger per-preset overlay behavior.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\PageShell.tsx`
+- Modify: `components/ui/PageShell.tsx`
   - Add density and scrolling controls so primary screens can lock to above-the-fold layouts.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\AppHeader.tsx`
+- Modify: `components/ui/AppHeader.tsx`
   - Separate compact utility headers from large hero headers and make subtitles optional by design.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HeroCard.tsx`
+- Modify: `components/ui/HeroCard.tsx`
   - Support compact, art-led, and text-minimal hero patterns without forcing repeated copy.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HubTileCard.tsx`
+- Modify: `components/ui/HubTileCard.tsx`
   - Make icon rendering optional and shift the card toward title-first, meta-second layouts.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\appHubs.ts`
+- Modify: `utils/appHubs.ts`
   - Shorten titles/descriptions so hub tiles can run with less text.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\login.tsx`
+- Modify: `app/login.tsx`
   - Compress the auth stack so the primary action stays above the fold.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\register.tsx`
+- Modify: `app/register.tsx`
   - Reduce vertical copy load and make the form and appearance chooser feel like one screen.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\reset-password.tsx`
+- Modify: `app/reset-password.tsx`
   - Match the compact auth treatment.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
+- Modify: `app/index.tsx`
   - Tighten the `Command`, `Data Center`, and `Hubs` tabs with less repeated explanation.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
+- Modify: `app/analytics.tsx`
   - Turn the analytics launcher into a selective-icon surface with shorter copy.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\players.tsx`
+- Modify: `app/players.tsx`
   - Turn the players hub into a mixed layout where not every destination is icon-led.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`
+- Modify: `app/add-players.tsx`
   - Reduce scroll depth for roster editing and group creation.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\game-setup.tsx`
+- Modify: `app/game-setup.tsx`
   - Keep the drag-order focus but reduce framing text and tighten the first viewport.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`
+- Modify: `app/stats.tsx`
   - Open on metrics and controls instead of stacked explanatory blocks.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\elo.tsx`
+- Modify: `app/elo.tsx`
   - Keep the strongest chart/detail language while removing redundant intros.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\insights.tsx`
+- Modify: `app/insights.tsx`
   - Compress top copy and promote the graphic/stat content.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\definitions.tsx`
+- Modify: `app/definitions.tsx`
   - Make the glossary feel like a reference tool, not a hero page.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\history.tsx`
+- Modify: `app/history.tsx`
   - Reduce top framing and move faster into replay/archive content.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\index.tsx`
+- Modify: `app/charts/index.tsx`
   - Keep the chart-question positioning but trim the visible explanation.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+- Modify: `app/charts/[chartKey].tsx`
   - Make chart detail open directly on chart state with smaller setup framing.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\compare\index.tsx`
+- Modify: `app/charts/compare/index.tsx`
   - Reduce setup verbosity and keep the compare builder more compact.
 
 ### Task 1: Lock The Style Rules With Failing Regressions
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\ui-style-background-policy.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\ui-style-above-the-fold.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\ScreenBackground.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HubTileCard.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\app\login.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
+- Create: `scripts/ui-style-background-policy.test.cjs`
+- Create: `scripts/ui-style-above-the-fold.test.cjs`
+- Test: `components/ui/ScreenBackground.tsx`
+- Test: `components/ui/HubTileCard.tsx`
+- Test: `app/login.tsx`
+- Test: `app/index.tsx`
+- Test: `app/analytics.tsx`
 
 - [ ] **Step 1: Write the background/icon policy regression**
 
@@ -105,8 +105,8 @@ git commit -m "test: lock moonrakers style refresh contracts"
 ### Task 2: Build The Shared Background And Density System
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\ScreenBackground.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\PageShell.tsx`
+- Modify: `components/ui/ScreenBackground.tsx`
+- Modify: `components/ui/PageShell.tsx`
 
 - [ ] **Step 1: Map the new art into shared presets**
 
@@ -146,10 +146,10 @@ git commit -m "feat: add shared moonrakers background and density system"
 ### Task 3: Make Header, Hero, And Hub Tiles Text-Minimal By Default
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\AppHeader.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HeroCard.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HubTileCard.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\appHubs.ts`
+- Modify: `components/ui/AppHeader.tsx`
+- Modify: `components/ui/HeroCard.tsx`
+- Modify: `components/ui/HubTileCard.tsx`
+- Modify: `utils/appHubs.ts`
 
 - [ ] **Step 1: Split header behavior into compact and hero modes**
 
@@ -203,12 +203,12 @@ git commit -m "feat: make moonrakers ui primitives text-minimal"
 ### Task 4: Compress Auth And Home Into Above-The-Fold Screens
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\login.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\register.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\reset-password.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\add-players.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\game-setup.tsx`
+- Modify: `app/login.tsx`
+- Modify: `app/register.tsx`
+- Modify: `app/reset-password.tsx`
+- Modify: `app/index.tsx`
+- Modify: `app/add-players.tsx`
+- Modify: `app/game-setup.tsx`
 
 - [ ] **Step 1: Tighten auth framing**
 
@@ -251,8 +251,8 @@ git commit -m "feat: compress auth home and setup screens"
 ### Task 5: Rebuild The Hubs Around Selective Graphics
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\players.tsx`
+- Modify: `app/analytics.tsx`
+- Modify: `app/players.tsx`
 
 - [ ] **Step 1: Make `analytics.tsx` graphic-first**
 
@@ -291,14 +291,14 @@ git commit -m "feat: rebuild moonrakers hubs with selective graphics"
 ### Task 6: Compress Deep Data And Reference Screens
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\elo.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\insights.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\definitions.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\history.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\index.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\compare\index.tsx`
+- Modify: `app/stats.tsx`
+- Modify: `app/elo.tsx`
+- Modify: `app/insights.tsx`
+- Modify: `app/definitions.tsx`
+- Modify: `app/history.tsx`
+- Modify: `app/charts/index.tsx`
+- Modify: `app/charts/[chartKey].tsx`
+- Modify: `app/charts/compare/index.tsx`
 
 - [ ] **Step 1: Remove redundant intros**
 
@@ -348,13 +348,13 @@ git commit -m "feat: compress moonrakers data and reference screens"
 
 **Files:**
 - Verify only:
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\login.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\register.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\players.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\game-setup.tsx`
-  - `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+  - `app/login.tsx`
+  - `app/register.tsx`
+  - `app/index.tsx`
+  - `app/analytics.tsx`
+  - `app/players.tsx`
+  - `app/game-setup.tsx`
+  - `app/charts/[chartKey].tsx`
 
 - [ ] **Step 1: Run the regression scripts**
 
@@ -404,7 +404,7 @@ git commit -m "chore: verify moonrakers style refresh"
 
 ## Execution Handoff
 
-Plan complete and saved to `C:\Users\izzyh\Desktop\moonrakers-app\docs\superpowers\plans\2026-04-26-moonrakers-ui-style-refresh-implementation.md`. Two execution options:
+Plan complete and saved to `docs/superpowers/plans/2026-04-26-moonrakers-ui-style-refresh-implementation.md`. Two execution options:
 
 1. Subagent-Driven (recommended) - I dispatch a fresh subagent per task, review between tasks, fast iteration
 2. Inline Execution - Execute tasks in this session using executing-plans, batch execution with checkpoints

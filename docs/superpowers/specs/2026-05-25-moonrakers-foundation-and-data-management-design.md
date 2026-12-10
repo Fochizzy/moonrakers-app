@@ -51,16 +51,16 @@ The recent analytics/profile refactor made the analytics surfaces much more cohe
 
 The biggest route files are still:
 
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx)
-- [app/charts/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/index.tsx)
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx)
-- [app/player-profile/[playerId].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/[playerId].tsx)
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx)
-- [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx)
-- [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx)
-- [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts)
+- [app/game.tsx](../../../app/game.tsx)
+- [app/charts/index.tsx](../../../app/charts/index.tsx)
+- [app/add-players.tsx](../../../app/add-players.tsx)
+- [app/player-profile/[playerId].tsx](../../../app/player-profile/[playerId].tsx)
+- [app/stats.tsx](../../../app/stats.tsx)
+- [app/game-setup.tsx](../../../app/game-setup.tsx)
+- [app/history.tsx](../../../app/history.tsx)
+- [store/useStore.ts](../../../store/useStore.ts)
 
-The gameplay flow is especially concentrated. [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx) currently mixes:
+The gameplay flow is especially concentrated. [app/game.tsx](../../../app/game.tsx) currently mixes:
 
 - active-game rendering
 - turn mutation and round construction
@@ -69,9 +69,9 @@ The gameplay flow is especially concentrated. [app/game.tsx](C:/Users/izzyh/Desk
 - cloud hydration refresh
 - local animation and UI-state behavior
 
-The setup flow is similarly spread across [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx), [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx), and [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts), with player/group selection, profile setup, turn-order preparation, and active-game bootstrapping all crossing route boundaries.
+The setup flow is similarly spread across [app/add-players.tsx](../../../app/add-players.tsx), [app/game-setup.tsx](../../../app/game-setup.tsx), and [store/useStore.ts](../../../store/useStore.ts), with player/group selection, profile setup, turn-order preparation, and active-game bootstrapping all crossing route boundaries.
 
-The history/data-management flow is powerful but fragmented. [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx) currently owns:
+The history/data-management flow is powerful but fragmented. [app/history.tsx](../../../app/history.tsx) currently owns:
 
 - history listing
 - filtering and sorting
@@ -80,7 +80,7 @@ The history/data-management flow is powerful but fragmented. [app/history.tsx](C
 - delete-game actions
 - migration-related user messaging
 
-The chart layer is more honest than before, but still structurally mixed. [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/[chartKey].tsx) can render:
+The chart layer is more honest than before, but still structurally mixed. [app/charts/[chartKey].tsx](../../../app/charts/[chartKey].tsx) can render:
 
 - server-authored chart data
 - Supabase-backed fallback data
@@ -90,12 +90,12 @@ That provenance is surfaced in parts of the UI, but the route still mixes proven
 
 The styling layer is also concentrated in several very large helpers and components:
 
-- [utils/compareStyles.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/compareStyles.ts)
-- [components/ColorPlayerCard.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/ColorPlayerCard.tsx)
-- [components/charts/compare/ConditionalComparisonCard.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/compare/ConditionalComparisonCard.tsx)
-- [components/charts/Sparkline.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/Sparkline.tsx)
+- [utils/compareStyles.ts](../../../utils/compareStyles.ts)
+- [components/ColorPlayerCard.tsx](../../../components/ColorPlayerCard.tsx)
+- [components/charts/compare/ConditionalComparisonCard.tsx](../../../components/charts/compare/ConditionalComparisonCard.tsx)
+- [components/charts/Sparkline.tsx](../../../components/charts/Sparkline.tsx)
 
-Finally, the repo already has strong focused regression coverage through the [scripts](C:/Users/izzyh/Desktop/moonrakers-app/scripts) suite, but it does not yet have one critical-path integration-style path that spans setup, save, history, profile, and charts together.
+Finally, the repo already has strong focused regression coverage through the [scripts](../../../scripts) suite, but it does not yet have one critical-path integration-style path that spans setup, save, history, profile, and charts together.
 
 ## Recommended Architecture
 
@@ -143,11 +143,11 @@ Recommended responsibilities:
 
 This means:
 
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx) becomes a route that renders sections and dispatches controller actions.
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx) becomes a route that manages player/group selection through dedicated setup hooks rather than inline orchestration.
-- [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx) becomes a route-level renderer over a narrower turn-order/setup model.
+- [app/game.tsx](../../../app/game.tsx) becomes a route that renders sections and dispatches controller actions.
+- [app/add-players.tsx](../../../app/add-players.tsx) becomes a route that manages player/group selection through dedicated setup hooks rather than inline orchestration.
+- [app/game-setup.tsx](../../../app/game-setup.tsx) becomes a route-level renderer over a narrower turn-order/setup model.
 
-The current engine helpers in [engine/gameEngine](C:/Users/izzyh/Desktop/moonrakers-app/engine) remain the scoring core. This initiative wraps them in clearer session-level orchestration instead of rewriting scoring logic.
+The current engine helpers in [engine/gameEngine](../../../engine) remain the scoring core. This initiative wraps them in clearer session-level orchestration instead of rewriting scoring logic.
 
 ### 2. Shared App Status Layer
 
@@ -183,7 +183,7 @@ This model should be consumable by gameplay, history, and analytics surfaces so 
 
 ### 3. History, Backup, Import, And Migration Surface
 
-Refactor [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx) into a clearer data-management route with explicit sections:
+Refactor [app/history.tsx](../../../app/history.tsx) into a clearer data-management route with explicit sections:
 
 - `history overview`
 - `filters and search`
@@ -201,7 +201,7 @@ Move orchestration into a dedicated controller or hook that owns:
 - delete-game execution
 - filter and sort state
 
-The import path under [lib/migration/importBackupFromPicker.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/migration/importBackupFromPicker.ts) stays the execution layer, but the route should render stronger outcomes:
+The import path under [lib/migration/importBackupFromPicker.ts](../../../lib/migration/importBackupFromPicker.ts) stays the execution layer, but the route should render stronger outcomes:
 
 - completed
 - completed with warnings
@@ -230,9 +230,9 @@ The detail route should decide provenance before it renders page sections, rathe
 
 - the server-authored dataset fetch
 - Supabase fallback shaping
-- local device fallback shaping via [utils/chartDetailLocalData.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/chartDetailLocalData.ts)
+- local device fallback shaping via [utils/chartDetailLocalData.ts](../../../utils/chartDetailLocalData.ts)
 
-This keeps [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/[chartKey].tsx) honest and easier to reason about, while preserving the existing fallback resilience.
+This keeps [app/charts/[chartKey].tsx](../../../app/charts/[chartKey].tsx) honest and easier to reason about, while preserving the existing fallback resilience.
 
 ### 5. Chart And Card Visual System
 
@@ -325,10 +325,10 @@ Target direction:
 
 Focus files:
 
-- [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx)
-- [app/add-players.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/add-players.tsx)
-- [app/game-setup.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game-setup.tsx)
-- [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts)
+- [app/game.tsx](../../../app/game.tsx)
+- [app/add-players.tsx](../../../app/add-players.tsx)
+- [app/game-setup.tsx](../../../app/game-setup.tsx)
+- [store/useStore.ts](../../../store/useStore.ts)
 
 Expected outputs:
 
@@ -356,8 +356,8 @@ Expected outputs:
 
 Focus files:
 
-- [app/history.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/history.tsx)
-- [lib/migration](C:/Users/izzyh/Desktop/moonrakers-app/lib/migration)
+- [app/history.tsx](../../../app/history.tsx)
+- [lib/migration](../../../lib/migration)
 - backup/import helpers
 
 Expected outputs:
@@ -370,9 +370,9 @@ Expected outputs:
 
 Focus files:
 
-- [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/[chartKey].tsx)
-- [utils/chartDetailLocalData.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/chartDetailLocalData.ts)
-- [utils/compareStyles.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/compareStyles.ts)
+- [app/charts/[chartKey].tsx](../../../app/charts/[chartKey].tsx)
+- [utils/chartDetailLocalData.ts](../../../utils/chartDetailLocalData.ts)
+- [utils/compareStyles.ts](../../../utils/compareStyles.ts)
 - chart compare/render components
 
 Expected outputs:
@@ -385,8 +385,8 @@ Expected outputs:
 
 Focus files:
 
-- [scripts](C:/Users/izzyh/Desktop/moonrakers-app/scripts)
-- optional package-script additions in [package.json](C:/Users/izzyh/Desktop/moonrakers-app/package.json)
+- [scripts](../../../scripts)
+- optional package-script additions in [package.json](../../../package.json)
 
 Expected outputs:
 

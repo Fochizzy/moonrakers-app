@@ -70,8 +70,8 @@ describe("loadDashboardHome", () => {
     requireDashboardAccessMock.mockResolvedValue({
       supabase: createSupabase({
         id: "focused-player-id",
-        player_name: "Corey",
-        display_name: "Corey",
+        player_name: "Cyrus",
+        display_name: "Cyrus",
       }),
       userId: "viewer-profile-id",
       profile: { id: "viewer-profile-id", player_name: "Fochizzy" },
@@ -88,7 +88,7 @@ describe("loadDashboardHome", () => {
       focusPlayerId: "focused-player-id",
     });
     expect(result.focusPlayerId).toBe("focused-player-id");
-    expect(result.focusProfileName).toBe("Corey");
+    expect(result.focusProfileName).toBe("Cyrus");
   });
 
   it("falls back to the signed-in profile when no focus player is selected", async () => {

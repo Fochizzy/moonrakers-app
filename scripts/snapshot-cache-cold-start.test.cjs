@@ -86,7 +86,7 @@ const { clearCache } = require("../utils/storage/storage.ts");
 const PROFILE_A = "ff4d1f2b-5b12-4b38-90a6-469257356d7e";
 const PROFILE_B = "1bfad68a-e8aa-4b5b-ae59-bfbffcc5e2b8";
 
-const players = [{ id: PROFILE_A, name: "Izzy" }];
+const players = [{ id: PROFILE_A, name: "Iris" }];
 const groups = [{ id: "group-1", name: "Crew", playerIds: [PROFILE_A] }];
 const games = [
   { id: "7f3f5db1-daa0-4e60-ae13-c532e60f3ced", createdAt: 1, players },

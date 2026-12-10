@@ -35,7 +35,7 @@ describe("ChartRenderer", () => {
             ],
             metricKey: "failures",
             primaryLabel: "Fochizzy",
-            comparisonLabel: "Corey",
+            comparisonLabel: "Cyrus",
           },
         }}
       />,
@@ -44,7 +44,7 @@ describe("ChartRenderer", () => {
     expect(screen.getByText("X: Shared Game")).toBeInTheDocument();
     expect(screen.getByText("Y: Failures")).toBeInTheDocument();
     expect(screen.getByText("Fochizzy")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
+    expect(screen.getByText("Cyrus")).toBeInTheDocument();
   });
 
   it("routes sparkline datasets into the sparkline renderer family", () => {
@@ -66,7 +66,7 @@ describe("ChartRenderer", () => {
             ],
             metricKey: "assistEfficiency",
             primaryLabel: "Fochizzy",
-            comparisonLabel: "Corey",
+            comparisonLabel: "Cyrus",
           },
         }}
       />,
@@ -121,7 +121,7 @@ describe("ChartRenderer", () => {
                   },
                   "rival-player": {
                     score: 9,
-                    playerName: "Corey",
+                    playerName: "Cyrus",
                   },
                 },
               },
@@ -134,14 +134,14 @@ describe("ChartRenderer", () => {
                   },
                   "rival-player": {
                     score: 11,
-                    playerName: "Corey",
+                    playerName: "Cyrus",
                   },
                 },
               },
             ],
             players: [
               { id: "focus-player", name: "Fochizzy", color: "#3B82F6" },
-              { id: "rival-player", name: "Corey", color: "#A855F7" },
+              { id: "rival-player", name: "Cyrus", color: "#A855F7" },
             ],
             statKey: "score",
             selectedPlayerIds: ["focus-player", "rival-player"],
@@ -188,22 +188,22 @@ describe("ChartRenderer", () => {
           data: {
             players: [
               { id: "fochizzy", name: "Fochizzy", color: "#3B82F6" },
-              { id: "greg", name: "GregMTG", color: "#14B8A6" },
-              { id: "corey", name: "Corey", color: "#F59E0B" },
+              { id: "glen", name: "GregMTG", color: "#14B8A6" },
+              { id: "cyrus", name: "Cyrus", color: "#F59E0B" },
             ],
             relationships: [
               {
-                id: "fochizzy-greg",
+                id: "fochizzy-glen",
                 from: "fochizzy",
-                to: "greg",
+                to: "glen",
                 label: "Fochizzy → GregMTG",
                 weight: 4,
               },
               {
-                id: "greg-corey",
-                from: "greg",
-                to: "corey",
-                label: "GregMTG -> Corey",
+                id: "glen-cyrus",
+                from: "glen",
+                to: "cyrus",
+                label: "GregMTG -> Cyrus",
                 weight: 2,
               },
             ],
@@ -216,7 +216,7 @@ describe("ChartRenderer", () => {
     expect(screen.getByLabelText("Assist network diagram")).toBeInTheDocument();
     expect(screen.getByText("Fochizzy")).toBeInTheDocument();
     expect(screen.getByText("GregMTG")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
+    expect(screen.getByText("Cyrus")).toBeInTheDocument();
     expect(screen.getAllByText("Fochizzy → GregMTG")).toHaveLength(2);
     expect(screen.queryByText("Network Family")).not.toBeInTheDocument();
   });
@@ -232,20 +232,20 @@ describe("ChartRenderer", () => {
           data: {
             nodes: [
               { id: "fochizzy", label: "Fochizzy", color: "#3B82F6" },
-              { id: "greg", label: "GregMTG", color: "#14B8A6" },
-              { id: "corey", label: "Corey", color: "#F59E0B" },
+              { id: "glen", label: "GregMTG", color: "#14B8A6" },
+              { id: "cyrus", label: "Cyrus", color: "#F59E0B" },
             ],
             edges: [
               {
-                id: "fochizzy__greg",
+                id: "fochizzy__glen",
                 sourceId: "fochizzy",
-                targetId: "greg",
+                targetId: "glen",
                 assistCount: 4,
               },
               {
-                id: "greg__corey",
-                sourceId: "greg",
-                targetId: "corey",
+                id: "glen__cyrus",
+                sourceId: "glen",
+                targetId: "cyrus",
                 assistPrestige: 2,
               },
             ],
@@ -257,7 +257,7 @@ describe("ChartRenderer", () => {
     expect(screen.getByLabelText("Assist network diagram")).toBeInTheDocument();
     expect(screen.getByText("Fochizzy")).toBeInTheDocument();
     expect(screen.getByText("GregMTG")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
+    expect(screen.getByText("Cyrus")).toBeInTheDocument();
     expect(screen.getAllByText("Fochizzy → GregMTG")).toHaveLength(2);
   });
 
@@ -272,21 +272,21 @@ describe("ChartRenderer", () => {
           data: {
             nodes: [
               { id: "fochizzy", label: "Fochizzy", color: "#3B82F6" },
-              { id: "greg", label: "GregMTG", color: "#14B8A6" },
-              { id: "corey", label: "Corey", color: "#F59E0B" },
+              { id: "glen", label: "GregMTG", color: "#14B8A6" },
+              { id: "cyrus", label: "Cyrus", color: "#F59E0B" },
             ],
             links: [
               {
-                id: "fochizzy__greg",
+                id: "fochizzy__glen",
                 source: "fochizzy",
-                target: "greg",
+                target: "glen",
                 value: 1.5,
                 labelText: "1.5/game",
               },
               {
-                id: "greg__corey",
-                source: "greg",
-                target: "corey",
+                id: "glen__cyrus",
+                source: "glen",
+                target: "cyrus",
                 value: 0.8,
                 labelText: "0.8/game",
               },
@@ -299,7 +299,7 @@ describe("ChartRenderer", () => {
     expect(screen.getByLabelText("Assist network diagram")).toBeInTheDocument();
     expect(screen.getByText("Fochizzy")).toBeInTheDocument();
     expect(screen.getByText("GregMTG")).toBeInTheDocument();
-    expect(screen.getByText("Corey")).toBeInTheDocument();
+    expect(screen.getByText("Cyrus")).toBeInTheDocument();
     expect(screen.getAllByText("Fochizzy → GregMTG")).toHaveLength(2);
   });
 });

@@ -31,23 +31,23 @@ const utils = require(path.join(
 
 const resolvedFromSummary = utils.resolveHeatmapGridRow(
   {
-    id: "greg",
-    shortLabel: "Greg",
+    id: "glen",
+    shortLabel: "Glen",
     summary: { average: 10, peak: 15, latest: 8, consistency: 3 },
     cells: [],
   },
   "#a855f7"
 );
 
-assert.equal(resolvedFromSummary.name, "Greg");
+assert.equal(resolvedFromSummary.name, "Glen");
 assert.equal(resolvedFromSummary.averageRaw, 10);
 assert.equal(resolvedFromSummary.peakRaw, 15);
 assert.equal(resolvedFromSummary.latestRaw, 8);
 
 const preservedExplicitFields = utils.resolveHeatmapGridRow(
   {
-    id: "james",
-    name: "James",
+    id: "jonah",
+    name: "Jonah",
     colorValue: "#22c55e",
     averageRaw: 12.7,
     peakRaw: 16,

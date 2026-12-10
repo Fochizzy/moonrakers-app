@@ -12,26 +12,26 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\assistContextMetrics.ts`
+- Create: `utils/assistContextMetrics.ts`
   - Pure helper for reconstructing assist events and per-player-per-game assist-context samples.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-context-metrics.test.cjs`
+- Create: `scripts/assist-context-metrics.test.cjs`
   - Red/green coverage for assist event reconstruction and per-game rollups.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playerProfileMoonrakers.ts`
+- Modify: `utils/playerProfileMoonrakers.ts`
   - Add `Assist Context` view-model data derived from the shared helper.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\player\MoonrakersIntelSection.tsx`
+- Modify: `components/player/MoonrakersIntelSection.tsx`
   - Render the new `Assist Context` cards.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-moonrakers.test.cjs`
+- Modify: `scripts/player-profile-moonrakers.test.cjs`
   - Lock the new profile metrics and section labels.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260525013000_moonrakers_insights_assist_context_correlations.sql`
+- Create: `supabase/migrations/20260525013000_moonrakers_insights_assist_context_correlations.sql`
   - Patch `public.get_insights_screen(...)` with the three new victory correlations.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\insights-correlation-sections-migration.test.cjs`
+- Modify: `scripts/insights-correlation-sections-migration.test.cjs`
   - Assert the follow-up migration emits the assist-context correlation rows.
 
 ### Task 1: Shared Assist Context Helper
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\assist-context-metrics.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\utils\assistContextMetrics.ts`
+- Create: `scripts/assist-context-metrics.test.cjs`
+- Create: `utils/assistContextMetrics.ts`
 
 - [ ] Write the failing assist-context helper test.
 - [ ] Run `node .\scripts\assist-context-metrics.test.cjs` and confirm it fails because the helper does not exist yet.
@@ -41,9 +41,9 @@
 ### Task 2: Player Profile Assist Context Section
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\utils\playerProfileMoonrakers.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\player\MoonrakersIntelSection.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\player-profile-moonrakers.test.cjs`
+- Modify: `utils/playerProfileMoonrakers.ts`
+- Modify: `components/player/MoonrakersIntelSection.tsx`
+- Modify: `scripts/player-profile-moonrakers.test.cjs`
 
 - [ ] Extend the profile regression with failing expectations for the new section and values.
 - [ ] Run `node .\scripts\player-profile-moonrakers.test.cjs` and confirm it fails for the new expectations.
@@ -53,8 +53,8 @@
 ### Task 3: Server-Authored Insights Victory Correlations
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260525013000_moonrakers_insights_assist_context_correlations.sql`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\insights-correlation-sections-migration.test.cjs`
+- Create: `supabase/migrations/20260525013000_moonrakers_insights_assist_context_correlations.sql`
+- Modify: `scripts/insights-correlation-sections-migration.test.cjs`
 
 - [ ] Extend the migration regression with failing expectations for the three assist-context correlation labels.
 - [ ] Run `node .\scripts\insights-correlation-sections-migration.test.cjs` and confirm it fails.

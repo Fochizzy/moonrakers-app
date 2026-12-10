@@ -18,14 +18,14 @@ import {
  */
 
 const PLAYERS = [
-  { profileId: "p-greg", name: "Greg", display: "GregMTG", color: "blue", art: 0 },
-  { profileId: "p-corey", name: "Corey", display: "Corey", color: "green", art: 16 },
-  { profileId: "p-izzy", name: "Izzy", display: "Fochizzy", color: "purple", art: 2 },
-  { profileId: "p-james", name: "James", display: "RevLoki", color: "yellow", art: 4 },
+  { profileId: "p-glen", name: "Glen", display: "GregMTG", color: "blue", art: 0 },
+  { profileId: "p-cyrus", name: "Cyrus", display: "Cyrus", color: "green", art: 16 },
+  { profileId: "p-iris", name: "Iris", display: "Fochizzy", color: "purple", art: 2 },
+  { profileId: "p-jonah", name: "Jonah", display: "RevLoki", color: "yellow", art: 4 },
 ];
 
-const FOCUS_ID = "p-izzy";
-const COMPARE_ID = "p-corey";
+const FOCUS_ID = "p-iris";
+const COMPARE_ID = "p-cyrus";
 
 function buildRawGame(gameIndex: number) {
   const gameId = `game-${gameIndex}`;

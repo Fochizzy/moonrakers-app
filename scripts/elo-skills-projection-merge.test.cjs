@@ -52,9 +52,9 @@ const {
 } = require("../lib/cloud/analytics/resolveChartSetupPayload.ts");
 
 const players = [
-  { id: "greg", name: "Greg", color: "blue" },
-  { id: "corey", name: "Corey", color: "orange" },
-  { id: "izzy", name: "Izzy", color: "purple" },
+  { id: "glen", name: "Glen", color: "blue" },
+  { id: "cyrus", name: "Cyrus", color: "orange" },
+  { id: "iris", name: "Iris", color: "purple" },
   { id: "rev", name: "RevLoki", color: "green" },
 ];
 
@@ -129,8 +129,8 @@ assert.match(
 const localPayload = buildLocalChartSetupPayload({
   chartKey: "elo",
   players,
-  authProfileId: "greg",
-  authSessionUserId: "greg",
+  authProfileId: "glen",
+  authSessionUserId: "glen",
   routeIds: [],
   routeEloTab: "Projection",
 });
@@ -175,13 +175,13 @@ const effectivePayload = resolveEffectiveChartSetupPayload({
       label: player.name,
     })),
     defaults: {
-      focusPlayerId: "greg",
+      focusPlayerId: "glen",
       comparePlayerId: null,
-      scopedPlayerIds: ["greg", "corey", "izzy", "rev"],
+      scopedPlayerIds: ["glen", "cyrus", "iris", "rev"],
       metricKey: null,
       lineMode: null,
       eloTab: "Projection",
-      opponentId: "corey",
+      opponentId: "cyrus",
     },
     emptyState: null,
   },

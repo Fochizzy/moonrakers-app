@@ -1,20 +1,20 @@
 # Dedicated Base Analysis Section Design
 
 Date: 2026-04-26
-Repo: `C:\Users\izzyh\Desktop\moonrakers-app`
+Repo: `Fochizzy/moonrakers-app`
 Status: Approved for planning
 Owner: Codex
 
 ## Summary
 
-Moonrakers will add a dedicated `Base Analysis` section to the stats experience by evolving the current playstyle surface in [components/stats/PlaystyleSection.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/stats/PlaystyleSection.tsx). This section will become the deep-dive home for stay-at-base behavior, while the player profile will keep using [components/player/MoonrakersIntelSection.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/player/MoonrakersIntelSection.tsx) as the compact summary layer.
+Moonrakers will add a dedicated `Base Analysis` section to the stats experience by evolving the current playstyle surface in [components/stats/PlaystyleSection.tsx](../../../components/stats/PlaystyleSection.tsx). This section will become the deep-dive home for stay-at-base behavior, while the player profile will keep using [components/player/MoonrakersIntelSection.tsx](../../../components/player/MoonrakersIntelSection.tsx) as the compact summary layer.
 
 The design keeps one analytics pipeline:
 
-- [utils/playstyleEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playstyleEngine.ts) remains the source of truth for `stayAtBaseTurns`, `playableTurns`, and `stayAtBaseRate`.
-- [utils/playstyleCorrelationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playstyleCorrelationEngine.ts) remains the home for base-rate correlation rows.
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) remains the deep-dive league analysis surface.
-- [utils/playerProfileMoonrakers.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playerProfileMoonrakers.ts) remains the compact player-summary layer.
+- [utils/playstyleEngine.ts](../../../utils/playstyleEngine.ts) remains the source of truth for `stayAtBaseTurns`, `playableTurns`, and `stayAtBaseRate`.
+- [utils/playstyleCorrelationEngine.ts](../../../utils/playstyleCorrelationEngine.ts) remains the home for base-rate correlation rows.
+- [app/stats.tsx](../../../app/stats.tsx) remains the deep-dive league analysis surface.
+- [utils/playerProfileMoonrakers.ts](../../../utils/playerProfileMoonrakers.ts) remains the compact player-summary layer.
 
 The first version does not push base metrics into the generic chart hub. It focuses on making the stats page the clear place to answer:
 
@@ -51,14 +51,14 @@ The first version does not push base metrics into the generic chart hub. It focu
 
 ## Current Context
 
-The active stats page in [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) already mounts [components/stats/PlaystyleSection.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/stats/PlaystyleSection.tsx) as its own tab-level surface. That component already:
+The active stats page in [app/stats.tsx](../../../app/stats.tsx) already mounts [components/stats/PlaystyleSection.tsx](../../../components/stats/PlaystyleSection.tsx) as its own tab-level surface. That component already:
 
 - builds `PlaystyleSample[]` from `players` and `games`,
 - computes personal correlations for the selected player,
 - computes global correlations across all player-game rows,
 - renders summary cards, insight bullets, and scatter plots.
 
-The active player profile in [app/player-profile/[playerId].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/player-profile/[playerId].tsx) separately builds those same playstyle samples and passes them into [utils/playerProfileMoonrakers.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playerProfileMoonrakers.ts), which already produces:
+The active player profile in [app/player-profile/[playerId].tsx](../../../app/player-profile/[playerId].tsx) separately builds those same playstyle samples and passes them into [utils/playerProfileMoonrakers.ts](../../../utils/playerProfileMoonrakers.ts), which already produces:
 
 - playstyle summary,
 - best and worst conditions,
@@ -97,7 +97,7 @@ Alternative approaches were considered and rejected for now:
 
 Keep one source of truth for base behavior:
 
-- [utils/playstyleEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playstyleEngine.ts)
+- [utils/playstyleEngine.ts](../../../utils/playstyleEngine.ts)
 
 It already computes:
 
@@ -116,7 +116,7 @@ That is enough to power the dedicated section without introducing a second event
 
 ### Analysis Helpers
 
-Keep [utils/playstyleCorrelationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playstyleCorrelationEngine.ts) as the home for correlation rows that answer:
+Keep [utils/playstyleCorrelationEngine.ts](../../../utils/playstyleCorrelationEngine.ts) as the home for correlation rows that answer:
 
 - when base rate rises, what tends to happen for a selected player,
 - and what tends to happen globally.
@@ -125,10 +125,10 @@ Add lightweight grouping helpers only if needed for the new context panels. Thos
 
 ### UI Ownership
 
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) keeps owning the detailed analysis experience.
-- [components/stats/PlaystyleSection.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/stats/PlaystyleSection.tsx) becomes the presentation layer for the full `Base Analysis` section.
-- [utils/playerProfileMoonrakers.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playerProfileMoonrakers.ts) continues turning the same samples into profile-friendly summary cards.
-- [components/player/MoonrakersIntelSection.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/player/MoonrakersIntelSection.tsx) stays summary-only.
+- [app/stats.tsx](../../../app/stats.tsx) keeps owning the detailed analysis experience.
+- [components/stats/PlaystyleSection.tsx](../../../components/stats/PlaystyleSection.tsx) becomes the presentation layer for the full `Base Analysis` section.
+- [utils/playerProfileMoonrakers.ts](../../../utils/playerProfileMoonrakers.ts) continues turning the same samples into profile-friendly summary cards.
+- [components/player/MoonrakersIntelSection.tsx](../../../components/player/MoonrakersIntelSection.tsx) stays summary-only.
 
 ### File Strategy
 
@@ -332,8 +332,8 @@ The intended product split is:
 
 The intended flow stays simple:
 
-1. [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) passes `players`, `games`, `leaderboard`, and `selectedPlayerId` into the stats section.
-2. [components/stats/PlaystyleSection.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/stats/PlaystyleSection.tsx) builds `PlaystyleSample[]` from [utils/playstyleEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playstyleEngine.ts).
+1. [app/stats.tsx](../../../app/stats.tsx) passes `players`, `games`, `leaderboard`, and `selectedPlayerId` into the stats section.
+2. [components/stats/PlaystyleSection.tsx](../../../components/stats/PlaystyleSection.tsx) builds `PlaystyleSample[]` from [utils/playstyleEngine.ts](../../../utils/playstyleEngine.ts).
 3. The section computes:
    - overview values,
    - split summaries,
@@ -341,7 +341,7 @@ The intended flow stays simple:
    - global correlation rows,
    - context groupings.
 4. The section renders those values in the four-panel `Base Analysis` layout.
-5. The player profile independently reuses the same samples through [utils/playerProfileMoonrakers.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/playerProfileMoonrakers.ts) for compact summary output.
+5. The player profile independently reuses the same samples through [utils/playerProfileMoonrakers.ts](../../../utils/playerProfileMoonrakers.ts) for compact summary output.
 
 This keeps one analytics model while allowing two UI depths.
 

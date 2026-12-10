@@ -83,7 +83,7 @@ describe("CartesianChartPanel", () => {
                 failures: 0.4,
               },
               {
-                label: "Greg",
+                label: "Glen",
                 efficiency: 3.9,
                 failures: 1.2,
               },
@@ -118,7 +118,7 @@ describe("CartesianChartPanel", () => {
             failures: 0.4,
           }),
           expect.objectContaining({
-            label: "Greg",
+            label: "Glen",
             efficiency: 3.9,
             failures: 1.2,
           }),

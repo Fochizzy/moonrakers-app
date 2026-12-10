@@ -39,32 +39,32 @@ The gameplay and history layers can continue to use shared cloud-backed game rec
 
 ## Current Architecture Context
 
-The current app already hydrates shared game data from Supabase in [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx), [lib/cloud/loadCloudSnapshot.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/cloud/loadCloudSnapshot.ts), and [store/useStore.ts](C:/Users/izzyh/Desktop/moonrakers-app/store/useStore.ts). That means authenticated users already receive cloud-backed `players`, `groups`, `games`, and a lightweight `statsSnapshot`.
+The current app already hydrates shared game data from Supabase in [app/_layout.tsx](../../../app/_layout.tsx), [lib/cloud/loadCloudSnapshot.ts](../../../lib/cloud/loadCloudSnapshot.ts), and [store/useStore.ts](../../../store/useStore.ts). That means authenticated users already receive cloud-backed `players`, `groups`, `games`, and a lightweight `statsSnapshot`.
 
 However, the current analytics screens still derive most of their own datasets on-device:
 
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx)
+- [app/stats.tsx](../../../app/stats.tsx)
   - builds leaderboard, league summary, correlations, selectable games, and player analytics locally.
-- [app/insights.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/insights.tsx)
+- [app/insights.tsx](../../../app/insights.tsx)
   - computes unified games, relationship graphs, global meta cards, and top insights locally.
-- [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx)
+- [app/analytics.tsx](../../../app/analytics.tsx)
   - uses local counts for analytics hub stats.
-- [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/[chartKey].tsx)
+- [app/charts/[chartKey].tsx](../../../app/charts/[chartKey].tsx)
   - builds route-level datasets for line charts, replay charts, radar charts, relationship graphs, stacked metrics, and comparison scopes from store data.
-- [app/charts/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/index.tsx)
+- [app/charts/index.tsx](../../../app/charts/index.tsx)
   - configures chart routing from local player scope and local metric assumptions.
 
 The core client-side analytics derivation helpers currently include:
 
-- [utils/analyticsPlayers.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/analyticsPlayers.ts)
-- [utils/charts/index.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/charts/index.ts)
-- [utils/statsEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/statsEngine.ts)
-- [utils/derivedMetricsEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/derivedMetricsEngine.ts)
-- [utils/correlationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/correlationEngine.ts)
-- [utils/individualCorrelationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/individualCorrelationEngine.ts)
-- [utils/gameCorrelationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/gameCorrelationEngine.ts)
+- [utils/analyticsPlayers.ts](../../../utils/analyticsPlayers.ts)
+- [utils/charts/index.ts](../../../utils/charts/index.ts)
+- [utils/statsEngine.ts](../../../utils/statsEngine.ts)
+- [utils/derivedMetricsEngine.ts](../../../utils/derivedMetricsEngine.ts)
+- [utils/correlationEngine.ts](../../../utils/correlationEngine.ts)
+- [utils/individualCorrelationEngine.ts](../../../utils/individualCorrelationEngine.ts)
+- [utils/gameCorrelationEngine.ts](../../../utils/gameCorrelationEngine.ts)
 
-The current Supabase rollup layer is not yet rich enough for the stricter requirement. In [supabase/migrations/20260422224000_moonrakers_rollups_and_save_completed_game.sql](C:/Users/izzyh/Desktop/moonrakers-app/supabase/migrations/20260422224000_moonrakers_rollups_and_save_completed_game.sql), the global and group rollups currently store only high-level counts such as `gamesPlayed`, `playersRegistered`, and `lastGameId`.
+The current Supabase rollup layer is not yet rich enough for the stricter requirement. In [supabase/migrations/20260422224000_moonrakers_rollups_and_save_completed_game.sql](../../../supabase/migrations/20260422224000_moonrakers_rollups_and_save_completed_game.sql), the global and group rollups currently store only high-level counts such as `gamesPlayed`, `playersRegistered`, and `lastGameId`.
 
 ## Recommended Architecture
 
@@ -165,11 +165,11 @@ These wrappers should:
 
 #### Analytics Hub
 
-[app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx) should stop counting `players.length` and `games.length` from the local store for the hero stats. Instead it should fetch a Supabase-authored home payload and render those values directly.
+[app/analytics.tsx](../../../app/analytics.tsx) should stop counting `players.length` and `games.length` from the local store for the hero stats. Instead it should fetch a Supabase-authored home payload and render those values directly.
 
 #### Stats Screen
 
-[app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) should stop calling:
+[app/stats.tsx](../../../app/stats.tsx) should stop calling:
 
 - `buildAnalyticsPlayerDirectory(...)`
 - `buildLeaderboard(...)`
@@ -183,7 +183,7 @@ Instead it should render a typed payload returned by `get_stats_screen(...)`.
 
 #### Insights Screen
 
-[app/insights.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/insights.tsx) should stop building:
+[app/insights.tsx](../../../app/insights.tsx) should stop building:
 
 - `collectUnifiedGames(...)`
 - `canonicalizeGames(...)`
@@ -194,13 +194,13 @@ Instead it should render `get_insights_screen(...)`.
 
 #### Chart Detail Screen
 
-[app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/[chartKey].tsx) should stop building per-route chart datasets from the store. It may still own route parsing and chart selection, but it must fetch chart-ready data from `get_chart_dataset(...)`.
+[app/charts/[chartKey].tsx](../../../app/charts/[chartKey].tsx) should stop building per-route chart datasets from the store. It may still own route parsing and chart selection, but it must fetch chart-ready data from `get_chart_dataset(...)`.
 
 The individual chart components can remain mostly intact if the new payloads match the props they already expect. When a chart currently expects snapshots or relationships, Supabase should return that shape explicitly rather than asking the client to reconstruct it.
 
 #### Chart Setup Screen
 
-[app/charts/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/index.tsx) may continue to own setup state such as selected player, metric, and line mode. Its responsibility is route configuration, not analytics computation.
+[app/charts/index.tsx](../../../app/charts/index.tsx) may continue to own setup state such as selected player, metric, and line mode. Its responsibility is route configuration, not analytics computation.
 
 ## Data Contract Direction
 
@@ -288,7 +288,7 @@ For example:
 
 ### Completed Game Save
 
-The existing save path in [lib/game-save/saveCompletedGame.ts](C:/Users/izzyh/Desktop/moonrakers-app/lib/game-save/saveCompletedGame.ts) already routes finished games through `save_completed_game(...)`.
+The existing save path in [lib/game-save/saveCompletedGame.ts](../../../lib/game-save/saveCompletedGame.ts) already routes finished games through `save_completed_game(...)`.
 
 That backend flow should expand so that a successful save also refreshes the analytics artifacts needed by:
 
@@ -305,7 +305,7 @@ The existing legacy import path already calls `refresh_rollups_after_legacy_impo
 
 ### Realtime And Foreground Refresh
 
-The current shared snapshot refresh in [app/_layout.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/_layout.tsx) can remain for base game/group data, but analytics screens should also support refetching their own server-authored payloads when:
+The current shared snapshot refresh in [app/_layout.tsx](../../../app/_layout.tsx) can remain for base game/group data, but analytics screens should also support refetching their own server-authored payloads when:
 
 - the user returns to the screen,
 - a relevant game save completes,
@@ -416,10 +416,10 @@ Implementation completion should include:
 
 1. Expand Supabase schema and server functions for personal, global, group, and chart analytics contracts.
 2. Add typed analytics fetch wrappers under `lib/cloud/analytics/*`.
-3. Rewire [app/analytics.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/analytics.tsx) to server-authored hub payloads.
-4. Rewire [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) to a server-authored stats payload.
-5. Rewire [app/insights.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/insights.tsx) to a server-authored insights payload.
-6. Rewire [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/[chartKey].tsx) to chart RPC payloads and remove local dataset derivation from analytics routes.
+3. Rewire [app/analytics.tsx](../../../app/analytics.tsx) to server-authored hub payloads.
+4. Rewire [app/stats.tsx](../../../app/stats.tsx) to a server-authored stats payload.
+5. Rewire [app/insights.tsx](../../../app/insights.tsx) to a server-authored insights payload.
+6. Rewire [app/charts/[chartKey].tsx](../../../app/charts/[chartKey].tsx) to chart RPC payloads and remove local dataset derivation from analytics routes.
 7. Retire or isolate client-side analytics helpers so they no longer back any graph, chart, or stats surface.
 
 ## Rollout Outcome

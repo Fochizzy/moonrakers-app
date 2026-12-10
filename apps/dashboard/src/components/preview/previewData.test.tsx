@@ -12,12 +12,28 @@ import {
   PREVIEW_LEAGUE_SUMMARY,
   PREVIEW_RIVAL_PLAYER,
 } from "./previewData";
-import { PREVIEW_ELO_HISTORY, PREVIEW_GAMES } from "./previewSnapshot";
+import * as previewSnapshot from "./previewSnapshot";
+import {
+  PREVIEW_ELO_HISTORY,
+  PREVIEW_GAMES,
+  PREVIEW_PLAYERS,
+  PREVIEW_PRESTIGE_BY_OWN_ROUND,
+} from "./previewSnapshot";
 
 vi.mock("recharts", async () => {
   const { rechartsStub } = await import("../../test/rechartsStub");
   return rechartsStub;
 });
+
+/** Every string value reachable from `value`; object keys are not values. */
+function collectStringValues(value: unknown): string[] {
+  if (typeof value === "string") return [value];
+  if (Array.isArray(value)) return value.flatMap(collectStringValues);
+  if (value && typeof value === "object") {
+    return Object.values(value).flatMap(collectStringValues);
+  }
+  return [];
+}
 
 describe("preview chart payloads", () => {
   it.each(DASHBOARD_CHARTS.map((chart) => [chart.key, chart.title]))(
@@ -104,11 +120,43 @@ describe("preview league figures", () => {
 });
 
 describe("preview snapshot integrity", () => {
-  it("publishes only aliased names", () => {
-    const serialized = JSON.stringify(PREVIEW_GAMES);
+  /**
+   * An allowlist rather than a list of names to keep out: the preview is a
+   * public page, so the test pins the four handles the players chose (public
+   * by design) and fails on any other name, without the repo having to spell
+   * out the private ones it is guarding against.
+   */
+  it("publishes only the players' chosen handles", () => {
+    expect(PREVIEW_PLAYERS.map((player) => player.name).sort()).toEqual([
+      "Fochizzy",
+      "GregMtG",
+      "Lurker",
+      "RevLoki",
+    ]);
+    for (const player of PREVIEW_PLAYERS) {
+      expect(player.id).toBe(player.name.toLowerCase());
+    }
 
-    for (const realName of ["Corey", "Greg", "Izzy", "James"]) {
-      expect(serialized).not.toContain(realName);
+    // Every string the snapshot exports, at any depth, is one of those
+    // players' ids, handles, or their own colour fields: a new free-text
+    // field carrying a table name would fail here.
+    const allowed = new Set<string>(
+      PREVIEW_PLAYERS.flatMap((player) => [
+        player.id,
+        player.name,
+        player.colorName,
+        player.accent,
+      ]),
+    );
+    const stray = collectStringValues(previewSnapshot).filter(
+      (value) => !allowed.has(value),
+    );
+    expect(stray).toEqual([]);
+
+    // Player-keyed maps carry the id as a key, which the value walk skips.
+    const ids = new Set<string>(PREVIEW_PLAYERS.map((player) => player.id));
+    for (const byPlayer of [PREVIEW_ELO_HISTORY, PREVIEW_PRESTIGE_BY_OWN_ROUND]) {
+      expect(Object.keys(byPlayer).filter((key) => !ids.has(key))).toEqual([]);
     }
   });
 

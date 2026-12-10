@@ -52,14 +52,14 @@ const gameSetupSource = fs.readFileSync(
 
 const originalPlayers = [
   {
-    id: "corey",
-    name: "Corey",
+    id: "cyrus",
+    name: "Cyrus",
     color: "blue",
     assignedCardArtIndex: 10,
   },
   {
-    id: "greg",
-    name: "Greg",
+    id: "glen",
+    name: "Glen",
     color: "green",
     assignedCardArtIndex: 11,
   },
@@ -67,26 +67,26 @@ const originalPlayers = [
 
 const updatedPlayers = applyTurnOrderPlayerColorOverride(
   originalPlayers,
-  "corey",
+  "cyrus",
   "yellow",
 );
 
 const restoredSetupPlayers = buildGameSetupPlayersFromDraft({
   availablePlayers: originalPlayers,
-  orderedPlayerIds: ["corey", "greg"],
+  orderedPlayerIds: ["cyrus", "glen"],
   playerSnapshots: [
     {
-      id: "corey",
-      name: "Corey",
+      id: "cyrus",
+      name: "Cyrus",
       color: "yellow",
-      initials: "CO",
+      initials: "CY",
       assignedCardArtIndex: 14,
     },
     {
-      id: "greg",
-      name: "Greg",
+      id: "glen",
+      name: "Glen",
       color: "green",
-      initials: "GR",
+      initials: "GL",
       assignedCardArtIndex: 11,
     },
   ],
@@ -130,8 +130,8 @@ assert.deepEqual(
 );
 
 const fallbackOverride = applyTurnOrderPlayerColorOverride(
-  [{ id: "izzy", name: "Izzy", color: "purple", assignedCardArtIndex: null }],
-  "izzy",
+  [{ id: "iris", name: "Iris", color: "purple", assignedCardArtIndex: null }],
+  "iris",
   "orange",
 );
 
@@ -154,23 +154,23 @@ const syncedDraft = buildGameSetupDraftFromTurnOrder({
     revision: 5,
     updatedAt: 10,
     deviceUpdatedAt: 10,
-    selectedPlayerIds: ["greg", "corey"],
+    selectedPlayerIds: ["glen", "cyrus"],
     selectedGroupId: null,
     selectedGroupName: null,
-    turnOrder: ["greg", "corey"],
+    turnOrder: ["glen", "cyrus"],
     playerSnapshots: [
       {
-        id: "greg",
-        name: "Greg",
+        id: "glen",
+        name: "Glen",
         color: "green",
-        initials: "GR",
+        initials: "GL",
         assignedCardArtIndex: 11,
       },
       {
-        id: "corey",
-        name: "Corey",
+        id: "cyrus",
+        name: "Cyrus",
         color: "blue",
-        initials: "CO",
+        initials: "CY",
         assignedCardArtIndex: 10,
       },
     ],
@@ -182,13 +182,13 @@ const syncedDraft = buildGameSetupDraftFromTurnOrder({
 
 assert.deepEqual(
   syncedDraft.turnOrder,
-  ["corey", "greg"],
+  ["cyrus", "glen"],
   "expected synced setup drafts to keep the latest local turn order",
 );
 
 assert.deepEqual(
   syncedDraft.selectedPlayerIds,
-  ["corey", "greg"],
+  ["cyrus", "glen"],
   "expected synced setup drafts to keep selected player ids aligned with the turn order",
 );
 

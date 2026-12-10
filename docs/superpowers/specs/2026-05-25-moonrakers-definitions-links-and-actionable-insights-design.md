@@ -282,9 +282,9 @@ The selected-player state should be obvious in the hero actions.
 
 Recommended examples:
 
-- `Open compare for Izzy`
-- `Open charts for Izzy`
-- `View Izzy's profile`
+- `Open compare for Iris`
+- `Open charts for Iris`
+- `View Iris's profile`
 
 If names are too long, shorten visually while preserving the player-aware meaning.
 

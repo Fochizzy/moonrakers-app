@@ -86,51 +86,51 @@ function run(name, fn) {
 
 const exactAndOverallFixtureGames = [
   {
-    id: "james-greg-a",
-    players: [{ id: "james" }, { id: "greg" }],
-    winnerId: "james",
+    id: "jonah-glen-a",
+    players: [{ id: "jonah" }, { id: "glen" }],
+    winnerId: "jonah",
     rounds: [
       {
         id: "r1",
-        playerId: "james",
-        assistRecipients: { greg: 1 },
-        assistPrestigeRecipients: { greg: 2 },
+        playerId: "jonah",
+        assistRecipients: { glen: 1 },
+        assistPrestigeRecipients: { glen: 2 },
       },
     ],
     timeline: [],
     totals: {
-      james: { totalPrestige: 12, turns: 4, efficiency: 3 },
-      greg: { totalPrestige: 8, turns: 4, efficiency: 2 },
+      jonah: { totalPrestige: 12, turns: 4, efficiency: 3 },
+      glen: { totalPrestige: 8, turns: 4, efficiency: 2 },
     },
   },
   {
-    id: "james-greg-b",
-    players: [{ id: "james" }, { id: "greg" }],
-    winnerId: "greg",
+    id: "jonah-glen-b",
+    players: [{ id: "jonah" }, { id: "glen" }],
+    winnerId: "glen",
     rounds: [],
     timeline: [],
     totals: {
-      james: { totalPrestige: 10, turns: 4, efficiency: 2.5 },
-      greg: { totalPrestige: 11, turns: 4, efficiency: 2.75 },
+      jonah: { totalPrestige: 10, turns: 4, efficiency: 2.5 },
+      glen: { totalPrestige: 11, turns: 4, efficiency: 2.75 },
     },
   },
   {
-    id: "james-greg-izzy",
-    players: [{ id: "james" }, { id: "greg" }, { id: "izzy" }],
-    winnerId: "izzy",
+    id: "jonah-glen-iris",
+    players: [{ id: "jonah" }, { id: "glen" }, { id: "iris" }],
+    winnerId: "iris",
     rounds: [
       {
         id: "r2",
-        playerId: "james",
-        assistRecipients: { greg: 1 },
-        assistPrestigeRecipients: { greg: 5 },
+        playerId: "jonah",
+        assistRecipients: { glen: 1 },
+        assistPrestigeRecipients: { glen: 5 },
       },
     ],
     timeline: [],
     totals: {
-      james: { totalPrestige: 6, turns: 4, efficiency: 1.5 },
-      greg: { totalPrestige: 7, turns: 4, efficiency: 1.75 },
-      izzy: { totalPrestige: 13, turns: 4, efficiency: 3.25 },
+      jonah: { totalPrestige: 6, turns: 4, efficiency: 1.5 },
+      glen: { totalPrestige: 7, turns: 4, efficiency: 1.75 },
+      iris: { totalPrestige: 13, turns: 4, efficiency: 3.25 },
     },
   },
 ];
@@ -140,13 +140,13 @@ run("buildAssistNetworkDataset applies exact composition filtering and preserves
     games: [
       {
         id: "jg-only",
-        players: [{ id: "james" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [
           {
             id: "r1",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 2 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 2 },
           },
         ],
         timeline: [],
@@ -154,21 +154,21 @@ run("buildAssistNetworkDataset applies exact composition filtering and preserves
       },
       {
         id: "jig",
-        players: [{ id: "james" }, { id: "izzy" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "iris" }, { id: "glen" }],
         rounds: [
           {
             id: "r2",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 5 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 5 },
           },
         ],
         timeline: [],
         totals: {},
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.deepEqual(dataset.includedGameIds, ["jg-only"]);
@@ -185,13 +185,13 @@ run("buildAssistNetworkDataset matches exact scope with normalized game player i
     games: [
       {
         id: "trimmed-match",
-        players: [{ id: " james " }, { id: " greg " }],
+        players: [{ id: " jonah " }, { id: " glen " }],
         rounds: [
           {
             id: "r1",
-            playerId: " james ",
-            assistRecipients: { " greg ": 1 },
-            assistPrestigeRecipients: { " greg ": 3 },
+            playerId: " jonah ",
+            assistRecipients: { " glen ": 1 },
+            assistPrestigeRecipients: { " glen ": 3 },
           },
         ],
         timeline: [],
@@ -199,20 +199,20 @@ run("buildAssistNetworkDataset matches exact scope with normalized game player i
       },
       {
         id: "extra-player",
-        players: [{ id: "james" }, { id: "greg" }, { id: "izzy" }],
+        players: [{ id: "jonah" }, { id: "glen" }, { id: "iris" }],
         rounds: [],
         timeline: [],
         totals: {},
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.deepEqual(dataset.includedGameIds, ["trimmed-match"]);
   assert.equal(dataset.gameCount, 1);
   assert.equal(dataset.edges.length, 1);
-  assert.equal(dataset.edges[0].id, "greg__james");
+  assert.equal(dataset.edges[0].id, "glen__jonah");
   assert.equal(dataset.edges[0].assistCount, 1);
   assert.equal(dataset.edges[0].assistPrestige, 3);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 1);
@@ -223,21 +223,21 @@ run("buildAssistNetworkDataset does not create counted edges from prestige-only 
     games: [
       {
         id: "prestige-only",
-        players: [{ id: "james" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [
           {
             id: "r1",
-            playerId: "james",
+            playerId: "jonah",
             assistRecipients: {},
-            assistPrestigeRecipients: { greg: 4 },
+            assistPrestigeRecipients: { glen: 4 },
           },
         ],
         timeline: [],
         totals: {},
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.deepEqual(dataset.includedGameIds, ["prestige-only"]);
@@ -245,7 +245,7 @@ run("buildAssistNetworkDataset does not create counted edges from prestige-only 
   assert.equal(dataset.edges.length, 0);
   assert.deepEqual(dataset.nodes, [
     {
-      id: "james",
+      id: "jonah",
       incomingCount: 0,
       outgoingCount: 0,
       incomingPrestige: 0,
@@ -254,7 +254,7 @@ run("buildAssistNetworkDataset does not create counted edges from prestige-only 
       involvementFrequencyPerGame: 0,
     },
     {
-      id: "greg",
+      id: "glen",
       incomingCount: 0,
       outgoingCount: 0,
       incomingPrestige: 0,
@@ -270,14 +270,14 @@ run("buildAssistNetworkDataset reports an empty exact-match sample when no game 
     games: [
       {
         id: "three-player-only",
-        players: [{ id: "james" }, { id: "greg" }, { id: "izzy" }],
+        players: [{ id: "jonah" }, { id: "glen" }, { id: "iris" }],
         rounds: [],
         timeline: [],
         totals: {},
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.exactScopeApplied, true);
@@ -290,21 +290,21 @@ run("buildAssistNetworkDataset reports an empty exact-match sample when no game 
 run("buildAssistNetworkDataset derives frequency-per-game from the exact-match sample", () => {
   const dataset = buildAssistNetworkDataset({
     games: exactAndOverallFixtureGames,
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 2);
   assert.equal(dataset.edges.length, 1);
-  assert.equal(dataset.edges[0].id, "greg__james");
+  assert.equal(dataset.edges[0].id, "glen__jonah");
   assert.equal(dataset.edges[0].assistCount, 1);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 0.5);
   assert.equal(
-    dataset.nodes.find((node) => node.id === "james").involvementFrequencyPerGame,
+    dataset.nodes.find((node) => node.id === "jonah").involvementFrequencyPerGame,
     0.5
   );
   assert.equal(
-    dataset.nodes.find((node) => node.id === "greg").involvementFrequencyPerGame,
+    dataset.nodes.find((node) => node.id === "glen").involvementFrequencyPerGame,
     0.5
   );
 });
@@ -314,32 +314,32 @@ run("buildAssistNetworkDataset counts repeated same-direction assists within one
     games: [
       {
         id: "repeat-link",
-        players: [{ id: "james" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [
           {
             id: "r1",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 2 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 2 },
           },
           {
             id: "r2",
-            playerId: "james",
-            assistRecipients: { greg: 1 },
-            assistPrestigeRecipients: { greg: 1 },
+            playerId: "jonah",
+            assistRecipients: { glen: 1 },
+            assistPrestigeRecipients: { glen: 1 },
           },
         ],
         timeline: [],
         totals: {},
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 1);
   assert.equal(dataset.edges.length, 1);
-  assert.equal(dataset.edges[0].id, "greg__james");
+  assert.equal(dataset.edges[0].id, "glen__jonah");
   assert.equal(dataset.edges[0].assistCount, 2);
   assert.equal(dataset.edges[0].assistPrestige, 3);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 2);
@@ -350,38 +350,38 @@ run("buildAssistNetworkDataset falls back to assist-source totals when round log
     games: [
       {
         id: "totals-only-a",
-        players: [{ id: "james" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [],
         timeline: [],
         totals: {
-          james: { totalPrestige: 11 },
-          greg: {
+          jonah: { totalPrestige: 11 },
+          glen: {
             totalPrestige: 9,
-            assistPrestigeBySource: { james: 4 },
+            assistPrestigeBySource: { jonah: 4 },
           },
         },
       },
       {
         id: "totals-only-b",
-        players: [{ id: "james" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [],
         timeline: [],
         totals: {
-          james: { totalPrestige: 10 },
-          greg: {
+          jonah: { totalPrestige: 10 },
+          glen: {
             totalPrestige: 8,
-            assistPrestigeBySource: { james: 2 },
+            assistPrestigeBySource: { jonah: 2 },
           },
         },
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 2);
   assert.equal(dataset.edges.length, 1);
-  assert.equal(dataset.edges[0].id, "greg__james");
+  assert.equal(dataset.edges[0].id, "glen__jonah");
   assert.equal(dataset.edges[0].assistCount, 2);
   assert.equal(dataset.edges[0].assistPrestige, 6);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 1);
@@ -392,16 +392,16 @@ run("buildAssistNetworkDataset infers separate exact-match directions from two-p
     games: [
       {
         id: "two-player-legacy-both-ways",
-        players: [{ id: "james" }, { id: "greg" }],
+        players: [{ id: "jonah" }, { id: "glen" }],
         rounds: [],
         timeline: [],
         totals: {
-          james: {
+          jonah: {
             totalPrestige: 12,
             assists: 1,
             assistPrestigeReceived: 2,
           },
-          greg: {
+          glen: {
             totalPrestige: 9,
             assists: 2,
             assistPrestigeReceived: 1,
@@ -409,8 +409,8 @@ run("buildAssistNetworkDataset infers separate exact-match directions from two-p
         },
       },
     ],
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 1);
@@ -424,13 +424,13 @@ run("buildAssistNetworkDataset infers separate exact-match directions from two-p
     })),
     [
       {
-        id: "james__greg",
+        id: "jonah__glen",
         assistCount: 2,
         assistPrestige: 2,
         assistFrequencyPerGame: 2,
       },
       {
-        id: "greg__james",
+        id: "glen__jonah",
         assistCount: 1,
         assistPrestige: 1,
         assistFrequencyPerGame: 1,
@@ -444,18 +444,18 @@ run("buildAssistNetworkDataset flags aggregate-only exact-match samples when dir
     games: [
       {
         id: "legacy-aggregate-only",
-        players: [{ id: "james" }, { id: "greg" }, { id: "izzy" }],
+        players: [{ id: "jonah" }, { id: "glen" }, { id: "iris" }],
         rounds: [],
         timeline: [],
         totals: {
-          james: { totalPrestige: 12, assists: 1 },
-          greg: { totalPrestige: 8, assistPrestigeReceived: 2 },
-          izzy: { totalPrestige: 7 },
+          jonah: { totalPrestige: 12, assists: 1 },
+          glen: { totalPrestige: 8, assistPrestigeReceived: 2 },
+          iris: { totalPrestige: 7 },
         },
       },
     ],
-    scopedPlayerIds: ["james", "greg", "izzy"],
-    exactScopePlayerIds: ["james", "greg", "izzy"],
+    scopedPlayerIds: ["jonah", "glen", "iris"],
+    exactScopePlayerIds: ["jonah", "glen", "iris"],
   });
 
   assert.equal(dataset.gameCount, 1);
@@ -469,20 +469,20 @@ run("assistCountBySource survives the unified chart pipeline and creates exact-m
       {
         id: "counts-only",
         players: [
-          { id: "james", name: "James" },
-          { id: "greg", name: "Greg" },
+          { id: "jonah", name: "Jonah" },
+          { id: "glen", name: "Glen" },
         ],
         rounds: [],
         timeline: [],
         totals: {
-          james: {
+          jonah: {
             totalPrestige: 11,
             turns: 4,
           },
-          greg: {
+          glen: {
             totalPrestige: 9,
             turns: 4,
-            assistCountBySource: { james: 2 },
+            assistCountBySource: { jonah: 2 },
           },
         },
       },
@@ -491,19 +491,19 @@ run("assistCountBySource survives the unified chart pipeline and creates exact-m
 
   const rawGames = collectUnifiedGames(rawStore);
   const unifiedGames = canonicalizeGames(rawGames, [
-    { id: "james", name: "James" },
-    { id: "greg", name: "Greg" },
+    { id: "jonah", name: "Jonah" },
+    { id: "glen", name: "Glen" },
   ]);
 
   const dataset = buildAssistNetworkDataset({
     games: unifiedGames,
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 1);
   assert.equal(dataset.edges.length, 1);
-  assert.equal(dataset.edges[0].id, "greg__james");
+  assert.equal(dataset.edges[0].id, "glen__jonah");
   assert.equal(dataset.edges[0].assistCount, 2);
   assert.equal(dataset.edges[0].assistPrestige, 0);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 2);
@@ -515,12 +515,12 @@ run("cloud snapshot rounds with assist counts but zero assist prestige still cre
       {
         id: "cloud-counts-only",
         created_at: "2026-04-26T00:00:00.000Z",
-        winner_profile_id: "james",
+        winner_profile_id: "jonah",
         game_participants: [
           {
-            id: "row-james",
-            profile_id: "james",
-            player_name_snapshot: "James",
+            id: "row-jonah",
+            profile_id: "jonah",
+            player_name_snapshot: "Jonah",
             start_order: 0,
             total_prestige: 12,
             direct_prestige: 12,
@@ -532,9 +532,9 @@ run("cloud snapshot rounds with assist counts but zero assist prestige still cre
             contracts: 2,
           },
           {
-            id: "row-greg",
-            profile_id: "greg",
-            player_name_snapshot: "Greg",
+            id: "row-glen",
+            profile_id: "glen",
+            player_name_snapshot: "Glen",
             start_order: 1,
             total_prestige: 8,
             direct_prestige: 8,
@@ -548,24 +548,24 @@ run("cloud snapshot rounds with assist counts but zero assist prestige still cre
         ],
         game_rounds: [
           {
-            participant_id: "row-james",
+            participant_id: "row-jonah",
             round_index: 0,
             prestige: 6,
             contracts: 1,
             failures: 0,
-            assist_recipients: { greg: 1 },
+            assist_recipients: { glen: 1 },
             assist_prestige_recipients: {},
             objective_count: 0,
             objective_prestige: 0,
             created_at: "2026-04-26T00:00:00.000Z",
           },
           {
-            participant_id: "row-james",
+            participant_id: "row-jonah",
             round_index: 1,
             prestige: 6,
             contracts: 1,
             failures: 0,
-            assist_recipients: { greg: 1 },
+            assist_recipients: { glen: 1 },
             assist_prestige_recipients: {},
             objective_count: 0,
             objective_prestige: 0,
@@ -578,13 +578,13 @@ run("cloud snapshot rounds with assist counts but zero assist prestige still cre
 
   const dataset = buildAssistNetworkDataset({
     games: snapshot.games,
-    scopedPlayerIds: ["james", "greg"],
-    exactScopePlayerIds: ["james", "greg"],
+    scopedPlayerIds: ["jonah", "glen"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(dataset.gameCount, 1);
   assert.equal(dataset.edges.length, 1);
-  assert.equal(dataset.edges[0].id, "greg__james");
+  assert.equal(dataset.edges[0].id, "glen__jonah");
   assert.equal(dataset.edges[0].assistCount, 2);
   assert.equal(dataset.edges[0].assistPrestige, 0);
   assert.equal(dataset.edges[0].assistFrequencyPerGame, 2);
@@ -594,7 +594,7 @@ run("buildAssistNetworkImpact compares exact-table results against overall basel
   const { buildAssistNetworkImpact } = requireAssistNetworkImpact();
   const impact = buildAssistNetworkImpact({
     games: exactAndOverallFixtureGames,
-    exactScopePlayerIds: ["james", "greg"],
+    exactScopePlayerIds: ["jonah", "glen"],
   });
 
   assert.equal(impact.sampleGameCount, 2);
@@ -607,15 +607,15 @@ run("buildAssistNetworkLayout uses assist frequency for link weights and per-gam
   const layout = buildAssistNetworkLayout(
     [
       {
-        sourceId: "james",
-        targetId: "greg",
+        sourceId: "jonah",
+        targetId: "glen",
         assistCount: 2,
         assistPrestige: 10,
         assistEfficiency: 99,
         assistFrequencyPerGame: 0.8,
       },
     ],
-    [{ id: "james", name: "James" }, { id: "greg", name: "Greg" }]
+    [{ id: "jonah", name: "Jonah" }, { id: "glen", name: "Glen" }]
   );
 
   assert.equal(layout.links.length, 1);
@@ -631,8 +631,8 @@ run("buildAssistNetworkLayout uses assist frequency for link weights and per-gam
 run("buildAssistNetworkLayout sizes nodes from involvement frequency", () => {
   const forward = [
     {
-      sourceId: "james",
-      targetId: "greg",
+      sourceId: "jonah",
+      targetId: "glen",
       assistCount: 2,
       assistPrestige: 10,
       assistEfficiency: 5,
@@ -640,8 +640,8 @@ run("buildAssistNetworkLayout sizes nodes from involvement frequency", () => {
     },
   ];
   const players = [
-    { id: "james", name: "James" },
-    { id: "greg", name: "Greg" },
+    { id: "jonah", name: "Jonah" },
+    { id: "glen", name: "Glen" },
   ];
   const layout = buildAssistNetworkLayout(forward, players);
 

@@ -14,7 +14,7 @@ function main() {
     netGiverValue: -0.3,
     netReceiverName: "Fochi",
     netReceiverValue: 0.5,
-    topLinkLabel: "Corey -> Fochi",
+    topLinkLabel: "Cyrus -> Fochi",
     topLinkValue: "0.6/game",
   });
 
@@ -37,7 +37,7 @@ function main() {
   );
   assert.equal(
     exactLines[4],
-    "The strongest visible lane is Corey -> Fochi at 0.6/game, and the edge labels are per-game rates, so recurring habits matter more here than one-off totals."
+    "The strongest visible lane is Cyrus -> Fochi at 0.6/game, and the edge labels are per-game rates, so recurring habits matter more here than one-off totals."
   );
 
   const filteredLines = buildAssistNetworkInterpretation({
@@ -45,13 +45,13 @@ function main() {
     linkCount: 4,
     sampleGameCount: 8,
     exactScopeApplied: false,
-    hubName: "Corey",
+    hubName: "Cyrus",
     hubValue: 1.7,
     netGiverName: "GregMTG",
     netGiverValue: -0.2,
-    netReceiverName: "Corey",
+    netReceiverName: "Cyrus",
     netReceiverValue: 0.4,
-    topLinkLabel: "GregMTG -> Corey",
+    topLinkLabel: "GregMTG -> Cyrus",
     topLinkValue: "0.4/game",
   });
 

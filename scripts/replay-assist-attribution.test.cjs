@@ -47,17 +47,17 @@ const {
 
 // Assisters and their prestige come from the per-turn recipient maps.
 const mainTurn = buildReplayAssistSummary({
-  playerId: "greg",
+  playerId: "glen",
   prestige: 6,
-  assistRecipients: { izzy: 1, corey: 1, greg: 0 },
-  assistPrestigeRecipients: { izzy: 2, corey: 5, greg: 0 },
+  assistRecipients: { iris: 1, cyrus: 1, glen: 0 },
+  assistPrestigeRecipients: { iris: 2, cyrus: 5, glen: 0 },
 });
 
 assert.deepEqual(
   mainTurn.shares,
   [
-    { playerId: "corey", prestige: 5 },
-    { playerId: "izzy", prestige: 2 },
+    { playerId: "cyrus", prestige: 5 },
+    { playerId: "iris", prestige: 2 },
   ],
   "expected assisting players sorted by prestige gained, actor excluded",
 );
@@ -70,14 +70,14 @@ assert.equal(
 
 // A flagged assist that earned nothing still names the helper.
 const zeroPrestigeAssist = buildReplayAssistSummary({
-  playerId: "greg",
-  assistRecipients: { izzy: 1 },
-  assistPrestigeRecipients: { izzy: 0 },
+  playerId: "glen",
+  assistRecipients: { iris: 1 },
+  assistPrestigeRecipients: { iris: 0 },
 });
 
 assert.deepEqual(
   zeroPrestigeAssist.shares,
-  [{ playerId: "izzy", prestige: 0 }],
+  [{ playerId: "iris", prestige: 0 }],
   "expected a flagged assist with no prestige to still be attributed",
 );
 assert.equal(zeroPrestigeAssist.assistCount, 1);
@@ -85,22 +85,22 @@ assert.equal(zeroPrestigeAssist.assistPrestige, 0);
 
 // Prestige recorded without the flag is still credited, matching buildTotals.
 const prestigeWithoutFlag = buildReplayAssistSummary({
-  playerId: "greg",
+  playerId: "glen",
   assistRecipients: {},
-  assistPrestigeRecipients: { izzy: 3 },
+  assistPrestigeRecipients: { iris: 3 },
 });
 
 assert.deepEqual(
   prestigeWithoutFlag.shares,
-  [{ playerId: "izzy", prestige: 3 }],
+  [{ playerId: "iris", prestige: 3 }],
   "expected assist prestige without a recipient flag to still be attributed",
 );
 
 // Players with neither a flag nor prestige are omitted.
 const emptyRecipients = buildReplayAssistSummary({
-  playerId: "greg",
-  assistRecipients: { izzy: 0, corey: 0 },
-  assistPrestigeRecipients: { izzy: 0, corey: 0 },
+  playerId: "glen",
+  assistRecipients: { iris: 0, cyrus: 0 },
+  assistPrestigeRecipients: { iris: 0, cyrus: 0 },
 });
 
 assert.deepEqual(
@@ -118,10 +118,10 @@ for (const metaType of [
   "headToHeadSecondPlace",
 ]) {
   const linked = buildReplayAssistSummary({
-    playerId: "greg",
+    playerId: "glen",
     metaType,
-    assistRecipients: { izzy: 1 },
-    assistPrestigeRecipients: { izzy: 4 },
+    assistRecipients: { iris: 1 },
+    assistPrestigeRecipients: { iris: 4 },
   });
 
   assert.deepEqual(
@@ -135,7 +135,7 @@ for (const metaType of [
 
 // Imported turns without recipient maps fall back to scalar totals.
 const legacyTurn = buildReplayAssistSummary({
-  playerId: "greg",
+  playerId: "glen",
   assists: 2,
   assistPrestigeSent: 6,
 });
@@ -156,17 +156,17 @@ assert.deepEqual(
 
 // --- Snapshot ledger (GameReplay round-by-round view) ---
 
-const playerIds = ["greg", "izzy", "corey"];
+const playerIds = ["glen", "iris", "cyrus"];
 
 const firstStep = {
-  greg: { assistPrestigeBySource: {}, assistCountBySource: {} },
-  izzy: {
-    assistPrestigeBySource: { greg: 2 },
-    assistCountBySource: { greg: 1 },
+  glen: { assistPrestigeBySource: {}, assistCountBySource: {} },
+  iris: {
+    assistPrestigeBySource: { glen: 2 },
+    assistCountBySource: { glen: 1 },
   },
-  corey: {
-    assistPrestigeBySource: { greg: 5 },
-    assistCountBySource: { greg: 1 },
+  cyrus: {
+    assistPrestigeBySource: { glen: 5 },
+    assistCountBySource: { glen: 1 },
   },
 };
 
@@ -178,25 +178,25 @@ const openingLedger = buildReplayAssistLedger({
 assert.deepEqual(
   openingLedger,
   [
-    { helperId: "corey", actorId: "greg", prestige: 5, assists: 1 },
-    { helperId: "izzy", actorId: "greg", prestige: 2, assists: 1 },
+    { helperId: "cyrus", actorId: "glen", prestige: 5, assists: 1 },
+    { helperId: "iris", actorId: "glen", prestige: 2, assists: 1 },
   ],
   "expected the first step to attribute every assist against an empty baseline",
 );
 
 // Cumulative snapshots: only the change since the previous step is this round's work.
 const secondStep = {
-  greg: {
-    assistPrestigeBySource: { izzy: 4 },
-    assistCountBySource: { izzy: 1 },
+  glen: {
+    assistPrestigeBySource: { iris: 4 },
+    assistCountBySource: { iris: 1 },
   },
-  izzy: {
-    assistPrestigeBySource: { greg: 2 },
-    assistCountBySource: { greg: 1 },
+  iris: {
+    assistPrestigeBySource: { glen: 2 },
+    assistCountBySource: { glen: 1 },
   },
-  corey: {
-    assistPrestigeBySource: { greg: 5, izzy: 3 },
-    assistCountBySource: { greg: 1, izzy: 1 },
+  cyrus: {
+    assistPrestigeBySource: { glen: 5, iris: 3 },
+    assistCountBySource: { glen: 1, iris: 1 },
   },
 };
 
@@ -209,8 +209,8 @@ const stepLedger = buildReplayAssistLedger({
 assert.deepEqual(
   stepLedger,
   [
-    { helperId: "greg", actorId: "izzy", prestige: 4, assists: 1 },
-    { helperId: "corey", actorId: "izzy", prestige: 3, assists: 1 },
+    { helperId: "glen", actorId: "iris", prestige: 4, assists: 1 },
+    { helperId: "cyrus", actorId: "iris", prestige: 3, assists: 1 },
   ],
   "expected only the prestige gained since the previous snapshot to be reported",
 );
@@ -218,15 +218,15 @@ assert.deepEqual(
 assert.deepEqual(
   groupReplayAssistLedgerByHelper(stepLedger),
   {
-    greg: {
+    glen: {
       prestige: 4,
       assists: 1,
-      partners: [{ actorId: "izzy", prestige: 4, assists: 1 }],
+      partners: [{ actorId: "iris", prestige: 4, assists: 1 }],
     },
-    corey: {
+    cyrus: {
       prestige: 3,
       assists: 1,
-      partners: [{ actorId: "izzy", prestige: 3, assists: 1 }],
+      partners: [{ actorId: "iris", prestige: 3, assists: 1 }],
     },
   },
   "expected per-helper rollups to keep each assisted player and its prestige",
@@ -246,37 +246,37 @@ assert.deepEqual(
 // A zero-prestige assist still counts as an assist.
 assert.deepEqual(
   buildReplayAssistLedger({
-    playerIds: ["greg", "izzy"],
+    playerIds: ["glen", "iris"],
     snapshot: {
-      izzy: {
-        assistPrestigeBySource: { greg: 0 },
-        assistCountBySource: { greg: 1 },
+      iris: {
+        assistPrestigeBySource: { glen: 0 },
+        assistCountBySource: { glen: 1 },
       },
     },
   }),
-  [{ helperId: "izzy", actorId: "greg", prestige: 0, assists: 1 }],
+  [{ helperId: "iris", actorId: "glen", prestige: 0, assists: 1 }],
   "expected an assist that earned no prestige to still be listed",
 );
 
 // Nested snapshot payloads resolve the same way as flat ones.
 assert.deepEqual(
   buildReplayAssistLedger({
-    playerIds: ["greg", "izzy"],
+    playerIds: ["glen", "iris"],
     snapshot: {
       players: {
-        izzy: {
-          assistPrestigeBySource: { greg: 6 },
-          assistCountBySource: { greg: 1 },
+        iris: {
+          assistPrestigeBySource: { glen: 6 },
+          assistCountBySource: { glen: 1 },
         },
       },
     },
   }),
-  [{ helperId: "izzy", actorId: "greg", prestige: 6, assists: 1 }],
+  [{ helperId: "iris", actorId: "glen", prestige: 6, assists: 1 }],
   "expected nested { players: {...} } snapshots to resolve",
 );
 
 assert.equal(
-  getReplaySnapshotEntry(undefined, "greg"),
+  getReplaySnapshotEntry(undefined, "glen"),
   undefined,
   "expected a missing snapshot to be handled safely",
 );

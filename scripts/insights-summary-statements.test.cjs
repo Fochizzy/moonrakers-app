@@ -79,15 +79,15 @@ const personalStatements = buildInsightSummaryStatements({
     { label: "Assists at 6+ Prestige vs Victory", value: 0.28 },
   ],
   pairingRows: [
-    { label: "With Corey vs win rate", value: 0.71 },
+    { label: "With Cyrus vs win rate", value: 0.71 },
     { label: "With GregMTG vs win rate", value: -0.42 },
   ],
   macroRows: [],
   turnOrderSummary: null,
   synergyPairs: [],
   players: [
-    { id: "corey", name: "Corey" },
-    { id: "greg", name: "GregMTG" },
+    { id: "cyrus", name: "Cyrus" },
+    { id: "glen", name: "GregMTG" },
   ],
 });
 
@@ -102,7 +102,7 @@ assertStatementsMatch(
     /Personal focus: Fochizzy\./i,
     /9 finished games are in sample\./i,
     /2 personal signals, 2 partner trends\./i,
-    /Top read: With Corey vs win rate at \+0\.71\./i,
+    /Top read: With Cyrus vs win rate at \+0\.71\./i,
   ],
   "expected personal summaries to mention the focus player, sample size, counts, and strongest partner read"
 );
@@ -248,13 +248,13 @@ const synergyStatements = buildInsightSummaryStatements({
   macroRows: [],
   turnOrderSummary: null,
   synergyPairs: [
-    { a: "corey", b: "greg", score: 88 },
-    { a: "greg", b: "izzy", score: 77 },
+    { a: "cyrus", b: "glen", score: 88 },
+    { a: "glen", b: "iris", score: 77 },
   ],
   players: [
-    { id: "corey", name: "Corey" },
-    { id: "greg", name: "GregMTG" },
-    { id: "izzy", name: "Izzy" },
+    { id: "cyrus", name: "Cyrus" },
+    { id: "glen", name: "GregMTG" },
+    { id: "iris", name: "Iris" },
   ],
 });
 
@@ -269,7 +269,7 @@ assertStatementsMatch(
     /Ranking repeat pair chemistry\./i,
     /12 finished games are in sample\./i,
     /2 alliance pairs live\./i,
-    /Top live pair: Corey \+ GregMTG at 88\./i,
+    /Top live pair: Cyrus \+ GregMTG at 88\./i,
   ],
   "expected synergy summaries to mention the sample, pair count, and top pair"
 );

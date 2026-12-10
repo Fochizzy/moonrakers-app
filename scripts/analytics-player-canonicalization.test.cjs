@@ -52,31 +52,31 @@ assert.equal(
   "expected analyticsPlayers.ts to expose a shared canonical analytics-player helper",
 );
 
-const canonicalCoreyId = "11111111-1111-4111-8111-111111111111";
-const legacyCoreyId = "legacy-corey";
-const izzyId = "22222222-2222-4222-8222-222222222222";
+const canonicalCyrusId = "11111111-1111-4111-8111-111111111111";
+const legacyCyrusId = "legacy-cyrus";
+const irisId = "22222222-2222-4222-8222-222222222222";
 const novaId = "33333333-3333-4333-8333-333333333333";
 
 const directory = buildAnalyticsPlayerDirectory({
   players: [
     {
-      id: legacyCoreyId,
-      name: "Corey",
+      id: legacyCyrusId,
+      name: "Cyrus",
       color: "blue",
       initials: "C",
       hasSavedGames: true,
     },
     {
-      id: canonicalCoreyId,
-      name: "Corey",
+      id: canonicalCyrusId,
+      name: "Cyrus",
       color: "blue",
       initials: "CJ",
       assignedCardArtIndex: 5,
       hasSavedGames: false,
     },
     {
-      id: izzyId,
-      name: "Izzy",
+      id: irisId,
+      name: "Iris",
       color: "purple",
       initials: "I",
       hasSavedGames: true,
@@ -94,11 +94,11 @@ const directory = buildAnalyticsPlayerDirectory({
     {
       id: "game-1",
       players: [
-        { id: legacyCoreyId, name: "Corey", color: "blue", initials: "C" },
-        { id: izzyId, name: "Izzy", color: "purple", initials: "I" },
+        { id: legacyCyrusId, name: "Cyrus", color: "blue", initials: "C" },
+        { id: irisId, name: "Iris", color: "purple", initials: "I" },
       ],
       totals: {
-        [legacyCoreyId]: {
+        [legacyCyrusId]: {
           totalPrestige: 15,
           directPrestige: 10,
           assistPrestigeReceived: 5,
@@ -107,7 +107,7 @@ const directory = buildAnalyticsPlayerDirectory({
           failures: 1,
           score: 15,
         },
-        [izzyId]: {
+        [irisId]: {
           totalPrestige: 12,
           directPrestige: 9,
           assistPrestigeReceived: 3,
@@ -117,65 +117,65 @@ const directory = buildAnalyticsPlayerDirectory({
           score: 12,
         },
       },
-      winnerId: legacyCoreyId,
+      winnerId: legacyCyrusId,
       createdAt: 1,
     },
   ],
 });
 
 assert.equal(
-  directory.aliases[legacyCoreyId],
-  canonicalCoreyId,
-  "expected the legacy Corey id to alias to the registered Corey profile id",
+  directory.aliases[legacyCyrusId],
+  canonicalCyrusId,
+  "expected the legacy Cyrus id to alias to the registered Cyrus profile id",
 );
 
 assert.deepEqual(
   directory.players.map((player) => player.id),
-  [canonicalCoreyId, izzyId],
+  [canonicalCyrusId, irisId],
   "expected analytics players to keep only game-backed canonical players",
 );
 
 assert.ok(
   directory.games.every(
     (game) =>
-      !game.players.some((player) => player.id === legacyCoreyId) &&
-      !Object.prototype.hasOwnProperty.call(game.totals ?? {}, legacyCoreyId),
+      !game.players.some((player) => player.id === legacyCyrusId) &&
+      !Object.prototype.hasOwnProperty.call(game.totals ?? {}, legacyCyrusId),
   ),
-  "expected canonical analytics games to stop carrying the legacy Corey id",
+  "expected canonical analytics games to stop carrying the legacy Cyrus id",
 );
 
-const canonicalCoreyTotals = directory.games[0]?.totals?.[canonicalCoreyId];
+const canonicalCyrusTotals = directory.games[0]?.totals?.[canonicalCyrusId];
 
 assert.equal(
-  canonicalCoreyTotals?.totalPrestige,
+  canonicalCyrusTotals?.totalPrestige,
   15,
-  "expected canonical Corey totals to retain historical prestige",
+  "expected canonical Cyrus totals to retain historical prestige",
 );
 
 assert.equal(
   directory.games[0]?.winnerId,
-  canonicalCoreyId,
-  "expected winner ids to be remapped onto the canonical Corey id",
+  canonicalCyrusId,
+  "expected winner ids to be remapped onto the canonical Cyrus id",
 );
 
 const leaderboard = buildLeaderboard(directory.players, directory.games);
-const coreyRow = leaderboard.find((player) => player.id === canonicalCoreyId);
+const cyrusRow = leaderboard.find((player) => player.id === canonicalCyrusId);
 
-assert.ok(coreyRow, "expected the canonical Corey leaderboard row to exist");
-assert.equal(coreyRow.games, 1, "expected canonical Corey to keep the saved game count");
+assert.ok(cyrusRow, "expected the canonical Cyrus leaderboard row to exist");
+assert.equal(cyrusRow.games, 1, "expected canonical Cyrus to keep the saved game count");
 assert.equal(
-  coreyRow.totalPrestige,
+  cyrusRow.totalPrestige,
   15,
-  "expected canonical Corey to keep historical prestige in stats",
+  "expected canonical Cyrus to keep historical prestige in stats",
 );
 
 const snapshots = buildUnifiedSnapshots(directory.games, directory.players);
-const coreySnapshot =
-  snapshots[0]?.snapshot?.[canonicalCoreyId] ?? null;
+const cyrusSnapshot =
+  snapshots[0]?.snapshot?.[canonicalCyrusId] ?? null;
 
 assert.ok(
-  coreySnapshot?.totalPrestige === 15,
-  "expected canonical Corey to keep chart snapshot data after a new player is added",
+  cyrusSnapshot?.totalPrestige === 15,
+  "expected canonical Cyrus to keep chart snapshot data after a new player is added",
 );
 
 assert.equal(

@@ -13,8 +13,8 @@
 ### Task 1: Lock the compare-route expectations in tests
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\.worktrees\cloudflare-dashboard-launch\apps\dashboard\src\lib\data\loadChartScreen.test.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\.worktrees\cloudflare-dashboard-launch\apps\dashboard\src\components\charts\ChartRenderer.test.tsx`
+- Modify: `.worktrees/cloudflare-dashboard-launch/apps/dashboard/src/lib/data/loadChartScreen.test.ts`
+- Modify: `.worktrees/cloudflare-dashboard-launch/apps/dashboard/src/components/charts/ChartRenderer.test.tsx`
 
 - [ ] Add a failing loader test that expects `chartKey: "compare"` to preserve `comparePlayerId`, surface compare-player options, and keep a chosen `metricKey`.
 - [ ] Run the focused loader test and verify it fails for the missing compare support.
@@ -24,8 +24,8 @@
 ### Task 2: Wire compare charts into the dashboard setup and fallback controls
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\.worktrees\cloudflare-dashboard-launch\apps\dashboard\src\lib\data\loadChartScreen.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\.worktrees\cloudflare-dashboard-launch\utils\charts.ts`
+- Modify: `.worktrees/cloudflare-dashboard-launch/apps/dashboard/src/lib/data/loadChartScreen.ts`
+- Modify: `.worktrees/cloudflare-dashboard-launch/utils/charts.ts`
 
 - [ ] Update the dashboard chart capability logic so `compare` supports compare-player controls and metric selection.
 - [ ] Extend the shared metric support list so local compare fallback can normalize and preserve `metricKey`.
@@ -34,7 +34,7 @@
 ### Task 3: Clarify compare chart presentation
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\.worktrees\cloudflare-dashboard-launch\apps\dashboard\src\components\charts\renderers\ComparisonChartPanel.tsx`
+- Modify: `.worktrees/cloudflare-dashboard-launch/apps/dashboard/src/components/charts/renderers/ComparisonChartPanel.tsx`
 
 - [ ] Replace generic axis labels with matchup-aware copy driven by the active metric label.
 - [ ] Keep series labels tied to the selected focus and compare players.

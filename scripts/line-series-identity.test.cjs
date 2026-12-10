@@ -43,8 +43,8 @@ const {
 } = require("../components/charts/lineSeriesIdentity.ts");
 
 const identities = buildLineSeriesIdentities([
-  { id: "izzy", name: "Izzy", color: "#A855F7" },
-  { id: "greg", name: "Greg", color: "#A855F7" },
+  { id: "iris", name: "Iris", color: "#A855F7" },
+  { id: "glen", name: "Glen", color: "#A855F7" },
   { id: "jake", name: "Jake", color: "#22C55E" },
   { id: "sol", name: "Sol", color: "#A855F7" },
 ]);
@@ -59,18 +59,18 @@ assert.deepEqual(
   })),
   [
     {
-      id: "izzy",
+      id: "iris",
       hasColorCollision: true,
       collisionIndex: 0,
       strokeDasharray: null,
-      collisionBadgeText: "IZ",
+      collisionBadgeText: "IR",
     },
     {
-      id: "greg",
+      id: "glen",
       hasColorCollision: true,
       collisionIndex: 1,
       strokeDasharray: "10 7",
-      collisionBadgeText: "GR",
+      collisionBadgeText: "GL",
     },
     {
       id: "jake",

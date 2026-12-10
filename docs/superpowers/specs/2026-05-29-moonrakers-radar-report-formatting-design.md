@@ -61,7 +61,7 @@ Replace the single `deepReportCard` article block with a `deepReportStack` of ca
 
 - one compact intro card containing `Deep Comparison Report` and its subtitle,
 - one standalone card for the `Overview` section,
-- one standalone card for each player section such as `P1. Corey`,
+- one standalone card for each player section such as `P1. Cyrus`,
 - one standalone card for `Consistency Outlook`.
 
 Each report card should keep the existing section title plus its current paragraphs. The change is presentation-only: the sections are still derived from `deepReportSections`.
