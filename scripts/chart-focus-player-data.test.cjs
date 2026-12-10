@@ -77,31 +77,31 @@ assert.equal(
 );
 
 const players = [
-  { id: "greg", name: "Greg" },
-  { id: "izzy", name: "Izzy" },
-  { id: "james", name: "James" },
+  { id: "glen", name: "Glen" },
+  { id: "iris", name: "Iris" },
+  { id: "jonah", name: "Jonah" },
   { id: "ada", name: "Ada" },
   { id: "zoe", name: "Zoe" },
   { id: "liam", name: "Liam" },
 ];
 
 const games = [
-  { id: "g1", players: [{ id: "greg" }, { id: "james" }, { id: "izzy" }], totals: {} },
-  { id: "g2", players: [{ id: "greg" }, { id: "james" }], totals: {} },
-  { id: "g3", players: [{ id: "greg" }, { id: "ada" }], totals: {} },
-  { id: "g4", players: [{ id: "greg" }, { id: "izzy" }, { id: "liam" }], totals: {} },
-  { id: "g5", players: [{ id: "greg" }, { id: "james" }, { id: "zoe" }], totals: {} },
-  { id: "g6", players: [{ id: "james" }, { id: "ada" }], totals: {} },
+  { id: "g1", players: [{ id: "glen" }, { id: "jonah" }, { id: "iris" }], totals: {} },
+  { id: "g2", players: [{ id: "glen" }, { id: "jonah" }], totals: {} },
+  { id: "g3", players: [{ id: "glen" }, { id: "ada" }], totals: {} },
+  { id: "g4", players: [{ id: "glen" }, { id: "iris" }, { id: "liam" }], totals: {} },
+  { id: "g5", players: [{ id: "glen" }, { id: "jonah" }, { id: "zoe" }], totals: {} },
+  { id: "g6", players: [{ id: "jonah" }, { id: "ada" }], totals: {} },
 ];
 
 assert.equal(
   resolvePreferredChartPlayerId({
     availablePlayers: players,
     routePlayerId: null,
-    authProfileId: "greg",
+    authProfileId: "glen",
     authSessionUserId: "session-user",
   }),
-  "greg",
+  "glen",
   "expected the signed-in Moonrakers profile id to win when it exists in the chart player list",
 );
 
@@ -110,9 +110,9 @@ assert.equal(
     availablePlayers: players,
     routePlayerId: null,
     authProfileId: null,
-    authSessionUserId: "izzy",
+    authSessionUserId: "iris",
   }),
-  "izzy",
+  "iris",
   "expected the auth session user id to be the fallback default when the profile id is unavailable",
 );
 
@@ -120,8 +120,8 @@ assert.equal(
   resolvePreferredChartPlayerId({
     availablePlayers: players,
     routePlayerId: "ada",
-    authProfileId: "greg",
-    authSessionUserId: "greg",
+    authProfileId: "glen",
+    authSessionUserId: "glen",
   }),
   "ada",
   "expected an explicit route player id to override the signed-in default",
@@ -129,7 +129,7 @@ assert.equal(
 
 assert.deepEqual(
   buildCommonOpponentOptions({
-    playerId: "greg",
+    playerId: "glen",
     players,
     games,
     limit: 5,
@@ -138,8 +138,8 @@ assert.deepEqual(
     gamesPlayed: entry.gamesPlayed,
   })),
   [
-    { id: "james", gamesPlayed: 3 },
-    { id: "izzy", gamesPlayed: 2 },
+    { id: "jonah", gamesPlayed: 3 },
+    { id: "iris", gamesPlayed: 2 },
     { id: "ada", gamesPlayed: 1 },
     { id: "liam", gamesPlayed: 1 },
     { id: "zoe", gamesPlayed: 1 },
@@ -149,20 +149,20 @@ assert.deepEqual(
 
 assert.deepEqual(
   buildRecentGameOpponentOptions({
-    playerId: "greg",
+    playerId: "glen",
     players,
     recentGames: [
       {
         id: "rg1",
-        players: [{ id: "greg" }, { id: "james" }, { id: "izzy" }],
+        players: [{ id: "glen" }, { id: "jonah" }, { id: "iris" }],
       },
       {
         id: "rg2",
-        players: [{ id: "greg" }, { id: "james" }],
+        players: [{ id: "glen" }, { id: "jonah" }],
       },
       {
         id: "rg3",
-        players: [{ id: "greg" }, { id: "ada" }],
+        players: [{ id: "glen" }, { id: "ada" }],
       },
     ],
     limit: 4,
@@ -171,9 +171,9 @@ assert.deepEqual(
     gamesPlayed: entry.gamesPlayed,
   })),
   [
-    { id: "james", gamesPlayed: 2 },
+    { id: "jonah", gamesPlayed: 2 },
     { id: "ada", gamesPlayed: 1 },
-    { id: "izzy", gamesPlayed: 1 },
+    { id: "iris", gamesPlayed: 1 },
   ],
   "expected the recent-game fallback helper to rank opponents from server-authored recent history when a dedicated quick-pick payload is unavailable",
 );
@@ -182,11 +182,11 @@ assert.deepEqual(
   prioritizeSignedInPlayerOptions({
     players,
     games,
-    authProfileId: "greg",
+    authProfileId: "glen",
     authSessionUserId: "session-user",
     commonPlayerLimit: 4,
   }).map((entry) => entry.id),
-  ["greg", "james", "izzy", "ada", "liam", "zoe"],
+  ["glen", "jonah", "iris", "ada", "liam", "zoe"],
   "expected signed-in quick picks to pin the logged-in player first and then rank the next four most common co-play partners before the remaining alphabetical options",
 );
 
@@ -195,27 +195,27 @@ assert.deepEqual(
     players,
     games,
     authProfileId: null,
-    authSessionUserId: "izzy",
+    authSessionUserId: "iris",
     commonPlayerLimit: 2,
   }).map((entry) => entry.id),
-  ["izzy", "greg", "james", "ada", "liam", "zoe"],
+  ["iris", "glen", "jonah", "ada", "liam", "zoe"],
   "expected the session user id to drive the same signed-in quick-pick ordering when no auth profile id is available",
 );
 
 assert.deepEqual(
   prioritizeSignedInPlayerOptions({
-    players: players.filter((entry) => entry.id !== "greg"),
+    players: players.filter((entry) => entry.id !== "glen"),
     games,
-    authProfileId: "greg",
+    authProfileId: "glen",
     authSessionUserId: null,
     authProfilePlayer: {
-      id: "greg",
-      name: "Greg",
+      id: "glen",
+      name: "Glen",
     },
-    explicitPriorityPlayerIds: ["james", "izzy", "ada", "liam"],
+    explicitPriorityPlayerIds: ["jonah", "iris", "ada", "liam"],
     commonPlayerLimit: 4,
   }).map((entry) => entry.id),
-  ["greg", "james", "izzy", "ada", "liam", "zoe"],
+  ["glen", "jonah", "iris", "ada", "liam", "zoe"],
   "expected signed-in quick picks to inject the signed-in player when the leaderboard options miss them and then honor the server-authored top co-play order before the remaining alphabetical options",
 );
 
@@ -223,7 +223,7 @@ assert.equal(
   resolveSignedInPlayerOptionId({
     options: [
       { id: "legacy-fochizzy", name: "Fochizzy" },
-      { id: "james", name: "James" },
+      { id: "jonah", name: "Jonah" },
     ],
     authProfileId: "signed-in-uuid",
     authSessionUserId: null,

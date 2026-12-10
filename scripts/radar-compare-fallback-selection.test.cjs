@@ -48,8 +48,8 @@ const detailSource = fs.readFileSync(
 );
 
 const players = [
-  { id: "izzy", name: "Izzy", color: "#A855F7" },
-  { id: "greg", name: "Greg", color: "#3B82F6" },
+  { id: "iris", name: "Iris", color: "#A855F7" },
+  { id: "glen", name: "Glen", color: "#3B82F6" },
 ];
 
 const games = [
@@ -58,7 +58,7 @@ const games = [
     createdAt: 100,
     players,
     totals: {
-      izzy: {
+      iris: {
         score: 9,
         totalPrestige: 9,
         directPrestige: 5,
@@ -68,7 +68,7 @@ const games = [
         failures: 1,
         assists: 1,
       },
-      greg: {
+      glen: {
         score: 5,
         totalPrestige: 5,
         directPrestige: 2,
@@ -86,13 +86,13 @@ const localRadarState = buildLocalChartDetailState({
   chartKey: "radar",
   players,
   games,
-  routePlayerId: "izzy",
-  routeCompareId: "greg",
+  routePlayerId: "iris",
+  routeCompareId: "glen",
 });
 
 assert.equal(
   localRadarState.comparePlayer?.id,
-  "greg",
+  "glen",
   "expected radar fallback state to keep the selected compare player",
 );
 

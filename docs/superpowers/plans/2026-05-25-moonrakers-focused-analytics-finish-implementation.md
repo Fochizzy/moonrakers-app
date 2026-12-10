@@ -12,29 +12,29 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-migration.test.cjs`
+- Create: `scripts/elo-screen-migration.test.cjs`
   - Guards that the new migration defines the ELO screen RPC.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-wrapper-contract.test.cjs`
+- Create: `scripts/elo-screen-wrapper-contract.test.cjs`
   - Guards the wrapper source and RPC argument forwarding contract.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-no-local-derivation.test.cjs`
+- Create: `scripts/elo-screen-no-local-derivation.test.cjs`
   - Guards that Home and ELO stop using local ELO derivation.
-- Use canonical migration: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260525074716_moonrakers_focused_elo_screen_contract.sql`
+- Use canonical migration: `supabase/migrations/20260525074716_moonrakers_focused_elo_screen_contract.sql`
   - Adds the dedicated public ELO screen RPC and helper logic.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\types.ts`
+- Modify: `lib/cloud/analytics/types.ts`
   - Adds the ELO screen params and payload types.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getEloScreen.ts`
+- Create: `lib/cloud/analytics/getEloScreen.ts`
   - Wrapper for `get_elo_screen`.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
+- Modify: `app/index.tsx`
   - Replaces local inline leaderboard analytics with the server-authored ELO payload.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\elo.tsx`
+- Modify: `app/elo.tsx`
   - Replaces local ELO analytics derivation with the server-authored ELO payload.
 
 ### Task 1: Lock The Focused Finish Boundary With Failing Tests
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-migration.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-wrapper-contract.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-no-local-derivation.test.cjs`
+- Create: `scripts/elo-screen-migration.test.cjs`
+- Create: `scripts/elo-screen-wrapper-contract.test.cjs`
+- Create: `scripts/elo-screen-no-local-derivation.test.cjs`
 
 - [ ] **Step 1: Write the failing migration guard**
 
@@ -78,7 +78,7 @@ Expected: FAIL because Home and ELO still derive locally.
 ### Task 2: Add The Dedicated Server-Authored ELO Contract
 
 **Files:**
-- Use canonical migration: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260525074716_moonrakers_focused_elo_screen_contract.sql`
+- Use canonical migration: `supabase/migrations/20260525074716_moonrakers_focused_elo_screen_contract.sql`
 
 - [ ] **Step 1: Add the new migration with a dedicated public RPC**
 
@@ -106,8 +106,8 @@ Expected: PASS.
 ### Task 3: Add The Client Wrapper And Shared Types
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\types.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getEloScreen.ts`
+- Modify: `lib/cloud/analytics/types.ts`
+- Create: `lib/cloud/analytics/getEloScreen.ts`
 
 - [ ] **Step 1: Extend the analytics types**
 
@@ -133,7 +133,7 @@ Expected: PASS.
 ### Task 4: Rewire The Home Leaderboard
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
+- Modify: `app/index.tsx`
 
 - [ ] **Step 1: Replace the local leaderboard calculation path**
 
@@ -154,7 +154,7 @@ If the RPC fails, show the existing empty-state style rather than crashing the t
 ### Task 5: Rewire The Full ELO Screen
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\elo.tsx`
+- Modify: `app/elo.tsx`
 
 - [ ] **Step 1: Replace local ELO derivation state**
 
@@ -190,10 +190,10 @@ Expected: PASS.
 ### Task 6: Verification
 
 **Files:**
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-migration.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-wrapper-contract.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-screen-no-local-derivation.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\home-screen-local-diagnostics.test.cjs`
+- Test: `scripts/elo-screen-migration.test.cjs`
+- Test: `scripts/elo-screen-wrapper-contract.test.cjs`
+- Test: `scripts/elo-screen-no-local-derivation.test.cjs`
+- Test: `scripts/home-screen-local-diagnostics.test.cjs`
 
 - [ ] **Step 1: Run focused finish guards**
 

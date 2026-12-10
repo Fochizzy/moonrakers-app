@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 
 import { resolveCloudGameSaveState } from "../lib/game-save/resolveCloudGameSave.ts";
 
-const GREG_ID = "11111111-1111-4111-8111-111111111111";
-const IZZY_ID = "22222222-2222-4222-8222-222222222222";
+const GLEN_ID = "11111111-1111-4111-8111-111111111111";
+const IRIS_ID = "22222222-2222-4222-8222-222222222222";
 const FRIDAY_CREW_ID = "33333333-3333-4333-8333-333333333333";
 
 const playerDirectory = [
-  { id: GREG_ID, name: "Greg", color: "green", assignedCardArtIndex: 2 },
-  { id: IZZY_ID, name: "Izzy", color: "purple", assignedCardArtIndex: 4 },
+  { id: GLEN_ID, name: "Glen", color: "green", assignedCardArtIndex: 2 },
+  { id: IRIS_ID, name: "Iris", color: "purple", assignedCardArtIndex: 4 },
 ];
 
 const exactGroupMatch = resolveCloudGameSaveState({
@@ -17,35 +17,35 @@ const exactGroupMatch = resolveCloudGameSaveState({
     groupId: "local-group",
     groupName: "Friday Crew",
     players: [
-      { id: "local-greg", name: "Greg", color: "green", startOrder: 0 },
-      { id: IZZY_ID, name: "Izzy", color: "purple", startOrder: 1 },
+      { id: "local-glen", name: "Glen", color: "green", startOrder: 0 },
+      { id: IRIS_ID, name: "Iris", color: "purple", startOrder: 1 },
     ],
     totals: {
-      "local-greg": { score: 14, totalPrestige: 14, directPrestige: 11 },
-      [IZZY_ID]: { score: 9, totalPrestige: 9, directPrestige: 7 },
+      "local-glen": { score: 14, totalPrestige: 14, directPrestige: 11 },
+      [IRIS_ID]: { score: 9, totalPrestige: 9, directPrestige: 7 },
     },
     rounds: [
       {
         id: "round-1",
-        playerId: "local-greg",
+        playerId: "local-glen",
         prestige: 5,
         contracts: 1,
         failures: 0,
-        assistRecipients: { [IZZY_ID]: 1 },
-        assistPrestigeRecipients: { [IZZY_ID]: 3 },
+        assistRecipients: { [IRIS_ID]: 1 },
+        assistPrestigeRecipients: { [IRIS_ID]: 3 },
         objectiveCount: 0,
         objectivePrestige: 0,
         createdAt: 1,
       },
     ],
   },
-  winnerId: "local-greg",
+  winnerId: "local-glen",
   playerDirectory,
   groupDirectory: [
     {
       id: FRIDAY_CREW_ID,
       name: "Friday Crew",
-      playerIds: [GREG_ID, IZZY_ID],
+      playerIds: [GLEN_ID, IRIS_ID],
     },
   ],
 });
@@ -57,7 +57,7 @@ assert.deepEqual(
 );
 assert.equal(
   exactGroupMatch.winnerId,
-  GREG_ID,
+  GLEN_ID,
   "expected the winner id to be remapped onto the registered profile id",
 );
 assert.equal(
@@ -72,17 +72,17 @@ assert.equal(
 );
 assert.deepEqual(
   exactGroupMatch.activeGame.players.map((player) => player.id),
-  [GREG_ID, IZZY_ID],
+  [GLEN_ID, IRIS_ID],
   "expected active-game players to be remapped to registered profile ids",
 );
 assert.equal(
-  exactGroupMatch.activeGame.totals?.[GREG_ID]?.score,
+  exactGroupMatch.activeGame.totals?.[GLEN_ID]?.score,
   14,
   "expected totals to follow the remapped registered player ids",
 );
 assert.equal(
   exactGroupMatch.activeGame.rounds?.[0]?.playerId,
-  GREG_ID,
+  GLEN_ID,
   "expected saved rounds to follow the remapped registered player ids",
 );
 
@@ -92,13 +92,13 @@ const needsGroupCreation = resolveCloudGameSaveState({
     groupId: "local-group-2",
     groupName: "Saturday Crew",
     players: [
-      { id: "local-greg", name: "Greg", startOrder: 0 },
-      { id: IZZY_ID, name: "Izzy", startOrder: 1 },
+      { id: "local-glen", name: "Glen", startOrder: 0 },
+      { id: IRIS_ID, name: "Iris", startOrder: 1 },
     ],
     totals: {},
     rounds: [],
   },
-  winnerId: IZZY_ID,
+  winnerId: IRIS_ID,
   playerDirectory,
   groupDirectory: [],
 });
@@ -107,7 +107,7 @@ assert.deepEqual(
   needsGroupCreation.createGroupRequest,
   {
     name: "Saturday Crew",
-    playerIds: [GREG_ID, IZZY_ID],
+    playerIds: [GLEN_ID, IRIS_ID],
   },
   "expected unresolved local group ids to request a new shared Supabase group",
 );
@@ -116,20 +116,20 @@ const unresolvedPlayer = resolveCloudGameSaveState({
   activeGame: {
     id: "game-3",
     players: [
-      { id: "local-corey", name: "Corey", startOrder: 0 },
-      { id: IZZY_ID, name: "Izzy", startOrder: 1 },
+      { id: "local-cyrus", name: "Cyrus", startOrder: 0 },
+      { id: IRIS_ID, name: "Iris", startOrder: 1 },
     ],
     totals: {},
     rounds: [],
   },
-  winnerId: IZZY_ID,
+  winnerId: IRIS_ID,
   playerDirectory,
   groupDirectory: [],
 });
 
 assert.deepEqual(
   unresolvedPlayer.unresolvedPlayerNames,
-  ["Corey"],
+  ["Cyrus"],
   "expected unresolved legacy local players to be surfaced before the finish RPC runs",
 );
 
@@ -138,17 +138,17 @@ const correction = resolveCloudGameSaveState({
     id: "correction-draft",
     correctingGameId: "saved-game",
     groupName: "Friday Crew",
-    players: [{ id: GREG_ID, name: "Greg" }, { id: IZZY_ID, name: "Izzy" }],
-    totals: { [GREG_ID]: { score: 14 } },
+    players: [{ id: GLEN_ID, name: "Glen" }, { id: IRIS_ID, name: "Iris" }],
+    totals: { [GLEN_ID]: { score: 14 } },
   },
-  winnerId: GREG_ID,
-  playerDirectory: [{ id: "44444444-4444-4444-8444-444444444444", name: "Greg" }, playerDirectory[1]!],
-  groupDirectory: [{ id: FRIDAY_CREW_ID, name: "Friday Crew", playerIds: [GREG_ID, IZZY_ID] }],
+  winnerId: GLEN_ID,
+  playerDirectory: [{ id: "44444444-4444-4444-8444-444444444444", name: "Glen" }, playerDirectory[1]!],
+  groupDirectory: [{ id: FRIDAY_CREW_ID, name: "Friday Crew", playerIds: [GLEN_ID, IRIS_ID] }],
 });
 assert.deepEqual(correction.unresolvedPlayerNames, []);
-assert.deepEqual(correction.activeGame.players.map((player) => player.id), [GREG_ID, IZZY_ID]);
-assert.equal(correction.winnerId, GREG_ID);
-assert.equal(correction.activeGame.totals?.[GREG_ID]?.score, 14);
+assert.deepEqual(correction.activeGame.players.map((player) => player.id), [GLEN_ID, IRIS_ID]);
+assert.equal(correction.winnerId, GLEN_ID);
+assert.equal(correction.activeGame.totals?.[GLEN_ID]?.score, 14);
 assert.equal(correction.activeGame.groupId, undefined);
 assert.equal(correction.createGroupRequest, null);
 

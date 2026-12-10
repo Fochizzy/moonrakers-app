@@ -13,8 +13,8 @@
 ### Task 1: Lock in the inset paragraph-panel structure with a failing test
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
+- Modify: `scripts/radar-chart-summary-and-glossary.test.cjs`
+- Test: `scripts/radar-chart-summary-and-glossary.test.cjs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -40,8 +40,8 @@ Expected: FAIL because the current source still renders `reportParagraph` text d
 ### Task 2: Add inset paragraph panels to the deep report cards
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RadarChart\RadarChart.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
+- Modify: `components/charts/RadarChart/RadarChart.tsx`
+- Test: `scripts/radar-chart-summary-and-glossary.test.cjs`
 
 - [ ] **Step 1: Wrap each report paragraph in a dedicated panel**
 
@@ -93,8 +93,8 @@ Expected: PASS
 ### Task 3: Protect the broader radar report seam
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-style.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-style.test.cjs`
+- Modify: `scripts/radar-chart-style.test.cjs`
+- Test: `scripts/radar-chart-style.test.cjs`
 
 - [ ] **Step 1: Add a readability seam assertion**
 
@@ -114,10 +114,10 @@ Expected: PASS
 ### Task 4: Run focused verification and commit
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RadarChart\RadarChart.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-style.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\docs\superpowers\plans\2026-05-29-moonrakers-radar-report-readability-implementation.md`
+- Modify: `components/charts/RadarChart/RadarChart.tsx`
+- Modify: `scripts/radar-chart-summary-and-glossary.test.cjs`
+- Modify: `scripts/radar-chart-style.test.cjs`
+- Create: `docs/superpowers/plans/2026-05-29-moonrakers-radar-report-readability-implementation.md`
 
 - [ ] **Step 1: Run the focused verification commands**
 

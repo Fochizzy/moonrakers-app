@@ -12,9 +12,9 @@ Facts you need while clicking through:
 | --- | --- |
 | Play app | Moonraker's Analytics |
 | Android package | `com.fochizzy.moonrakers` |
-| Play developer account | Fochizzy — ID `7665582709279482429` |
+| Play developer account | Fochizzy — ID `<PLAY_DEVELOPER_ID>` (Play Console → Settings → Developer account) |
 | EAS account / project | `fochizzy` / `moonrakers-app` |
-| gcloud (this machine) | `C:\Users\izzyh\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin` |
+| gcloud (Windows default) | `%LOCALAPPDATA%\Google\Cloud SDK\google-cloud-sdk\bin` |
 
 ## 1. Find the API access page
 
@@ -58,9 +58,9 @@ gcloud iam service-accounts keys create credentials/play-service-account.json --
 
 ### What exists today (set up 2026-08-16 — this is all done)
 
-- Cloud project `moonrakers-app` (number 732389506518), `androidpublisher.googleapis.com` enabled
-- Service account **`eas-submit@moonrakers-app.iam.gserviceaccount.com`**
-- Key written to `C:\Users\izzyh\.secrets\moonrakers-play-service-account.json`
+- Cloud project `<CLOUD_PROJECT_ID>` (number `<CLOUD_PROJECT_NUMBER>`), `androidpublisher.googleapis.com` enabled
+- Service account **`eas-submit@<CLOUD_PROJECT_ID>.iam.gserviceaccount.com`**
+- Key written to `%USERPROFILE%\.secrets\moonrakers-play-service-account.json`
   (canonical copy, outside every git repo) and copied to
   `credentials/play-service-account.json`, which `eas.json` points at
 - Invited under Play **Users and permissions**, scoped to Moonraker's Analytics
@@ -73,7 +73,7 @@ gcloud iam service-accounts keys create credentials/play-service-account.json --
 To rotate or add a key later:
 
 ```bash
-gcloud iam service-accounts keys create credentials/play-service-account.json --iam-account eas-submit@moonrakers-app.iam.gserviceaccount.com --project moonrakers-app
+gcloud iam service-accounts keys create credentials/play-service-account.json --iam-account eas-submit@<CLOUD_PROJECT_ID>.iam.gserviceaccount.com --project <CLOUD_PROJECT_ID>
 ```
 
 ## 3. Grant it Play permissions

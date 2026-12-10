@@ -67,8 +67,8 @@ const EMPTY_GAMEPLAY = {
 };
 
 const setupPlayers = [
-  { id: "corey", name: "Corey", initials: "CO", color: "blue", assignedCardArtIndex: 10 },
-  { id: "greg", name: "Greg", initials: "GR", color: "green", assignedCardArtIndex: 11 },
+  { id: "cyrus", name: "Cyrus", initials: "CY", color: "blue", assignedCardArtIndex: 10 },
+  { id: "glen", name: "Glen", initials: "GL", color: "green", assignedCardArtIndex: 11 },
 ];
 
 const setupDraft = {
@@ -78,18 +78,18 @@ const setupDraft = {
   revision: 1,
   updatedAt: 10,
   deviceUpdatedAt: 10,
-  selectedPlayerIds: ["corey", "greg"],
+  selectedPlayerIds: ["cyrus", "glen"],
   selectedGroupId: null,
   selectedGroupName: null,
-  turnOrder: ["corey", "greg"],
+  turnOrder: ["cyrus", "glen"],
   playerSnapshots: setupPlayers,
   gameplay: null,
 };
 
-// Setup screen: pick a game-only colour for Corey.
+// Setup screen: pick a game-only colour for Cyrus.
 const syncedDraft = buildGameSetupDraftFromTurnOrder({
   draft: setupDraft,
-  players: applyTurnOrderPlayerColorOverride(setupPlayers, "corey", "yellow"),
+  players: applyTurnOrderPlayerColorOverride(setupPlayers, "cyrus", "yellow"),
   now: 42,
 });
 
@@ -101,16 +101,16 @@ const gameplayDraft = {
 };
 
 const activeGame = buildActiveGameProjection(gameplayDraft);
-const coreyInGame = activeGame.players.find((player) => player.id === "corey");
+const cyrusInGame = activeGame.players.find((player) => player.id === "cyrus");
 
 assert.equal(
-  coreyInGame?.color,
+  cyrusInGame?.color,
   "yellow",
   "expected the game-only setup colour to survive projection onto the game screen",
 );
 
 assert.equal(
-  coreyInGame?.assignedCardArtIndex,
+  cyrusInGame?.assignedCardArtIndex,
   14,
   "expected the game-only setup colour's card art to survive projection onto the game screen",
 );
@@ -122,13 +122,13 @@ const gameScreenPlayers = activeGame.players.map((player, index) => ({
 }));
 
 assert.equal(
-  gameScreenPlayers.find((player) => player.id === "corey")?.color,
+  gameScreenPlayers.find((player) => player.id === "cyrus")?.color,
   "yellow",
   "expected the game screen colour normalization to keep the game-only colour rather than falling back to the index default",
 );
 
 assert.equal(
-  gameScreenPlayers.find((player) => player.id === "greg")?.color,
+  gameScreenPlayers.find((player) => player.id === "glen")?.color,
   "green",
   "expected unrelated players to keep their own colour on the game screen",
 );
@@ -153,13 +153,13 @@ const roundTripped = normalizeGameDraftRow({
 });
 
 assert.equal(
-  roundTripped?.playerSnapshots?.find((player) => player.id === "corey")?.color,
+  roundTripped?.playerSnapshots?.find((player) => player.id === "cyrus")?.color,
   "yellow",
   "expected the Supabase draft round-trip to preserve the game-only colour",
 );
 
 assert.equal(
-  buildActiveGameProjection(roundTripped).players.find((player) => player.id === "corey")?.color,
+  buildActiveGameProjection(roundTripped).players.find((player) => player.id === "cyrus")?.color,
   "yellow",
   "expected the game screen to keep the game-only colour after the draft round-trips through Supabase",
 );

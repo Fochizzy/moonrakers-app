@@ -55,20 +55,20 @@ This is a behavior-analysis feature, not a replacement for the existing leaderbo
 
 ## Current Architecture Context
 
-The current stats surface in [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx) already organizes leaderboard, player, correlation, and game-level views. Those views are built primarily from:
+The current stats surface in [app/stats.tsx](../../../app/stats.tsx) already organizes leaderboard, player, correlation, and game-level views. Those views are built primarily from:
 
-- [utils/statsEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/statsEngine.ts)
-- [utils/derivedMetricsEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/derivedMetricsEngine.ts)
-- [utils/correlationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/correlationEngine.ts)
-- [utils/individualCorrelationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/individualCorrelationEngine.ts)
-- [utils/gameCorrelationEngine.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/gameCorrelationEngine.ts)
+- [utils/statsEngine.ts](../../../utils/statsEngine.ts)
+- [utils/derivedMetricsEngine.ts](../../../utils/derivedMetricsEngine.ts)
+- [utils/correlationEngine.ts](../../../utils/correlationEngine.ts)
+- [utils/individualCorrelationEngine.ts](../../../utils/individualCorrelationEngine.ts)
+- [utils/gameCorrelationEngine.ts](../../../utils/gameCorrelationEngine.ts)
 
 Important constraints from the current code:
 
 - `buildGlobalCorrelations(...)` works from per-player lifetime rollups, not per-game samples.
 - `buildIndividualCorrelations(...)` is not a true per-player history engine. It compares a selected player against the peer group.
 - `turnsAtBase` now exists as a normalized totals metric and can also be derived from rounds where `contracts = 0` and `failures = 0`, excluding `bonusObjective` rows.
-- Bonus objective data is stored through the round model in [app/game.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/game.tsx), using `metaType: 'bonusObjective'` and `objectiveCount` or `objectivePrestige`.
+- Bonus objective data is stored through the round model in [app/game.tsx](../../../app/game.tsx), using `metaType: 'bonusObjective'` and `objectiveCount` or `objectivePrestige`.
 
 Because of those boundaries, a dedicated playstyle pipeline is cleaner than extending the existing lifetime correlation engines.
 
@@ -84,7 +84,7 @@ Add a separate playstyle-specific analysis layer composed of:
   - Computes personal and global stay-at-base correlations from those samples.
 - `utils/playstyleInsights.ts`
   - Converts correlation output into guarded insight text.
-- [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx)
+- [app/stats.tsx](../../../app/stats.tsx)
   - Adds the new `Playstyle` section and renders the final UI blocks.
 
 ### Why This Split
@@ -199,7 +199,7 @@ This answers questions like:
 
 ### Placement
 
-Add `Playstyle` as a new top-level section in [app/stats.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/stats.tsx). It should not replace the existing `Correlations` tab. This is a parallel behavioral analysis surface.
+Add `Playstyle` as a new top-level section in [app/stats.tsx](../../../app/stats.tsx). It should not replace the existing `Correlations` tab. This is a parallel behavioral analysis surface.
 
 ### Page Flow
 

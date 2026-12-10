@@ -6,9 +6,9 @@ const { buildUndoLastTurnCandidate } = require("../lib/game-session/undoLastTurn
 const { buildTotals } = require("../engine/gameEngine.ts");
 
 const players = [
-  { id: "p1", name: "Izzy" },
-  { id: "p2", name: "Greg" },
-  { id: "p3", name: "Corey" },
+  { id: "p1", name: "Iris" },
+  { id: "p2", name: "Glen" },
+  { id: "p3", name: "Cyrus" },
 ];
 const playerIds = players.map((player) => player.id);
 

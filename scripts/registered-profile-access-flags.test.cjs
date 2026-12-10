@@ -50,10 +50,10 @@ assert.equal(merged.isGuest, true, "expected cloud guest classification to win")
 assert.equal(merged.hasPasscode, true, "expected passcode availability to survive hydration");
 
 const productionUsernames = normalizeRegisteredProfiles([
-  { id: "a", player_name: "James", display_name: "RevLoki" },
-  { id: "b", player_name: "Izzy", display_name: "Fochizzy" },
-  { id: "c", player_name: "Greg", display_name: "GregMtG" },
-  { id: "d", player_name: "Corey", display_name: "Lurker" },
+  { id: "a", player_name: "Jonah", display_name: "RevLoki" },
+  { id: "b", player_name: "Iris", display_name: "Fochizzy" },
+  { id: "c", player_name: "Glen", display_name: "GregMtG" },
+  { id: "d", player_name: "Cyrus", display_name: "Lurker" },
   { id: "e", player_name: "Cpl_Baloo", display_name: "Cpl_Baloo" },
 ]).map((profile) => profile.name);
 

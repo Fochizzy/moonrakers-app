@@ -47,8 +47,8 @@ const replay = [
     round: 1,
     label: "Round 1",
     snapshot: {
-      greg: {
-        playerName: "Greg",
+      glen: {
+        playerName: "Glen",
         totalPrestige: 3,
         prestige: 3,
         directPrestige: 2,
@@ -60,8 +60,8 @@ const replay = [
         failures: 0,
         turns: 1,
       },
-      james: {
-        playerName: "James",
+      jonah: {
+        playerName: "Jonah",
         totalPrestige: 1,
         prestige: 1,
         directPrestige: 1,
@@ -79,8 +79,8 @@ const replay = [
     round: 2,
     label: "Round 2",
     snapshot: {
-      greg: {
-        playerName: "Greg",
+      glen: {
+        playerName: "Glen",
         totalPrestige: 5,
         prestige: 5,
         directPrestige: 3,
@@ -92,8 +92,8 @@ const replay = [
         failures: 0,
         turns: 2,
       },
-      james: {
-        playerName: "James",
+      jonah: {
+        playerName: "Jonah",
         totalPrestige: 4,
         prestige: 4,
         directPrestige: 2,
@@ -110,32 +110,32 @@ const replay = [
 ];
 
 const players = [
-  { id: "greg", name: "Greg", color: "#3B82F6" },
-  { id: "james", name: "James", color: "#22C55E" },
+  { id: "glen", name: "Glen", color: "#3B82F6" },
+  { id: "jonah", name: "Jonah", color: "#22C55E" },
 ];
 
 const prestigeReplay = buildDerivedReplay(replay, players, "totalPrestige");
 
 assert.equal(
-  prestigeReplay[0].snapshot.greg.totalPrestige,
+  prestigeReplay[0].snapshot.glen.totalPrestige,
   3,
   "expected derived replay to preserve totalPrestige for the chart series"
 );
 
 assert.equal(
-  prestigeReplay[1].snapshot.james.totalPrestige,
+  prestigeReplay[1].snapshot.jonah.totalPrestige,
   4,
   "expected later replay points to keep the requested metric on each player snapshot"
 );
 
 assert.equal(
-  prestigeReplay[1].snapshot.greg.score,
+  prestigeReplay[1].snapshot.glen.score,
   5,
   "expected non-selected replay stats to stay available for chart readers and focus cards"
 );
 
 assert.equal(
-  prestigeReplay[1].snapshot.greg.value,
+  prestigeReplay[1].snapshot.glen.value,
   5,
   "expected the summary helper to still receive the derived metric value"
 );
@@ -143,13 +143,13 @@ assert.equal(
 const deltaReplay = buildDerivedReplay(replay, players, "prestigeDelta");
 
 assert.equal(
-  deltaReplay[0].snapshot.greg.prestigeDelta,
+  deltaReplay[0].snapshot.glen.prestigeDelta,
   3,
   "expected first-round prestige delta to equal the opening prestige total"
 );
 
 assert.equal(
-  deltaReplay[1].snapshot.greg.prestigeDelta,
+  deltaReplay[1].snapshot.glen.prestigeDelta,
   2,
   "expected later prestige deltas to track the round-to-round change"
 );

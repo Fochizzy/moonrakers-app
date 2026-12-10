@@ -523,7 +523,7 @@ describe("loadChartScreen", () => {
     getChartSetupMock.mockResolvedValue({
       ...baseSetup,
       chartKey: "elo",
-      focusPlayerOptions: [{ key: "focus-player", label: "Corey" }],
+      focusPlayerOptions: [{ key: "focus-player", label: "Cyrus" }],
       opponentOptions: [{ key: "none", label: "None" }],
       defaults: {
         ...baseSetup.defaults,
@@ -547,7 +547,7 @@ describe("loadChartScreen", () => {
           id: "game-1",
           createdAt: 1,
           players: [
-            { id: "focus-player", name: "Corey" },
+            { id: "focus-player", name: "Cyrus" },
             { id: "rival-player", name: "Fochizzy" },
             { id: "third-player", name: "GregMTG" },
           ],
@@ -557,7 +557,7 @@ describe("loadChartScreen", () => {
         },
       ],
       players: [
-        { id: "focus-player", name: "Corey" },
+        { id: "focus-player", name: "Cyrus" },
         { id: "rival-player", name: "Fochizzy" },
         { id: "third-player", name: "GregMTG" },
       ],

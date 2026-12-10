@@ -28,7 +28,7 @@ function percent(value: number) {
 }
 
 /**
- * The prestige race was a 21-row table of "James / 5 / +3 / No", which is a
+ * The prestige race was a 21-row table of "RevLoki / 5 / +3 / No", which is a
  * chart's worth of data spent on a wall of text. The table stays underneath for
  * anyone who wants the exact numbers.
  */

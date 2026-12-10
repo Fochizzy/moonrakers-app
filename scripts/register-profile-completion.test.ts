@@ -8,23 +8,23 @@ import { buildSavedAuthProfile } from "../lib/auth/registerFlow.ts";
 
 const completedProfile = buildSavedAuthProfile(
   "u1",
-  "  James  ",
-  " RevLoki ",
+  "  Test Player  ",
+  " TestHandle ",
   "purple",
   2,
 );
 
 assert.deepEqual(completedProfile, {
   id: "u1",
-  player_name: "James",
-  display_name: "RevLoki",
+  player_name: "Test Player",
+  display_name: "TestHandle",
   favorite_color: "purple",
   assigned_card_art_index: 2,
 });
 
 assert.equal(
   resolveLaunchRoute({
-    session: { user: { id: "u1", email: "jmhodnett@gmail.com" } },
+    session: { user: { id: "u1", email: "player@example.invalid" } },
     profile: completedProfile,
     passwordRecoveryPending: false,
   }),

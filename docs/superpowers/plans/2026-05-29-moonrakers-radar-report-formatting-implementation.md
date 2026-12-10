@@ -13,8 +13,8 @@
 ### Task 1: Lock in the new report structure with a failing test
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
+- Modify: `scripts/radar-chart-summary-and-glossary.test.cjs`
+- Test: `scripts/radar-chart-summary-and-glossary.test.cjs`
 
 - [ ] **Step 1: Write the failing test**
 
@@ -46,8 +46,8 @@ Expected: FAIL because the current source still uses `deepReportCard` with `repo
 ### Task 2: Rebuild the deep comparison report as stacked cards
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RadarChart\RadarChart.tsx`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
+- Modify: `components/charts/RadarChart/RadarChart.tsx`
+- Test: `scripts/radar-chart-summary-and-glossary.test.cjs`
 
 - [ ] **Step 1: Write the minimal implementation**
 
@@ -125,8 +125,8 @@ Expected: PASS
 ### Task 3: Protect the overall seam and regression surface
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-style.test.cjs`
-- Test: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-style.test.cjs`
+- Modify: `scripts/radar-chart-style.test.cjs`
+- Test: `scripts/radar-chart-style.test.cjs`
 
 - [ ] **Step 1: Update the seam assertion**
 
@@ -146,9 +146,9 @@ Expected: PASS
 ### Task 4: Run the focused verification sweep and commit
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\RadarChart\RadarChart.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-summary-and-glossary.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\radar-chart-style.test.cjs`
+- Modify: `components/charts/RadarChart/RadarChart.tsx`
+- Modify: `scripts/radar-chart-summary-and-glossary.test.cjs`
+- Modify: `scripts/radar-chart-style.test.cjs`
 
 - [ ] **Step 1: Run the focused verification commands**
 

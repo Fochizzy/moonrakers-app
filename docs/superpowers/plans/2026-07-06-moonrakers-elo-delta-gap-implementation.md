@@ -12,15 +12,15 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-chart-derived-modes.test.ts`
+- Create: `scripts/elo-chart-derived-modes.test.ts`
   - Runtime regression for focused-game filtering, delta derivation, and matchup-gap averaging.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\elo-chart-mode-rail.test.cjs`
+- Create: `scripts/elo-chart-mode-rail.test.cjs`
   - Source guard for local selected-mode state, mode tabs, and mode-aware plot handling.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\ELO\buildEloChartState.ts`
+- Modify: `components/charts/ELO/buildEloChartState.ts`
   - Add focused-player delta/gap derivation, per-mode ranges, and chart-mode metadata.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\ELO\EloChart.tsx`
+- Modify: `components/charts/ELO/EloChart.tsx`
   - Add local selected-mode state and choose the correct rendered series/range for the plot.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\charts\ELO\EloChartPlot.tsx`
+- Modify: `components/charts/ELO/EloChartPlot.tsx`
   - Render the `ELO` / `Delta` / `Gap` rail and switch legend/inspector behavior by mode.
 
 ## Task 1: Lock The ELO Delta And Gap Behavior With Failing Tests

@@ -126,6 +126,7 @@ assert.match(
 const digestMigration = fs
   .readdirSync(migrationDir)
   .filter((file) => file.includes("error_report_digest"))
+  .sort()
   .at(-1);
 
 assert.ok(digestMigration, "expected the error-report digest migration to exist");
@@ -133,8 +134,14 @@ const digestSource = read("supabase", "migrations", digestMigration);
 
 assert.match(
   digestSource,
-  /viewer_email <> 'izzy\.hodnett@gmail\.com'/,
-  "expected the digest RPC to be restricted to the app owner",
+  /if not private\.is_beta_admin\(\) then/,
+  "expected the digest RPC to be gated on the private.beta_admins allowlist",
+);
+
+assert.doesNotMatch(
+  digestSource,
+  /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i,
+  "expected the digest gate to name no admin by email",
 );
 
 assert.doesNotMatch(

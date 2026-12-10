@@ -125,8 +125,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "elo-participant-rival-1",
               profile_id: "b32f2e38-1ad3-46d5-af13-ead5ef9f1427",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 12,
               direct_prestige: 6,
@@ -165,8 +165,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "elo-participant-rival-2",
               profile_id: "b32f2e38-1ad3-46d5-af13-ead5ef9f1427",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 16,
               direct_prestige: 8,
@@ -401,8 +401,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "sparkline-participant-rival-1",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 12,
               direct_prestige: 6,
@@ -441,8 +441,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "sparkline-participant-rival-2",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 16,
               direct_prestige: 8,
@@ -503,7 +503,7 @@ describe("buildRenderableChartDataset", () => {
     });
 
     expect((dataset.data as Record<string, unknown>).primaryLabel).toBe("Fochizzy");
-    expect((dataset.data as Record<string, unknown>).comparisonLabel).toBe("Corey");
+    expect((dataset.data as Record<string, unknown>).comparisonLabel).toBe("Cyrus");
     expect((dataset.data as Record<string, unknown>).data).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -557,8 +557,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "line-participant-rival-1",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 12,
               direct_prestige: 6,
@@ -597,8 +597,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "line-participant-rival-2",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 16,
               direct_prestige: 8,
@@ -657,7 +657,7 @@ describe("buildRenderableChartDataset", () => {
     expect((dataset.data as Record<string, unknown>).players).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ id: "focus-player", name: "Fochizzy" }),
-        expect.objectContaining({ id: "rival-player", name: "Corey" }),
+        expect.objectContaining({ id: "rival-player", name: "Cyrus" }),
       ]),
     );
     expect((dataset.data as Record<string, unknown>).data).toEqual(
@@ -715,8 +715,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "bar-participant-rival-1",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 12,
               direct_prestige: 6,
@@ -755,8 +755,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "bar-participant-rival-2",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 16,
               direct_prestige: 8,
@@ -818,7 +818,7 @@ describe("buildRenderableChartDataset", () => {
           totalPrestige: 10,
         }),
         expect.objectContaining({
-          label: "Corey",
+          label: "Cyrus",
           totalPrestige: 16,
         }),
       ]),
@@ -852,8 +852,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "native-bar-rival-1",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 12,
               direct_prestige: 6,
@@ -892,8 +892,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "native-bar-rival-2",
               profile_id: "rival-player",
-              player_name_snapshot: "Corey",
-              display_name_snapshot: "Corey",
+              player_name_snapshot: "Cyrus",
+              display_name_snapshot: "Cyrus",
               start_order: 1,
               total_prestige: 16,
               direct_prestige: 8,
@@ -952,7 +952,7 @@ describe("buildRenderableChartDataset", () => {
           totalPrestige: 10,
         }),
         expect.objectContaining({
-          label: "Corey",
+          label: "Cyrus",
           totalPrestige: 16,
         }),
       ]),
@@ -986,8 +986,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "relationship-participant-helper",
               profile_id: "helper-player",
-              player_name_snapshot: "Greg",
-              display_name_snapshot: "Greg",
+              player_name_snapshot: "Glen",
+              display_name_snapshot: "Glen",
               start_order: 1,
               total_prestige: 12,
               direct_prestige: 8,
@@ -1002,8 +1002,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "relationship-participant-recipient",
               profile_id: "recipient-player",
-              player_name_snapshot: "Izzy",
-              display_name_snapshot: "Izzy",
+              player_name_snapshot: "Iris",
+              display_name_snapshot: "Iris",
               start_order: 2,
               total_prestige: 14,
               direct_prestige: 8,
@@ -1109,8 +1109,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "relationship-count-helper",
               profile_id: "helper-player",
-              player_name_snapshot: "Greg",
-              display_name_snapshot: "Greg",
+              player_name_snapshot: "Glen",
+              display_name_snapshot: "Glen",
               start_order: 1,
               total_prestige: 10,
               direct_prestige: 6,
@@ -1125,8 +1125,8 @@ describe("buildRenderableChartDataset", () => {
             {
               id: "relationship-count-recipient",
               profile_id: "recipient-player",
-              player_name_snapshot: "Izzy",
-              display_name_snapshot: "Izzy",
+              player_name_snapshot: "Iris",
+              display_name_snapshot: "Iris",
               start_order: 2,
               total_prestige: 13,
               direct_prestige: 9,

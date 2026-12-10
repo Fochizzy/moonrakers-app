@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buildApplicantEmail } from "./betaEmails";
 import { readBrevoConfig, sendBrevoEmail } from "./sendBrevoEmail";
 
-const email = buildApplicantEmail("player@gmail.com");
+const email = buildApplicantEmail("player@example.com");
 
 describe("readBrevoConfig", () => {
   it("returns null when no key is set, so sending is skipped not failed", () => {
@@ -61,7 +61,7 @@ describe("sendBrevoEmail", () => {
         replyTo: "reply@example.com",
       },
       email,
-      to: "player@gmail.com",
+      to: "player@example.com",
       fetchImpl,
     });
 
@@ -77,7 +77,7 @@ describe("sendBrevoEmail", () => {
 
     const body = JSON.parse(String(init.body));
     expect(body.sender).toEqual({ email: "beta@example.com", name: "Beta" });
-    expect(body.to).toEqual([{ email: "player@gmail.com" }]);
+    expect(body.to).toEqual([{ email: "player@example.com" }]);
     expect(body.replyTo).toEqual({ email: "reply@example.com" });
     expect(body.htmlContent).toBe(email.html);
     expect(body.textContent).toBe(email.text);
@@ -98,7 +98,7 @@ describe("sendBrevoEmail", () => {
         replyTo: "reply@example.com",
       },
       email,
-      to: "player@gmail.com",
+      to: "player@example.com",
       fetchImpl,
     });
 
@@ -120,7 +120,7 @@ describe("sendBrevoEmail", () => {
         replyTo: "reply@example.com",
       },
       email,
-      to: "player@gmail.com",
+      to: "player@example.com",
       fetchImpl,
     });
 

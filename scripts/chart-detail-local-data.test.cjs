@@ -258,15 +258,15 @@ const radarDefaultPlayerState = buildLocalChartDetailState({
   chartKey: "radar",
   players: [
     { id: "avery", name: "Avery" },
-    { id: "greg", name: "Greg" },
+    { id: "glen", name: "Glen" },
   ],
   games: [
     {
       id: "radar-game-2",
       createdAt: 275,
-      players: [{ id: "greg", name: "Greg" }],
+      players: [{ id: "glen", name: "Glen" }],
       totals: {
-        greg: {
+        glen: {
           score: 11,
           totalPrestige: 11,
           directPrestige: 7,
@@ -283,7 +283,7 @@ const radarDefaultPlayerState = buildLocalChartDetailState({
 
 assert.equal(
   radarDefaultPlayerState.selectedPlayer?.id,
-  "greg",
+  "glen",
   "expected radar fallback state to pick a player with tracked games when the default player has no saved history",
 );
 
@@ -293,39 +293,39 @@ assert.equal(
   "expected radar fallback state to stay renderable when tracked history exists for a later player in the directory",
 );
 
-const duplicateGregState = buildLocalChartDetailState({
+const duplicateGlenState = buildLocalChartDetailState({
   chartKey: "relationship_graph",
   players: [
-    { id: "legacy-greg", name: "Legacy Greg" },
-    { id: "GregMtG", name: "Greg", color: "green" },
-    { id: "james", name: "James", color: "blue" },
+    { id: "legacy-glen", name: "Legacy Glen" },
+    { id: "GregMtG", name: "Glen", color: "green" },
+    { id: "jonah", name: "Jonah", color: "blue" },
   ],
   games: [
     {
-      id: "greg-game-1",
+      id: "glen-game-1",
       createdAt: 300,
       players: [
-        { id: "legacy-greg", name: "Legacy Greg" },
-        { id: "james", name: "James" },
+        { id: "legacy-glen", name: "Legacy Glen" },
+        { id: "jonah", name: "Jonah" },
       ],
       totals: {
-        "legacy-greg": {
+        "legacy-glen": {
           score: 8,
           totalPrestige: 8,
           directPrestige: 5,
           assistPrestigeReceived: 2,
           objectivePrestige: 1,
           assists: 1,
-          assistPrestigeBySource: { james: 2 },
+          assistPrestigeBySource: { jonah: 2 },
         },
-        james: {
+        jonah: {
           score: 10,
           totalPrestige: 10,
           directPrestige: 7,
           assistPrestigeReceived: 2,
           objectivePrestige: 1,
           assists: 1,
-          assistPrestigeBySource: { "legacy-greg": 1 },
+          assistPrestigeBySource: { "legacy-glen": 1 },
         },
       },
     },
@@ -333,24 +333,24 @@ const duplicateGregState = buildLocalChartDetailState({
 });
 
 assert.deepEqual(
-  duplicateGregState.chartPlayers.map((player) => player.id),
-  ["GregMtG", "james"],
-  "expected duplicate-name chart fallback players to collapse legacy Greg onto GregMtG",
+  duplicateGlenState.chartPlayers.map((player) => player.id),
+  ["GregMtG", "jonah"],
+  "expected duplicate-name chart fallback players to collapse legacy Glen onto GregMtG",
 );
 
 assert.equal(
-  duplicateGregState.games[0]?.players.some((player) => player.id === "legacy-greg"),
+  duplicateGlenState.games[0]?.players.some((player) => player.id === "legacy-glen"),
   false,
-  "expected canonical chart fallback games to stop carrying the legacy Greg player id",
+  "expected canonical chart fallback games to stop carrying the legacy Glen player id",
 );
 
 assert.deepEqual(
-  duplicateGregState.relationships,
+  duplicateGlenState.relationships,
   {
-    GregMtG: { james: 1 },
-    james: { GregMtG: 2 },
+    GregMtG: { jonah: 1 },
+    jonah: { GregMtG: 2 },
   },
-  "expected local relationship graphs to remap Greg edges onto GregMtG",
+  "expected local relationship graphs to remap Glen edges onto GregMtG",
 );
 
 const selectedRelationshipState = buildLocalChartDetailState({

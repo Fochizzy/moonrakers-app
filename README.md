@@ -1,6 +1,6 @@
 # Moonraker's Analytics
 
-![Moonraker's Analytics mobile and web experience](marketing/beta-test-recruitment/moonrakers-command-beta-hero.png)
+![Moonraker's Analytics: compare your crew's strengths, pressure points and rivalries](marketing/beta-test-recruitment/carousel-moonrakers-analytics/05-compare-your-crew.png)
 
 An end-to-end companion for recording Moonrakers games and turning a group's play history into useful, trustworthy analytics. The project includes an Expo/React Native Android application and an authenticated Next.js dashboard backed by Supabase.
 
@@ -16,7 +16,7 @@ An end-to-end companion for recording Moonrakers games and turning a group's pla
 
 | Build your crew | Track the game | Explore the analytics |
 | --- | --- | --- |
-| ![Choose players](marketing/beta-test-recruitment/screenshots/01-choose-your-crew.jpg) | ![Live game tracking](marketing/beta-test-recruitment/screenshots/03-live-game-tracking.jpg) | ![Analytics directory](marketing/beta-test-recruitment/screenshots/04-analytics-directory.jpg) |
+| ![Choose players](marketing/beta-test-recruitment/carousel-moonrakers-analytics/01-build-your-crew.png) | ![Live game tracking](marketing/beta-test-recruitment/carousel-moonrakers-analytics/03-track-the-action.png) | ![Analytics directory](marketing/beta-test-recruitment/carousel-moonrakers-analytics/04-explore-every-angle.png) |
 
 ## Architecture
 

@@ -73,7 +73,8 @@ function toArchiveTotals(value: unknown): ArchivePlayerTotals {
 /**
  * The snapshot keeps both the table name and the handle. ELO, insights, and the
  * player directory all publish the handle, so the archive follows suit rather
- * than showing the same person as "Izzy" here and "Fochizzy" one page over.
+ * than showing the same person by their table name here and by their handle
+ * one page over.
  */
 function toDisplayName(player: LooseRecord, fallback: string) {
   return toText(player.displayName) || toText(player.name) || fallback;

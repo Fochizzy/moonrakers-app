@@ -110,8 +110,8 @@ const {
 } = require(path.join(projectRoot, "components", "charts", "RelationshipGraph.tsx"));
 
 const resolved = resolveDistinctGraphPlayers([
-  { id: "greg", name: "GregMTG", color: "sky" },
-  { id: "corey", name: "Corey", color: "sky" },
+  { id: "glen", name: "GregMTG", color: "sky" },
+  { id: "cyrus", name: "Cyrus", color: "sky" },
   { id: "fochiz", name: "Fochiz", color: "#A855F7" },
 ]);
 

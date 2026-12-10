@@ -17,7 +17,7 @@ This chart will no longer try to combine multiple graph ideas in one surface. Th
 - labels visible edges with compact per-game assist-rate copy for the exact selected sample
 - filters by exact table composition when `Players in scope` is used on the charts page
 
-The key product rule is that scope on this chart means exact table membership, not inclusive presence. If the scope is `James + Greg`, only games whose participant set is exactly `James + Greg` belong in the sample. Games with `James + Izzy + Greg` must stay separate.
+The key product rule is that scope on this chart means exact table membership, not inclusive presence. If the scope is `Jonah + Glen`, only games whose participant set is exactly `Jonah + Glen` belong in the sample. Games with `Jonah + Iris + Glen` must stay separate.
 
 ## Confirmed Product Decisions
 
@@ -26,8 +26,8 @@ The key product rule is that scope on this chart means exact table membership, n
 - The existing relationship-graph concept can be deleted rather than preserved as a second mode.
 - The chart must use the standard charts-page setup system rather than custom local controls.
 - `Players in scope` on this chart means exact table composition.
-- `James + Greg` data and `James + Izzy + Greg` data must remain separate.
-- Selecting `James + Greg + Izzy` must exclude `James + Greg` games and any larger table with extra players.
+- `Jonah + Glen` data and `Jonah + Iris + Glen` data must remain separate.
+- Selecting `Jonah + Glen + Iris` must exclude `Jonah + Glen` games and any larger table with extra players.
 - The visual weighting should be frequency-first rather than a switchable prestige/count/efficiency weighting product.
 - Arrows should always use the source player's color and become more intense as the directional frequency increases.
 - The implementation should change the data source first, then layer the frequency labels and impact section on top.
@@ -54,7 +54,7 @@ The key product rule is that scope on this chart means exact table membership, n
 
 ## Current Architecture Context
 
-The charts hub already exposes the right setup surface in [app/charts/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/index.tsx). Today it supports:
+The charts hub already exposes the right setup surface in [app/charts/index.tsx](../../../app/charts/index.tsx). Today it supports:
 
 - focus player
 - compare player where applicable
@@ -64,23 +64,23 @@ The charts hub already exposes the right setup surface in [app/charts/index.tsx]
 
 Today the scope chips are also initialized with a broader default player set, which is acceptable for other charts but is too loose for this assist-network behavior. Once the user narrows the selection to `2+` specific players for this chart, the setup must preserve that exact selection instead of silently expanding it back out.
 
-The current profile chart entry is defined in [components/charts/chartCatalog.ts](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/chartCatalog.ts) as `relationship_graph` inside the `profile` section.
+The current profile chart entry is defined in [components/charts/chartCatalog.ts](../../../components/charts/chartCatalog.ts) as `relationship_graph` inside the `profile` section.
 
-The chart detail route in [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/%5BchartKey%5D.tsx):
+The chart detail route in [app/charts/[chartKey].tsx](../../../app/charts/%5BchartKey%5D.tsx):
 
 - resolves players from the unified charts pipeline
 - builds `relationships` with `buildRelationships(resolvedPlayers, unifiedGames)`
 - builds snapshots with `buildUnifiedSnapshots(unifiedGames, resolvedPlayers)`
-- passes scoped players and relationships into [components/charts/RelationshipGraph.tsx](C:/Users/izzyh/Desktop/moonrakers-app/components/charts/RelationshipGraph.tsx)
+- passes scoped players and relationships into [components/charts/RelationshipGraph.tsx](../../../components/charts/RelationshipGraph.tsx)
 
-The current relationship aggregation in [utils/charts.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/charts.ts) is totals-based. `buildRelationships(...)` builds directed weights from assist-source maps on totals entries. That is enough for weighted support flow, but not enough to produce reliable real-count badges for assists.
+The current relationship aggregation in [utils/charts.ts](../../../utils/charts.ts) is totals-based. `buildRelationships(...)` builds directed weights from assist-source maps on totals entries. That is enough for weighted support flow, but not enough to produce reliable real-count badges for assists.
 
 The normalized unified game model already contains round-level assist detail:
 
 - `NormalizedRound.assistRecipients`
 - `NormalizedRound.assistPrestigeRecipients`
 
-Those fields are normalized for both saved and imported games in [utils/charts.ts](C:/Users/izzyh/Desktop/moonrakers-app/utils/charts.ts). That makes the unified rounds pipeline the correct source of truth for real assist counts.
+Those fields are normalized for both saved and imported games in [utils/charts.ts](../../../utils/charts.ts). That makes the unified rounds pipeline the correct source of truth for real assist counts.
 
 ## Recommended Architecture
 
@@ -148,9 +148,9 @@ Rules:
 
 Examples:
 
-- Scope `James + Greg` includes only two-player games with exactly James and Greg.
-- Scope `James + Izzy + Greg` includes only three-player games with exactly those three players.
-- A `James + Greg + Sam` game is excluded from `James + Greg`.
+- Scope `Jonah + Glen` includes only two-player games with exactly Jonah and Glen.
+- Scope `Jonah + Iris + Glen` includes only three-player games with exactly those three players.
+- A `Jonah + Glen + Sam` game is excluded from `Jonah + Glen`.
 
 This exact-match meaning is intentionally chart-specific. Other charts may continue to interpret scope more broadly.
 
@@ -213,7 +213,7 @@ The section should compare against each player's overall baseline across all uni
 
 ### Charts Hub
 
-The charts hub in [app/charts/index.tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/index.tsx) should keep the standard setup model.
+The charts hub in [app/charts/index.tsx](../../../app/charts/index.tsx) should keep the standard setup model.
 
 For this chart, the setup should include:
 
@@ -232,7 +232,7 @@ For this chart, once the user narrows the scope to `2+` players, the setup must 
 
 ### Chart Detail Screen
 
-The detail route in [app/charts/[chartKey].tsx](C:/Users/izzyh/Desktop/moonrakers-app/app/charts/%5BchartKey%5D.tsx) should launch the new assist network directly when the chart key is selected.
+The detail route in [app/charts/[chartKey].tsx](../../../app/charts/%5BchartKey%5D.tsx) should launch the new assist network directly when the chart key is selected.
 
 Expected behavior:
 

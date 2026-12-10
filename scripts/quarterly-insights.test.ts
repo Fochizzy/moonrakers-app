@@ -72,7 +72,7 @@ assert.equal(
 assert.equal(self.prestige.tone, "up");
 assert.equal(self.assists.tone, "info");
 assert.match(self["matchup-up"].text, /^Against Fochizzy, you finished ahead 6 of 7 times this quarter \(86%\)/);
-// Fochizzy moved 19 points; Lurker (-5) and Greg (+13) stay inside the 15-point bar.
+// Fochizzy moved 19 points; Lurker (-5) and GregMtG (+13) stay inside the 15-point bar.
 assert.equal(self["matchup-down"], undefined);
 // 0.76 vs 0.91 games a week is under the 25% swing needed to mention pace.
 assert.equal(self.pace, undefined);

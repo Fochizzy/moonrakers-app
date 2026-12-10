@@ -12,64 +12,64 @@
 
 ## File Structure
 
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\server-authored-analytics-migration.test.cjs`
+- Create: `scripts/server-authored-analytics-migration.test.cjs`
   - Source-level guard that the new Supabase migration defines the analytics table and public RPC names.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-home-supabase-contract.test.ts`
+- Create: `scripts/analytics-home-supabase-contract.test.ts`
   - Unit coverage for the analytics-home client wrapper.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\stats-screen-supabase-contract.test.ts`
+- Create: `scripts/stats-screen-supabase-contract.test.ts`
   - Unit coverage for the stats-screen client wrapper.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\insights-screen-supabase-contract.test.ts`
+- Create: `scripts/insights-screen-supabase-contract.test.ts`
   - Unit coverage for the insights-screen client wrapper.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\chart-dataset-supabase-contract.test.ts`
+- Create: `scripts/chart-dataset-supabase-contract.test.ts`
   - Unit coverage for the chart-dataset client wrapper and route-filter forwarding.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-route-no-local-derivation.test.cjs`
+- Create: `scripts/analytics-route-no-local-derivation.test.cjs`
   - Source-level guard that analytics routes stop importing local analytics builders.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-refresh-wiring.test.cjs`
+- Create: `scripts/analytics-refresh-wiring.test.cjs`
   - Source-level guard that game-save and legacy-import refresh the server-authored analytics layer.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260523120000_moonrakers_server_authored_analytics_contracts.sql`
+- Create: `supabase/migrations/20260523120000_moonrakers_server_authored_analytics_contracts.sql`
   - Adds `personal_stats_rollups`, server-authored analytics RPCs, and the refresh helper.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\types.ts`
+- Create: `lib/cloud/analytics/types.ts`
   - Shared client-side TypeScript contracts for analytics payloads.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getAnalyticsHome.ts`
+- Create: `lib/cloud/analytics/getAnalyticsHome.ts`
   - Wrapper for `get_analytics_home`.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getStatsScreen.ts`
+- Create: `lib/cloud/analytics/getStatsScreen.ts`
   - Wrapper for `get_stats_screen`.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getInsightsScreen.ts`
+- Create: `lib/cloud/analytics/getInsightsScreen.ts`
   - Wrapper for `get_insights_screen`.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getChartDataset.ts`
+- Create: `lib/cloud/analytics/getChartDataset.ts`
   - Wrapper for `get_chart_dataset`.
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\refreshServerAuthoredAnalytics.ts`
+- Create: `lib/cloud/analytics/refreshServerAuthoredAnalytics.ts`
   - Wrapper for the analytics refresh RPC used after successful writes.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
+- Modify: `app/analytics.tsx`
   - Replace local hero counts with the Supabase analytics-home payload.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`
+- Modify: `app/stats.tsx`
   - Remove local leaderboard/correlation derivation and render a server-authored stats payload.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\insights.tsx`
+- Modify: `app/insights.tsx`
   - Remove local unified-game/relationship derivation and render a server-authored insights payload.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+- Modify: `app/charts/[chartKey].tsx`
   - Fetch server-authored chart datasets and pass them to existing chart components.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-save\saveCompletedGame.ts`
+- Modify: `lib/game-save/saveCompletedGame.ts`
   - Trigger analytics refresh after a successful finished-game save.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\migration\refreshRollupsAfterLegacyImport.ts`
+- Modify: `lib/migration/refreshRollupsAfterLegacyImport.ts`
   - Trigger analytics refresh after the legacy import rollup refresh succeeds.
 
 Do not modify these route-setup helpers unless a later task proves it is necessary:
 
-- `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\index.tsx`
-- `C:\Users\izzyh\Desktop\moonrakers-app\utils\chartHubRouteState.ts`
-- `C:\Users\izzyh\Desktop\moonrakers-app\utils\appHubs.ts`
+- `app/charts/index.tsx`
+- `utils/chartHubRouteState.ts`
+- `utils/appHubs.ts`
 
 The approved design keeps those files as configuration/orchestration surfaces rather than analytics-computation surfaces.
 
 ### Task 1: Lock The Server-Authored Contracts With Failing Tests
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\server-authored-analytics-migration.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-home-supabase-contract.test.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\stats-screen-supabase-contract.test.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\insights-screen-supabase-contract.test.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\chart-dataset-supabase-contract.test.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-route-no-local-derivation.test.cjs`
+- Create: `scripts/server-authored-analytics-migration.test.cjs`
+- Create: `scripts/analytics-home-supabase-contract.test.ts`
+- Create: `scripts/stats-screen-supabase-contract.test.ts`
+- Create: `scripts/insights-screen-supabase-contract.test.ts`
+- Create: `scripts/chart-dataset-supabase-contract.test.ts`
+- Create: `scripts/analytics-route-no-local-derivation.test.cjs`
 
 - [ ] **Step 1: Write the failing migration source guard**
 
@@ -325,7 +325,7 @@ git commit -m "test: lock server-authored analytics contracts"
 ### Task 2: Add The Supabase Analytics Migration And Public RPC Contracts
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\supabase\migrations\20260523120000_moonrakers_server_authored_analytics_contracts.sql`
+- Create: `supabase/migrations/20260523120000_moonrakers_server_authored_analytics_contracts.sql`
 
 - [ ] **Step 1: Write the failing migration first by creating the exact target file**
 
@@ -619,11 +619,11 @@ git commit -m "feat: add server-authored analytics rpc contracts"
 ### Task 3: Add Typed Supabase Analytics Wrappers
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\types.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getAnalyticsHome.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getStatsScreen.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getInsightsScreen.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\getChartDataset.ts`
+- Create: `lib/cloud/analytics/types.ts`
+- Create: `lib/cloud/analytics/getAnalyticsHome.ts`
+- Create: `lib/cloud/analytics/getStatsScreen.ts`
+- Create: `lib/cloud/analytics/getInsightsScreen.ts`
+- Create: `lib/cloud/analytics/getChartDataset.ts`
 
 - [ ] **Step 1: Write the failing type and wrapper stubs**
 
@@ -793,9 +793,9 @@ git commit -m "feat: add supabase analytics client wrappers"
 ### Task 4: Rewire The Analytics Hub, Stats, And Insights Screens
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\analytics.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\stats.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\insights.tsx`
+- Modify: `app/analytics.tsx`
+- Modify: `app/stats.tsx`
+- Modify: `app/insights.tsx`
 
 - [ ] **Step 1: Add failing route-source expectations for wrapper imports**
 
@@ -958,7 +958,7 @@ git commit -m "feat: rewire analytics routes to supabase payloads"
 ### Task 5: Rewire The Chart Detail Route To Supabase Datasets
 
 **Files:**
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+- Modify: `app/charts/[chartKey].tsx`
 
 - [ ] **Step 1: Write the failing chart route expectation by rerunning the route guard**
 
@@ -1089,10 +1089,10 @@ git commit -m "feat: fetch chart datasets from supabase"
 ### Task 6: Refresh Analytics After Writes And Run Final Verification
 
 **Files:**
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\lib\cloud\analytics\refreshServerAuthoredAnalytics.ts`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\analytics-refresh-wiring.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\game-save\saveCompletedGame.ts`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\lib\migration\refreshRollupsAfterLegacyImport.ts`
+- Create: `lib/cloud/analytics/refreshServerAuthoredAnalytics.ts`
+- Create: `scripts/analytics-refresh-wiring.test.cjs`
+- Modify: `lib/game-save/saveCompletedGame.ts`
+- Modify: `lib/migration/refreshRollupsAfterLegacyImport.ts`
 
 - [ ] **Step 1: Write the failing refresh-wiring guard**
 
@@ -1231,7 +1231,7 @@ git commit -m "feat: refresh server-authored analytics after writes"
 
 ## Execution Handoff
 
-Plan complete and saved to `C:\Users\izzyh\Desktop\moonrakers-app\docs\superpowers\plans\2026-05-23-moonrakers-server-authored-analytics-implementation.md`. Two execution options:
+Plan complete and saved to `docs/superpowers/plans/2026-05-23-moonrakers-server-authored-analytics-implementation.md`. Two execution options:
 
 1. Subagent-Driven (recommended) - I dispatch a fresh subagent per task, review between tasks, fast iteration
 2. Inline Execution - Execute tasks in this session using executing-plans, batch execution with checkpoints

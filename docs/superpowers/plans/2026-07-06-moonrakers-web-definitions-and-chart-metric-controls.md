@@ -12,20 +12,20 @@
 
 ## File Structure
 
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\charts\[chartKey].tsx`
+- Modify: `app/charts/[chartKey].tsx`
   - Add shared metric-control wiring for chart detail pages and re-enable component-level metric selectors where appropriate.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\app\index.tsx`
+- Modify: `app/index.tsx`
   - Ensure the website keeps an obvious route into Definitions if the current surface is still too hidden.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\DefinitionRichText.tsx`
+- Modify: `components/ui/DefinitionRichText.tsx`
   - Tighten or extend shared rich-text auto-linking behavior if needed for broader website coverage.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HeroCard.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\SectionCard.tsx`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\components\ui\HubTileCard.tsx`
+- Modify: `components/ui/HeroCard.tsx`
+- Modify: `components/ui/SectionCard.tsx`
+- Modify: `components/ui/HubTileCard.tsx`
   - Confirm these shared reading surfaces continue to route visible glossary terms through `DefinitionRichText`.
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\chart-detail-*.test.cjs`
-- Modify: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\definition-*.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\chart-detail-metric-controls.test.cjs`
-- Create: `C:\Users\izzyh\Desktop\moonrakers-app\scripts\web-definitions-access.test.cjs`
+- Modify: `scripts/chart-detail-*.test.cjs`
+- Modify: `scripts/definition-*.test.cjs`
+- Create: `scripts/chart-detail-metric-controls.test.cjs`
+- Create: `scripts/web-definitions-access.test.cjs`
   - Guard the restored metric rail and website glossary access points.
 
 ## Task 1: Lock The Regressions With Failing Tests
