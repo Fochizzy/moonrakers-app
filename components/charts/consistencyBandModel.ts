@@ -22,6 +22,8 @@ export type ConsistencyBandRow = {
 
 export type ConsistencyBandModel = {
   series: ConsistencyBandRow[];
+  /** Rows in display order: highest median first, Median Leader on top. */
+  rankedSeries: ConsistencyBandRow[];
   minValue: number;
   maxValue: number;
   mostStable: ConsistencyBandRow | null;
@@ -32,10 +34,12 @@ export type ConsistencyBandModel = {
 const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6", "#EF4444"];
 
 /**
- * A spread needs two games: one game always has a deviation of 0, which would
- * make anyone who played once the "most stable" player.
+ * The Most Stable, Swingiest and Median Leader labels need two games. One game
+ * always has a deviation of 0, which would make anyone who played once the
+ * "most stable" player, and one high game would make them Median Leader.
+ * Every unlinked guest seat is a one-game player, so this is common.
  */
-const MIN_GAMES_FOR_SPREAD = 2;
+const MIN_GAMES_FOR_LABELS = 2;
 
 function playerName(player?: SimplePlayer | null) {
   return String(player?.name || "Unknown").trim() || "Unknown";
@@ -117,28 +121,41 @@ export function buildConsistencyBandModel(args: {
     ];
   });
 
-  const spreadSeries = series.filter((row) => row.gamesPlayed >= MIN_GAMES_FOR_SPREAD);
+  const labelledSeries = series.filter((row) => row.gamesPlayed >= MIN_GAMES_FOR_LABELS);
 
   const mostStable =
-    [...spreadSeries].sort((left, right) => {
+    [...labelledSeries].sort((left, right) => {
       if (left.deviation !== right.deviation) return left.deviation - right.deviation;
       return left.spread - right.spread;
     })[0] ?? null;
 
   const mostSwingy =
-    [...spreadSeries].sort((left, right) => {
+    [...labelledSeries].sort((left, right) => {
       if (right.deviation !== left.deviation) return right.deviation - left.deviation;
       return right.spread - left.spread;
     })[0] ?? null;
 
-  const medianLeader =
-    [...series].sort((left, right) => {
-      if (right.median !== left.median) return right.median - left.median;
-      return right.average - left.average;
-    })[0] ?? null;
+  // A median, unlike a deviation, means something after one game, so when
+  // nobody has two games everyone can lead rather than nobody.
+  const medianEligible = new Set(
+    (labelledSeries.length ? labelledSeries : series).map((row) => row.playerId)
+  );
+
+  // Eligible rows first, so the top row and the Median Leader always agree.
+  // One-game rows still show, by median, below them.
+  const rankedSeries = [...series].sort((left, right) => {
+    const leftEligible = medianEligible.has(left.playerId);
+    const rightEligible = medianEligible.has(right.playerId);
+    if (leftEligible !== rightEligible) return leftEligible ? -1 : 1;
+    if (right.median !== left.median) return right.median - left.median;
+    return right.average - left.average;
+  });
+
+  const medianLeader = rankedSeries[0] ?? null;
 
   return {
     series,
+    rankedSeries,
     minValue: series.length ? Math.min(...series.map((row) => row.low)) : 0,
     maxValue: series.length ? Math.max(...series.map((row) => row.high)) : 1,
     mostStable,

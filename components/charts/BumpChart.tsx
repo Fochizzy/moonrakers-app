@@ -24,7 +24,7 @@ import {
   withChartAlpha,
 } from "./chartVisualSystem";
 import { getMetricOrFallback } from "@/utils/metricMap";
-import { buildBumpChartModel } from "./bumpChartModel";
+import { buildBumpChartModel, describeLatestRank } from "./bumpChartModel";
 import { splitIntoContiguousRuns } from "./lineChartModel";
 import type { SnapshotPoint as ChartSnapshotPoint } from "@/utils/charts";
 
@@ -134,6 +134,9 @@ export default function BumpChart({
   const stagePreset = getChartStagePreset("comparison");
   const beamColor = focusedSeries?.color ?? CHART_COLORS.blue;
   const latestLabel = model.labels[model.labels.length - 1] ?? "Latest";
+  const legendOrder = new Map(
+    model.legendSeries.map((row, index) => [row.playerId, index] as const)
+  );
   const defsKey = sanitizeId(`${metric.key}-${model.labels.length}-${series.length}`);
   const backgroundId = `bump-bg-${defsKey}`;
   const beamId = `bump-beam-${defsKey}`;
@@ -403,7 +406,12 @@ export default function BumpChart({
       <View style={styles.legendGrid}>
         {series
           .slice()
-          .sort((left, right) => left.latestRank - right.latestRank)
+          // Ranks from different games are not comparable: follow the model's
+          // order (latest game first, then players who missed it).
+          .sort(
+            (left, right) =>
+              (legendOrder.get(left.playerId) ?? 0) - (legendOrder.get(right.playerId) ?? 0)
+          )
           .map((series) => (
             <Pressable
               key={`legend-${series.playerId}`}
@@ -451,7 +459,7 @@ export default function BumpChart({
                 </View>
               </View>
               <Text style={[styles.legendMetric, { color: series.color }]}>
-                #{series.latestRank}
+                {describeLatestRank(series, model)}
               </Text>
               <Text style={styles.legendHelper}>
                 {series.rankChange > 0

@@ -16,6 +16,7 @@ import {
 import { buildConsistencyBandModel } from "../components/charts/consistencyBandModel.ts";
 import {
   buildBumpChartModel,
+  describeLatestRank,
   rankGameParticipants,
 } from "../components/charts/bumpChartModel.ts";
 import {
@@ -185,6 +186,27 @@ assert.ok(
   (withOneGamePlayer.mostSwingy?.gamesPlayed ?? 0) >= 2,
   `expected Swingiest to need two games, got ${withOneGamePlayer.mostSwingy?.name}`,
 );
+// Dune's single game (20) is the highest value in the fixture.
+assert.equal(
+  rowFor(withOneGamePlayer.series, "dune").median,
+  20,
+  "precondition: Dune's one-game median is the highest",
+);
+assert.equal(
+  withOneGamePlayer.medianLeader?.playerId,
+  "astra",
+  "expected Median Leader to need two games, so one high game does not lead",
+);
+assert.equal(
+  withOneGamePlayer.rankedSeries[0]?.playerId,
+  withOneGamePlayer.medianLeader?.playerId,
+  "expected the top row to be the Median Leader",
+);
+assert.equal(
+  withOneGamePlayer.rankedSeries[withOneGamePlayer.rankedSeries.length - 1]?.playerId,
+  "dune",
+  "expected the one-game row to sit below the players with enough games to lead",
+);
 assert.equal(
   withOneGamePlayer.series.some((row) => row.playerId === "ghost"),
   false,
@@ -294,6 +316,53 @@ assert.equal(
   "expected Comet (+1, now #1) to edge Bolt (+1, now #2) as biggest climber",
 );
 
+assert.deepEqual(
+  bump.legendSeries.map((row) => describeLatestRank(row, bump)),
+  ["#1", "#2", "#3"],
+  "expected plain ranks when everyone played the latest game",
+);
+assert.deepEqual(
+  bump.legendSeries.map((row) => row.playerId),
+  ["comet", "bolt", "astra"],
+  "expected the legend to follow the latest game's ranks",
+);
+
+// Comet wins G1 and misses G2, the latest game. Comet's #1 is from G1 and
+// must not sit level with the current leader's #1.
+const missedLatest = buildBumpChartModel({
+  players: charted,
+  data: buildUnifiedSnapshots(
+    collectUnifiedGames({
+      games: [
+        { astra: 5, bolt: 6, comet: 9 },
+        { astra: 10, bolt: 4 },
+      ].map((byPlayer, index) => ({
+        id: `latest-${index + 1}`,
+        createdAt: 20_000 + index,
+        players: charted.filter((player) => player.id in byPlayer),
+        rounds: [],
+        timeline: [],
+        totals: Object.fromEntries(
+          Object.entries(byPlayer).map(([playerId, value]) => [
+            playerId,
+            { score: value, totalPrestige: value, directPrestige: value },
+          ]),
+        ),
+      })),
+    } as never),
+    charted as never,
+  ),
+  metricKey: METRIC,
+});
+assert.equal(rowFor(missedLatest.series, "comet").latestRank, 1, "precondition: Comet's own latest rank is #1");
+assert.equal(missedLatest.latestGameIndex, 1, "expected the latest game to be G2");
+assert.equal(missedLatest.leader?.playerId, "astra", "expected the leader to come from the latest game");
+assert.deepEqual(
+  missedLatest.legendSeries.map((row) => `${row.name} ${describeLatestRank(row, missedLatest)}`),
+  ["Astra #1", "Bolt #2", "Comet #1 · G1"],
+  "expected the legend to list the latest game first and label Comet's older rank with its game",
+);
+
 const bumpWithGhost = buildBumpChartModel({
   players: [...charted, { id: "ghost", name: "Ghost", color: "#14B8A6" }],
   data: snapshots,
@@ -387,5 +456,23 @@ assert.equal(
   "astra",
   "expected a one-game guest never to be Most Stable",
 );
+assert.equal(
+  guestConsistency.medianLeader?.playerId,
+  "astra",
+  "expected Astra (median 8 over 2 games) to lead, not the guest with one game of 14",
+);
+
+// With nobody on two games, a median still means something: someone leads.
+const onlyGuests = buildConsistencyBandModel({
+  players: [guestA, guestB],
+  data: guestState.snapshots,
+  metricKey: METRIC,
+});
+assert.equal(
+  onlyGuests.medianLeader?.playerId,
+  guestA.id,
+  "expected the best median to lead when nobody has two games",
+);
+assert.equal(onlyGuests.mostStable, null, "expected no Most Stable without two games");
 
 console.log("chart-absent-games.test.ts passed");

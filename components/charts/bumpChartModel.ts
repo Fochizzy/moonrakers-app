@@ -23,8 +23,15 @@ export type BumpSeriesRow = {
 
 export type BumpChartModel = {
   series: BumpSeriesRow[];
+  /**
+   * Series in legend order: players in the latest game first, by their rank
+   * in it; then players who missed it, most recent game first.
+   */
+  legendSeries: BumpSeriesRow[];
   labels: string[];
   maxRank: number;
+  /** Index of the most recent game any charted player played; -1 if none. */
+  latestGameIndex: number;
   leader: BumpSeriesRow | null;
   biggestClimber: BumpSeriesRow | null;
 };
@@ -62,6 +69,20 @@ export function rankGameParticipants(
     ranks[playerId] = 1 + participants.filter(([, other]) => other > value).length;
   }
   return ranks;
+}
+
+/**
+ * A player's latest rank for the legend: "#2" when it is from the latest
+ * game, "#2 · G3" when they missed it and the rank is from an earlier game.
+ */
+export function describeLatestRank(
+  row: Pick<BumpSeriesRow, "latestRank" | "latestGameIndex">,
+  model: Pick<BumpChartModel, "labels" | "latestGameIndex">
+): string {
+  const rank = `#${row.latestRank}`;
+  if (row.latestGameIndex === model.latestGameIndex) return rank;
+  const label = model.labels[row.latestGameIndex];
+  return label ? `${rank} · ${label.replace("Game ", "G")}` : rank;
 }
 
 export function buildBumpChartModel(args: {
@@ -114,29 +135,32 @@ export function buildBumpChartModel(args: {
     ];
   });
 
-  // The leader is whoever ranks best in the most recent game anyone played,
-  // not whoever has the best rank in their own last game: a #1 from weeks ago
-  // in a smaller game does not hold the current lead.
-  let latestPlayedGame = -1;
+  let latestGameIndex = -1;
   for (let gameIndex = rankSnapshots.length - 1; gameIndex >= 0; gameIndex -= 1) {
     if (Object.keys(rankSnapshots[gameIndex] ?? {}).length > 0) {
-      latestPlayedGame = gameIndex;
+      latestGameIndex = gameIndex;
       break;
     }
   }
 
-  const leader =
-    latestPlayedGame < 0
-      ? null
-      : series
-          .filter((row) => row.ranks[latestPlayedGame] != null)
-          .sort((left, right) => {
-            const leftRank = left.ranks[latestPlayedGame] ?? Number.MAX_SAFE_INTEGER;
-            const rightRank = right.ranks[latestPlayedGame] ?? Number.MAX_SAFE_INTEGER;
-            if (leftRank !== rightRank) return leftRank - rightRank;
-            if (right.rankChange !== left.rankChange) return right.rankChange - left.rankChange;
-            return left.name.localeCompare(right.name);
-          })[0] ?? null;
+  // Each player's latest rank can come from a different game, so ranks are
+  // only compared within the latest game. Players who missed it go after
+  // everyone who played it, most recent game first: a #1 from weeks ago in a
+  // smaller game does not hold the current lead.
+  const legendSeries = [...series].sort((left, right) => {
+    const leftInLatest = left.latestGameIndex === latestGameIndex;
+    const rightInLatest = right.latestGameIndex === latestGameIndex;
+    if (leftInLatest !== rightInLatest) return leftInLatest ? -1 : 1;
+    if (left.latestGameIndex !== right.latestGameIndex) {
+      return right.latestGameIndex - left.latestGameIndex;
+    }
+    if (left.latestRank !== right.latestRank) return left.latestRank - right.latestRank;
+    if (right.rankChange !== left.rankChange) return right.rankChange - left.rankChange;
+    return left.name.localeCompare(right.name);
+  });
+
+  // The leader is the best rank in the latest game, which the legend puts first.
+  const leader = legendSeries[0] ?? null;
 
   const biggestClimber =
     [...series].sort((left, right) => {
@@ -152,8 +176,10 @@ export function buildBumpChartModel(args: {
 
   return {
     series,
+    legendSeries,
     labels: data.map((point, index) => String(point?.label || `Game ${index + 1}`)),
     maxRank: Math.max(1, largestField),
+    latestGameIndex,
     leader,
     biggestClimber,
   };
