@@ -9,6 +9,7 @@ import {
   type EloChartPlayer,
 } from "../../../../../components/charts/ELO/buildEloChartState";
 import { buildLocalChartDetailState } from "../../../../../utils/chartDetailLocalData";
+import { normalizeMetricForChart } from "../../../../../utils/charts";
 
 type ChartControls = ChartSetupPayload["defaults"];
 
@@ -873,6 +874,30 @@ export function buildRenderableChartDataset({
   controls: ChartControls;
 }) {
   const data = asRecord(dataset.data);
+
+  if (chartKey === "replay_chart" && controls.focusPlayerId) {
+    const metricKey = normalizeMetricForChart(chartKey, controls.metricKey) ?? "totalPrestige";
+    const replay = buildReplayRows(asArray(data.replay), controls.focusPlayerId, metricKey);
+
+    if (replay.length > 0) {
+      return {
+        ...dataset,
+        data: {
+          ...data,
+          replay,
+          replayMode: "turns",
+          meta: {
+            ...asRecord(data.meta),
+            hasData: true,
+            pointCount: replay.length,
+            focusPlayerId: controls.focusPlayerId,
+            metricKey,
+          },
+        },
+      };
+    }
+  }
+
   const history = resolveLocalHistorySources(chartKey, data);
   const hasLocalHistory =
     sourceGamesHaveUsableShape(history.games) &&

@@ -79,7 +79,9 @@ export function ChartDetailView({
   setup,
 }: {
   chartKey: string;
-  controls?: Partial<ChartSetupPayload["defaults"]>;
+  controls?: Partial<ChartSetupPayload["defaults"]> & {
+    selectedGameId?: string | null;
+  };
   dataset: ChartDatasetPayload;
   setup: ChartSetupPayload;
 }) {
@@ -112,6 +114,9 @@ export function ChartDetailView({
 
       <DashboardPanel padding="normal">
         <form className="toolbar">
+          {chartKey === "replay_chart" && controls?.selectedGameId ? (
+            <input name="game" type="hidden" value={controls.selectedGameId} />
+          ) : null}
           {renderSelect({
             ariaLabel: "Focus Player",
             defaultValue: activeControls.focusPlayerId,

@@ -35,6 +35,7 @@ export default async function ChartDetailPage({
     metricKey,
     lineMode,
     opponentId,
+    selectedGameId: readSearchParam(resolvedSearchParams.game),
   });
 
   return (
