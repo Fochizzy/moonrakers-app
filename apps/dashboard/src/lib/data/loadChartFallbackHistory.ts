@@ -1,3 +1,5 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { normalizeCloudSnapshot } from "../../../../../lib/cloud/normalizeCloudSnapshot";
 
 const GAME_SELECT = `
@@ -47,12 +49,10 @@ const ROUND_SELECT = `
   head_to_head_score_bonus
 `;
 
-type SupabaseClient = {
-  from: (table: string) => any;
-};
+type HistoryClient = Pick<SupabaseClient, "from">;
 
 type LoadChartFallbackHistoryInput = {
-  supabase: SupabaseClient;
+  supabase: HistoryClient;
   userId: string;
   focusPlayerId?: string | null;
   comparePlayerId?: string | null;
@@ -157,7 +157,7 @@ function uniquePlayerLabels(values: Array<string | null | undefined>) {
     .filter((value, index, items): value is string => value !== null && items.indexOf(value) === index);
 }
 
-async function loadProfileRow(supabase: SupabaseClient, playerId: string) {
+async function loadProfileRow(supabase: HistoryClient, playerId: string) {
   const { data, error } = await supabase
     .from("profiles")
     .select("id, player_name, display_name")
@@ -171,7 +171,7 @@ async function loadProfileRow(supabase: SupabaseClient, playerId: string) {
 }
 
 async function loadGameIdsBySnapshotLabel(
-  supabase: SupabaseClient,
+  supabase: HistoryClient,
   column: "display_name_snapshot" | "player_name_snapshot",
   playerLabel: string,
 ) {
@@ -204,7 +204,7 @@ async function loadGameIdsBySnapshotLabel(
 }
 
 async function loadGameIdsForPlayer(
-  supabase: SupabaseClient,
+  supabase: HistoryClient,
   playerId: string,
   includeLegacySnapshotMatches = false,
 ) {
@@ -266,7 +266,7 @@ function logChartFallbackDiagnostics(payload: Record<string, unknown>) {
 }
 
 async function loadFinishedGames(
-  supabase: SupabaseClient,
+  supabase: HistoryClient,
   candidateGameIds: Set<string>,
 ) {
   const { data, error } = await supabase

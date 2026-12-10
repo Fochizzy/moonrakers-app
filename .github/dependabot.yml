@@ -1,0 +1,65 @@
+# Weekly dependency updates, grouped so each week brings a few PRs rather
+# than dozens. CI (verify.yml) runs the full gate on every one of them.
+version: 2
+updates:
+  - package-ecosystem: npm
+    # One entry covers the whole npm workspace: the Expo app at the root,
+    # apps/dashboard and packages/analytics-contract share one lockfile.
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait a week after a release before proposing it, so a compromised or
+    # broken publish has time to be caught and pulled. Security updates
+    # skip this wait.
+    cooldown:
+      default-days: 7
+    ignore:
+      # Major versions are planned work, not weekly maintenance.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # The Expo SDK pins these (node_modules/expo/bundledNativeModules.json),
+      # and most of them change the native runtime. Upgrade them together with
+      # `npx expo install --fix`, and ship them in a new versioned build,
+      # never in an `eas update` to binaries already in testers' hands.
+      # scripts/dependabot-config.test.cjs fails if an SDK-pinned package
+      # escapes this list.
+      - dependency-name: "expo"
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "babel-preset-expo"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "*react-native*"
+    groups:
+      # Everything that changes how the dashboard is built and deployed to
+      # Cloudflare, in one PR. eslint-config-next is pinned to next's exact
+      # version, so they must move together.
+      next-and-cloudflare:
+        patterns:
+          - "next"
+          - "eslint-config-next"
+          - "@next/*"
+          - "@opennextjs/*"
+          - "wrangler"
+      # A dependency joins the first group it matches, so these two only
+      # see what the group above didn't take.
+      dev-tooling:
+        dependency-type: development
+      runtime:
+        dependency-type: production
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    # Workflows pin actions by major tag (actions/checkout@v5), so a major
+    # bump is the only kind of update an action ever gets. Majors stay on
+    # here; the PR's own CI run is the test.
+    groups:
+      github-actions:
+        patterns:
+          - "*"

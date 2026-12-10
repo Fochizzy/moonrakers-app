@@ -43,9 +43,11 @@ assert.equal(
   "@moonrakers/dashboard",
   "expected the dashboard workspace name to be @moonrakers/dashboard",
 );
-assert.equal(
-  dashboardPackage.dependencies?.["@supabase/supabase-js"],
-  "^2.104.0",
+// The range itself moves with security updates; what matters is that the
+// workspace declares supabase-js itself, on the 2.x line.
+assert.match(
+  dashboardPackage.dependencies?.["@supabase/supabase-js"] ?? "",
+  /^\^2\.\d+\.\d+$/,
   "expected the dashboard workspace to declare its own supabase-js dependency",
 );
 
