@@ -26,6 +26,7 @@ const GAME_SELECT = `
   group_id,
   group_name_snapshot,
   created_at,
+  finished_at,
   winner_profile_id,
   game_participants (
     id,
@@ -120,13 +121,29 @@ export async function loadGameArchiveWithClient(
     throw gamesResult.error;
   }
 
+  const gameRows = (gamesResult.data ?? []) as Array<{
+    id: string;
+    finished_at: string | null;
+  }>;
   const snapshot = normalizeCloudSnapshot({
     profile: (profileResult.data ?? null) as never,
     groups: (groupsResult.data ?? []) as never,
-    games: (gamesResult.data ?? []) as never,
+    games: gameRows as never,
   });
+  const archive = toGameArchive(snapshot);
+  const finishTimes = new Map(
+    gameRows.map((game) => [game.id, Date.parse(game.finished_at ?? "")]),
+  );
 
-  return toGameArchive(snapshot);
+  return {
+    ...archive,
+    games: archive.games.map((game) => {
+      const finishedAt = finishTimes.get(game.id);
+      return finishedAt !== undefined && Number.isFinite(finishedAt)
+        ? { ...game, finishedAt }
+        : game;
+    }),
+  };
 }
 
 export async function loadGameArchive(): Promise<

@@ -12,6 +12,140 @@ describe("buildRenderableChartDataset", () => {
     vi.restoreAllMocks();
   });
 
+  describe("replay chart", () => {
+    const chartKey = "replay_chart";
+    const generatedAt = "2026-12-09T18:00:00.000Z";
+    const controls = {
+      focusPlayerId: "astra-profile",
+      comparePlayerId: null,
+      scopedPlayerIds: [],
+      metricKey: "directPrestige",
+      lineMode: null,
+      eloTab: null,
+      opponentId: null,
+    };
+    const history = normalizeCloudSnapshot({
+      games: [{
+        id: "finished-game",
+        created_at: generatedAt,
+        winner_profile_id: "astra-profile",
+        game_participants: [{
+          id: "astra-seat",
+          profile_id: "astra-profile",
+          player_name_snapshot: "Astra",
+          display_name_snapshot: "Astra",
+          start_order: 0,
+          total_prestige: 9,
+          direct_prestige: 6,
+          score: 9,
+          is_winner: true,
+        }],
+        game_rounds: [],
+      }],
+    });
+    const sourceHistory = {
+      sourceGames: history.games,
+      sourcePlayers: history.players,
+    };
+    const serverDataset = {
+      chartKey,
+      generatedAt,
+      title: "Analytics chart",
+      data: {
+        meta: { hasData: true, pointCount: 2, selectedGameId: "finished-game" },
+        players: [
+          { id: "astra-profile", name: "Astra" },
+          { id: "bolt-seat", name: "Bolt" },
+        ],
+        replay: [
+          {
+            round: 1,
+            gameIndex: 1,
+            label: "Round 1",
+            snapshot: {
+              "astra-profile": { totalPrestige: 3, score: 4, directPrestige: 2 },
+              "bolt-seat": { totalPrestige: 0, score: 0, directPrestige: 0 },
+            },
+            winnerId: "astra-profile",
+          },
+          {
+            round: 2,
+            gameIndex: 1,
+            label: "Round 2",
+            snapshot: {
+              "astra-profile": { totalPrestige: 5, score: 7, directPrestige: 2 },
+              "bolt-seat": { totalPrestige: 2, score: 3, directPrestige: 1 },
+            },
+            winnerId: "astra-profile",
+          },
+        ],
+      },
+    };
+    const emptyDataset = {
+      ...serverDataset,
+      data: { replay: [], meta: { hasData: false, pointCount: 0 } },
+    };
+
+    it.each([false, true])("uses the server turn rows with source history present = %s", (withHistory) => {
+      const dataset = buildRenderableChartDataset({
+        chartKey,
+        controls,
+        dataset: {
+          ...serverDataset,
+          data: { ...serverDataset.data, ...(withHistory ? sourceHistory : {}) },
+        },
+      });
+
+      expect(dataset.data.replay).toEqual([
+        { label: "Round 1", value: 2 },
+        { label: "Round 2", value: 2 },
+      ]);
+      expect(dataset.data.replayMode).toBe("turns");
+      expect(dataset.data.meta).toMatchObject({
+        pointCount: 2,
+        hasData: true,
+        selectedGameId: "finished-game",
+        metricKey: "directPrestige",
+      });
+    });
+
+    it.each([null, "unsupported"])("defaults to total prestige for a guest with metric %s", (metricKey) => {
+      const dataset = buildRenderableChartDataset({
+        chartKey,
+        controls: { ...controls, focusPlayerId: "bolt-seat", metricKey },
+        dataset: serverDataset,
+      });
+
+      expect(dataset.data.replay).toEqual([
+        { label: "Round 1", value: 0 },
+        { label: "Round 2", value: 2 },
+      ]);
+      expect(dataset.data.replayMode).toBe("turns");
+    });
+
+    it("rebuilds per-game rows when the server returns no replay turns", () => {
+      const dataset = buildRenderableChartDataset({
+        chartKey,
+        controls,
+        dataset: {
+          ...emptyDataset,
+          data: { ...emptyDataset.data, ...sourceHistory },
+        },
+      });
+
+      expect(dataset.data.replay).toEqual([{ label: "Game 1", value: 6 }]);
+      expect(dataset.data.replayMode).toBeUndefined();
+    });
+
+    it("keeps an empty replay when the server returns no turns or history", () => {
+      const dataset = buildRenderableChartDataset({ chartKey, controls, dataset: emptyDataset });
+
+      expect(dataset.data.replay).toEqual([]);
+      expect(dataset.data.replayMode).toBeUndefined();
+      expect(chartDatasetHasRenderableData(dataset)).toBe(false);
+    });
+  });
+
   it("renders radar fallback data from display-name-only legacy participants", () => {
     let nowValue = 1000;
     vi.spyOn(Date, "now").mockImplementation(() => {

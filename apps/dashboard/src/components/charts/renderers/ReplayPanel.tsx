@@ -11,6 +11,7 @@ import {
 
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
+import { formatShortDate } from "@/lib/formatDateTime";
 
 import { asArray, asRecord, toNumber, toText } from "../chartUtils";
 import { ChartLabelStrip } from "./ChartLabels";
@@ -36,19 +37,36 @@ export function ReplayPanel({
   };
 }) {
   const rows = buildReplayRows(payload.data).filter((entry) => entry.value !== null);
+  const isTurnReplay = payload.data.replayMode === "turns";
+  const xLabel = isTurnReplay ? "Round" : "Game";
+  const selectedGameId =
+    payload.data.selectedGameId ?? asRecord(payload.data.meta).selectedGameId;
+  const selectedGame =
+    isTurnReplay && typeof selectedGameId === "string"
+      ? asArray(payload.data.sourceGames).find((game) => game.id === selectedGameId)
+      : undefined;
+  const createdAt = selectedGame?.createdAt;
+  const gameDate =
+    typeof createdAt === "number" || typeof createdAt === "string"
+      ? formatShortDate(createdAt)
+      : null;
+  const gameDetails = [toText(selectedGame?.groupName).trim(), gameDate]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="view-stack">
-
       {rows.length > 0 ? (
-        <DashboardPanel tone="blue">
-          <div style={{ display: "grid", gap: "0.9rem" }}>
-            <ChartLabelStrip
-            family="Replay Family"
-              series={[{ color: "var(--blue)", label: "Replay Value" }]}
-              xLabel="Replay Step"
-              yLabel="Value"
-            />
+        <DashboardPanel style={{ display: "grid", gap: "0.9rem" }} tone="blue">
+          {gameDetails ? (
+            <p className="panel-copy" suppressHydrationWarning>{gameDetails}</p>
+          ) : null}
+          <ChartLabelStrip
+            family={isTurnReplay ? "Turn-by-turn replay" : "Per-game sample"}
+            series={[{ color: "var(--blue)", label: "Replay Value" }]}
+            xLabel={xLabel}
+            yLabel="Value"
+          />
           <div style={{ width: "100%", height: 390 }}>
             <ResponsiveContainer>
               <LineChart data={rows} margin={{ bottom: 34, left: 10, right: 18, top: 16 }}>
@@ -60,7 +78,7 @@ export function ReplayPanel({
                     fontWeight={800}
                     offset={-8}
                     position="insideBottom"
-                    value="Replay Step"
+                    value={xLabel}
                   />
                 </XAxis>
                 <YAxis stroke="var(--sub)" width={62}>
@@ -92,13 +110,12 @@ export function ReplayPanel({
               </LineChart>
             </ResponsiveContainer>
           </div>
-          </div>
         </DashboardPanel>
       ) : (
         <EmptyStatePanel
           eyebrow="Replay Family"
           title="No replay timeline returned"
-          copy="This game was saved without round-level detail, so there is no replay to step through."
+          copy="No turn-by-turn replay or finished-game sample is available."
         />
       )}
     </div>

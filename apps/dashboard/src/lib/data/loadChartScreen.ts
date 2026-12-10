@@ -4,6 +4,7 @@ import {
   getChartDataset,
   getChartSetup,
 } from "@moonrakers/analytics-contract";
+import { z } from "zod";
 
 import {
   getSupportedMetricKeysForChart,
@@ -14,6 +15,7 @@ import { buildChartControls, chartDatasetHasSourceHistory, mergeChartDatasetSour
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
 import { loadChartFallbackHistory } from "./loadChartFallbackHistory";
+import { loadGameArchiveWithClient } from "./loadGameArchive";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadChartScreenInput = {
@@ -24,7 +26,10 @@ type LoadChartScreenInput = {
   metricKey?: string | null;
   opponentId?: string | null;
   scopedPlayerIds?: string[] | null;
+  selectedGameId?: string | null;
 };
+
+const replayGameIdSchema = z.guid();
 
 function asRecord(value: unknown) {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -50,11 +55,7 @@ function toOptionalString(value: unknown) {
   return normalized.length > 0 ? normalized : null;
 }
 
-function playerOptionsFromDataset(dataset: ChartDatasetPayload) {
-  const data = asRecord(dataset.data);
-  const sourcePlayers = asArray(data.sourcePlayers);
-  const nativePlayers = asArray(data.players);
-  const players = sourcePlayers.length > 0 ? sourcePlayers : nativePlayers;
+function playerOptionsFromRows(players: Record<string, unknown>[]) {
   const seen = new Set<string>();
 
   return players
@@ -219,7 +220,11 @@ function hydrateSetupOptionsFromDataset({
   setup: ChartSetupPayload;
 }) {
   const capabilities = resolveChartControlCapabilities(chartKey);
-  const playerOptions = playerOptionsFromDataset(dataset);
+  const data = asRecord(dataset.data);
+  const sourcePlayers = asArray(data.sourcePlayers);
+  const playerOptions = playerOptionsFromRows(
+    sourcePlayers.length > 0 ? sourcePlayers : asArray(data.players),
+  );
   if (playerOptions.length === 0) {
     return setup;
   }
@@ -247,6 +252,39 @@ function hydrateSetupOptionsFromDataset({
   };
 }
 
+async function loadReplayGameId(
+  supabase: Parameters<typeof loadGameArchiveWithClient>[0],
+  userId: string,
+  selectedGameId: string | null | undefined,
+) {
+  const requestedGameId = replayGameIdSchema.safeParse(
+    normalizeOptionalSearchParam(selectedGameId),
+  );
+  if (requestedGameId.success) {
+    return requestedGameId.data.toLowerCase();
+  }
+
+  try {
+    const { games } = await loadGameArchiveWithClient(supabase, userId);
+    // Group-visible games also appear in the archive. The replay RPC requires
+    // the viewer to have hosted or played.
+    const latestReplayGame = games
+      .filter(
+        (game) =>
+          game.hostProfileId === userId ||
+          game.players.some((player) => player.id === userId),
+      )
+      .sort(
+        (left, right) =>
+          (right.finishedAt ?? right.createdAt) - (left.finishedAt ?? left.createdAt),
+      )[0];
+    return latestReplayGame?.id ?? null;
+  } catch (error) {
+    console.warn("loadChartScreen replay game lookup failed", error);
+    return null;
+  }
+}
+
 export async function loadChartScreen(input: LoadChartScreenInput) {
   const { supabase, userId } = await requireDashboardAccess();
   const client = createAnalyticsRpcClient(supabase);
@@ -259,10 +297,20 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
   const normalizedOpponentId = normalizeOptionalSearchParam(input.opponentId, {
     emptyValues: ["none"],
   });
-  const setup = await getChartSetup(client, {
-    chartKey: input.chartKey,
-    profileId: userId,
-  });
+  const isReplayChart = canonicalizeChartKey(input.chartKey) === "replay_chart";
+  const [setup, selectedGameId] = await Promise.all([
+    getChartSetup(client, {
+      chartKey: input.chartKey,
+      profileId: userId,
+    }),
+    isReplayChart
+      ? loadReplayGameId(
+          supabase as unknown as Parameters<typeof loadGameArchiveWithClient>[0],
+          userId,
+          input.selectedGameId,
+        )
+      : null,
+  ]);
   const capabilities = resolveChartControlCapabilities(input.chartKey);
   const chartSetup = normalizeSetupForChart(input.chartKey, setup, capabilities);
   const explicitScopedPlayerIds = (input.scopedPlayerIds ?? [])
@@ -285,7 +333,9 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
       scopedPlayerIds: capabilities.supportsScopedPlayers
         ? explicitScopedPlayerIds
         : [],
-      metricKey: input.metricKey ?? null,
+      metricKey: isReplayChart
+        ? normalizeMetricForChart(input.chartKey, input.metricKey) ?? "totalPrestige"
+        : input.metricKey ?? null,
       lineMode: input.lineMode ?? null,
       eloTab: chartSetup.defaults.eloTab,
       opponentId: capabilities.supportsOpponent
@@ -295,6 +345,7 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
   });
   const controls = {
     ...resolvedControls,
+    selectedGameId,
     // The web route should only narrow charts when the URL explicitly asked for a scope.
     scopedPlayerIds: capabilities.supportsScopedPlayers
       ? explicitScopedPlayerIds
@@ -306,14 +357,23 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     focusPlayerId: controls.focusPlayerId,
     comparePlayerId: controls.comparePlayerId,
     scopedPlayerIds: controls.scopedPlayerIds,
-    selectedGameId: null,
+    selectedGameId: controls.selectedGameId,
     metricKey: controls.metricKey,
     lineMode: controls.lineMode,
     graphMode: null,
     opponentId: controls.opponentId,
   });
 
-  if (!chartDatasetHasSourceHistory(dataset)) {
+  const data = asRecord(dataset.data);
+  const hasReplayTurns =
+    isReplayChart &&
+    asArray(data.replay).some(
+      (row) => Object.keys(asRecord(row.snapshot)).length > 0,
+    );
+  const replayRoster = hasReplayTurns ? playerOptionsFromRows(asArray(data.players)) : [];
+  const firstReplayPlayer = replayRoster[0];
+
+  if (!firstReplayPlayer && !chartDatasetHasSourceHistory(dataset)) {
     try {
       const history = await loadChartFallbackHistory({
         supabase,
@@ -337,5 +397,21 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     setup: chartSetup,
   });
 
-  return { setup: hydratedSetup, dataset, controls };
+  if (!firstReplayPlayer) {
+    return { setup: hydratedSetup, dataset, controls };
+  }
+
+  const focusPlayerId =
+    replayRoster.find((player) => player.key === controls.focusPlayerId)?.key ??
+    replayRoster.find((player) => player.key === userId)?.key ??
+    firstReplayPlayer.key;
+  return {
+    setup: {
+      ...hydratedSetup,
+      defaults: { ...hydratedSetup.defaults, focusPlayerId },
+      focusPlayerOptions: replayRoster,
+    },
+    dataset,
+    controls: { ...controls, focusPlayerId },
+  };
 }

@@ -130,8 +130,8 @@ export const DASHBOARD_CHARTS: DashboardChartEntry[] = [
   {
     key: "replay_chart",
     title: "Replay Chart",
-    hook: "Step through how a metric unfolded across the sample.",
-    detailSubtitle: "Metric replay across the sample.",
+    hook: "Follow a metric turn by turn through a finished game.",
+    detailSubtitle: "Replay a finished game or view the metric across finished games.",
     section: "trends",
     aliases: ["replay"],
   },

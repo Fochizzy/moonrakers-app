@@ -25,6 +25,50 @@ const baseSetup = {
 };
 
 describe("ChartDetailView", () => {
+  it("identifies the replayed game and retains it when chart filters are submitted", () => {
+    const gameId = "a6e418a6-4c30-4bcb-9c53-123456789abc";
+
+    render(
+      <ChartDetailView
+        chartKey="replay_chart"
+        controls={{ focusPlayerId: "astra", selectedGameId: gameId }}
+        dataset={{
+          chartKey: "replay_chart",
+          generatedAt: baseSetup.generatedAt,
+          data: {
+            meta: { hasData: true, pointCount: 1, selectedGameId: gameId },
+            replay: [{ label: "Round 1", snapshot: { astra: { totalPrestige: 3 } } }],
+            sourceGames: [{ id: gameId, groupName: "Starboard", createdAt: 1783252800000 }],
+          },
+        }}
+        setup={{ ...baseSetup, chartKey: "replay_chart" }}
+      />,
+    );
+
+    expect(screen.getByText("Turn-by-turn replay")).toBeInTheDocument();
+    expect(screen.getByText(/Starboard/)).toBeInTheDocument();
+    expect(screen.getByText("X: Round")).toBeInTheDocument();
+    const form = screen.getByRole("button", { name: "Update chart" }).closest("form");
+    expect(form?.elements.namedItem("game")).toHaveValue(gameId);
+  });
+
+  it("labels one-point-per-game data as a per-game sample", () => {
+    render(
+      <ChartDetailView
+        chartKey="replay_chart"
+        dataset={{
+          chartKey: "replay_chart",
+          generatedAt: baseSetup.generatedAt,
+          data: { replay: [{ label: "Game 1", value: 5 }] },
+        }}
+        setup={{ ...baseSetup, chartKey: "replay_chart" }}
+      />,
+    );
+
+    expect(screen.getByText("Per-game sample")).toBeInTheDocument();
+    expect(screen.getByText("X: Game")).toBeInTheDocument();
+  });
+
   it("renders the chart when the payload reports data even if emptyState copy is present", () => {
     render(
       <ChartDetailView
