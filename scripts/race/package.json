@@ -1,0 +1,17 @@
+{
+  "name": "moonrakers-race-tests",
+  "private": true,
+  "type": "module",
+  "description": "Real-PostgreSQL concurrency tests for account deletion. Run by hand; not part of npm test or CI.",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "lock-order": "node lock-order.mjs",
+    "write-guard": "node write-guard.mjs"
+  },
+  "dependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "8.23.1"
+  }
+}

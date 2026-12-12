@@ -2,6 +2,23 @@ const js = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const importPlugin = require('eslint-plugin-import');
 
+// Globals every Node script may use, CommonJS or ES module.
+const nodeGlobals = {
+  console: 'readonly',
+  process: 'readonly',
+  Buffer: 'readonly',
+  setTimeout: 'readonly',
+  clearTimeout: 'readonly',
+  setInterval: 'readonly',
+  clearInterval: 'readonly',
+  URL: 'readonly',
+  URLSearchParams: 'readonly',
+  TextEncoder: 'readonly',
+  TextDecoder: 'readonly',
+  fetch: 'readonly',
+  structuredClone: 'readonly',
+};
+
 module.exports = [
   js.configs.recommended,
 
@@ -78,26 +95,25 @@ module.exports = [
       globals: {
         __dirname: 'readonly',
         __filename: 'readonly',
-        console: 'readonly',
         module: 'writable',
-        process: 'readonly',
         require: 'readonly',
         exports: 'writable',
-        Buffer: 'readonly',
-        setTimeout: 'readonly',
-        clearTimeout: 'readonly',
-        setInterval: 'readonly',
-        clearInterval: 'readonly',
-        URL: 'readonly',
-        TextEncoder: 'readonly',
-        TextDecoder: 'readonly',
-        fetch: 'readonly',
-        structuredClone: 'readonly',
+        ...nodeGlobals,
       },
     },
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
       'no-restricted-imports': 'off',
+    },
+  },
+
+  {
+    // Node programs written as ES modules (scripts/race, scripts/play).
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: nodeGlobals,
     },
   },
 
