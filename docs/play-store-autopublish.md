@@ -130,6 +130,34 @@ Play review and, once approved, make the app publicly available — the app sat 
 Closed testing until this was set. Change `track` in `eas.json` to `internal`,
 `alpha` (closed), or `beta` (open) to aim a release at testers instead.
 
+**Production access comes first.** This is a personal developer account, so the
+production track refuses every release with "Precondition check failed" until
+Play grants production access. That needs a closed test with at least 12
+opted-in testers, run for at least 14 days, and then an application under
+Dashboard → "Apply for production". The developer answers questions about the
+test in that application, so only the account owner can send it. Until then,
+submit with `eas submit --profile internal` and promote the build to the closed
+test (below).
+
+## 6. Move a build between tracks, or set its release notes
+
+Play accepts each versionCode only once, so a build that is already uploaded
+reaches another track by promotion, not by another upload. `eas submit` cannot
+do that, and it sends no release notes. `scripts/play/play.mjs` does both
+through the same service account key:
+
+```bash
+node scripts/play/play.mjs tracks --notes                        # what is on each track
+node scripts/play/play.mjs promote alpha 50 "1.0.7"              # dry run
+node scripts/play/play.mjs promote production 50 "1.0.7" --commit
+node scripts/play/play.mjs promote production 50 "1.0.7" --fraction 0.2 --commit   # staged rollout
+node scripts/play/play.mjs notes 50 notes.txt internal alpha --commit
+```
+
+Without `--commit`, a run only shows what would change. `promote` copies the
+release notes from another track that already holds the build. Release notes
+are at most 500 characters.
+
 ## Notes
 
 - The Play Developer API cannot create the *first* release for a package. That
