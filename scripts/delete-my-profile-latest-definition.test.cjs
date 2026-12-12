@@ -181,6 +181,27 @@ for (const [pattern, what] of [
 ]) {
   assert.match(otherGroupsLock[0], pattern, `expected ${latestFile}'s other-groups lock to cover the ${what}`);
 }
+// A claim re-keys its guest and a group delete clears group_id, and each
+// cascades into every game of that profile or group in storage order, not id
+// order. In two-session PostgreSQL runs with 1000 shared games that deadlocked
+// with this deletion in 8 of 30 claims and 6 of 30 group deletes, until the
+// deletion also locked the hosts, winners and groups of the games it writes:
+// the only three ways a cascade reaches a games row.
+const writtenGamesRead = body.match(/select\s+coalesce\s*\(\s*array_agg\s*\(\s*public\.games\.id\s*\)[^;]*?into\s+written_game_ids\b[^;]*;/i);
+assert.ok(writtenGamesRead, `expected ${latestFile} to read the games it writes into written_game_ids`);
+for (const [pattern, what] of [
+  [/host_profile_id\s*=\s*current_profile_id/i, "games it hosted"],
+  [/public\.game_participants\.profile_id\s*=\s*current_profile_id/i, "games it played"],
+  [/public\.groups\.created_by\s*=\s*current_profile_id/i, "games in its groups"],
+]) {
+  assert.match(writtenGamesRead[0], pattern, `expected ${latestFile}'s written_game_ids to cover the ${what}, as the games lock does`);
+}
+const writtenGames = (column) =>
+  new RegExp(`written_game\\.${column}\\s+from\\s+public\\.games\\s+as\\s+written_game\\s+where\\s+written_game\\.id\\s*=\\s*any\\s*\\(\\s*written_game_ids\\s*\\)`, "i");
+assert.match(otherProfilesLock[0], writtenGames("host_profile_id"), `expected ${latestFile}'s other-profiles lock to cover the hosts of the games it writes`);
+assert.match(otherProfilesLock[0], writtenGames("winner_profile_id"), `expected ${latestFile}'s other-profiles lock to cover the winners of the games it writes`);
+assert.match(otherGroupsLock[0], writtenGames("group_id"), `expected ${latestFile}'s other-groups lock to cover the groups of the games it writes`);
+assert.ok(writtenGamesRead.index < otherProfilesLock.index, `expected ${latestFile} to read written_game_ids before locking the profiles they point at`);
 assert.ok(
   guestLock.index < otherProfilesLock.index &&
     otherProfilesLock.index < groupLock.index &&
