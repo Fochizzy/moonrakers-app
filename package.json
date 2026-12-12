@@ -64,7 +64,7 @@
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.29",
     "expo-web-browser": "~57.0.3",
-    "papaparse": "^5.5.3",
+    "papaparse": "^5.7.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
@@ -80,17 +80,17 @@
     "react-native-url-polyfill": "^3.0.0",
     "react-native-web": "^0.21.0",
     "react-native-worklets": "0.10.1",
-    "zustand": "^5.0.12"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.4",
+    "@eslint/js": "^9.39.5",
     "@types/react": "~19.2.4",
     "babel-plugin-module-resolver": "^5.0.3",
     "babel-preset-expo": "~57.0.0",
     "eslint": "^9.39.4",
-    "eslint-import-resolver-typescript": "^4.4.4",
+    "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-import": "^2.32.0",
-    "supabase": "^2.101.0",
+    "supabase": "^2.122.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.58.0"
   },
