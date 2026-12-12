@@ -22,20 +22,25 @@
 --    relationship graph and Moonrakers intel without the deleted player.
 --    updated_at is left alone so a pending staleness check is not hidden.
 --    The clean-up is best effort: when a refresh holds those rows it is
---    skipped. private.reconcile_stale_rollup, which the app runs on every
---    stats load, now rebuilds a player's stats and the rating board once if
---    they were built before an account's deletion finished, which also repairs
---    a refresh that ran alongside the deletion. It also removes a rollup that
---    such a refresh recreated for the deleted account.
+--    skipped, and it stops early rather than let the deletion run into the
+--    8 s limit (the rating board is cleaned first). private.reconcile_stale_rollup
+--    now rebuilds a player's stats and the rating board once if they were
+--    built before an account's deletion finished, which also repairs a skipped
+--    or unfinished clean-up and a refresh that ran alongside the deletion. The
+--    mobile app runs it before its first stats load of a session and again on
+--    a throttle; the web dashboard runs it before each analytics page. It also
+--    removes a rollup that such a refresh recreated for the deleted account.
 --    The deletion takes its locks in the order other writers take them, so it
---    waits for game corrections, guest claims, group changes and analytics
+--    waits for game corrections, guest claims, group deletes and analytics
 --    refreshes instead of deadlocking with them; the comment above the first
 --    lock explains how.
 -- 4. Bug reports kept the reporter's real name, and the beta access request
 --    kept the account's email address.
 -- 5. A device still holding an access token from before the deletion could
 --    revive the tombstone through the profiles_update_self policy or the
---    set_my_player_name RPC. Both now refuse deleted profiles.
+--    set_my_player_name RPC. Both now refuse deleted profiles. The next
+--    migration (deleted_account_write_guard) stops such a token from creating
+--    any other rows for the deleted account.
 --
 -- About ratings, correcting 20261210053919: the rating replay
 -- (private.refresh_all_elo_snapshots) only counts seats that have a
@@ -68,6 +73,9 @@ declare
   lock_attempt integer := 0;
   analytics_cleaned boolean := false;
   analytics_skip_reason text;
+  analytics_deadline timestamptz;
+  slowest_update interval := interval '0';
+  update_started timestamptz;
 begin
   if current_profile_id is null then
     raise exception 'authenticated profile required';
@@ -108,17 +116,26 @@ begin
   end loop;
 
   -- Lock order. Other writers take these rows in a fixed order: a guest claim
-  -- locks the guest, then cascades into games and add authorizations; a member
-  -- deleting a group locks the group, then its games; corrections and game
+  -- re-keys the guest (every profile foreign key is ON UPDATE CASCADE), so it
+  -- locks the guest, then cascades into games, add authorizations and passcode
+  -- failures; a member deleting a group locks the group, then cascades into
+  -- its members, member authorizations and games; corrections and game
   -- deletions lock a games row, then its seats, then refresh. Analytics
   -- refreshes lock rollups in orders that no single order here can match:
   -- admin_refresh_analytics locks a player's rollup before the group rollups,
   -- while reconcile_stale_rollup, claim_guest_profile and game corrections
   -- then run refresh_all_elo_snapshots, which locks every player's rollup
   -- after the group rollups and before the rating board. So:
-  -- 1. The guests this player created, the groups they own and every game
-  --    this deletion writes (hosted, played, or in those groups) are locked
-  --    first, in that order and each in id order, before anything is written.
+  -- 1. Before anything is written, in this order and each in id order: the
+  --    guests this player created; every other profile that the add
+  --    authorizations and passcode failures removed below point at; the groups
+  --    they own; every other group whose membership or member authorization is
+  --    removed below; and every game this deletion writes (hosted, played, or
+  --    in their groups). Without the other profiles and groups, a claim or a
+  --    group delete could cascade into one of those rows first and then wait
+  --    on a game locked here, while this deletion waits on that row. FOR KEY
+  --    SHARE stops only a re-key or a delete, so such a writer now waits at the
+  --    profile or group, before it holds anything this deletion needs.
   --    FOR NO KEY UPDATE does not block foreign key checks (KEY SHARE), so new
   --    games, seats and group rollups that reference these rows still go ahead.
   -- 2. Then the player's own profile, first of the rows this deletion writes:
@@ -131,7 +148,8 @@ begin
   --    before deadlock_timeout (1 s) and a refresh is never the one aborted.
   -- 4. Then co-players' rollups and the rating board, all locked at once with
   --    the same timeout before any slow trigger work; if they are busy the
-  --    clean-up is skipped and the deletion still completes.
+  --    clean-up is skipped and the deletion still completes. It also stops
+  --    when time runs short; see analytics_deadline.
   perform 1
   from public.profiles
   where public.profiles.created_by = current_profile_id
@@ -139,10 +157,48 @@ begin
   for no key update;
 
   perform 1
+  from public.profiles
+  where public.profiles.id <> current_profile_id
+    and public.profiles.id in (
+      select private.player_add_authorizations.subject_profile_id
+      from private.player_add_authorizations
+      where private.player_add_authorizations.host_profile_id = current_profile_id
+      union all
+      select private.player_add_authorizations.host_profile_id
+      from private.player_add_authorizations
+      where private.player_add_authorizations.subject_profile_id = current_profile_id
+      union all
+      select private.player_passcode_failures.subject_profile_id
+      from private.player_passcode_failures
+      where private.player_passcode_failures.host_profile_id = current_profile_id
+      union all
+      select private.player_passcode_failures.host_profile_id
+      from private.player_passcode_failures
+      where private.player_passcode_failures.subject_profile_id = current_profile_id
+    )
+  order by public.profiles.id
+  for key share;
+
+  perform 1
   from public.groups
   where public.groups.created_by = current_profile_id
   order by public.groups.id
   for no key update;
+
+  perform 1
+  from public.groups
+  where public.groups.created_by is distinct from current_profile_id
+    and public.groups.id in (
+      select public.group_members.group_id
+      from public.group_members
+      where public.group_members.profile_id = current_profile_id
+      union all
+      select private.group_member_authorizations.group_id
+      from private.group_member_authorizations
+      where private.group_member_authorizations.profile_id = current_profile_id
+    )
+  order by public.groups.id
+  for key share;
 
   perform 1
   from public.games
@@ -287,99 +343,124 @@ begin
   -- effort: if a refresh holds a row it needs, or anything in it fails, all
   -- of it is undone and the deletion still completes; reconcile_stale_rollup
   -- rebuilds those caches the next time each player opens their stats.
+  --
+  -- It also has a time limit. The whole deletion must finish within the 8 s
+  -- statement_timeout for signed-in users, and a timeout cannot be caught: it
+  -- would undo the deletion. Each co-player update fires
+  -- personal_stats_rollups_attach_charts (10 to 230 ms per player on the live
+  -- data in December 2026, growing with their games), and step 3 may already
+  -- have spent up to 5 s waiting. So the rating board, which everyone sees and
+  -- which fires no trigger, is cleaned first, and no co-player update starts
+  -- when the slowest one so far would end after analytics_deadline. That
+  -- leaves 2 s for a first update that turns out slow and for the rest of the
+  -- deletion. Updates already made are kept, analytics_cleaned is false and
+  -- analytics_skip_reason is 'time_limit'.
+  analytics_deadline := statement_timestamp() + interval '6 seconds';
   begin
-    perform 1
-    from public.personal_stats_rollups
-    where public.personal_stats_rollups.profile_id = any(co_player_ids)
-    order by public.personal_stats_rollups.profile_id
-    for update;
-
-    select public.global_stats_rollups.payload
-    into elo_payload
-    from public.global_stats_rollups
-    where public.global_stats_rollups.key = 'elo_leaderboard'
-    for update;
-
-    for rollup in
-      select public.personal_stats_rollups.profile_id, public.personal_stats_rollups.payload
+    if clock_timestamp() >= analytics_deadline then
+      analytics_skip_reason := 'time_limit';
+    else
+      perform 1
       from public.personal_stats_rollups
       where public.personal_stats_rollups.profile_id = any(co_player_ids)
       order by public.personal_stats_rollups.profile_id
-    loop
-      scrubbed := rollup.payload;
+      for update;
 
-      if jsonb_typeof(scrubbed #> '{statsScreen,headToHead}') = 'array' then
-        scrubbed := jsonb_set(scrubbed, '{statsScreen,headToHead}', coalesce((
-          select jsonb_agg(entry order by position)
-          from jsonb_array_elements(scrubbed #> '{statsScreen,headToHead}') with ordinality as entries(entry, position)
-          where entry->>'opponentId' is distinct from deleted_key
-        ), '[]'::jsonb));
+      select public.global_stats_rollups.payload
+      into elo_payload
+      from public.global_stats_rollups
+      where public.global_stats_rollups.key = 'elo_leaderboard'
+      for update;
+
+      if jsonb_typeof(elo_payload) = 'object' then
+        if jsonb_typeof(elo_payload->'rows') = 'array' then
+          elo_payload := jsonb_set(elo_payload, '{rows}', coalesce((
+            select jsonb_agg(board_row order by position)
+            from jsonb_array_elements(elo_payload->'rows') with ordinality as entries(board_row, position)
+            where board_row->>'playerId' is distinct from deleted_key
+          ), '[]'::jsonb));
+        end if;
+
+        if jsonb_typeof(elo_payload->'quarters') = 'array' then
+          elo_payload := jsonb_set(elo_payload, '{quarters}', coalesce((
+            select jsonb_agg(
+              case
+                when jsonb_typeof(quarter->'rows') = 'array' then jsonb_set(quarter, '{rows}', coalesce((
+                  select jsonb_agg(board_row order by position)
+                  from jsonb_array_elements(quarter->'rows') with ordinality as entries(board_row, position)
+                  where board_row->>'playerId' is distinct from deleted_key
+                ), '[]'::jsonb))
+                else quarter
+              end
+              order by quarter_position
+            )
+            from jsonb_array_elements(elo_payload->'quarters') with ordinality as quarters(quarter, quarter_position)
+          ), '[]'::jsonb));
+        end if;
+
+        update public.global_stats_rollups
+        set payload = elo_payload
+        where public.global_stats_rollups.key = 'elo_leaderboard';
       end if;
 
-      if jsonb_typeof(scrubbed #> '{insightsScreen,rivalries}') = 'array' then
-        scrubbed := jsonb_set(scrubbed, '{insightsScreen,rivalries}', coalesce((
-          select jsonb_agg(entry order by position)
-          from jsonb_array_elements(scrubbed #> '{insightsScreen,rivalries}') with ordinality as entries(entry, position)
-          where entry->>'opponentId' is distinct from deleted_key
-        ), '[]'::jsonb));
-      end if;
+      for rollup in
+        select public.personal_stats_rollups.profile_id, public.personal_stats_rollups.payload
+        from public.personal_stats_rollups
+        where public.personal_stats_rollups.profile_id = any(co_player_ids)
+        order by public.personal_stats_rollups.profile_id
+      loop
+        if clock_timestamp() + slowest_update >= analytics_deadline then
+          analytics_skip_reason := 'time_limit';
+          exit;
+        end if;
+        update_started := clock_timestamp();
 
-      if cardinality(won_game_ids) > 0
-         and jsonb_typeof(scrubbed #> '{statsScreen,games,items}') = 'array' then
-        scrubbed := jsonb_set(scrubbed, '{statsScreen,games,items}', coalesce((
-          select jsonb_agg(
-            case
-              when jsonb_typeof(item) = 'object' and item->>'gameId' = any(won_game_ids)
-                then item || jsonb_build_object('winnerName', tombstone_name)
-              else item
-            end
-            order by position
-          )
-          from jsonb_array_elements(scrubbed #> '{statsScreen,games,items}') with ordinality as entries(item, position)
-        ), '[]'::jsonb));
-      end if;
+        scrubbed := rollup.payload;
 
-      -- payload only: updated_at stays, so a pending staleness check still runs.
-      update public.personal_stats_rollups
-      set payload = scrubbed
-      where public.personal_stats_rollups.profile_id = rollup.profile_id;
-    end loop;
+        if jsonb_typeof(scrubbed #> '{statsScreen,headToHead}') = 'array' then
+          scrubbed := jsonb_set(scrubbed, '{statsScreen,headToHead}', coalesce((
+            select jsonb_agg(entry order by position)
+            from jsonb_array_elements(scrubbed #> '{statsScreen,headToHead}') with ordinality as entries(entry, position)
+            where entry->>'opponentId' is distinct from deleted_key
+          ), '[]'::jsonb));
+        end if;
 
-    if jsonb_typeof(elo_payload) = 'object' then
-      if jsonb_typeof(elo_payload->'rows') = 'array' then
-        elo_payload := jsonb_set(elo_payload, '{rows}', coalesce((
-          select jsonb_agg(board_row order by position)
-          from jsonb_array_elements(elo_payload->'rows') with ordinality as entries(board_row, position)
-          where board_row->>'playerId' is distinct from deleted_key
-        ), '[]'::jsonb));
-      end if;
+        if jsonb_typeof(scrubbed #> '{insightsScreen,rivalries}') = 'array' then
+          scrubbed := jsonb_set(scrubbed, '{insightsScreen,rivalries}', coalesce((
+            select jsonb_agg(entry order by position)
+            from jsonb_array_elements(scrubbed #> '{insightsScreen,rivalries}') with ordinality as entries(entry, position)
+            where entry->>'opponentId' is distinct from deleted_key
+          ), '[]'::jsonb));
+        end if;
 
-      if jsonb_typeof(elo_payload->'quarters') = 'array' then
-        elo_payload := jsonb_set(elo_payload, '{quarters}', coalesce((
-          select jsonb_agg(
-            case
-              when jsonb_typeof(quarter->'rows') = 'array' then jsonb_set(quarter, '{rows}', coalesce((
-                select jsonb_agg(board_row order by position)
-                from jsonb_array_elements(quarter->'rows') with ordinality as entries(board_row, position)
-                where board_row->>'playerId' is distinct from deleted_key
-              ), '[]'::jsonb))
-              else quarter
-            end
-            order by quarter_position
-          )
-          from jsonb_array_elements(elo_payload->'quarters') with ordinality as quarters(quarter, quarter_position)
-        ), '[]'::jsonb));
-      end if;
+        if cardinality(won_game_ids) > 0
+           and jsonb_typeof(scrubbed #> '{statsScreen,games,items}') = 'array' then
+          scrubbed := jsonb_set(scrubbed, '{statsScreen,games,items}', coalesce((
+            select jsonb_agg(
+              case
+                when jsonb_typeof(item) = 'object' and item->>'gameId' = any(won_game_ids)
+                  then item || jsonb_build_object('winnerName', tombstone_name)
+                else item
+              end
+              order by position
+            )
+            from jsonb_array_elements(scrubbed #> '{statsScreen,games,items}') with ordinality as entries(item, position)
+          ), '[]'::jsonb));
+        end if;
 
-      update public.global_stats_rollups
-      set payload = elo_payload
-      where public.global_stats_rollups.key = 'elo_leaderboard';
+        -- payload only: updated_at stays, so a pending staleness check still runs.
+        update public.personal_stats_rollups
+        set payload = scrubbed
+        where public.personal_stats_rollups.profile_id = rollup.profile_id;
+
+        slowest_update := greatest(slowest_update, clock_timestamp() - update_started);
+      end loop;
+
+      analytics_cleaned := analytics_skip_reason is null;
     end if;
-
-    analytics_cleaned := true;
   exception
-    -- query_canceled (statement_timeout) is not caught by OTHERS and still
-    -- rolls the whole deletion back, as it should.
+    -- query_canceled (statement_timeout) is not caught by OTHERS: it would
+    -- roll the whole deletion back, which is what the time limit avoids.
     when others then
       analytics_cleaned := false;
       analytics_skip_reason := sqlstate;
@@ -707,9 +788,11 @@ end;
 $function$;
 
 -- The deletion cleans other players' cached analytics only when no refresh is
--- using those rows, and a refresh already running can write the old entries
--- back after it. So the staleness check the app runs on every stats load also
--- rebuilds a player's stats, and the rating board, once if they were built
+-- using those rows and time allows, and a refresh already running can write
+-- the old entries back after it. So the staleness check (run by the mobile app
+-- before its first stats load of a session and again on a throttle, and by the
+-- web dashboard before each analytics page) also rebuilds a player's stats,
+-- and the rating board, once if they were built
 -- before an account's deletion finished (deleted_at, plus a second for the
 -- deletion's commit). Personal stats are judged by payload->>'generatedAt',
 -- which only a full rebuild (admin_refresh_analytics) writes: the rating

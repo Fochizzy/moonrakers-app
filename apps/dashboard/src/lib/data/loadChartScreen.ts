@@ -16,6 +16,7 @@ import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
 import { loadChartFallbackHistory } from "./loadChartFallbackHistory";
 import { loadLatestReplayGameIdWithClient } from "./loadGameArchive";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadChartScreenInput = {
@@ -274,6 +275,7 @@ async function loadReplayGameId(
 
 export async function loadChartScreen(input: LoadChartScreenInput) {
   const { supabase, userId } = await requireDashboardAccess();
+  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
   const normalizedFocusPlayerId = normalizeOptionalSearchParam(input.focusPlayerId, {
     emptyValues: ["none"],

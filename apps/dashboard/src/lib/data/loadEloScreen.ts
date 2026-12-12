@@ -2,6 +2,7 @@ import { getEloScreen } from "@moonrakers/analytics-contract";
 
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadEloScreenInput = {
@@ -12,6 +13,7 @@ type LoadEloScreenInput = {
 
 export async function loadEloScreen(input: LoadEloScreenInput = {}) {
   const { supabase, userId } = await requireDashboardAccess();
+  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
 
   return getEloScreen(client, {

@@ -506,6 +506,77 @@ select pg_temp.assert_delete(
   'expected a leftover token to be unable to revive the deleted profile'
 );
 
+-- Nor can it create anything else for the deleted account: each row it could
+-- write names its owner in one column, and a trigger there refuses a deleted
+-- profile. First the tables it can write directly through RLS...
+create function pg_temp.assert_refused_for_deleted(what text, statement text)
+returns void language plpgsql as $$
+begin
+  begin
+    execute statement;
+  exception
+    when insufficient_privilege then
+      if sqlerrm = 'This profile has been deleted.' then
+        return;
+      end if;
+      raise;
+  end;
+  raise exception 'expected % for a deleted account to be refused', what;
+end;
+$$;
+select set_config(
+  'request.jwt.claims',
+  '{"sub": "1000000a-0000-4000-8000-000000000021", "role": "authenticated"}',
+  true
+);
+set local role authenticated;
+select pg_temp.assert_refused_for_deleted('a game draft',
+  $sql$insert into public.user_game_drafts (profile_id, phase, payload)
+       values ('1000000a-0000-4000-8000-000000000021', 'in_progress', '{"players": ["DeleteMe"]}')$sql$);
+select pg_temp.assert_refused_for_deleted('a group',
+  $sql$insert into public.groups (id, created_by, name)
+       values ('40000000-0000-4000-8000-000000000031', '1000000a-0000-4000-8000-000000000021', 'Made after deletion')$sql$);
+select pg_temp.assert_refused_for_deleted('a bug report',
+  $sql$insert into public.bug_reports (id, profile_id, reporter_name, description)
+       values ('60000000-0000-4000-8000-000000000031', '1000000a-0000-4000-8000-000000000021', 'DeleteMe', 'Still here?')$sql$);
+select pg_temp.assert_refused_for_deleted('an error report',
+  $sql$insert into public.client_error_reports (id, profile_id, message)
+       values ('70000000-0000-4000-8000-000000000031', '1000000a-0000-4000-8000-000000000021', 'Error after deletion')$sql$);
+select pg_temp.assert_refused_for_deleted('a profile migration',
+  $sql$insert into public.profile_migrations (profile_id, migration_payload)
+       values ('1000000a-0000-4000-8000-000000000021', '{"games": []}')$sql$);
+reset role;
+-- ...then the ones only SECURITY DEFINER RPCs write (create_guest_profile,
+-- save_completed_game, verify_player_passcode, set_my_player_passcode). The
+-- trigger fires whoever inserts, so inserting directly tests what those RPCs hit.
+select pg_temp.assert_refused_for_deleted('a guest',
+  $sql$insert into public.profiles (id, player_name, is_guest, created_by)
+       values ('1000000a-0000-4000-8000-000000000031', 'LeftoverGuest', true, '1000000a-0000-4000-8000-000000000021')$sql$);
+select pg_temp.assert_refused_for_deleted('a hosted game',
+  $sql$insert into public.games (id, host_profile_id, created_at, finished_at)
+       values ('20000000-0000-4000-8000-000000000031', '1000000a-0000-4000-8000-000000000021', now(), now())$sql$);
+select pg_temp.assert_refused_for_deleted('an add-player authorization',
+  $sql$insert into private.player_add_authorizations (host_profile_id, draft_id, subject_profile_id, expires_at)
+       values ('1000000a-0000-4000-8000-000000000021', '50000000-0000-4000-8000-000000000031', '1000000a-0000-4000-8000-000000000022', now() + interval '1 hour')$sql$);
+select pg_temp.assert_refused_for_deleted('a passcode',
+  $sql$insert into private.player_passcodes (profile_id, passcode_hash)
+       values ('1000000a-0000-4000-8000-000000000021', 'hash-after-deletion')$sql$);
+
+-- An active player is unaffected.
+select set_config(
+  'request.jwt.claims',
+  '{"sub": "1000000a-0000-4000-8000-000000000022", "role": "authenticated"}',
+  true
+);
+set local role authenticated;
+insert into public.groups (id, created_by, name)
+values ('40000000-0000-4000-8000-000000000032', '1000000a-0000-4000-8000-000000000022', 'Made by an active player');
+reset role;
+select pg_temp.assert_delete(
+  exists (select 1 from public.groups where id = '40000000-0000-4000-8000-000000000032'),
+  'expected an active player to still be able to create a group'
+);
+
 select set_config(
   'request.jwt.claims',
   '{"sub": "1000000a-0000-4000-8000-000000000022", "role": "authenticated"}',

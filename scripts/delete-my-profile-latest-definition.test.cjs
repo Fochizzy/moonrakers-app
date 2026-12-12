@@ -158,6 +158,36 @@ assert.ok(
   guestLock.index < groupLock.index && groupLock.index < gamesLock.index,
   `expected ${latestFile} to lock its guests, then its groups, then its games`,
 );
+// Every profile foreign key is ON UPDATE CASCADE (a guest claim re-keys the
+// guest), and a group delete cascades into its members and member
+// authorizations. Either could lock a row this deletion removes and then wait
+// on a game it holds, so the other side of each such row is locked FOR KEY
+// SHARE before the games: the claim or group delete then waits there instead.
+const otherProfilesLock = body.match(/perform\s+1\s+from\s+public\.profiles\s+where\s+public\.profiles\.id\s*<>\s*current_profile_id\b[^;]*?order\s+by\s+public\.profiles\.id\s+for\s+key\s+share\s*;/i);
+const otherGroupsLock = body.match(/perform\s+1\s+from\s+public\.groups\s+where\s+public\.groups\.created_by\s+is\s+distinct\s+from\s+current_profile_id\b[^;]*?order\s+by\s+public\.groups\.id\s+for\s+key\s+share\s*;/i);
+assert.ok(otherProfilesLock, `expected ${latestFile} to lock, for key share and in id order, the other profiles its removed rows point at`);
+assert.ok(otherGroupsLock, `expected ${latestFile} to lock, for key share and in id order, the other groups its removed rows point at`);
+for (const [pattern, what] of [
+  [/player_add_authorizations\.subject_profile_id\s+from\s+private\.player_add_authorizations\s+where\s+private\.player_add_authorizations\.host_profile_id\s*=\s*current_profile_id/i, "add authorizations it hosts"],
+  [/player_add_authorizations\.host_profile_id\s+from\s+private\.player_add_authorizations\s+where\s+private\.player_add_authorizations\.subject_profile_id\s*=\s*current_profile_id/i, "add authorizations naming it"],
+  [/player_passcode_failures\.subject_profile_id\s+from\s+private\.player_passcode_failures\s+where\s+private\.player_passcode_failures\.host_profile_id\s*=\s*current_profile_id/i, "passcode failures it hosts"],
+  [/player_passcode_failures\.host_profile_id\s+from\s+private\.player_passcode_failures\s+where\s+private\.player_passcode_failures\.subject_profile_id\s*=\s*current_profile_id/i, "passcode failures naming it"],
+]) {
+  assert.match(otherProfilesLock[0], pattern, `expected ${latestFile}'s other-profiles lock to cover the ${what}`);
+}
+for (const [pattern, what] of [
+  [/public\.group_members\.profile_id\s*=\s*current_profile_id/i, "groups it is a member of"],
+  [/private\.group_member_authorizations\.profile_id\s*=\s*current_profile_id/i, "groups it is authorized for"],
+]) {
+  assert.match(otherGroupsLock[0], pattern, `expected ${latestFile}'s other-groups lock to cover the ${what}`);
+}
+assert.ok(
+  guestLock.index < otherProfilesLock.index &&
+    otherProfilesLock.index < groupLock.index &&
+    groupLock.index < otherGroupsLock.index &&
+    otherGroupsLock.index < gamesLock.index,
+  `expected ${latestFile} to lock its guests, the other profiles, its groups, the other groups, then its games`,
+);
 const firstWrite = Math.min(
   ...[/\bupdate\s+public\./gi, /\bdelete\s+from\s+(?:public|private|auth)\./gi]
     .flatMap((pattern) => [...body.matchAll(pattern)].map((match) => match.index)),
@@ -228,6 +258,38 @@ const handler = cleanup.match(/\bexception\b[\s\S]*?\bwhen\s+others\s+then([\s\S
 assert.ok(handler, `expected ${latestFile} to end the protected block with a WHEN OTHERS handler`);
 assert.doesNotMatch(handler[1], /\braise\b/i, `expected ${latestFile}'s clean-up handler to let the deletion finish, not re-raise`);
 assert.match(handler[1], /analytics_cleaned\s*:=\s*false/i, `expected ${latestFile} to report a skipped clean-up`);
+// The whole deletion must finish inside the 8 s statement_timeout for
+// signed-in users, and a timeout cannot be caught: it would undo the deletion.
+// Every co-player update fires the slow chart trigger, so the clean-up has its
+// own deadline, after step 3's retry limit, and checks it before each update.
+const deadline = body.match(/analytics_deadline\s*:=\s*statement_timestamp\(\)\s*\+\s*interval\s*'(\d+(?:\.\d+)?)\s*seconds?'\s*;/i);
+assert.ok(deadline, `expected ${latestFile} to give the analytics clean-up a deadline measured from the start of the call`);
+assert.ok(
+  Number(deadline[1]) > Number(timeBound[1]) && Number(deadline[1]) <= 6.5,
+  `expected ${latestFile}'s clean-up deadline to fall after step 3's retry limit and leave at least 1.5 s of the 8 s statement_timeout`,
+);
+const coPlayerLoop = cleanup.match(/for\s+rollup\s+in[\s\S]*?\bloop\b([\s\S]*?)\bend\s+loop\s*;/i);
+assert.ok(coPlayerLoop, `expected ${latestFile} to update co-players' rollups in a loop`);
+const loopDeadlineCheck = coPlayerLoop[1].search(/if\s+clock_timestamp\(\)\s*\+\s*slowest_update\s*>=\s*analytics_deadline\s+then[\s\S]*?\bexit\s*;/i);
+const loopUpdate = coPlayerLoop[1].search(/update\s+public\.personal_stats_rollups/i);
+assert.ok(
+  loopDeadlineCheck >= 0 && loopDeadlineCheck < loopUpdate,
+  `expected ${latestFile} to stop before a co-player update that would end after the deadline`,
+);
+assert.match(
+  coPlayerLoop[1].slice(loopUpdate),
+  /slowest_update\s*:=\s*greatest\(\s*slowest_update\s*,/i,
+  `expected ${latestFile} to track how long the slowest co-player update took`,
+);
+assert.ok(
+  cleanup.search(/update\s+public\.global_stats_rollups/i) < coPlayerLoop.index,
+  `expected ${latestFile} to clean the rating board, which everyone sees, before the co-player updates the deadline can cut short`,
+);
+assert.match(
+  cleanup,
+  /analytics_cleaned\s*:=\s*analytics_skip_reason\s+is\s+null/i,
+  `expected ${latestFile} to report a clean-up cut short by the deadline as not done`,
+);
 assert.ok(restore > 0 && restore < authDelete, `expected ${latestFile} to restore lock_timeout after the clean-up and before removing the auth user`);
 // A refresh that read the old rows before the deletion committed stamps its
 // cache with its own start time; reconcile_stale_rollup compares that with
@@ -363,6 +425,57 @@ assert.ok(
   `expected ${reconcile.file} to remove rollups of deleted accounts, which a refresh that started before the deletion can recreate`,
 );
 
+// --- leftover-token write guard -------------------------------------------------
+
+// A token issued before the deletion stays valid for up to an hour, and many
+// SECURITY DEFINER RPCs and RLS policies trust it. Every row such a token could
+// create names its owner in one column, and a trigger on that column refuses a
+// deleted profile. A table that a signed-in player can write and that names an
+// owner needs the same trigger: add it to this list and to the migration.
+const guard = latestMigrationMatching(functionDefinition("private", "refuse_deleted_profile"), "private.refuse_deleted_profile");
+const guardBody = functionBody(guard, "refuse_deleted_profile").body;
+assert.match(guardBody, /public\.profiles\.deleted_at\s+is\s+not\s+null/i, `expected private.refuse_deleted_profile (${guard.file}) to look for a deleted profile`);
+assert.match(guardBody, /\braise\s+exception\b/i, `expected private.refuse_deleted_profile (${guard.file}) to refuse it`);
+const allMigrations = migrationFiles.map((name) => ({ name, source: fs.readFileSync(path.join(migrationsDir, name), "utf8") }));
+for (const column of ["profile_id", "created_by", "host_profile_id"]) {
+  const columnGuard = latestMigrationMatching(functionDefinition("private", `refuse_deleted_${column}`), `private.refuse_deleted_${column}`);
+  const columnBody = functionBody(columnGuard, `refuse_deleted_${column}`).body;
+  assert.match(
+    columnBody,
+    new RegExp(`perform\\s+private\\.refuse_deleted_profile\\(\\s*new\\.${column}\\s*\\)`, "i"),
+    `expected private.refuse_deleted_${column} (${columnGuard.file}) to check new.${column}`,
+  );
+  assert.match(
+    columnBody,
+    new RegExp(`if\\s+new\\.${column}\\s+is\\s+not\\s+distinct\\s+from\\s+old\\.${column}\\s+then\\s+return\\s+new`, "i"),
+    `expected private.refuse_deleted_${column} (${columnGuard.file}) to leave updates that keep the owner alone`,
+  );
+}
+for (const [table, column] of [
+  ["public.user_game_drafts", "profile_id"],
+  ["public.bug_reports", "profile_id"],
+  ["public.client_error_reports", "profile_id"],
+  ["public.profile_migrations", "profile_id"],
+  ["private.player_passcodes", "profile_id"],
+  ["public.profiles", "created_by"],
+  ["public.groups", "created_by"],
+  ["public.games", "host_profile_id"],
+  ["private.player_add_authorizations", "host_profile_id"],
+]) {
+  const tablePattern = table.replace(".", "\\.");
+  const created = allMigrations.filter(({ source }) =>
+    new RegExp(
+      `create\\s+trigger\\s+refuse_deleted_owner\\s+before\\s+insert\\s+or\\s+update\\s+of\\s+${column}\\s+on\\s+${tablePattern}\\s+for\\s+each\\s+row\\s+execute\\s+function\\s+private\\.refuse_deleted_${column}\\(\\)`,
+      "i",
+    ).test(source),
+  );
+  assert.equal(created.length, 1, `expected one migration to guard ${table}.${column} with refuse_deleted_owner`);
+  const dropped = allMigrations.find(({ source }) =>
+    new RegExp(`drop\\s+trigger\\s+(?:if\\s+exists\\s+)?"?refuse_deleted_owner"?\\s+on\\s+${tablePattern}\\b`, "i").test(source),
+  );
+  assert.ok(!dropped, `${dropped && dropped.name} drops the deleted-account guard on ${table}: keep it, or extend this check`);
+}
+
 // --- SQL test -------------------------------------------------------------------
 
 const sqlTest = fs.readFileSync(path.join(projectRoot, "supabase", "tests", "delete_my_profile.test.sql"), "utf8");
@@ -383,6 +496,7 @@ for (const [pattern, what] of [
   [/deleted_at\s*=\s*null/i, "assert a leftover token cannot revive the profile"],
   [/set_my_player_name\(/i, "assert a leftover token cannot rename the tombstone"],
   [/analytics_cleaned/i, "assert the deletion reports whether the cache clean-up ran"],
+  [/This profile has been deleted\./, "assert a leftover token cannot create rows for the deleted account"],
 ]) {
   assert.match(sqlTest, pattern, `expected the SQL test to ${what}`);
 }

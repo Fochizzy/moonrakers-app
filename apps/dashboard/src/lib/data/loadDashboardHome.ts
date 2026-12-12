@@ -5,6 +5,7 @@ import { buildHistoryRows } from "../history/historyRows";
 import { resolvePlayerName } from "../playerName";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
 import { loadGameArchiveWithClient } from "./loadGameArchive";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadDashboardHomeInput = {
@@ -16,6 +17,7 @@ const RECENT_GAME_COUNT = 3;
 
 export async function loadDashboardHome(input: LoadDashboardHomeInput = {}) {
   const { supabase, userId, profile } = await requireDashboardAccess();
+  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
   const requestedFocusPlayerId = normalizeOptionalSearchParam(
     input.focusPlayerId,

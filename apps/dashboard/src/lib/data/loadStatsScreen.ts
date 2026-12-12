@@ -2,6 +2,7 @@ import { getStatsScreen } from "@moonrakers/analytics-contract";
 
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadStatsScreenInput = {
@@ -10,6 +11,7 @@ type LoadStatsScreenInput = {
 
 export async function loadStatsScreen(input: LoadStatsScreenInput = {}) {
   const { supabase, userId } = await requireDashboardAccess();
+  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
 
   return getStatsScreen(client, {

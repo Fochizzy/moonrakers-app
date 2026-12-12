@@ -18,11 +18,16 @@ vi.mock("./rpcClient", () => ({
   createAnalyticsRpcClient: createAnalyticsRpcClientMock,
 }));
 
+vi.mock("./reconcileViewerRollup", () => ({
+  reconcileViewerRollup: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("@moonrakers/analytics-contract", () => ({
   getInsightsScreen: getInsightsScreenMock,
 }));
 
 import { loadInsightsScreen } from "./loadInsightsScreen";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 
 describe("loadInsightsScreen", () => {
   beforeEach(() => {
@@ -81,5 +86,25 @@ describe("loadInsightsScreen", () => {
     expect(getInsightsScreenMock).toHaveBeenCalledWith(client, {
       profileId: "viewer-profile-id",
     });
+  });
+
+  it("brings the viewer's cached analytics up to date before reading them", async () => {
+    const supabase = { from: vi.fn() };
+    const reconcile = vi.mocked(reconcileViewerRollup);
+    reconcile.mockClear();
+
+    requireDashboardAccessMock.mockResolvedValue({
+      supabase,
+      userId: "viewer-profile-id",
+    });
+    createAnalyticsRpcClientMock.mockReturnValue({ rpc: vi.fn() });
+    getInsightsScreenMock.mockResolvedValue({});
+
+    await loadInsightsScreen();
+
+    expect(reconcile).toHaveBeenCalledWith(supabase);
+    expect(reconcile.mock.invocationCallOrder[0]).toBeLessThan(
+      getInsightsScreenMock.mock.invocationCallOrder[0],
+    );
   });
 });

@@ -2,6 +2,7 @@ import { getPlayerProfileScreen } from "@moonrakers/analytics-contract";
 
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadProfileScreenInput = {
@@ -11,6 +12,7 @@ type LoadProfileScreenInput = {
 
 export async function loadProfileScreen(input: LoadProfileScreenInput = {}) {
   const { supabase, userId } = await requireDashboardAccess();
+  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
 
   return getPlayerProfileScreen(client, {
