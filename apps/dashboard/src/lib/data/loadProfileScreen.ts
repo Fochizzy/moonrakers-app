@@ -12,16 +12,17 @@ type LoadProfileScreenInput = {
 
 export async function loadProfileScreen(input: LoadProfileScreenInput = {}) {
   const { supabase, userId } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
+  // `?opponentId=` arrives as an empty string, which is not null and is not a
+  // uuid either — Postgres rejects the call before the function body runs.
+  const focusPlayerId = normalizeOptionalSearchParam(input.focusPlayerId, {
+    emptyValues: ["none"],
+  });
+  reconcileViewerRollup(supabase, userId, focusPlayerId);
 
   return getPlayerProfileScreen(client, {
     profileId: userId,
-    // `?opponentId=` arrives as an empty string, which is not null and is not a
-    // uuid either — Postgres rejects the call before the function body runs.
-    focusPlayerId: normalizeOptionalSearchParam(input.focusPlayerId, {
-      emptyValues: ["none"],
-    }),
+    focusPlayerId,
     opponentId: normalizeOptionalSearchParam(input.opponentId, {
       emptyValues: ["none"],
     }),

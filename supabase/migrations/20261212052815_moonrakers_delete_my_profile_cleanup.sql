@@ -24,12 +24,15 @@
 --    The clean-up is best effort: when a refresh holds those rows it is
 --    skipped, and it stops early rather than let the deletion run into the
 --    8 s limit (the rating board is cleaned first). private.reconcile_stale_rollup
---    now rebuilds a player's stats and the rating board once if they were
---    built before an account's deletion finished, which also repairs a skipped
---    or unfinished clean-up and a refresh that ran alongside the deletion. The
---    mobile app runs it before its first stats load of a session and again on
---    a throttle; the web dashboard runs it before each analytics page. It also
---    removes a rollup that such a refresh recreated for the deleted account.
+--    now also rebuilds a player's stats, and the rating board, when they still
+--    name a deleted account, which repairs a skipped or unfinished clean-up
+--    and a refresh that ran alongside the deletion; caches that name none are
+--    left alone. The mobile app runs it before its first stats load of a
+--    session and again on a throttle; the web dashboard starts it with each
+--    analytics page without waiting for it. It also removes a rollup that such
+--    a refresh recreated for the deleted account. The dashboard also shows
+--    other players' stats, so public.reconcile_viewed_rollup removes deleted
+--    accounts from the focused player's cache in place, as the deletion does.
 --    The deletion takes its locks in the order other writers take them, so it
 --    waits for game corrections, guest claims, group deletes and analytics
 --    refreshes instead of deadlocking with them; the comment above the first
@@ -40,7 +43,8 @@
 --    revive the tombstone through the profiles_update_self policy or the
 --    set_my_player_name RPC. Both now refuse deleted profiles. The next
 --    migration (deleted_account_write_guard) stops such a token from creating
---    any other rows for the deleted account.
+--    any other rows for the deleted account, also while the deletion is still
+--    running; the advisory lock the deletion takes first is its half of that.
 --
 -- About ratings, correcting 20261210053919: the rating replay
 -- (private.refresh_all_elo_snapshots) only counts seats that have a
@@ -80,6 +84,15 @@ begin
   if current_profile_id is null then
     raise exception 'authenticated profile required';
   end if;
+
+  -- Taken first, holding nothing else. A write that would create a row for
+  -- this player (private.refuse_deleted_profile, in the next migration) holds
+  -- this lock shared until it commits, so the deletion waits for it and then
+  -- sees, and cleans, what it wrote. While the deletion holds it, such a write
+  -- is refused at once instead of waiting: a writer that waited here while
+  -- holding a row the deletion writes later would deadlock with it. A second
+  -- deletion of the same account waits here, then finds the profile deleted.
+  perform pg_advisory_xact_lock(hashtext('public.delete_my_profile'), hashtext(current_profile_id::text));
 
   if not exists (
     select 1
@@ -470,10 +483,8 @@ begin
   delete from auth.users
   where auth.users.id = current_profile_id;
 
-  -- Other sessions see the deletion only when it commits, and a refresh that
-  -- read the old rows before then stamps its rollup with the time it started.
-  -- Recording when the deletion finished (it commits straight after this)
-  -- lets reconcile_stale_rollup rebuild every cache built before that.
+  -- Other sessions see the deletion only when it commits, straight after this,
+  -- so deleted_at records when the deletion finished, not when it began.
   update public.profiles
   set deleted_at = clock_timestamp()
   where public.profiles.id = current_profile_id;
@@ -788,23 +799,45 @@ end;
 $function$;
 
 -- The deletion cleans other players' cached analytics only when no refresh is
--- using those rows and time allows, and a refresh already running can write
--- the old entries back after it. So the staleness check (run by the mobile app
--- before its first stats load of a session and again on a throttle, and by the
--- web dashboard before each analytics page) also rebuilds a player's stats,
--- and the rating board, once if they were built
--- before an account's deletion finished (deleted_at, plus a second for the
--- deletion's commit). Personal stats are judged by payload->>'generatedAt',
--- which only a full rebuild (admin_refresh_analytics) writes: the rating
--- replay (refresh_all_elo_snapshots) stamps every rollup's updated_at without
--- rebuilding the rest, so updated_at would hide a stale cache from all but the
--- first player to load their stats. The board is rebuilt in full every time,
--- so its updated_at is enough. The check also removes rollups of deleted
--- accounts, which a refresh that started before the deletion can recreate,
--- and stops rebuilding stats for a deleted account, which a leftover token
--- could otherwise do. This is the live definition with only those additions;
--- CREATE OR REPLACE keeps its grants (execute for postgres only, called
--- through public.reconcile_stale_rollup).
+-- using those rows and time allows, and a refresh that read the rows before
+-- the deletion committed can write the old entries back after it. Such a
+-- cache always names the deleted player in its head-to-head list, which holds
+-- every linked co-player with a shared finished game (every other mention:
+-- rivalries, recent winners, the assist network and Moonrakers intel, needs
+-- a shared finished game too). A rebuild never lists a deleted account there:
+-- admin_refresh_analytics skips profiles with deleted_at set, and the deleted
+-- player's seats are unlinked. So a cache that names one is stale, and
+-- rebuilding it once is enough. The rating board works the same way:
+-- refresh_all_elo_snapshots only ranks profiles with deleted_at is null.
+-- Caches that name no deleted account are left alone, however old.
+--
+-- private.deleted_profiles_named_at finds those names. The staleness check
+-- (run by the mobile app before its first stats load of a session and again
+-- on a throttle, and started by the web dashboard with each analytics page)
+-- rebuilds the player's own stats and the rating board when they name one.
+-- It also removes rollups of deleted accounts, which a refresh that started
+-- before the deletion can recreate, and stops rebuilding stats for a deleted
+-- account, which a leftover token could otherwise do. Otherwise this is the
+-- live definition; CREATE OR REPLACE keeps its grants (execute for postgres
+-- only, called through public.reconcile_stale_rollup).
+create or replace function private.deleted_profiles_named_at(stats_payload jsonb, variadic id_paths jsonpath[])
+returns uuid[]
+language sql
+stable
+set search_path = ''
+as $function$
+  select coalesce(array_agg(distinct named_profile.id), '{}'::uuid[])
+  from unnest(id_paths) as id_path(path)
+  cross join lateral jsonb_path_query(stats_payload, id_path.path) as named(value)
+  join public.profiles as named_profile
+    on named_profile.id = case
+      when pg_input_is_valid(named.value #>> '{}', 'uuid') then (named.value #>> '{}')::uuid
+    end
+  where named_profile.deleted_at is not null;
+$function$;
+
+revoke all on function private.deleted_profiles_named_at(jsonb, jsonpath[]) from public, anon, authenticated;
+
 create or replace function private.reconcile_stale_rollup(target_profile_id uuid)
  returns jsonb
  language plpgsql
@@ -820,9 +853,8 @@ declare
   elo_rollup_at timestamptz;
   refreshed_personal boolean := false;
   refreshed_elo boolean := false;
-  latest_deletion timestamptz;
-  deletion_cutoff timestamptz;
-  personal_built_at timestamptz;
+  personal_names_deleted boolean;
+  board_names_deleted boolean;
 begin
   if target_profile_id is null then
     raise exception 'target_profile_id is required';
@@ -838,24 +870,17 @@ begin
     );
   end if;
 
-  select max(profile.deleted_at) into latest_deletion from public.profiles as profile;
-  deletion_cutoff := latest_deletion + interval '1 second';
+  delete from public.personal_stats_rollups as rollup
+  using public.profiles as profile
+  where profile.id = rollup.profile_id and profile.deleted_at is not null;
 
-  if latest_deletion is not null then
-    delete from public.personal_stats_rollups as rollup
-    using public.profiles as profile
-    where profile.id = rollup.profile_id and profile.deleted_at is not null;
-  end if;
-
-  -- pg_input_is_valid keeps a malformed generatedAt from failing every stats
-  -- load; such a rollup falls back to updated_at.
   select nullif(rollup.payload->'statsScreen'->'players'->'detail'->'stats'->>'games', '')::int,
          rollup.updated_at,
-         coalesce(
-           case when pg_input_is_valid(rollup.payload->>'generatedAt', 'timestamptz')
-             then (rollup.payload->>'generatedAt')::timestamptz end,
-           rollup.updated_at)
-  into rollup_games, personal_rollup_at, personal_built_at
+         cardinality(private.deleted_profiles_named_at(
+           rollup.payload,
+           'lax $.statsScreen.headToHead[*].opponentId',
+           'lax $.insightsScreen.rivalries[*].opponentId')) > 0
+  into rollup_games, personal_rollup_at, personal_names_deleted
   from public.personal_stats_rollups as rollup
   where rollup.profile_id = target_profile_id;
 
@@ -868,7 +893,7 @@ begin
   if rollup_games is distinct from live_games
     or (latest_personal_correction is not null
       and (personal_rollup_at is null or personal_rollup_at < latest_personal_correction))
-    or (deletion_cutoff is not null and personal_built_at < deletion_cutoff) then
+    or coalesce(personal_names_deleted, false) then
     perform private.admin_refresh_analytics(target_profile_id);
     refreshed_personal := true;
   end if;
@@ -878,12 +903,16 @@ begin
   from public.games as game
   where game.status = 'finished';
 
-  latest_change := greatest(latest_change, deletion_cutoff);
-
-  select rollup.updated_at into elo_rollup_at
+  select rollup.updated_at,
+         cardinality(private.deleted_profiles_named_at(
+           rollup.payload,
+           'lax $.rows[*].playerId',
+           'lax $.quarters[*].rows[*].playerId')) > 0
+  into elo_rollup_at, board_names_deleted
   from public.global_stats_rollups as rollup where rollup.key = 'elo_leaderboard';
 
-  if latest_change is not null and (elo_rollup_at is null or elo_rollup_at < latest_change) then
+  if (latest_change is not null and (elo_rollup_at is null or elo_rollup_at < latest_change))
+    or coalesce(board_names_deleted, false) then
     perform private.refresh_elo_rollups();
     refreshed_elo := true;
   end if;
@@ -894,3 +923,141 @@ begin
   );
 end;
 $function$;
+
+-- The dashboard also shows other players' analytics, read from their own
+-- caches, which only their own staleness check rebuilds. This removes deleted
+-- accounts from such a cache in place, making the same edits as the deletion
+-- (personal_stats_rollups_attach_charts rebuilds the rest from the unlinked
+-- seats). It never rebuilds another player's stats. It skips a row that a
+-- refresh or a deletion is writing rather than wait for it or write over its
+-- result; a later visit looks again.
+create or replace function private.scrub_deleted_profiles_from_stats(target_profile_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  stats_payload jsonb;
+  deleted_ids text[];
+  scrubbed jsonb;
+begin
+  -- Nearly every cache names no deleted account: find out without a lock.
+  select private.deleted_profiles_named_at(
+           rollup.payload,
+           'lax $.statsScreen.headToHead[*].opponentId',
+           'lax $.insightsScreen.rivalries[*].opponentId')::text[]
+  into deleted_ids
+  from public.personal_stats_rollups as rollup
+  where rollup.profile_id = target_profile_id;
+
+  if coalesce(cardinality(deleted_ids), 0) = 0 then
+    return false;
+  end if;
+
+  select rollup.payload into stats_payload
+  from public.personal_stats_rollups as rollup
+  where rollup.profile_id = target_profile_id
+  for update skip locked;
+
+  if not found then
+    return false;
+  end if;
+
+  deleted_ids := private.deleted_profiles_named_at(
+    stats_payload,
+    'lax $.statsScreen.headToHead[*].opponentId',
+    'lax $.insightsScreen.rivalries[*].opponentId')::text[];
+
+  if cardinality(deleted_ids) = 0 then
+    return false;
+  end if;
+
+  scrubbed := stats_payload;
+
+  if jsonb_typeof(scrubbed #> '{statsScreen,headToHead}') = 'array' then
+    scrubbed := jsonb_set(scrubbed, '{statsScreen,headToHead}', coalesce((
+      select jsonb_agg(entry order by position)
+      from jsonb_array_elements(scrubbed #> '{statsScreen,headToHead}') with ordinality as entries(entry, position)
+      where not coalesce(entry->>'opponentId' = any(deleted_ids), false)
+    ), '[]'::jsonb));
+  end if;
+
+  if jsonb_typeof(scrubbed #> '{insightsScreen,rivalries}') = 'array' then
+    scrubbed := jsonb_set(scrubbed, '{insightsScreen,rivalries}', coalesce((
+      select jsonb_agg(entry order by position)
+      from jsonb_array_elements(scrubbed #> '{insightsScreen,rivalries}') with ordinality as entries(entry, position)
+      where not coalesce(entry->>'opponentId' = any(deleted_ids), false)
+    ), '[]'::jsonb));
+  end if;
+
+  -- A game won by any deleted account shows its tombstone name, as the
+  -- server-built histories do once rebuilt.
+  if jsonb_typeof(scrubbed #> '{statsScreen,games,items}') = 'array' then
+    scrubbed := jsonb_set(scrubbed, '{statsScreen,games,items}', coalesce((
+      select jsonb_agg(
+        case
+          when deleted_winner.tombstone_name is not null
+            then item || jsonb_build_object('winnerName', deleted_winner.tombstone_name)
+          else item
+        end
+        order by position
+      )
+      from jsonb_array_elements(scrubbed #> '{statsScreen,games,items}') with ordinality as entries(item, position)
+      left join lateral (
+        select winner.player_name as tombstone_name
+        from public.games as game
+        join public.profiles as winner on winner.id = game.winner_profile_id
+        where jsonb_typeof(item) = 'object'
+          and game.id = case
+            when pg_input_is_valid(item->>'gameId', 'uuid') then (item->>'gameId')::uuid
+          end
+          and winner.deleted_at is not null
+      ) as deleted_winner on true
+    ), '[]'::jsonb));
+  end if;
+
+  -- payload only: updated_at stays, so a pending staleness check still runs.
+  update public.personal_stats_rollups
+  set payload = scrubbed
+  where public.personal_stats_rollups.profile_id = target_profile_id;
+
+  return true;
+end;
+$function$;
+
+revoke all on function private.scrub_deleted_profiles_from_stats(uuid) from public, anon, authenticated;
+
+-- Unlike reconcile_stale_rollup, this takes a profile id: all it can do to
+-- another player's cache is remove entries naming deleted accounts, once, and
+-- it returns nothing about it.
+create or replace function public.reconcile_viewed_rollup(viewed_profile_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  viewer_profile_id uuid := (select auth.uid());
+begin
+  if viewer_profile_id is null then
+    raise exception 'authenticated profile is required';
+  end if;
+
+  -- A token left over from a deleted account changes nothing.
+  if viewed_profile_id is null
+    or exists (
+      select 1 from public.profiles as profile
+      where profile.id = viewer_profile_id and profile.deleted_at is not null
+    ) then
+    return;
+  end if;
+
+  perform private.scrub_deleted_profiles_from_stats(viewed_profile_id);
+end;
+$function$;
+
+revoke all on function public.reconcile_viewed_rollup(uuid) from public;
+revoke all on function public.reconcile_viewed_rollup(uuid) from anon;
+grant execute on function public.reconcile_viewed_rollup(uuid) to authenticated;
+grant execute on function public.reconcile_viewed_rollup(uuid) to service_role;

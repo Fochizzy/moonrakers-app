@@ -13,17 +13,18 @@ type LoadEloScreenInput = {
 
 export async function loadEloScreen(input: LoadEloScreenInput = {}) {
   const { supabase, userId } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
+  // The in-page form submits `opponentId=` for "Any rival", and an empty
+  // string is not null: forwarding it made Postgres reject the whole call
+  // while casting '' to uuid.
+  const focusPlayerId = normalizeOptionalSearchParam(input.focusPlayerId, {
+    emptyValues: ["none"],
+  });
+  reconcileViewerRollup(supabase, userId, focusPlayerId);
 
   return getEloScreen(client, {
     profileId: userId,
-    // The in-page form submits `opponentId=` for "Any rival", and an empty
-    // string is not null: forwarding it made Postgres reject the whole call
-    // while casting '' to uuid.
-    focusPlayerId: normalizeOptionalSearchParam(input.focusPlayerId, {
-      emptyValues: ["none"],
-    }),
+    focusPlayerId,
     opponentId: normalizeOptionalSearchParam(input.opponentId, {
       emptyValues: ["none"],
     }),

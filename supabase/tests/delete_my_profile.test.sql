@@ -393,30 +393,48 @@ select pg_temp.assert_delete(
   'expected every co-player''s cached stats to be cleaned, not only the first'
 );
 
--- The staleness check rebuilds stats once for anyone whose cache was built
--- before a deletion finished, so a clean-up that was skipped, or undone by a
--- refresh running at the same time, does not leave the name behind. (On a real
--- database these calls rebuild the rollups and the rating board.) One
--- transaction cannot let time pass, so pretend the deletion finished ten
--- minutes ago: everything rebuilt below then counts as built after it.
-update public.profiles
-set deleted_at = deleted_at - interval '10 minutes'
-where id = '1000000a-0000-4000-8000-000000000021';
+-- The staleness check judges a cache by the names it holds, not by its age.
+-- 24's cache was built long before the deletion (generatedAt 2000) but, once
+-- cleaned, names no deleted account, so nothing is rebuilt: a deletion must
+-- not rebuild every player's stats.
+select set_config(
+  'request.jwt.claims',
+  '{"sub": "1000000a-0000-4000-8000-000000000024", "role": "authenticated"}',
+  true
+);
+set local role authenticated;
+select set_config('moonrakers_test.clean_reconcile', public.reconcile_stale_rollup()::text, true);
+reset role;
+select pg_temp.assert_delete(
+  (select not (result->>'refreshed')::boolean and not (result->>'refreshedElo')::boolean
+   from (select current_setting('moonrakers_test.clean_reconcile')::jsonb as result) as clean_reconcile),
+  'expected the staleness check to leave alone an old cache and board that name no deleted account'
+);
 
+-- A refresh that read the rows before the deletion committed can write the old
+-- entries back after the clean-up, and recreate the deleted account's rollup.
+-- (On a real database the calls below rebuild the rollups and the rating board.)
 alter table public.personal_stats_rollups disable trigger personal_stats_rollups_attach_charts;
--- 24's cache was built half a second after the deletion recorded itself,
--- possibly from rows read before it committed. Its updated_at will look fresh
--- once the first rebuild of the rating board below stamps every rollup, as the
--- rating replay does; only generatedAt says when the stats were built.
 update public.personal_stats_rollups
-set payload = jsonb_set(payload, '{generatedAt}', to_jsonb(
-  (select deleted_at + interval '0.5 seconds' from public.profiles where id = '1000000a-0000-4000-8000-000000000021')))
+set payload = jsonb_set(payload, '{statsScreen,headToHead}',
+  '[{"opponentId": "1000000a-0000-4000-8000-000000000021", "opponentName": "DeleteMe", "wins": 1, "losses": 1, "draws": 0, "gamesTogether": 2}]'::jsonb
+  || (payload #> '{statsScreen,headToHead}'))
+where profile_id = '1000000a-0000-4000-8000-000000000022';
+update public.personal_stats_rollups
+set payload = jsonb_set(
+  jsonb_set(payload, '{statsScreen,headToHead}',
+    '[{"opponentId": "1000000a-0000-4000-8000-000000000021", "opponentName": "DeleteMe", "wins": 0, "losses": 1, "draws": 0, "gamesTogether": 1}]'::jsonb
+    || (payload #> '{statsScreen,headToHead}')),
+  '{statsScreen,games}',
+  '{"items": [{"gameId": "20000000-0000-4000-8000-000000000021", "winnerName": "DeleteMe", "isWinner": false}]}')
 where profile_id = '1000000a-0000-4000-8000-000000000024';
--- A refresh that started before the deletion recreated the deleted account's
--- rollup after it.
 insert into public.personal_stats_rollups (profile_id, payload, updated_at) values
   ('1000000a-0000-4000-8000-000000000021', '{"generatedAt": "2000-01-01T00:00:00+00:00"}', now());
 alter table public.personal_stats_rollups enable trigger personal_stats_rollups_attach_charts;
+update public.global_stats_rollups
+set payload = jsonb_set(payload, '{rows}', (payload->'rows')
+  || '[{"playerId": "1000000a-0000-4000-8000-000000000021", "name": "DeleteMe", "currentElo": 1016}]'::jsonb)
+where key = 'elo_leaderboard';
 
 select set_config(
   'request.jwt.claims',
@@ -430,30 +448,42 @@ reset role;
 select pg_temp.assert_delete(
   (select (result->>'refreshed')::boolean and (result->>'refreshedElo')::boolean
    from (select current_setting('moonrakers_test.first_reconcile')::jsonb as result) as first_reconcile),
-  'expected the staleness check to rebuild stats and the rating board built before a deletion'
+  'expected the staleness check to rebuild stats and a rating board that still name a deleted account'
 );
 select pg_temp.assert_delete(
   (select not (result->>'refreshed')::boolean and not (result->>'refreshedElo')::boolean
    from (select current_setting('moonrakers_test.second_reconcile')::jsonb as result) as second_reconcile),
-  'expected the staleness check to rebuild only once after a deletion'
+  'expected the staleness check to rebuild only once: a rebuild names no deleted account'
 );
 select pg_temp.assert_delete(
   not exists (select 1 from public.personal_stats_rollups where profile_id = '1000000a-0000-4000-8000-000000000021'),
   'expected the staleness check to remove a rollup recreated for a deleted account'
 );
 
+-- 22 then looks at 24's stats on the dashboard. 24's cache is cleaned in
+-- place, as the deletion does it: not rebuilt, and keeping when it was built.
 select set_config(
-  'request.jwt.claims',
-  '{"sub": "1000000a-0000-4000-8000-000000000024", "role": "authenticated"}',
+  'moonrakers_test.viewed_before',
+  (select jsonb_build_object('updatedAt', updated_at, 'generatedAt', payload->'generatedAt')::text
+   from public.personal_stats_rollups where profile_id = '1000000a-0000-4000-8000-000000000024'),
   true
 );
 set local role authenticated;
-select set_config('moonrakers_test.third_reconcile', public.reconcile_stale_rollup()::text, true);
+select public.reconcile_viewed_rollup('1000000a-0000-4000-8000-000000000024');
 reset role;
 select pg_temp.assert_delete(
-  (select (result->>'refreshed')::boolean and not (result->>'refreshedElo')::boolean
-   from (select current_setting('moonrakers_test.third_reconcile')::jsonb as result) as third_reconcile),
-  'expected the staleness check to rebuild a second co-player''s stats built just before the deletion committed, after the rating board was already rebuilt'
+  (select not jsonb_path_exists(payload, '$.statsScreen.headToHead[*] ? (@.opponentId == "1000000a-0000-4000-8000-000000000021")')
+      and jsonb_path_exists(payload, '$.statsScreen.headToHead[*] ? (@.opponentId == "1000000a-0000-4000-8000-000000000022")')
+      and jsonb_path_exists(payload, '$.statsScreen.games.items[*] ? (@.gameId == "20000000-0000-4000-8000-000000000021" && @.winnerName == "Mx. Doe #1000000A")')
+      and not jsonb_path_exists(payload, 'lax $.** ? (@ == "DeleteMe" || @ == "1000000a-0000-4000-8000-000000000021")')
+   from public.personal_stats_rollups where profile_id = '1000000a-0000-4000-8000-000000000024'),
+  'expected viewing another player to remove the deleted account from their cached stats'
+);
+select pg_temp.assert_delete(
+  (select jsonb_build_object('updatedAt', updated_at, 'generatedAt', payload->'generatedAt')::text
+          = current_setting('moonrakers_test.viewed_before')
+   from public.personal_stats_rollups where profile_id = '1000000a-0000-4000-8000-000000000024'),
+  'expected the viewed player''s cache to be cleaned in place, not rebuilt'
 );
 
 -- A leftover token must not rebuild a rollup for the deleted account.

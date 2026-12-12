@@ -291,9 +291,8 @@ assert.match(
   `expected ${latestFile} to report a clean-up cut short by the deadline as not done`,
 );
 assert.ok(restore > 0 && restore < authDelete, `expected ${latestFile} to restore lock_timeout after the clean-up and before removing the auth user`);
-// A refresh that read the old rows before the deletion committed stamps its
-// cache with its own start time; reconcile_stale_rollup compares that with
-// deleted_at, so deleted_at must say when the deletion finished.
+// Other sessions see the deletion only when it commits, so deleted_at says
+// when the deletion finished, not when its transaction began.
 const finalStamp = body.match(/update\s+public\.profiles\s+set\s+deleted_at\s*=\s*clock_timestamp\(\)\s+where\s+public\.profiles\.id\s*=\s*current_profile_id\s*;/i);
 assert.ok(finalStamp, `expected ${latestFile} to record when the deletion finished (deleted_at = clock_timestamp())`);
 assert.ok(finalStamp.index > authDelete, `expected ${latestFile} to record deleted_at after removing the auth user, which can wait on sign-in rows`);
@@ -396,34 +395,102 @@ for (const read of profileReads) {
 // --- reconcile_stale_rollup -----------------------------------------------------
 
 // The deletion's clean-up is best effort, so the staleness check must rebuild
-// caches built before a deletion, and must not rebuild a deleted account's.
+// caches that still name a deleted account, and must not rebuild a deleted
+// account's. It judges by names, not by age: a rebuild never lists a deleted
+// account, so this stops after one rebuild, and a deletion does not rebuild
+// every player's cache.
 const reconcile = latestMigrationMatching(functionDefinition("private", "reconcile_stale_rollup"), "private.reconcile_stale_rollup");
 const reconcileBody = functionBody(reconcile, "reconcile_stale_rollup").body;
+const personalRebuild = reconcileBody.search(/perform\s+private\.admin_refresh_analytics/i);
 const deletedTarget = reconcileBody.search(/profile\.id\s*=\s*target_profile_id\s+and\s+profile\.deleted_at\s+is\s+not\s+null/i);
 assert.ok(
-  deletedTarget >= 0 && deletedTarget < reconcileBody.search(/perform\s+private\.admin_refresh_analytics/i),
+  deletedTarget >= 0 && deletedTarget < personalRebuild,
   `expected the latest reconcile_stale_rollup (${reconcile.file}) to return before rebuilding a deleted account`,
 );
-assert.match(reconcileBody, /max\(profile\.deleted_at\)\s+into\s+latest_deletion/i, `expected ${reconcile.file} to find the latest deletion`);
-const cutoff = reconcileBody.match(/deletion_cutoff\s*:=\s*latest_deletion\s*\+\s*interval\s*'(\d+(?:\.\d+)?)\s*seconds?'\s*;/i);
-assert.ok(
-  cutoff && Number(cutoff[1]) > 0 && Number(cutoff[1]) <= 5,
-  `expected ${reconcile.file} to treat caches built up to a few seconds after deleted_at as stale (the deletion commits just after recording it), without rebuilding for long`,
-);
-// The rating replay stamps every rollup's updated_at without rebuilding it, so
-// personal stats must be judged by when their payload was built.
-assert.match(
-  reconcileBody,
-  /pg_input_is_valid\(\s*rollup\.payload\s*->>\s*'generatedAt'\s*,\s*'timestamptz'\s*\)/i,
-  `expected ${reconcile.file} to read when personal stats were built from payload->>'generatedAt', safely`,
-);
-assert.match(reconcileBody, /personal_built_at\s*<\s*deletion_cutoff\s*\)/i, `expected ${reconcile.file} to rebuild personal stats built before the deletion cutoff`);
-assert.match(reconcileBody, /latest_change\s*:=\s*greatest\(\s*latest_change\s*,\s*deletion_cutoff\s*\)/i, `expected ${reconcile.file} to rebuild a rating board built before the deletion cutoff`);
 const deletedRollups = reconcileBody.search(/delete\s+from\s+public\.personal_stats_rollups[^;]*profile\.deleted_at\s+is\s+not\s+null\s*;/i);
 assert.ok(
-  deletedRollups > deletedTarget && deletedRollups < reconcileBody.search(/perform\s+private\.admin_refresh_analytics/i),
+  deletedRollups > deletedTarget && deletedRollups < personalRebuild,
   `expected ${reconcile.file} to remove rollups of deleted accounts, which a refresh that started before the deletion can recreate`,
 );
+assert.doesNotMatch(
+  reconcileBody,
+  /deleted_at\s*\)\s+into|deletion_cutoff|generatedAt/i,
+  `expected ${reconcile.file} to judge deletions by the names a cache holds, not by when it was built (that rebuilt every cache after any deletion)`,
+);
+// Head-to-head lists every linked co-player with a shared finished game, so a
+// cache built from rows read before a deletion always names the player there.
+const namesPersonal = statement(
+  reconcileBody,
+  /private\.deleted_profiles_named_at\(\s*rollup\.payload\s*,[^;]*?into\s+rollup_games\s*,\s*personal_rollup_at\s*,\s*personal_names_deleted/i,
+  "look for deleted accounts in the player's own cache",
+  reconcile.file,
+);
+for (const idPath of ["statsScreen.headToHead[*].opponentId", "insightsScreen.rivalries[*].opponentId"]) {
+  assert.ok(namesPersonal.includes(`'lax $.${idPath}'`), `expected ${reconcile.file} to look for deleted accounts at ${idPath}`);
+}
+assert.match(
+  reconcileBody,
+  /or\s+coalesce\(\s*personal_names_deleted\s*,\s*false\s*\)\s+then\s+perform\s+private\.admin_refresh_analytics\(\s*target_profile_id\s*\)/i,
+  `expected ${reconcile.file} to rebuild the player's own stats when they name a deleted account`,
+);
+const namesBoard = statement(
+  reconcileBody,
+  /private\.deleted_profiles_named_at\(\s*rollup\.payload\s*,[^;]*?into\s+elo_rollup_at\s*,\s*board_names_deleted/i,
+  "look for deleted accounts on the rating board",
+  reconcile.file,
+);
+for (const idPath of ["rows[*].playerId", "quarters[*].rows[*].playerId"]) {
+  assert.ok(namesBoard.includes(`'lax $.${idPath}'`), `expected ${reconcile.file} to look for deleted accounts at the board's ${idPath}`);
+}
+assert.match(
+  reconcileBody,
+  /or\s+coalesce\(\s*board_names_deleted\s*,\s*false\s*\)\s+then\s+perform\s+private\.refresh_elo_rollups\(\)/i,
+  `expected ${reconcile.file} to rebuild a rating board that names a deleted account`,
+);
+const namedAt = latestMigrationMatching(functionDefinition("private", "deleted_profiles_named_at"), "private.deleted_profiles_named_at");
+const namedAtBody = functionBody(namedAt, "deleted_profiles_named_at").body;
+assert.match(namedAtBody, /named_profile\.deleted_at\s+is\s+not\s+null/i, `expected private.deleted_profiles_named_at (${namedAt.file}) to return deleted accounts only`);
+assert.match(namedAtBody, /pg_input_is_valid\(/i, `expected private.deleted_profiles_named_at (${namedAt.file}) to skip ids that are not uuids instead of failing every stats load`);
+// The mobile app and the dashboard call it with no argument, and a caller must
+// only ever be able to rebuild their own stats.
+assert.ok(
+  !migrationFiles.some((name) =>
+    /create\s+(?:or\s+replace\s+)?function\s+"?public"?\."?reconcile_stale_rollup"?\s*\(\s*[^)\s]/i.test(fs.readFileSync(path.join(migrationsDir, name), "utf8")),
+  ),
+  "expected public.reconcile_stale_rollup to keep taking no profile argument",
+);
+
+// --- reconcile_viewed_rollup ----------------------------------------------------
+
+// The dashboard shows other players' caches. A viewer may only remove deleted
+// accounts from them, in place: never rebuild them, never wait on a refresh.
+const scrub = latestMigrationMatching(functionDefinition("private", "scrub_deleted_profiles_from_stats"), "private.scrub_deleted_profiles_from_stats");
+const scrubBody = functionBody(scrub, "scrub_deleted_profiles_from_stats").body;
+assert.match(scrubBody, /for\s+update\s+skip\s+locked/i, `expected ${scrub.file} to skip a cache that a refresh or deletion is writing`);
+assert.doesNotMatch(scrubBody, /admin_refresh_analytics|refresh_elo_rollups/i, `expected ${scrub.file} never to rebuild another player's stats`);
+assert.doesNotMatch(
+  scrubBody,
+  /update\s+public\.personal_stats_rollups\s+set[^;]*updated_at/i,
+  `expected ${scrub.file} to leave updated_at alone so a pending staleness check still runs`,
+);
+for (const key of ["headToHead", "rivalries", "winnerName"]) {
+  assert.ok(scrubBody.includes(key), `expected ${scrub.file} to clean ${key}, as the deletion does`);
+}
+const viewed = latestMigrationMatching(functionDefinition("public", "reconcile_viewed_rollup"), "public.reconcile_viewed_rollup");
+const viewedParts = functionBody(viewed, "reconcile_viewed_rollup");
+assert.match(viewedParts.header, /security\s+definer/i, `expected public.reconcile_viewed_rollup (${viewed.file}) to be security definer`);
+assert.match(viewedParts.body, /raise\s+exception\s+'authenticated profile is required'/i, `expected ${viewed.file} to refuse signed-out callers`);
+assert.match(viewedParts.body, /perform\s+private\.scrub_deleted_profiles_from_stats\(\s*viewed_profile_id\s*\)/i, `expected ${viewed.file} to scrub the viewed player's cache`);
+assert.doesNotMatch(viewedParts.body, /reconcile_stale_rollup|admin_refresh_analytics/i, `expected ${viewed.file} to do nothing but scrub`);
+const viewedSignedOut = migrationFiles.flatMap((name) =>
+  [...fs.readFileSync(path.join(migrationsDir, name), "utf8").matchAll(
+    /\b(grant|revoke)\b[^;]*?function\s+"?public"?\."?reconcile_viewed_rollup"?\([^)]*\)[^;]*?\b(?:to|from)\b[^;]*?\b(anon|public)\b/gi,
+  )].map((match) => ({ name, verb: match[1].toLowerCase(), role: match[2].toLowerCase() })),
+);
+for (const role of ["anon", "public"]) {
+  const last = viewedSignedOut.filter((entry) => entry.role === role).at(-1);
+  assert.ok(last && last.verb === "revoke", `expected the last grant or revoke of reconcile_viewed_rollup for ${role} to be a revoke`);
+}
 
 // --- leftover-token write guard -------------------------------------------------
 
@@ -436,6 +503,34 @@ const guard = latestMigrationMatching(functionDefinition("private", "refuse_dele
 const guardBody = functionBody(guard, "refuse_deleted_profile").body;
 assert.match(guardBody, /public\.profiles\.deleted_at\s+is\s+not\s+null/i, `expected private.refuse_deleted_profile (${guard.file}) to look for a deleted profile`);
 assert.match(guardBody, /\braise\s+exception\b/i, `expected private.refuse_deleted_profile (${guard.file}) to refuse it`);
+
+// A write must not slip past a deletion that is still running. The deletion
+// holds an advisory lock on the profile from its first statement to its
+// commit; the guard takes it shared, never waiting (a writer that waited
+// while holding rows the deletion writes later would deadlock with it), and
+// only then reads deleted_at, in a statement of its own.
+const deletionLockKey = /pg_advisory_xact_lock\(\s*hashtext\('public\.delete_my_profile'\)\s*,\s*hashtext\(\s*current_profile_id::text\s*\)\s*\)/i;
+const deletionLock = body.search(deletionLockKey);
+assert.ok(deletionLock >= 0, `expected delete_my_profile (${latestFile}) to take the deletion's advisory lock`);
+const firstRowLock = body.search(/\bfor\s+(?:no\s+key\s+update|update|key\s+share|share)\b/i);
+assert.ok(
+  deletionLock < body.search(/raise\s+exception\s+'active profile not found'/i) && deletionLock < firstRowLock,
+  `expected delete_my_profile (${latestFile}) to take its advisory lock first, holding nothing else, so waiting for writers cannot deadlock`,
+);
+assert.match(
+  guardBody,
+  /if\s+not\s+pg_try_advisory_xact_lock_shared\(\s*hashtext\('public\.delete_my_profile'\)\s*,\s*hashtext\(\s*target_profile_id::text\s*\)\s*\)\s+then\s+raise\s+exception\b[^;]*;\s*end\s+if\s*;/i,
+  `expected private.refuse_deleted_profile (${guard.file}) to refuse at once, not wait, while a deletion of the profile is running`,
+);
+assert.ok(
+  guardBody.search(/pg_try_advisory_xact_lock_shared/i) < guardBody.search(/public\.profiles\.deleted_at\s+is\s+not\s+null/i),
+  `expected private.refuse_deleted_profile (${guard.file}) to read deleted_at only once it holds the lock`,
+);
+assert.doesNotMatch(
+  functionBody(guard, "refuse_deleted_profile").header,
+  /\b(?:stable|immutable)\b/i,
+  `expected private.refuse_deleted_profile (${guard.file}) to be VOLATILE: a STABLE function reads with its caller's snapshot, from before the lock`,
+);
 const allMigrations = migrationFiles.map((name) => ({ name, source: fs.readFileSync(path.join(migrationsDir, name), "utf8") }));
 for (const column of ["profile_id", "created_by", "host_profile_id"]) {
   const columnGuard = latestMigrationMatching(functionDefinition("private", `refuse_deleted_${column}`), `private.refuse_deleted_${column}`);
@@ -482,9 +577,8 @@ const sqlTest = fs.readFileSync(path.join(projectRoot, "supabase", "tests", "del
 for (const [pattern, what] of [
   [/select\s+public\.delete_my_profile\(\)/i, "call delete_my_profile"],
   [/'Mx\. Doe #1000000A'/, "assert the readable, upper-case tombstone name"],
-  [/reconcile_stale_rollup\(\)/i, "assert caches built before a deletion are rebuilt"],
-  [/'\{generatedAt\}'/, "assert a cache stamped by the rating replay but built before the deletion is still rebuilt"],
-  [/deleted_at\s*-\s*interval/i, "move the deletion into the past, since one transaction cannot let time pass"],
+  [/reconcile_stale_rollup\(\)/i, "assert caches that still name a deleted account are rebuilt, once"],
+  [/reconcile_viewed_rollup\(/i, "assert the focused player's cache is cleaned in place"],
   [/before_first_delete/i, "assert deleted_at records when the deletion finished"],
   [/pg_sleep\(0\.25\)/, "make simulated busy rows wait out the lock_timeout, so the time bound is exercised"],
   [/errcode\s*=\s*'lock_not_available'/i, "simulate busy analytics rows"],

@@ -19,7 +19,7 @@ vi.mock("./rpcClient", () => ({
 }));
 
 vi.mock("./reconcileViewerRollup", () => ({
-  reconcileViewerRollup: vi.fn().mockResolvedValue(undefined),
+  reconcileViewerRollup: vi.fn(),
 }));
 
 vi.mock("@moonrakers/analytics-contract", () => ({

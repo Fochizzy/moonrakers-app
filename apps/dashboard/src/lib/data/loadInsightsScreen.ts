@@ -13,10 +13,10 @@ export async function loadInsightsScreen(
   input: LoadInsightsScreenInput = {},
 ) {
   const { supabase, userId } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
   const effectiveProfileId =
     normalizeOptionalSearchParam(input.focusPlayerId) ?? userId;
+  reconcileViewerRollup(supabase, userId, effectiveProfileId);
 
   return getInsightsScreen(client, { profileId: effectiveProfileId });
 }

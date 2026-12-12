@@ -57,7 +57,7 @@ const GROUP_SELECT = `
  */
 export async function loadPlayerRoster(): Promise<PlayerRoster> {
   const { supabase, userId } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
+  reconcileViewerRollup(supabase, userId);
   const client = createAnalyticsRpcClient(supabase);
 
   const [eloScreen, groupsResult] = await Promise.all([

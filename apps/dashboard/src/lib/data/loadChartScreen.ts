@@ -275,11 +275,11 @@ async function loadReplayGameId(
 
 export async function loadChartScreen(input: LoadChartScreenInput) {
   const { supabase, userId } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
   const normalizedFocusPlayerId = normalizeOptionalSearchParam(input.focusPlayerId, {
     emptyValues: ["none"],
   });
+  reconcileViewerRollup(supabase, userId, normalizedFocusPlayerId);
   const normalizedComparePlayerId = normalizeOptionalSearchParam(input.comparePlayerId, {
     emptyValues: ["none"],
   });

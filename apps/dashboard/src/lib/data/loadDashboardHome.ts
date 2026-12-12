@@ -17,11 +17,11 @@ const RECENT_GAME_COUNT = 3;
 
 export async function loadDashboardHome(input: LoadDashboardHomeInput = {}) {
   const { supabase, userId, profile } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
   const requestedFocusPlayerId = normalizeOptionalSearchParam(
     input.focusPlayerId,
   );
+  reconcileViewerRollup(supabase, userId, requestedFocusPlayerId);
   const effectiveProfileId = requestedFocusPlayerId ?? userId;
   let focusProfileName = resolvePlayerName(profile, "Commander");
 

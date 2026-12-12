@@ -11,11 +11,12 @@ type LoadStatsScreenInput = {
 
 export async function loadStatsScreen(input: LoadStatsScreenInput = {}) {
   const { supabase, userId } = await requireDashboardAccess();
-  await reconcileViewerRollup(supabase);
   const client = createAnalyticsRpcClient(supabase);
+  const focusPlayerId = normalizeOptionalSearchParam(input.focusPlayerId);
+  reconcileViewerRollup(supabase, userId, focusPlayerId);
 
   return getStatsScreen(client, {
     profileId: userId,
-    focusPlayerId: normalizeOptionalSearchParam(input.focusPlayerId),
+    focusPlayerId,
   });
 }

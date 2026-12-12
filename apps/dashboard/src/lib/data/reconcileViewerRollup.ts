@@ -1,3 +1,5 @@
+import { after } from "next/server";
+
 type SupabaseRpcLike = {
   rpc(
     name: string,
@@ -6,26 +8,50 @@ type SupabaseRpcLike = {
 };
 
 /**
- * Brings the signed-in player's cached analytics up to date before a page
- * reads them, as the mobile app does before its first analytics load
- * (lib/cloud/analytics/reconcileStaleRollup.ts).
+ * Starts the server's staleness checks for the analytics a page shows,
+ * without making the page wait for them.
  *
- * The rollups are caches and can fall behind: a finish-game refresh that never
- * ran, a correction, or another player's account deletion whose best-effort
- * clean-up was skipped. That last case would otherwise leave the deleted
- * player's real name in this player's head-to-head, rivalries and game
- * history for as long as they only use the web dashboard. The server rebuilds
- * only what is actually stale, so the usual cost is a few small queries.
+ * reconcile_stale_rollup brings the signed-in player's own cache up to date,
+ * as the mobile app does (lib/cloud/analytics/reconcileStaleRollup.ts): a
+ * finish-game refresh that never ran, a correction, or a cache that still
+ * names a deleted account. reconcile_viewed_rollup removes deleted accounts
+ * from the cache of another player the page focuses on; it never rebuilds
+ * their stats. Both are usually a few small queries, but a rebuild can take
+ * seconds, so the page does not wait. The requests start here, while the
+ * render can still read the session cookies (an `after` callback in a Server
+ * Component cannot), and `after` keeps them running once the response is
+ * sent (waitUntil on Cloudflare). A page can therefore show the old numbers
+ * once; the next one shows the repaired cache.
  *
- * Never fatal: if it fails, the page still renders the older numbers.
+ * Never fatal: a failure is logged and the page renders what it has.
  */
-export async function reconcileViewerRollup(supabase: SupabaseRpcLike) {
+export function reconcileViewerRollup(
+  supabase: SupabaseRpcLike,
+  viewerId: string,
+  viewedProfileId?: string | null,
+) {
+  const pending = Promise.all([
+    callQuietly(supabase, "reconcile_stale_rollup", {}),
+    viewedProfileId && viewedProfileId !== viewerId
+      ? callQuietly(supabase, "reconcile_viewed_rollup", {
+          viewed_profile_id: viewedProfileId,
+        })
+      : null,
+  ]);
+  after(() => pending);
+}
+
+async function callQuietly(
+  supabase: SupabaseRpcLike,
+  name: string,
+  args: Record<string, unknown>,
+) {
   try {
-    const { error } = await supabase.rpc("reconcile_stale_rollup", {});
+    const { error } = await supabase.rpc(name, args);
     if (error) {
-      console.warn("[reconcile] reconcile_stale_rollup failed; analytics may be stale", error);
+      console.warn(`[reconcile] ${name} failed; analytics may be stale`, error);
     }
   } catch (error) {
-    console.warn("[reconcile] reconcile_stale_rollup threw; analytics may be stale", error);
+    console.warn(`[reconcile] ${name} threw; analytics may be stale`, error);
   }
 }

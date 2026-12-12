@@ -25,16 +25,41 @@
 -- re-keys them to the claiming account, so neither trips the check. Game
 -- corrections and deletions already require host_profile_id = auth.uid(),
 -- which no row holds for a deleted account once delete_my_profile has run.
+--
+-- A write that starts while the deletion is still running must not slip past
+-- it either: deleted_at is set only as the deletion commits, after it has
+-- cleaned the player's rows. delete_my_profile takes an advisory lock on the
+-- profile before anything else and holds it until it commits. The check takes
+-- the same lock shared and keeps it until the writer's own commit, so a
+-- deletion that starts later waits for the write and then cleans what it
+-- wrote. If a deletion holds it already, the write is refused at once rather
+-- than made to wait: some writers hold rows the deletion writes later when
+-- they reach this check (verify_player_passcode removes passcode failures
+-- before it adds an authorization; restore_game_backup locks a group before
+-- it adds a game), and waiting there would deadlock them with the deletion.
 
+-- VOLATILE, so the deleted_at read below takes a snapshot after the lock is
+-- held and sees a deletion that committed meanwhile; a STABLE function would
+-- keep the snapshot its caller started with.
 create or replace function private.refuse_deleted_profile(target_profile_id uuid)
 returns void
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
 begin
-  if target_profile_id is not null and exists (
+  if target_profile_id is null then
+    return;
+  end if;
+
+  if not pg_try_advisory_xact_lock_shared(hashtext('public.delete_my_profile'), hashtext(target_profile_id::text)) then
+    raise exception 'This profile is being deleted.'
+      using errcode = 'insufficient_privilege',
+            detail = 'New rows cannot be created for a profile that is being deleted.';
+  end if;
+
+  if exists (
     select 1
     from public.profiles
     where public.profiles.id = target_profile_id
