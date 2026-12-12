@@ -5,6 +5,7 @@ import { buildHistoryRows } from "../history/historyRows";
 import { resolvePlayerName } from "../playerName";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
 import { loadGameArchiveWithClient } from "./loadGameArchive";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadDashboardHomeInput = {
@@ -20,6 +21,7 @@ export async function loadDashboardHome(input: LoadDashboardHomeInput = {}) {
   const requestedFocusPlayerId = normalizeOptionalSearchParam(
     input.focusPlayerId,
   );
+  reconcileViewerRollup(supabase, userId, requestedFocusPlayerId);
   const effectiveProfileId = requestedFocusPlayerId ?? userId;
   let focusProfileName = resolvePlayerName(profile, "Commander");
 

@@ -18,6 +18,10 @@ vi.mock("./rpcClient", () => ({
   createAnalyticsRpcClient: createAnalyticsRpcClientMock,
 }));
 
+vi.mock("./reconcileViewerRollup", () => ({
+  reconcileViewerRollup: vi.fn(),
+}));
+
 vi.mock("@moonrakers/analytics-contract", () => ({
   getEloScreen: getEloScreenMock,
 }));

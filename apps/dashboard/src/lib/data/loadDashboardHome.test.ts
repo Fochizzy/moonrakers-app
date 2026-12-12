@@ -22,6 +22,10 @@ vi.mock("./rpcClient", () => ({
   createAnalyticsRpcClient: createAnalyticsRpcClientMock,
 }));
 
+vi.mock("./reconcileViewerRollup", () => ({
+  reconcileViewerRollup: vi.fn(),
+}));
+
 vi.mock("./loadGameArchive", () => ({
   loadGameArchiveWithClient: loadGameArchiveWithClientMock,
 }));

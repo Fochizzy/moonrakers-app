@@ -2,6 +2,7 @@ import { getInsightsScreen } from "@moonrakers/analytics-contract";
 
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 type LoadInsightsScreenInput = {
@@ -15,6 +16,7 @@ export async function loadInsightsScreen(
   const client = createAnalyticsRpcClient(supabase);
   const effectiveProfileId =
     normalizeOptionalSearchParam(input.focusPlayerId) ?? userId;
+  reconcileViewerRollup(supabase, userId, effectiveProfileId);
 
   return getInsightsScreen(client, { profileId: effectiveProfileId });
 }

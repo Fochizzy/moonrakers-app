@@ -18,11 +18,16 @@ vi.mock("./rpcClient", () => ({
   createAnalyticsRpcClient: createAnalyticsRpcClientMock,
 }));
 
+vi.mock("./reconcileViewerRollup", () => ({
+  reconcileViewerRollup: vi.fn(),
+}));
+
 vi.mock("@moonrakers/analytics-contract", () => ({
   getInsightsScreen: getInsightsScreenMock,
 }));
 
 import { loadInsightsScreen } from "./loadInsightsScreen";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 
 describe("loadInsightsScreen", () => {
   beforeEach(() => {
@@ -81,5 +86,25 @@ describe("loadInsightsScreen", () => {
     expect(getInsightsScreenMock).toHaveBeenCalledWith(client, {
       profileId: "viewer-profile-id",
     });
+  });
+
+  it("starts the cache checks for the viewer and the focused player without waiting for them", async () => {
+    const supabase = { from: vi.fn() };
+    const reconcile = vi.mocked(reconcileViewerRollup);
+    reconcile.mockReset();
+    // A check that never settles must not hold the page: awaiting it would hang here.
+    reconcile.mockImplementation(() => new Promise<never>(() => {}) as never);
+
+    requireDashboardAccessMock.mockResolvedValue({
+      supabase,
+      userId: "viewer-profile-id",
+    });
+    createAnalyticsRpcClientMock.mockReturnValue({ rpc: vi.fn() });
+    getInsightsScreenMock.mockResolvedValue({});
+
+    await loadInsightsScreen({ focusPlayerId: "focused-profile-id" });
+
+    expect(reconcile).toHaveBeenCalledWith(supabase, "viewer-profile-id", "focused-profile-id");
+    expect(getInsightsScreenMock).toHaveBeenCalledTimes(1);
   });
 });

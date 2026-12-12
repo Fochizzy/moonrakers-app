@@ -3,6 +3,7 @@ import { getEloScreen } from "@moonrakers/analytics-contract";
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { toGameArchive } from "./gameArchive";
 import type { ArchiveGroup } from "./gameArchiveTypes";
+import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
 import { normalizeCloudSnapshot } from "../../../../../lib/cloud/normalizeCloudSnapshot";
@@ -56,6 +57,7 @@ const GROUP_SELECT = `
  */
 export async function loadPlayerRoster(): Promise<PlayerRoster> {
   const { supabase, userId } = await requireDashboardAccess();
+  reconcileViewerRollup(supabase, userId);
   const client = createAnalyticsRpcClient(supabase);
 
   const [eloScreen, groupsResult] = await Promise.all([
