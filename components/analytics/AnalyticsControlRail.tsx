@@ -184,16 +184,16 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     color: "#AFC3E8",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,
   },
   tabButtonTextStacked: {
     width: "100%",
-    fontSize: 13,
+    fontSize: 14,
     textAlign: "left",
-    lineHeight: 16,
+    lineHeight: 19,
     letterSpacing: 0.1,
   },
   tabButtonTextActive: {

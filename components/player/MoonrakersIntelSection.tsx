@@ -565,12 +565,12 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "800",
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 13,
+    fontSize: 14,
   },
   subsection: {
     gap: 10,
@@ -616,13 +616,13 @@ const styles = StyleSheet.create({
   },
   metricCta: {
     color: COLORS.blue,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   metricValue: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "800",
   },
   metricSub: {
@@ -640,13 +640,13 @@ const styles = StyleSheet.create({
   },
   statusBadgeTitle: {
     color: COLORS.sub,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   statusBadgeValue: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   emptyCard: {
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   },
   emptyBody: {
     color: COLORS.sub,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
 });

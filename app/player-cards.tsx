@@ -520,8 +520,8 @@ const styles = StyleSheet.create({
   },
   currentPlayerName: {
     color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   currentPlayerBadge: {
     borderRadius: 999,
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
   currentPlayerBadgeText: {
     color: "#BFDBFE",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   searchHint: {
     color: COLORS.sub,
@@ -578,20 +578,20 @@ const styles = StyleSheet.create({
   searchResultName: {
     color: "#E5EEF9",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   searchResultNameActive: {
     color: "#F8FBFF",
   },
   searchResultMeta: {
     color: "#9FB3D9",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   searchResultAction: {
     color: "#C7D6F3",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
   },
   searchResultActionActive: {
@@ -614,8 +614,8 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.text,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   emptyText: {
     color: COLORS.muted,

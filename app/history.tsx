@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
   },
   archiveControlLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   searchWrap: {
@@ -988,7 +988,7 @@ const styles = StyleSheet.create({
   },
   searchClearText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   inputFocused: {
@@ -1011,7 +1011,7 @@ const styles = StyleSheet.create({
   },
   historyTabText: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     textAlign: 'center',
     letterSpacing: 0.15,
@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   underlineTabTextActive: {
@@ -1061,7 +1061,7 @@ const styles = StyleSheet.create({
   },
   groupFilterLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 6,
   },
@@ -1083,12 +1083,12 @@ const styles = StyleSheet.create({
   },
   metricValueCompact: {
     fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 16,
+    fontWeight: '800',
+    lineHeight: 19,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   historyList: {
     gap: 6,
@@ -1110,7 +1110,7 @@ const styles = StyleSheet.create({
   },
   swipeDeleteText: {
     color: '#FECDD3',
-    fontWeight: '900',
+    fontWeight: '800',
     fontSize: 12,
   },
   leaderboardRow: {
@@ -1154,27 +1154,27 @@ const styles = StyleSheet.create({
   rankText: {
     color: COLORS.text,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   rankTextSelected: {
     color: COLORS.accent,
   },
   leaderboardName: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     marginBottom: 1,
   },
   leaderboardMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   gameInfoWrap: {
     flex: 1,
   },
   gameDateText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
   gameEndBadge: {
@@ -1187,7 +1187,7 @@ const styles = StyleSheet.create({
   },
   importedGameNote: {
     color: '#FDE68A',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     marginTop: 3,
   },
@@ -1199,8 +1199,8 @@ const styles = StyleSheet.create({
   },
   chevronText: {
     color: COLORS.sub,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
   },
   chevronTextActive: {
     color: COLORS.accent,
@@ -1227,7 +1227,7 @@ const styles = StyleSheet.create({
   },
   cardSummary: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12,
     marginBottom: 8,
   },
 });

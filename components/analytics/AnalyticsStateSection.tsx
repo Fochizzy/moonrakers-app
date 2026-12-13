@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   },
   sourceCaption: {
     color: "#94A3B8",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
     marginTop: -2,
   },

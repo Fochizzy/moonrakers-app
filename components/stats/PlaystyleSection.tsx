@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: COLORS.cyan,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 1,
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.textPrimary,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   selectorSection: {
     gap: 10,
@@ -561,19 +561,19 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   summaryLabel: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   summaryValue: {
     color: COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   summaryMeta: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 15,
   },
   insightPanel: {
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   insightList: {
     gap: 8,
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
   insightText: {
     flex: 1,
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   scopePanel: {
@@ -620,19 +620,19 @@ const styles = StyleSheet.create({
   },
   scopeEyebrow: {
     color: COLORS.cyan,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
   scopeTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   scopeSubtitle: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   correlationList: {
@@ -655,7 +655,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   correlationBadge: {
     borderRadius: 999,
@@ -664,19 +664,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   correlationBadgeText: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   correlationValue: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   correlationStory: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   chartList: {
@@ -692,12 +692,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   emptyText: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
 });

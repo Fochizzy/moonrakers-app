@@ -712,8 +712,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: "#EAF2FF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
     flex: 1,
   },
   backButton: {
@@ -767,7 +767,7 @@ const styles = StyleSheet.create({
   contextActionTitle: {
     color: "#f8fafc",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   sectionTabRail: {
     paddingTop: 4,
@@ -784,7 +784,7 @@ const styles = StyleSheet.create({
   },
   sectionTabButtonText: {
     color: "#AFC3E8",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   },
   playerSearchHint: {
     color: "#94a3b8",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   selectorShell: {
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
   summaryText: {
     flex: 1,
     color: "#dbe7f6",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     fontWeight: "800",
   },
@@ -878,19 +878,19 @@ const styles = StyleSheet.create({
   },
   playerSearchResultMeta: {
     color: "#94a3b8",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   playerSearchResultAction: {
     color: "#67e8f9",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   playerSearchEmpty: {
     color: "#94a3b8",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
     paddingHorizontal: 4,
     paddingVertical: 8,

@@ -96,7 +96,7 @@ export default function PlayerProfileRecentGames({
 const styles = StyleSheet.create({
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   gameList: {
     gap: 4,
@@ -127,17 +127,17 @@ const styles = StyleSheet.create({
   },
   gameTitle: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     marginBottom: 1,
   },
   gameMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   gameResult: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     marginBottom: 2,
   },
   gameRowPressed: {

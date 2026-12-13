@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     color: '#8FA6C4',
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
   subActive: {

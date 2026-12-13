@@ -899,19 +899,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   heroEyebrow: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
     letterSpacing: 2,
     color: '#67e8f9',
   },
   heroTitle: {
-    fontSize: 31,
-    fontWeight: '900',
+    fontSize: 32,
+    fontWeight: '800',
     color: '#f8fbff',
     letterSpacing: 0.3,
   },
   heroSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     color: 'rgba(226,232,240,0.78)',
     maxWidth: 580,
@@ -941,7 +941,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   summaryLabel: {
     fontSize: 11,
@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   sectionDescription: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     color: 'rgba(148,163,184,0.88)',
   },
@@ -1015,7 +1015,7 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
     color: '#f8fafc',
@@ -1048,8 +1048,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   metricBadgeText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 11,
+    fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.85,
   },
@@ -1075,23 +1075,23 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   metricPrimaryLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: 'rgba(148,163,184,0.82)',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   metricValue: {
-    fontSize: 21,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
     color: '#ffffff',
   },
   metricValueCompact: {
-    fontSize: 18,
+    fontSize: 20,
   },
   metricDirection: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -1123,7 +1123,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   metricFooterText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: 'rgba(148,163,184,0.82)',
   },
@@ -1158,15 +1158,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   synergyRankText: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   synergyContent: {
     flex: 1,
     gap: 7,
   },
   synergyNames: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: '#f8fafc',
   },
@@ -1178,14 +1178,14 @@ const styles = StyleSheet.create({
   },
   synergyMetaLabel: {
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     color: 'rgba(148,163,184,0.84)',
   },
   synergyScore: {
-    fontSize: 17,
-    fontWeight: '900',
+    fontSize: 16,
+    fontWeight: '800',
   },
   synergyScoreTrack: {
     height: 8,
@@ -1208,12 +1208,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   emptyTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     color: '#f8fafc',
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     color: 'rgba(148,163,184,0.84)',
   },

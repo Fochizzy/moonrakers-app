@@ -52,8 +52,8 @@ assert.match(
 
 assert.match(
   railSource,
-  /tabButtonTextStacked:\s*\{[\s\S]*?fontSize:\s*13,[\s\S]*?lineHeight:\s*16,/,
-  "expected stacked analytics buttons to use smaller text for long labels"
+  /tabButtonTextStacked:\s*\{[\s\S]*?fontSize:\s*14,[\s\S]*?lineHeight:\s*19,/,
+  "expected stacked analytics buttons to use the 14pt step for long labels"
 );
 
 for (const [label, source] of [

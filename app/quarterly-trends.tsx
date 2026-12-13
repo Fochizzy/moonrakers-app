@@ -398,24 +398,24 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     color: "#8EA3C7",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   statValue: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   statMeta: {
     color: "rgba(226,232,240,0.66)",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   footnote: {
     marginTop: 10,
     color: "rgba(226,232,240,0.5)",
-    fontSize: 11,
+    fontSize: 12,
   },
   insightList: {
     gap: 10,
@@ -426,15 +426,15 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   insightMark: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     marginTop: 2,
     width: 12,
   },
   insightText: {
     flex: 1,
     color: "#E2E8F0",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
   tableHeader: {
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
   },
   tableHead: {
     color: "#8EA3C7",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
@@ -497,12 +497,12 @@ const styles = StyleSheet.create({
   },
   historyLabel: {
     color: "#E2E8F0",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   historyElo: {
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   barTrack: {
     height: 8,
@@ -526,14 +526,14 @@ const styles = StyleSheet.create({
   },
   historyMeta: {
     color: "rgba(226,232,240,0.62)",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
   },
   opponentRow: {
     gap: 2,
   },
   opponentValue: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   footer: {

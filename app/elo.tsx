@@ -1198,7 +1198,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabTextActive: {
@@ -1271,19 +1271,19 @@ const styles = StyleSheet.create({
   featuredSignalLabel: {
     color: COLORS.sub,
     fontSize: 12,
-    lineHeight: 14,
+    lineHeight: 16,
     marginBottom: 6,
   },
   featuredSignalValue: {
-    fontSize: 28,
-    fontWeight: "900",
-    lineHeight: 30,
+    fontSize: 32,
+    fontWeight: "800",
+    lineHeight: 43,
     marginBottom: 6,
   },
   featuredSignalSub: {
     color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   secondarySignalColumn: {
     width: "46%",
@@ -1363,26 +1363,26 @@ const styles = StyleSheet.create({
   rankText: {
     color: COLORS.text,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   rankTextSelected: {
     color: COLORS.accent,
   },
   leaderboardName: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     marginBottom: 1,
   },
   leaderboardElo: {
     color: COLORS.text,
     fontSize: 20,
-    fontWeight: "900",
-    lineHeight: 22,
+    fontWeight: "800",
+    lineHeight: 27,
   },
   leaderboardMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   metricGridDense: {
     flexDirection: "row",
@@ -1399,20 +1399,20 @@ const styles = StyleSheet.create({
   },
   metricLabelCompact: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
     marginBottom: 4,
   },
   metricValueCompact: {
     fontSize: 14,
-    fontWeight: "900",
-    lineHeight: 16,
+    fontWeight: "800",
+    lineHeight: 19,
   },
   metricSubCompact: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
-    lineHeight: 12,
+    lineHeight: 16,
   },
   insightChip: {
     color: COLORS.blue,
@@ -1421,12 +1421,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   insightText: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
 });

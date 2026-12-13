@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
   },
   initialText: {
     color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
 });
 

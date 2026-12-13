@@ -765,7 +765,7 @@ const styles = StyleSheet.create({
   startingBadgeText: {
     color: "#FFFFFF",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   startingAvatarWrap: {
     width: 56,
@@ -783,8 +783,8 @@ const styles = StyleSheet.create({
   },
   startingName: {
     color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   startingMeta: {
     color: "#BFDBFE",
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
   },
   summaryEmptyText: {
     color: "#CBD5E1",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   summaryTextBlock: {
@@ -845,8 +845,8 @@ const styles = StyleSheet.create({
   },
   nameChipBadgeText: {
     color: "#E2E8F0",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   nameChipBadgeTextActive: {
     color: "#020617",
@@ -854,7 +854,7 @@ const styles = StyleSheet.create({
   nameChipText: {
     color: "#F8FAFC",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   nameChipMeta: {
     color: "#BFDBFE",
@@ -903,7 +903,7 @@ const styles = StyleSheet.create({
   },
   inlineOrderSummary: {
     color: "#E2E8F0",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     fontWeight: "800",
   },
@@ -961,11 +961,11 @@ const styles = StyleSheet.create({
   },
   rowOrderPillText: {
     color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   firstCaptainLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -994,14 +994,14 @@ const styles = StyleSheet.create({
   rowName: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     textAlign: "left",
   },
   rowMeta: {
     color: "#CBD5E1",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "left",
   },
   firstChip: {
@@ -1014,14 +1014,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   firstChipText: {
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.6,
   },
   dragHandleText: {
     color: "#93C5FD",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.4,
     textAlign: "center",
     textTransform: "uppercase",
@@ -1065,7 +1065,7 @@ const styles = StyleSheet.create({
   colorOverlayName: {
     color: "#F8FAFC",
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   colorOverlayCloseButton: {
     alignSelf: "flex-start",
@@ -1080,8 +1080,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tapSelectChipText: {
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.6,
     color: "#94A3B8",
   },
@@ -1099,12 +1099,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   orderChipNum: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   orderChipName: {
     color: "#F8FAFC",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     maxWidth: 72,
   },
@@ -1135,11 +1135,11 @@ const styles = StyleSheet.create({
   launchTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   launchSubtitle: {
     color: "#BAE6FD",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     textAlign: "center",
   },

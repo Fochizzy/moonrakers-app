@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     color: "#E9D5FF",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     marginRight: 6,
   },
   groupInitialsRow: {
@@ -87,8 +87,8 @@ const styles = StyleSheet.create({
   },
   groupInitialsText: {
     color: "#60A5FA",
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.5,
   },
   pressScaleSm: {

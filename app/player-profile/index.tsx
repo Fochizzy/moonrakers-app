@@ -197,8 +197,8 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.text,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   emptyText: {
     color: COLORS.muted,
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   cardName: {
     color: COLORS.text,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
     lineHeight: 20,
     textAlign: "left",
   },
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.6,
   },

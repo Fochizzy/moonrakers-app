@@ -140,11 +140,11 @@ const styles = StyleSheet.create({
   metricValueDense: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   metricLabelDense: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
   emptyText: {
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   flatNoteText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

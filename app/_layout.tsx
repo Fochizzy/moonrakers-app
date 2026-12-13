@@ -477,12 +477,12 @@ const styles = StyleSheet.create({
   overlayTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
     textAlign: "center",
   },
   overlayMessage: {
     color: "#DCE8FF",
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     textAlign: "center",
   },
@@ -500,6 +500,6 @@ const styles = StyleSheet.create({
   overlayButtonText: {
     color: "#F8FBFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
 });

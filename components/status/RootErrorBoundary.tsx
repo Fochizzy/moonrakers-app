@@ -75,11 +75,11 @@ const styles = StyleSheet.create({
   title: {
     color: "#F8FAFC",
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   body: {
     color: "rgba(226,232,240,0.72)",
-    fontSize: 13,
+    fontSize: 14,
     textAlign: "center",
     lineHeight: 19,
   },

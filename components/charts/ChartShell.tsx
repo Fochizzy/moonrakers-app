@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   titleCompact: {
     fontSize: 20,
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   subtitleCompact: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   takeaway: {
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   },
   compactSummaryEyebrow: {
     color: CHART_COLORS.accent,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.45,
@@ -238,27 +238,27 @@ const styles = StyleSheet.create({
   },
   proofLabel: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
   },
   proofValue: {
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   proofHelper: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   proofValueCompact: {
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   proofHelperCompact: {
     color: CHART_COLORS.sub,
-    fontSize: 9,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

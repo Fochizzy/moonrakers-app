@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   tabTextAction: {
@@ -130,8 +130,8 @@ const styles = StyleSheet.create({
   },
   tabBadgeText: {
     color: CHART_COLORS.accent,
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
   },

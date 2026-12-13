@@ -1208,7 +1208,7 @@ const styles = StyleSheet.create({
   },
   tabButtonText: {
     color: "#AFC3E8",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,
@@ -1244,7 +1244,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statPillLabel: {
-    fontSize: 8,
+    fontSize: 11,
     color: COLORS.textMuted,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -1252,7 +1252,7 @@ const styles = StyleSheet.create({
   },
   statPillValue: {
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     color: COLORS.textPrimary,
   },
   signalSection: {
@@ -1261,7 +1261,7 @@ const styles = StyleSheet.create({
   compactSectionTitle: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   signalCard: {
     flexDirection: "row",
@@ -1276,8 +1276,8 @@ const styles = StyleSheet.create({
   },
   signalRank: {
     color: COLORS.cyan,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     minWidth: 24,
   },
   signalBody: {
@@ -1286,19 +1286,19 @@ const styles = StyleSheet.create({
   },
   signalLabel: {
     color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   signalValue: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     color: COLORS.signal,
     letterSpacing: 0.25,
   },
   signalDetail: {
     color: COLORS.textMuted,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   playersList: {
     gap: 8,
@@ -1348,31 +1348,31 @@ const styles = StyleSheet.create({
   },
   playerSearchResultMeta: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   playerSearchResultAction: {
     color: COLORS.cyan,
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   emptyInlineText: {
     color: COLORS.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   clusterLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.45,
   },
   clusterSummary: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   sectionActions: {
@@ -1381,7 +1381,7 @@ const styles = StyleSheet.create({
   },
   playstyleLead: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   playstyleSpotlightCard: {
@@ -1401,8 +1401,8 @@ const styles = StyleSheet.create({
   },
   playstyleSpotlightEyebrow: {
     color: COLORS.green,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
@@ -1418,8 +1418,8 @@ const styles = StyleSheet.create({
   },
   playstyleSpotlightRankText: {
     color: COLORS.cyan,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.2,
   },
   playstyleSpotlightMetricRow: {
@@ -1436,13 +1436,13 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     fontSize: 16,
     lineHeight: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   playstyleSpotlightValue: {
     color: COLORS.cyan,
     fontSize: 24,
-    lineHeight: 28,
-    fontWeight: "900",
+    lineHeight: 32,
+    fontWeight: "800",
   },
   playstyleSupportGrid: {
     gap: 8,
@@ -1470,8 +1470,8 @@ const styles = StyleSheet.create({
   },
   playstyleSupportRankText: {
     color: COLORS.cyan,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   playstyleSupportBody: {
     flex: 1,
@@ -1486,7 +1486,7 @@ const styles = StyleSheet.create({
   playstyleSupportValue: {
     color: COLORS.signal,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.25,
   },
   // Support Context Spotlight is a stacked card, distinct from the row-shaped
@@ -1502,24 +1502,24 @@ const styles = StyleSheet.create({
   },
   playstyleSupportEyebrow: {
     color: COLORS.cyan,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   playstyleSupportSpotlightLabel: {
     color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   playstyleSupportSpotlightValue: {
     color: COLORS.signal,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   playstyleSupportSummary: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 16,
   },
   metricSubsection: {
@@ -1528,8 +1528,8 @@ const styles = StyleSheet.create({
   },
   metricSubsectionTitle: {
     color: COLORS.textSecondary,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.55,
     marginBottom: 2,

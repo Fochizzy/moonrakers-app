@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   descriptionLarge: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 21,
   },
   descriptionHorizontalGraphicLarge: {
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: "#D7E7FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 });

@@ -1416,14 +1416,14 @@ const styles = StyleSheet.create({
   },
   profileSummaryLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
   },
   profileSummaryValue: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   cropWindow: {
@@ -1464,7 +1464,7 @@ const styles = StyleSheet.create({
   profileCardBadgeText: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
     zIndex: 2,
   },
   profileTitleGlow: {
@@ -1481,7 +1481,7 @@ const styles = StyleSheet.create({
   centerTitle: {
     color: COLORS.text,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
     marginBottom: 8,
   },
   centerSub: {
@@ -1522,8 +1522,8 @@ const styles = StyleSheet.create({
   },
   headerMetaText: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   kicker: {
     color: COLORS.blue,
@@ -1535,9 +1535,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 22,
-    fontWeight: "900",
-    lineHeight: 24,
+    fontSize: 24,
+    fontWeight: "800",
+    lineHeight: 32,
   },
   playerSearchInput: {
     minHeight: 42,
@@ -1584,7 +1584,7 @@ const styles = StyleSheet.create({
   },
   headerBadgeText: {
     color: "#E8F1FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
@@ -1635,25 +1635,25 @@ const styles = StyleSheet.create({
   },
   metricMiniCardBadgeText: {
     color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     zIndex: 2,
   },
   metricLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginBottom: 4,
   },
   metricValue: {
     fontSize: 16,
-    fontWeight: "900",
-    lineHeight: 18,
+    fontWeight: "800",
+    lineHeight: 21,
   },
   metricSub: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
-    lineHeight: 12,
+    lineHeight: 16,
   },
   sectionCompact: {
     backgroundColor: COLORS.card,
@@ -1672,19 +1672,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   tabGrid: {
     gap: 8,
@@ -1710,13 +1710,13 @@ const styles = StyleSheet.create({
   },
   quickActionTitle: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   quickActionLabel: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   tabGridRowTwo: {
     flexDirection: "row",
@@ -1777,7 +1777,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabTextActive: {

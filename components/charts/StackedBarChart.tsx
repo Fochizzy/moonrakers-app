@@ -691,12 +691,12 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
   sectionCompact: {
@@ -717,19 +717,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   underlineScroll: {
     paddingRight: 12,
@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   playerPillText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   chartStage: {
@@ -783,7 +783,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
 });

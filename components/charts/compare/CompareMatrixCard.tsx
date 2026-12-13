@@ -289,8 +289,8 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     color: '#F8FBFF',
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
     paddingTop: 6,
   },
   filterCard: {
@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     color: '#E5EEF9',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   filterLabelActive: {
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
   groupLabel: {
     color: '#F8FBFF',
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   metricCard: {
     borderRadius: 14,
@@ -352,21 +352,21 @@ const styles = StyleSheet.create({
   },
   metricTitle: {
     color: '#F8FBFF',
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 16,
+    fontWeight: '800',
   },
   metricDefinitionHint: {
     marginTop: 2,
     color: '#7DD3FC',
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.24,
     textTransform: 'uppercase',
   },
   metricVerdict: {
     marginTop: 4,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     color: '#93C5FD',
     fontWeight: '700',
   },
@@ -384,14 +384,14 @@ const styles = StyleSheet.create({
   },
   metricSortLabel: {
     color: '#E0F2FE',
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 11,
+    fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.28,
   },
   metricSortHint: {
     color: '#94A3B8',
-    fontSize: 8,
+    fontSize: 12,
     fontWeight: '700',
   },
   rowStack: {
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
   playerMeta: {
     marginTop: 2,
     color: '#94A3B8',
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
   },
   valuePanel: {
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   metricValue: {
     color: '#F8FBFF',
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
     textAlign: 'right',
   },
   metricValueBest: {
@@ -438,12 +438,12 @@ const styles = StyleSheet.create({
   },
   deltaValue: {
     marginTop: 2,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
   },
   tierText: {
     marginTop: 3,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
 });

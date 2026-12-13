@@ -73,14 +73,14 @@ assert.match(
 
 assert.match(
   source,
-  /roundBadgeText:\s*\{[\s\S]*fontSize:\s*10,[\s\S]*fontWeight:\s*'700',/,
-  "expected the sticky game header round label to use the smaller compact text size",
+  /roundBadgeText:\s*\{[\s\S]*fontSize:\s*12,[\s\S]*fontWeight:\s*'700',/,
+  "expected the sticky game header round label to use the 12pt floor size",
 );
 
 assert.match(
   source,
-  /commandButtonText:\s*\{[\s\S]*fontSize:\s*10,[\s\S]*fontWeight:\s*'700',/,
-  "expected the Command label to use the smaller compact text size",
+  /commandButtonText:\s*\{[\s\S]*fontSize:\s*12,[\s\S]*fontWeight:\s*'700',/,
+  "expected the Command label to use the 12pt floor size",
 );
 
 console.log("game-sticky-header-command-link.test.cjs passed");

@@ -29,8 +29,8 @@ assert.match(
 
 assert.match(
   source,
-  /contractLabel:\s*\{[\s\S]*fontSize:\s*13,/,
-  "expected the contract labels to stay readable across the table (13pt, above the 12pt floor)",
+  /contractLabel:\s*\{[\s\S]*fontSize:\s*14,/,
+  "expected the contract labels to stay readable across the table (14pt, on the type scale)",
 );
 
 assert.match(

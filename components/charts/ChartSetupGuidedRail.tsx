@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
   },
   stepEyebrow: {
     color: CHART_COLORS.blue,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   helper: {
     color: CHART_COLORS.sub,
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
   },
   editText: {
     color: CHART_COLORS.blue,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   lockedBody: {

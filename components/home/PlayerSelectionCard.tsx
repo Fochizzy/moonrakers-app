@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
   },
   lockBadgeText: {
     color: "#94A3B8",
-    fontSize: 7,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.4,
   },
   pressScaleSm: {

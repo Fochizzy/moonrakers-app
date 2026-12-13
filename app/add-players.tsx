@@ -1436,19 +1436,19 @@ const styles = StyleSheet.create({
   backText: {
     color: "#FFFFFF",
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   headerTextWrap: {
     flex: 1,
   },
   title: {
     color: "#FFFFFF",
-    fontSize: 30,
-    fontWeight: "900",
+    fontSize: 32,
+    fontWeight: "800",
   },
   subtitle: {
     color: "#8FAED7",
-    fontSize: 13,
+    fontSize: 14,
     marginTop: 2,
   },
   heroMetaRow: {
@@ -1490,8 +1490,8 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   helperText: {
     color: "#7D9BC4",
@@ -1509,18 +1509,18 @@ const styles = StyleSheet.create({
   profileSetupCalloutEyebrow: {
     color: "#67E8F9",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   profileSetupCalloutTitle: {
     color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   profileSetupCalloutText: {
     color: "#D7E7FF",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     fontWeight: "700",
   },
@@ -1539,14 +1539,14 @@ const styles = StyleSheet.create({
   previewHeroEyebrow: {
     color: "#93C5FD",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.7,
     textTransform: "uppercase",
   },
   previewHeroTitle: {
     color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "900",
+    fontSize: 24,
+    fontWeight: "800",
   },
   previewHeroSubtitle: {
     color: "#C6D8F6",
@@ -1570,7 +1570,7 @@ const styles = StyleSheet.create({
   },
   smallLabel: {
     color: "#E8F1FF",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   input: {
@@ -1579,7 +1579,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.18)",
     color: "#FFFFFF",
-    fontSize: 17,
+    fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
@@ -1607,7 +1607,7 @@ const styles = StyleSheet.create({
   passcodeTitle: {
     color: "#F8FBFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   passcodeHelp: {
     color: "#A9C1E7",
@@ -1617,8 +1617,8 @@ const styles = StyleSheet.create({
   },
   passcodeStatus: {
     color: "#67E8F9",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.7,
   },
   passcodeError: {
@@ -1646,7 +1646,7 @@ const styles = StyleSheet.create({
   groupSelectionSummaryTitle: {
     color: "#F8FBFF",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   groupSelectionSummaryText: {
     color: "#C6D8F6",
@@ -1668,7 +1668,7 @@ const styles = StyleSheet.create({
   groupPlayerMetaText: {
     flex: 1,
     color: "#A9C1E7",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   groupPlayerToggleButton: {
@@ -1682,7 +1682,7 @@ const styles = StyleSheet.create({
   groupPlayerToggleText: {
     color: "#BFE4FF",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.3,
     textTransform: "uppercase",
   },
@@ -1699,7 +1699,7 @@ const styles = StyleSheet.create({
   },
   groupPlayerName: {
     color: "#F3F7FF",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     width: "100%",
     textAlign: "center",
@@ -1713,7 +1713,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.18)",
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 13,
   },
@@ -1768,8 +1768,8 @@ const styles = StyleSheet.create({
   },
   groupCountText: {
     color: "#93C5FD",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   flexGrow: {
     flex: 1,
@@ -1777,7 +1777,7 @@ const styles = StyleSheet.create({
   groupName: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   groupMeta: {
     color: "#84A3CC",
@@ -1795,7 +1795,7 @@ const styles = StyleSheet.create({
   deleteSmallBtnText: {
     color: "#F6A3A3",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   groupCardPlayers: {
     gap: 10,
@@ -1808,7 +1808,7 @@ const styles = StyleSheet.create({
   },
   groupCardPlayerName: {
     color: "#E8F1FF",
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "700",
     width: "100%",
     textAlign: "center",

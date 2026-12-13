@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   toggleText: {
     color: "#94A3B8",
     fontWeight: "800",
-    fontSize: 11,
+    fontSize: 12,
   },
   toggleTextActive: {
     color: "#A855F7",
@@ -384,12 +384,12 @@ const styles = StyleSheet.create({
   lbName: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.5,
   },
   lbSub: {
     color: "#93C5FD",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 1,
   },
@@ -401,35 +401,35 @@ const styles = StyleSheet.create({
   },
   metaRank: {
     color: "#E5E7EB",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   metaRankTop: {
     color: "#5EEAD4",
     textShadowColor: "#5EEAD4",
     textShadowRadius: 6,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   metaElo: {
     color: "#60A5FA",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   metaScore: {
     color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   metaPrestige: {
     color: "#C084FC",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   metaAvg: {
     color: "#93C5FD",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   skeletonCard: {
     opacity: 0.55,

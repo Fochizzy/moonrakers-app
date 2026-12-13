@@ -119,7 +119,7 @@ export default function HeatmapGrid({
           x={PAD + 10}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
         >
           Player
@@ -128,7 +128,7 @@ export default function HeatmapGrid({
           x={PAD + NAME_W + 18}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
           textAnchor="middle"
         >
@@ -138,7 +138,7 @@ export default function HeatmapGrid({
           x={PAD + NAME_W + 72}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
           textAnchor="middle"
         >
@@ -148,7 +148,7 @@ export default function HeatmapGrid({
           x={PAD + NAME_W + 130}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
           textAnchor="middle"
         >

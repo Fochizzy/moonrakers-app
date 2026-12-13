@@ -168,8 +168,8 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: "#67E8F9",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
@@ -177,11 +177,11 @@ const styles = StyleSheet.create({
     color: "#F8FBFF",
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   body: {
     color: "#C7D6F3",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     fontWeight: "600",
   },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   relatedChipText: {
     color: "#E8F1FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
   },
@@ -252,7 +252,7 @@ const styles = StyleSheet.create({
   primaryActionText: {
     color: "#F8FBFF",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   secondaryAction: {
     minWidth: 88,

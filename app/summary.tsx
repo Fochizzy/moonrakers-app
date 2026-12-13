@@ -853,7 +853,7 @@ const styles = StyleSheet.create({
   badgeText: {
     color: "#D8B4FE",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   overviewHeader: {
     flexDirection: "row",
@@ -866,8 +866,8 @@ const styles = StyleSheet.create({
   },
   overviewGameName: {
     color: "#F8FAFC",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   overviewDate: {
     color: "#A5B4FC",
@@ -893,7 +893,7 @@ const styles = StyleSheet.create({
   winnerChipValue: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     marginTop: 2,
   },
   summaryStatRow: {
@@ -919,8 +919,8 @@ const styles = StyleSheet.create({
   },
   summaryStatValue: {
     color: "#F8FAFC",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   paceStatRow: {
     flexDirection: "row",
@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
   },
   paceStatLabel: {
     color: "#8EA3C7",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -946,7 +946,7 @@ const styles = StyleSheet.create({
   paceStatValue: {
     color: "#F8FAFC",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   paceList: {
     marginTop: 12,
@@ -957,12 +957,12 @@ const styles = StyleSheet.create({
   },
   paceName: {
     color: "#E2E8F0",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   paceMeta: {
     color: "rgba(226,232,240,0.62)",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
   },
   groupTag: {
@@ -1000,7 +1000,7 @@ const styles = StyleSheet.create({
   highlightValue: {
     color: "#F8FAFC",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   highlightMeta: {
     color: "#B8C2D9",
@@ -1053,7 +1053,7 @@ const styles = StyleSheet.create({
   rankBubbleText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   rankTextWrap: {
     flex: 1,
@@ -1062,7 +1062,7 @@ const styles = StyleSheet.create({
   rankName: {
     color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   rankMeta: {
     color: "#B8C2D9",
@@ -1074,7 +1074,7 @@ const styles = StyleSheet.create({
   },
   concessionMeta: {
     color: "#FCA5A5",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
   },
@@ -1089,7 +1089,7 @@ const styles = StyleSheet.create({
   smallConcededPillText: {
     color: "#FCA5A5",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
   },
   smallWinnerPill: {
@@ -1103,7 +1103,7 @@ const styles = StyleSheet.create({
   smallWinnerPillText: {
     color: "#CCFBF1",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
   },
   metricsGrid: {
@@ -1124,15 +1124,15 @@ const styles = StyleSheet.create({
   },
   scoreMetricLabel: {
     color: "#8EA3C7",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   scoreMetricValue: {
     color: "#F8FAFC",
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   replayList: {
     gap: 10,
@@ -1168,7 +1168,7 @@ const styles = StyleSheet.create({
   },
   replaySubtitle: {
     color: "#B8C2D9",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
   },
@@ -1183,7 +1183,7 @@ const styles = StyleSheet.create({
   turnChipText: {
     color: "#BFDBFE",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   replayMetrics: {
     flexDirection: "row",
@@ -1203,15 +1203,15 @@ const styles = StyleSheet.create({
   },
   replayMetricLabel: {
     color: "#8EA3C7",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   replayMetricValue: {
     color: "#F8FAFC",
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   assistBlock: {
     borderTopWidth: 1,
@@ -1221,7 +1221,7 @@ const styles = StyleSheet.create({
   },
   assistBlockLabel: {
     color: "#8EA3C7",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -1257,11 +1257,11 @@ const styles = StyleSheet.create({
   assistChipValue: {
     color: "#86EFAC",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   emptyInlineText: {
     color: "#B8C2D9",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     fontWeight: "700",
   },
@@ -1290,7 +1290,7 @@ const styles = StyleSheet.create({
   },
   actionButtonText: {
     color: "#F8FAFC",
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
 });

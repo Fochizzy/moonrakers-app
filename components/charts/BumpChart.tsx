@@ -239,7 +239,7 @@ export default function BumpChart({
                     x={44}
                     y={y + 4}
                     fill={withChartAlpha("#FFFFFF", 0.46)}
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
                   >
@@ -261,7 +261,7 @@ export default function BumpChart({
                     "#FFFFFF",
                     index === model.labels.length - 1 ? 0.82 : 0.42
                   )}
-                  fontSize="10"
+                  fontSize="11"
                   fontWeight={index === model.labels.length - 1 ? "800" : "600"}
                   textAnchor="middle"
                 >
@@ -484,8 +484,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: CHART_COLORS.textStrong,
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   subtitle: {
     color: CHART_COLORS.sub,
@@ -546,13 +546,13 @@ const styles = StyleSheet.create({
   },
   legendMetric: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   legendHelper: {
     color: CHART_COLORS.sub,
-    fontSize: 9,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
   },
   emptyCard: {
     borderRadius: 18,
@@ -564,7 +564,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
   },
   emptyText: {

@@ -2346,7 +2346,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chartCardPillText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -2360,13 +2360,13 @@ const styles = StyleSheet.create({
   },
   chartCardTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   chartCardHook: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
     minHeight: 28,
   },
   previewWrap: {
@@ -2386,7 +2386,7 @@ const styles = StyleSheet.create({
     color: CHART_COLORS.textStrong,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   setupStack: {
@@ -2418,13 +2418,13 @@ const styles = StyleSheet.create({
   },
   setupSectionTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   setupSectionSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 9,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
   },
   setupChipRow: {
     flexDirection: "row",

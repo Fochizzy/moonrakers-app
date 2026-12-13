@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     color: "#94A3B8",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
   },

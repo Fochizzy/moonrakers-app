@@ -367,11 +367,11 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: "#67E8F9",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
-  title: { color: "#FFFFFF", fontSize: 22, fontWeight: "900" },
+  title: { color: "#FFFFFF", fontSize: 24, fontWeight: "800" },
   closeButton: {
     width: 38,
     height: 38,
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.08)",
   },
-  closeText: { color: "#D7E7FF", fontSize: 27, lineHeight: 29 },
+  closeText: { color: "#D7E7FF", fontSize: 32, lineHeight: 43 },
   input: {
     minHeight: 48,
     borderRadius: 15,
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.22)",
     backgroundColor: "rgba(9,20,38,0.98)",
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -408,12 +408,12 @@ const styles = StyleSheet.create({
   },
   candidatePressed: { backgroundColor: "rgba(96,165,250,0.14)" },
   candidateCopy: { flex: 1, gap: 3 },
-  candidateName: { color: "#F8FBFF", fontSize: 16, fontWeight: "900" },
+  candidateName: { color: "#F8FBFF", fontSize: 16, fontWeight: "800" },
   candidateMeta: { color: "#9CB5D8", fontSize: 12, fontWeight: "700" },
-  candidateArrow: { color: "#93C5FD", fontSize: 28, fontWeight: "700" },
+  candidateArrow: { color: "#93C5FD", fontSize: 32, fontWeight: "700" },
   emptyText: { color: "#9CB5D8", textAlign: "center", paddingVertical: 24 },
   form: { gap: 12 },
-  helpText: { color: "#C6D8F6", fontSize: 13, lineHeight: 19 },
+  helpText: { color: "#C6D8F6", fontSize: 14, lineHeight: 19 },
   errorText: { color: "#FCA5A5", fontSize: 12, lineHeight: 18, fontWeight: "700" },
   okText: { color: "#6EE7B7", fontSize: 12, lineHeight: 18, fontWeight: "700" },
   handoffCard: {
@@ -433,8 +433,8 @@ const styles = StyleSheet.create({
   handoffLabel: { color: "#9CB5D8", fontSize: 12, fontWeight: "700" },
   handoffValue: {
     color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
     letterSpacing: 1.4,
   },
 });

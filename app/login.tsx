@@ -466,9 +466,9 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   title: {
-    fontSize: 30,
-    lineHeight: 36,
-    fontWeight: "900",
+    fontSize: 32,
+    lineHeight: 43,
+    fontWeight: "800",
     color: "#F8FBFF",
   },
   subtitle: {
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   message: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
   rememberRow: {

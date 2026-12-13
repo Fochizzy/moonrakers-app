@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   },
   previewTitle: {
     color: "#F8FBFF",
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: "800",
   },
   pageContentFit: {
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   message: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
   actions: {

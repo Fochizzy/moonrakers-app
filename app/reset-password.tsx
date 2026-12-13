@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   message: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
   actions: {

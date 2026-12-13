@@ -299,7 +299,7 @@ function CompareChart({
                     x={PAD_L - 8}
                     y={y + 4}
                     fill={withChartAlpha("#FFFFFF", 0.48)}
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
                   >
@@ -317,7 +317,7 @@ function CompareChart({
                     x={groupX + MIN_GROUP_WIDTH / 2}
                     y={CHART_HEIGHT - 12}
                     fill={withChartAlpha("#FFFFFF", 0.66)}
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     textAnchor="middle"
                   >
@@ -387,7 +387,7 @@ function CompareBar({
         x={x + BAR_WIDTH / 2}
         y={y - 6}
         fill={withChartAlpha("#FFFFFF", 0.92)}
-        fontSize="10"
+        fontSize="11"
         fontWeight="800"
         textAnchor="middle"
       >
@@ -409,11 +409,11 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 15,
   },
   chartStage: {
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   },
   stageSub: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
@@ -476,12 +476,12 @@ const styles = StyleSheet.create({
   },
   legendStatValue: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   legendStatLabel: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.3,
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
   },
   emptyText: {

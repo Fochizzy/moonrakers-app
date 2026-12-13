@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   },
   initialText: {
     color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
 });

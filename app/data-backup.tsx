@@ -369,7 +369,7 @@ export default function DataBackupScreen() {
 const styles = StyleSheet.create({
   body: {
     color: "rgba(226,238,255,0.78)",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
   actions: {
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   },
   result: {
     color: "#7DD3FC",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
   },
   footer: {
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
   },
   digestMeta: {
     color: "rgba(226,232,240,0.6)",
-    fontSize: 11,
+    fontSize: 12,
   },
   digestEmpty: {
     color: "#86EFAC",

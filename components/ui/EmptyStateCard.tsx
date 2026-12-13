@@ -50,12 +50,12 @@ const styles = StyleSheet.create({
   },
   message: {
     color: "#93C5FD",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   hint: {
     color: "#7D9BC4",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
     lineHeight: 16,
   },

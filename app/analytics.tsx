@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   commandButtonText: {
     color: "#DFF6FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.35,
   },
@@ -429,7 +429,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: "#FFFFFF",
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   cardTitleWide: {
     textAlign: "center",

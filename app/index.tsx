@@ -1363,8 +1363,8 @@ const styles = StyleSheet.create({
   },
   playerAddedNoticeText: {
     color: "#A7F3D0",
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   gameRosterList: {
     gap: 8,
@@ -1398,25 +1398,25 @@ const styles = StyleSheet.create({
   },
   gameRosterNumberText: {
     color: "#BFDBFE",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   gameRosterName: {
     flex: 1,
     color: "#F8FBFF",
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   gameRosterHost: {
     color: "#67E8F9",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.6,
   },
   gameRosterRemove: {
     color: "#FCA5A5",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.5,
   },
   homeShellContent: {
@@ -1485,7 +1485,7 @@ const styles = StyleSheet.create({
   },
   commandPlayerHint: {
     color: "#7D9BC4",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "600",
   },
   commandPlayerMetaRow: {
@@ -1497,7 +1497,7 @@ const styles = StyleSheet.create({
   commandPlayerMetaText: {
     flex: 1,
     color: "#A9C1E7",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   commandPlayerToggleButton: {
@@ -1511,7 +1511,7 @@ const styles = StyleSheet.create({
   commandPlayerToggleText: {
     color: "#BFE4FF",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.3,
     textTransform: "uppercase",
   },
@@ -1539,7 +1539,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.2)",
     backgroundColor: "rgba(9,14,28,0.96)",
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1569,7 +1569,7 @@ const styles = StyleSheet.create({
   },
   creditsLinkText: {
     color: "rgba(148,163,184,0.72)",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "600",
     letterSpacing: 0.2,
     textDecorationLine: "underline",

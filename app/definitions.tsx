@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
   },
   commandButtonText: {
     color: "#E8F1FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     color: "#F8FBFF",
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   categoryTabRail: {
@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   },
   sourceContextChipText: {
     color: "#E8F1FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
   },
@@ -509,8 +509,8 @@ const styles = StyleSheet.create({
   },
   definitionTitle: {
     color: "#F8FBFF",
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   definitionBody: {
     color: "#C7D6F3",
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
   },
   relatedTermsLabel: {
     color: "#9FB6D8",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
   },
   relatedTermChipText: {
     color: "#DFF7FF",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
   },

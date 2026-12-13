@@ -148,8 +148,8 @@ if (fs.existsSync(missionScreenPath)) {
 
   assert.match(
     missionSource,
-    /playerOptionText:\s*\{[\s\S]*fontSize:\s*15,/,
-    "expected the chooser pill text to shrink slightly too",
+    /playerOptionText:\s*\{[\s\S]*fontSize:\s*16,/,
+    "expected the chooser pill text to sit on the 16pt body step",
   );
 }
 

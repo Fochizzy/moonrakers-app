@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: '#7DEBFF',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.9,
@@ -661,13 +661,13 @@ const styles = StyleSheet.create({
   },
   title: {
     color: '#F8FBFF',
-    fontSize: 15,
-    fontWeight: '900',
+    fontSize: 16,
+    fontWeight: '800',
   },
   subtitle: {
     marginTop: 4,
     color: '#96A8C4',
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
   headerRow: {
@@ -723,19 +723,19 @@ const styles = StyleSheet.create({
     color: '#7DEBFF',
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   sentenceTokenSecondary: {
     color: '#C4B5FD',
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   sentenceTokenTertiary: {
     color: '#86EFAC',
     fontSize: 14,
     lineHeight: 19,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   builderStack: {
     gap: 6,
@@ -750,8 +750,8 @@ const styles = StyleSheet.create({
   },
   builderHelp: {
     color: '#96A8C4',
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   searchInput: {
     minHeight: 40,
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
   },
   quickSelectLabel: {
     color: '#8FA6C4',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.7,
@@ -791,7 +791,7 @@ const styles = StyleSheet.create({
   },
   quickSelectText: {
     color: '#8FA6C4',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
     flexShrink: 1,
   },
@@ -853,7 +853,7 @@ const styles = StyleSheet.create({
   },
   selectorSub: {
     color: '#8FA6C4',
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
   selectorSubActive: {
@@ -877,8 +877,8 @@ const styles = StyleSheet.create({
   },
   controlSub: {
     color: '#96A8C4',
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   optionRow: {
     flexDirection: 'row',
@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
   },
   emptySearchText: {
     color: '#8FA6C4',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -968,7 +968,7 @@ const styles = StyleSheet.create({
   compareButtonText: {
     color: '#F8FBFF',
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     color: '#8FA6C4',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.7,
@@ -994,8 +994,8 @@ const styles = StyleSheet.create({
   summaryValue: {
     marginTop: 6,
     color: '#F8FBFF',
-    fontSize: 19,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
   sectionBlock: {
     gap: 6,
@@ -1025,7 +1025,7 @@ const styles = StyleSheet.create({
   },
   sectionToggleText: {
     color: '#D9E6F7',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
   },
   sortGrid: {
@@ -1101,8 +1101,8 @@ const styles = StyleSheet.create({
   },
   anchorBadgeText: {
     color: '#EFFFFF',
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
   },
   metricGrid: {
     flexDirection: 'row',
@@ -1121,7 +1121,7 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     color: '#8FA6C4',
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -1129,12 +1129,12 @@ const styles = StyleSheet.create({
   metricValue: {
     color: '#F8FBFF',
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
     marginTop: 5,
   },
   helpText: {
     color: '#C9D8EC',
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     flex: 1,
   },
@@ -1145,12 +1145,12 @@ const styles = StyleSheet.create({
   },
   helpBullet: {
     color: '#C9D8EC',
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
   },
   emptyText: {
     color: '#8FA6C4',
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
 });

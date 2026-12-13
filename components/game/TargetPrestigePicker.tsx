@@ -138,16 +138,16 @@ const styles = StyleSheet.create({
   },
   stepText: {
     color: '#F8FAFC',
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
-    lineHeight: 24,
+    lineHeight: 32,
   },
   value: {
     minWidth: 44,
     textAlign: 'center',
     color: '#F8FAFC',
-    fontSize: 26,
-    fontWeight: '900',
+    fontSize: 24,
+    fontWeight: '800',
   },
   valueUnset: {
     color: '#64748B',
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   },
   presetText: {
     color: '#CBD5E1',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
   },
   presetTextSelected: {

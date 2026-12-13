@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
     color: "#A855F7",
     letterSpacing: 0.3,
   },
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 6,
     color: "#94A3B8",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
   subtitleCompact: {

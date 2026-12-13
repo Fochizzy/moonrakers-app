@@ -53,7 +53,7 @@ export const styles = StyleSheet.create({
   },
   heroEyebrow: {
     color: UI.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -134,7 +134,7 @@ export const styles = StyleSheet.create({
   },
   playerPillName: {
     color: UI.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     maxWidth: 96,
   },
@@ -149,13 +149,13 @@ export const styles = StyleSheet.create({
   },
   metricValueText: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
   metricChipText: {
     color: UI.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   sectionCard: {
@@ -189,7 +189,7 @@ export const styles = StyleSheet.create({
   },
   prestigeStepperText: {
     color: UI.text,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
   },
   prestigeCenterWrap: {
@@ -210,7 +210,7 @@ export const styles = StyleSheet.create({
   },
   prestigeValueText: {
     color: UI.text,
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '800',
   },
   contractRow: {
@@ -233,12 +233,12 @@ export const styles = StyleSheet.create({
     width: 56,
   },
   contractIcon: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
   },
   contractLabel: {
     color: UI.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   headToHeadButton: {
@@ -260,7 +260,7 @@ export const styles = StyleSheet.create({
   },
   headToHeadButtonMeta: {
     color: UI.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -295,13 +295,13 @@ export const styles = StyleSheet.create({
   },
   headToHeadActiveMeta: {
     color: '#eef2f7',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'left',
   },
   headToHeadOrdinalSuffix: {
-    fontSize: 7,
-    lineHeight: 10,
+    fontSize: 9,
+    lineHeight: 12,
     fontWeight: '700',
     transform: [{ translateY: -3 }],
   },
@@ -320,7 +320,7 @@ export const styles = StyleSheet.create({
   },
   headToHeadActiveClearText: {
     color: UI.text,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
   },
   baseModeBoxElite: {
@@ -346,7 +346,7 @@ export const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
@@ -400,7 +400,7 @@ noneChip: {
 },
   noneChipText: {
     color: UI.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   headerRestoreDotButton: {
@@ -470,7 +470,7 @@ noneChip: {
   },
   playerRowTitle: {
     color: UI.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   playerRowTitleQuiet: {
@@ -490,7 +490,7 @@ noneChip: {
   },
   choiceChipText: {
     color: UI.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   miniStepper: {
@@ -505,7 +505,7 @@ noneChip: {
   },
   miniStepperText: {
     color: UI.text,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '700',
   },
   miniValue: {
@@ -569,7 +569,7 @@ noneChip: {
   },
   objectiveMiniButtonText: {
     color: UI.text,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '700',
   },
   objectiveValuePill: {
@@ -600,12 +600,12 @@ noneChip: {
   },
   previousRoundText: {
     color: UI.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   previousRoundMetric: {
     color: UI.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '500',
   },
   undoLastTurnButton: {
@@ -673,7 +673,7 @@ noneChip: {
   },
   actionText: {
     color: UI.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
   },
@@ -687,7 +687,7 @@ noneChip: {
   },
   emptyTitle: {
     color: UI.text,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
   },
 });

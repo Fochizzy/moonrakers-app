@@ -159,15 +159,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   eyebrow: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.4,
     textTransform: "uppercase",
   },
   title: {
     color: "#F8FBFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
     flex: 1,
   },
   body: {

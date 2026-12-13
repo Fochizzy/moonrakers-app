@@ -74,18 +74,18 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   text: {
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.8,
     includeFontPadding: false,
     textAlignVertical: 'center',
   },
   textSm: {
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 12,
+    lineHeight: 16,
   },
   textMd: {
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });
 

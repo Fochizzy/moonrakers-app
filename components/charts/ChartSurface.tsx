@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: chartSurfaceTokens.title,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
   },
   subtitle: {

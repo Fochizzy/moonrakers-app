@@ -269,7 +269,7 @@ export default function EloChartPlot({
                     x={PAD_L - 8}
                     y={y + 4}
                     fill={withAlpha("#FFFFFF", 0.44)}
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
                   >
@@ -310,7 +310,7 @@ export default function EloChartPlot({
                     x={x}
                     y={HEIGHT - 10}
                     fill={withAlpha("#FFFFFF", active ? 0.82 : 0.4)}
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight={active ? "800" : "600"}
                     textAnchor="middle"
                   >
@@ -582,25 +582,25 @@ const styles = StyleSheet.create({
   inspectorTitle: {
     flex: 1,
     color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
 
   inspectorValue: {
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
 
   inspectorSubtext: {
     marginTop: 4,
     color: withAlpha("#FFFFFF", 0.62),
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
 
   inspectorStory: {
     color: withAlpha("#FFFFFF", 0.78),
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 
@@ -641,13 +641,13 @@ const styles = StyleSheet.create({
 
   legendName: {
     color: "#E5E7EB",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     flexShrink: 1,
   },
 
   legendValue: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
 });

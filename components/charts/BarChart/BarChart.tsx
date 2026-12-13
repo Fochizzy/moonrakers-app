@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.text,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   sectionCompact: {
     backgroundColor: COLORS.card,
@@ -376,20 +376,20 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   emptyTitle: {
     color: COLORS.text,
@@ -399,7 +399,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   chartStage: {
     marginBottom: 6,
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   },
   rankText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   rankTextSelected: {
@@ -462,24 +462,24 @@ const styles = StyleSheet.create({
   },
   leaderboardName: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     flexShrink: 1,
   },
   statusLeader: {
     color: COLORS.signal,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   leaderboardMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
   leaderboardValue: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   trackWrap: {
     marginTop: 8,

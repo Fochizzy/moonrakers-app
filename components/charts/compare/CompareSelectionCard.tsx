@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: ACCENT,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.9,
@@ -273,15 +273,15 @@ const styles = StyleSheet.create({
   },
   title: {
     color: '#F8FBFF',
-    fontSize: 15,
-    lineHeight: 18,
+    fontSize: 16,
+    lineHeight: 21,
     fontWeight: '800',
   },
   subtitle: {
     marginTop: 4,
     color: SUBTEXT,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   countCard: {
     width: 78,
@@ -295,12 +295,12 @@ const styles = StyleSheet.create({
   },
   countValue: {
     color: '#F8FBFF',
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: 24,
+    fontWeight: '800',
   },
   countLabel: {
     color: '#D9E8FF',
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     marginTop: 1,
   },
@@ -337,12 +337,12 @@ const styles = StyleSheet.create({
   },
   panelTitle: {
     color: TEXT,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   panelMeta: {
     color: SUBTEXT,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   list: {
@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
   },
   rowSub: {
     color: SUBTEXT,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 1,
   },
   rowAction: {
@@ -420,7 +420,7 @@ const styles = StyleSheet.create({
   },
   rowActionText: {
     color: SUBTEXT,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
   },
   rowActionTextSelected: {
@@ -455,20 +455,20 @@ const styles = StyleSheet.create({
   },
   slotIndex: {
     color: SUBTEXT,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
   },
   slotName: {
     color: '#F8FBFF',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     marginTop: 4,
   },
   slotHint: {
     color: SUBTEXT,
-    fontSize: 9,
+    fontSize: 12,
     marginTop: 2,
   },
   actionRow: {
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.14)',
   },
   actionText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     color: '#F3FCFF',
   },

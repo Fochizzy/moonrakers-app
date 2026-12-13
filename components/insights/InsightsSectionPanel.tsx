@@ -65,19 +65,19 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   sectionEyebrow: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
     letterSpacing: 1.5,
     color: 'rgba(103,232,249,0.94)',
   },
   sectionTitle: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     color: '#f8fafc',
   },
   sectionMeta: {
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '800',
     color: 'rgba(148,163,184,0.88)',
     textTransform: 'uppercase',
     letterSpacing: 0.9,

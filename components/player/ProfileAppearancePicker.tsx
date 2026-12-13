@@ -176,11 +176,11 @@ const styles = StyleSheet.create({
   title: {
     color: "#F8FBFF",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
     color: "#9FB3D1",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
   colorRow: {
@@ -233,14 +233,14 @@ const styles = StyleSheet.create({
   previewTitle: {
     color: "#67E8F9",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
   previewValue: {
     color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   previewHint: {
     color: "#A8B6D8",
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   },
   cardOptionText: {
     color: "#CBD5E1",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   pressed: {

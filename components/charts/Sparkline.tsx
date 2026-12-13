@@ -1007,7 +1007,7 @@ const styles = StyleSheet.create({
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "right",
     flexShrink: 1,
@@ -1050,13 +1050,13 @@ const styles = StyleSheet.create({
   },
   explainerText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 
   summaryText: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
 
@@ -1087,8 +1087,8 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 11,
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "700",
     textAlign: "center",
   },
@@ -1128,12 +1128,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     color: "#E5E7EB",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   legendValue: {
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
 
   narrativeTitle: {
@@ -1162,7 +1162,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     color: COLORS.text,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   bulletsWrap: {
@@ -1182,7 +1182,7 @@ const styles = StyleSheet.create({
   bulletText: {
     flex: 1,
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 
@@ -1196,7 +1196,7 @@ const styles = StyleSheet.create({
   },
   resetText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 

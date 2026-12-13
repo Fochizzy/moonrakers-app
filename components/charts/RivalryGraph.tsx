@@ -933,19 +933,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   underlineScroll: {
     paddingRight: 12,
@@ -963,7 +963,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabLine: {
@@ -994,18 +994,18 @@ const styles = StyleSheet.create({
   },
   metricLabelCompact: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
     marginBottom: 4,
   },
   metricValueCompact: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   summarySentence: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     marginBottom: 6,
   },
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 
@@ -1048,12 +1048,12 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   rowSubLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
 
@@ -1094,12 +1094,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rowValue: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   stageFooter: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
 });

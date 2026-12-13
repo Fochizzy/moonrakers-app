@@ -487,19 +487,19 @@ const styles = StyleSheet.create({
   },
   matchupEyebrow: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   matchupTitle: {
     color: COLORS.textStrong,
-    fontSize: 18,
-    fontWeight: "900",
-    lineHeight: 22,
+    fontSize: 20,
+    fontWeight: "800",
+    lineHeight: 27,
   },
   matchupSummary: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   leaderBadge: {
@@ -514,14 +514,14 @@ const styles = StyleSheet.create({
   },
   leaderBadgeLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   leaderBadgeValue: {
     color: COLORS.textStrong,
-    fontSize: 17,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
     lineHeight: 20,
   },
   scoreboardRow: {
@@ -573,18 +573,18 @@ const styles = StyleSheet.create({
   },
   scoreLabel: {
     color: COLORS.textStrong,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     flexShrink: 1,
-    lineHeight: 16,
+    lineHeight: 19,
   },
   scoreValue: {
-    fontSize: 28,
-    fontWeight: "900",
+    fontSize: 32,
+    fontWeight: "800",
   },
   scoreValueLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase",
   },
@@ -597,25 +597,25 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   scorePercentText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   centerValue: {
     color: COLORS.textStrong,
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   centerLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   centerHelper: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     textAlign: "center",
-    lineHeight: 14,
+    lineHeight: 16,
   },
   centerDivider: {
     width: "100%",
@@ -625,9 +625,9 @@ const styles = StyleSheet.create({
   },
   centerRunLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "center",
   },
   summaryChipGrid: {
@@ -653,19 +653,19 @@ const styles = StyleSheet.create({
   },
   summaryChipLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   summaryChipValue: {
     color: COLORS.textStrong,
-    fontSize: 17,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   summaryChipHelper: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   timelineStage: {
     marginBottom: 6,
@@ -685,11 +685,11 @@ const styles = StyleSheet.create({
   timelineTitle: {
     color: COLORS.textStrong,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   timelineSub: {
     color: withChartAlpha(COLORS.textStrong, 0.72),
-    fontSize: 11,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   },
   timelineGameLabel: {
     color: withChartAlpha(COLORS.textStrong, 0.74),
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   latestResultFrame: {
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   timelineMargin: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   legendRow: {
@@ -798,7 +798,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: withChartAlpha(COLORS.textStrong, 0.82),
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   timelineFooter: {
@@ -826,7 +826,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

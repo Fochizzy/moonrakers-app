@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     marginBottom: 12,
     color: '#FFFFFF',
   },
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   body: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 23,
     color: '#D8E3F0',
   },
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   buttonText: {
     color: '#081120',
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 });
 

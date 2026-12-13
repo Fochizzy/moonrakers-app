@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
   },
   heroNote: {
     color: "#BBD2F6",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   navGrid: {
@@ -668,13 +668,13 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     color: "#E2E8F0",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   metricValue: {
     color: "#93C5FD",
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   inlineStats: {
     flexDirection: "row",
@@ -691,7 +691,7 @@ const styles = StyleSheet.create({
   },
   miniTagText: {
     color: "#CBD5E1",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   miniTagRow: {
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
   },
   statPillLabel: {
-    fontSize: 10,
+    fontSize: 11,
     color: "#8EA6C8",
     marginBottom: 2,
     textTransform: "uppercase",
@@ -727,8 +727,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   predictionBadge: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 999,

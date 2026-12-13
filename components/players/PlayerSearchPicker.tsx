@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   },
   helperText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   inputRow: {
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   },
   clearButtonText: {
     color: COLORS.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   rail: {
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   },
   railLabel: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   railLabelAction: {
@@ -320,8 +320,8 @@ const styles = StyleSheet.create({
   },
   railBadgeText: {
     color: COLORS.accent,
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
   },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   listLabel: {
     flexShrink: 1,
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   listBadge: {
@@ -389,8 +389,8 @@ const styles = StyleSheet.create({
   },
   listBadgeText: {
     color: COLORS.accent,
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
   },
@@ -399,16 +399,16 @@ const styles = StyleSheet.create({
   },
   listMeta: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   listAction: {
     color: COLORS.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
 });

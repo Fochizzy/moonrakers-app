@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   subtitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
     backgroundColor: "transparent",

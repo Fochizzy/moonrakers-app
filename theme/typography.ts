@@ -6,7 +6,12 @@ const platformFonts = Platform.select({
   default: { sans: 'System', mono: 'monospace' },
 });
 
+/**
+ * Six steps. 12 is the floor for any readable text; `micro` (11) is only for
+ * short ALL-CAPS labels, which read larger than their point size.
+ */
 export const fontSizes = {
+  micro: 11,
   xs: 12,
   sm: 14,
   md: 16,
@@ -16,6 +21,7 @@ export const fontSizes = {
 } as const;
 
 export const lineHeights = {
+  micro: 14,
   xs: 16,
   sm: 20,
   md: 22,
@@ -24,11 +30,17 @@ export const lineHeights = {
   '2xl': 38,
 } as const;
 
+/** Three working weights; 900 is retired because it flattens hierarchy. */
 export const fontWeights = {
   regular: '400',
   medium: '500',
+  semibold: '600',
   bold: '700',
+  heavy: '800',
 } as const;
+
+/** Spread onto any style that shows changing numbers (scores, stats). */
+export const tabularNumbers = { fontVariant: ['tabular-nums'] } as const;
 
 export const fonts = {
   family: {

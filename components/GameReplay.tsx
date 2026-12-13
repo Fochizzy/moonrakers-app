@@ -612,12 +612,12 @@ const styles = StyleSheet.create({
   heroTitle: {
     color: ui.text,
     fontSize: 24,
-    lineHeight: 28,
-    fontWeight: '900',
+    lineHeight: 32,
+    fontWeight: '800',
   },
   heroSubtitle: {
     color: ui.soft,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     marginTop: 4,
   },
@@ -634,7 +634,7 @@ const styles = StyleSheet.create({
   },
   leaderChipLabel: {
     color: ui.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
   },
   leaderChipValue: {
     color: ui.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
 
@@ -666,7 +666,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     color: ui.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
@@ -695,8 +695,8 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     color: ui.text,
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
 
   navRow: {
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   },
   navCenterLabel: {
     color: ui.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
@@ -725,7 +725,7 @@ const styles = StyleSheet.create({
   },
   navCenterValue: {
     color: ui.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
 
@@ -748,7 +748,7 @@ const styles = StyleSheet.create({
   },
   navButtonText: {
     color: ui.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   navButtonTextDisabled: {
@@ -804,7 +804,7 @@ const styles = StyleSheet.create({
   playerName: {
     color: ui.text,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   playerSubtext: {
     color: ui.muted,
@@ -840,13 +840,13 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     color: ui.muted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 5,
   },
   metricValue: {
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
 
   deltaRow: {
@@ -864,13 +864,13 @@ const styles = StyleSheet.create({
   },
   deltaLabel: {
     color: ui.muted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 5,
   },
   deltaValue: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 
   assistCard: {
@@ -892,7 +892,7 @@ const styles = StyleSheet.create({
   assistCardTitle: {
     color: ui.text,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.7,
   },
@@ -909,7 +909,7 @@ const styles = StyleSheet.create({
   assistCountChipText: {
     color: ui.soft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   assistEmptyText: {
     color: ui.muted,
@@ -942,12 +942,12 @@ const styles = StyleSheet.create({
   },
   assistLedgerName: {
     color: ui.text,
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   assistLedgerMeta: {
     color: ui.muted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -958,8 +958,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   assistLedgerValue: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
 
   playerAssistSection: {
@@ -983,7 +983,7 @@ const styles = StyleSheet.create({
   },
   playerAssistTotal: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   playerAssistPartners: {
     flexDirection: 'row',
@@ -1010,7 +1010,7 @@ const styles = StyleSheet.create({
   },
   playerAssistPillValue: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 
   signalSection: {
@@ -1053,12 +1053,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: ui.text,
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     marginBottom: 8,
   },
   emptyBody: {
     color: ui.soft,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     maxWidth: 340,
   },

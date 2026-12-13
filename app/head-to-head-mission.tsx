@@ -303,8 +303,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: UI.text,
-    fontSize: 28,
-    fontWeight: "900",
+    fontSize: 32,
+    fontWeight: "800",
   },
   subtitle: {
     color: UI.textMuted,
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   },
   playerOptionText: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   playerOptionTextDisabled: {
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   clearAction: {
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   },
   clearActionText: {
     color: "#fecaca",
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   primaryAction: {

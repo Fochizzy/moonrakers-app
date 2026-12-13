@@ -753,7 +753,7 @@ export default function RadarChart({
                     x={safeNum(labelX, model.metrics.center)}
                     y={safeNum(labelY, model.metrics.center)}
                     fill={active ? "#F8FAFC" : "#94A3B8"}
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight={active ? "700" : "600"}
                     textAnchor={
                       Math.abs(labelX - model.metrics.center) < 8
@@ -1066,12 +1066,12 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   chartStage: {
     marginBottom: 6,
@@ -1088,13 +1088,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
@@ -1130,7 +1130,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: CHART_COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   legendBadge: {
@@ -1143,15 +1143,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   legendBadgeText: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   chartShell: {
     alignItems: "center",
   },
   stageFooter: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
   },
@@ -1219,7 +1219,7 @@ const styles = StyleSheet.create({
   },
   comparisonSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   traitGrid: {
@@ -1243,16 +1243,16 @@ const styles = StyleSheet.create({
   },
   traitLabel: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   traitStat: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   traitDelta: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   deepReportStack: {
@@ -1294,8 +1294,8 @@ const styles = StyleSheet.create({
   },
   reportSectionBadgeText: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   reportSectionHeaderCopy: {
     flex: 1,
@@ -1308,7 +1308,7 @@ const styles = StyleSheet.create({
   },
   reportSectionSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   reportParagraphStack: {
@@ -1356,7 +1356,7 @@ const styles = StyleSheet.create({
   },
   definitionSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   definitionList: {
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
   },
   definitionBody: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

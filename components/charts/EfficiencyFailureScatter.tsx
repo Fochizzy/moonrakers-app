@@ -209,7 +209,7 @@ export default function EfficiencyFailureScatter({
               x={chartMetrics.padLeft}
               y={chartMetrics.height - 8}
               fill={COLORS.sub}
-              fontSize="10"
+              fontSize="11"
             >
               0
             </SvgText>
@@ -217,7 +217,7 @@ export default function EfficiencyFailureScatter({
               x={chartMetrics.width - chartMetrics.padRight}
               y={chartMetrics.height - 8}
               fill={COLORS.sub}
-              fontSize="10"
+              fontSize="11"
               textAnchor="end"
             >
               {compact(maxX)}
@@ -226,7 +226,7 @@ export default function EfficiencyFailureScatter({
               x={Math.max(10, chartMetrics.padLeft - 8)}
               y={chartMetrics.padTop + 4}
               fill={COLORS.sub}
-              fontSize="10"
+              fontSize="11"
               textAnchor="end"
             >
               {compact(maxY)}
@@ -250,7 +250,7 @@ export default function EfficiencyFailureScatter({
                     x={labelPlacement.x}
                     y={labelPlacement.y}
                     fill={COLORS.text}
-                    fontSize="10"
+                    fontSize="11"
                     textAnchor={labelPlacement.textAnchor}
                   >
                     {point.name}
@@ -312,7 +312,7 @@ const styles = StyleSheet.create({
   },
   chartSub: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   emptyTitle: {
@@ -341,18 +341,18 @@ const styles = StyleSheet.create({
   },
   proofLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   proofValue: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   takeaway: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

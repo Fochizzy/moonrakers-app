@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
   },
   body: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.bg,
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     padding: 12,
   },
   meta: {
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: COLORS.danger,
-    fontSize: 13,
+    fontSize: 14,
   },
   actions: {
     flexDirection: 'row',
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   },
   buttonPrimaryText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   buttonGhost: {
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   },
   buttonGhostText: {
     color: COLORS.sub,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   buttonDisabled: {

@@ -972,8 +972,8 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     color: "#F8FAFC",
-    fontSize: 28,
-    fontWeight: "900",
+    fontSize: 32,
+    fontWeight: "800",
   },
   selectorShell: {
     marginBottom: 14,
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
   selectorLabel: {
     color: "#CBD5E1",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 1,
     marginBottom: 10,
@@ -1008,7 +1008,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   selectorCardText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     width: "100%",
@@ -1022,13 +1022,13 @@ const styles = StyleSheet.create({
   },
   emptyStateTitle: {
     color: "#F8FAFC",
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   emptyStateText: {
     color: "#94A3B8",
     marginTop: 6,
-    fontSize: 13,
+    fontSize: 14,
   },
   wrapper: {
     marginBottom: 18,
@@ -1089,7 +1089,7 @@ const styles = StyleSheet.create({
   },
   identityBadgeText: {
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.6,
   },
   headerTextWrap: {
@@ -1104,7 +1104,7 @@ const styles = StyleSheet.create({
   name: {
     flex: 1,
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.2,
   },
   rankBadge: {
@@ -1118,12 +1118,12 @@ const styles = StyleSheet.create({
   },
   rankBadgeText: {
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.4,
   },
   subtitle: {
     marginTop: 5,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600",
   },
   featuredStatRow: {
@@ -1166,15 +1166,15 @@ const styles = StyleSheet.create({
   },
   eloLabel: {
     color: "#CBD5E1",
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 1.2,
   },
   eloValue: {
     marginTop: 4,
-    fontSize: 34,
-    fontWeight: "900",
-    lineHeight: 38,
+    fontSize: 32,
+    fontWeight: "800",
+    lineHeight: 43,
   },
   heroMiniGrid: {
     flexDirection: "row",
@@ -1190,7 +1190,7 @@ const styles = StyleSheet.create({
   },
   heroMiniLabel: {
     color: "#94A3B8",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.6,
@@ -1198,7 +1198,7 @@ const styles = StyleSheet.create({
   heroMiniValue: {
     marginTop: 6,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
     color: "#F8FAFC",
   },
   heroArtWrap: {
@@ -1231,7 +1231,7 @@ const styles = StyleSheet.create({
   heroInitialText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     textAlign: "center",
     textShadowColor: "rgba(0,0,0,0.7)",
     textShadowOffset: { width: 0, height: 1 },
@@ -1271,8 +1271,8 @@ const styles = StyleSheet.create({
   },
   smallArtInitialText: {
     color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     textAlign: "center",
     textShadowColor: "rgba(0,0,0,0.75)",
     textShadowOffset: { width: 0, height: 1 },
@@ -1285,7 +1285,7 @@ const styles = StyleSheet.create({
   sectionHeaderText: {
     color: "#CBD5E1",
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 1,
     textTransform: "uppercase",
   },
@@ -1305,15 +1305,15 @@ const styles = StyleSheet.create({
   },
   statTileLabel: {
     color: "#94A3B8",
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
   statTileValue: {
     marginTop: 7,
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   actionRow: {
     flexDirection: "row",
@@ -1329,14 +1329,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   actionButtonPrimaryText: {
-    fontWeight: "900",
-    fontSize: 15,
+    fontWeight: "800",
+    fontSize: 16,
     letterSpacing: 0.2,
   },
   actionButtonSecondaryText: {
     color: "#F8FAFC",
-    fontWeight: "900",
-    fontSize: 15,
+    fontWeight: "800",
+    fontSize: 16,
     letterSpacing: 0.2,
   },
 });

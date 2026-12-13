@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   },
   dismissText: {
     color: "#f8fafc",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
 });

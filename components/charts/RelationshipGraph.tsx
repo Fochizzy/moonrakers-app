@@ -996,7 +996,7 @@ export default function RelationshipGraph({
                           <SvgText
                             x={edgeLabelX}
                             y={edgeLabelY + 3}
-                            fontSize="8.5"
+                            fontSize="11"
                             fill="#0F172A"
                             fontWeight="800"
                             textAnchor="middle"
@@ -1059,7 +1059,7 @@ export default function RelationshipGraph({
                     <SvgText
                       x={safeNum(node.x)}
                       y={safeNum(node.y + node.radius + NODE_LABEL_OFFSET)}
-                      fontSize="10"
+                      fontSize="11"
                       fill={NODE_LABEL_OUTLINE}
                       stroke={NODE_LABEL_OUTLINE}
                       strokeWidth={3}
@@ -1071,7 +1071,7 @@ export default function RelationshipGraph({
                     <SvgText
                       x={safeNum(node.x)}
                       y={safeNum(node.y + node.radius + NODE_LABEL_OFFSET)}
-                      fontSize="10"
+                      fontSize="11"
                       fill="#F8FAFC"
                       fontWeight="700"
                       textAnchor="middle"
@@ -1139,7 +1139,7 @@ export default function RelationshipGraph({
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  title: { color: COLORS.wrap, fontSize: 18, fontWeight: "900" },
+  title: { color: COLORS.wrap, fontSize: 20, fontWeight: "800" },
   subtitle: { color: COLORS.sub, fontSize: 12, fontWeight: "600" },
   panel: {
     borderRadius: 16,
@@ -1151,8 +1151,8 @@ const styles = StyleSheet.create({
   },
   readoutTitle: {
     color: COLORS.wrap,
-    fontWeight: "900",
-    fontSize: 13,
+    fontWeight: "800",
+    fontSize: 14,
   },
   insightGrid: {
     flexDirection: "row",
@@ -1175,27 +1175,27 @@ const styles = StyleSheet.create({
   },
   insightLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   insightValue: {
     color: COLORS.wrap,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   insightHelper: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  sectionTitle: { color: COLORS.wrap, fontWeight: "800", fontSize: 13 },
-  sectionSub: { color: COLORS.sub, fontSize: 11, fontWeight: "600" },
+  sectionTitle: { color: COLORS.wrap, fontWeight: "800", fontSize: 14 },
+  sectionSub: { color: COLORS.sub, fontSize: 12, fontWeight: "600" },
   optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   underlineButton: { gap: 4 },
   underlineText: { color: COLORS.sub, fontSize: 12, fontWeight: "700" },
@@ -1222,7 +1222,7 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 4,
   },
-  focusTitle: { color: COLORS.wrap, fontSize: 12, fontWeight: "900" },
-  focusBody: { color: COLORS.sub, fontSize: 11, fontWeight: "600" },
-  focusHint: { color: COLORS.sub, fontSize: 11, lineHeight: 16 },
+  focusTitle: { color: COLORS.wrap, fontSize: 12, fontWeight: "800" },
+  focusBody: { color: COLORS.sub, fontSize: 12, fontWeight: "600" },
+  focusHint: { color: COLORS.sub, fontSize: 12, lineHeight: 16 },
 });

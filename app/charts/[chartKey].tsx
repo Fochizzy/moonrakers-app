@@ -1435,7 +1435,7 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
     fontWeight: "700",
   },
@@ -1461,7 +1461,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   primaryButton: {
@@ -1522,7 +1522,7 @@ const styles = StyleSheet.create({
   },
   detailMetricRailValue: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   detailMetricTabsScroll: {
@@ -1543,7 +1543,7 @@ const styles = StyleSheet.create({
   sparklineTitle: {
     color: CHART_COLORS.textStrong,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     alignSelf: "flex-start",
   },
   datasetSummaryRow: {
@@ -1562,15 +1562,15 @@ const styles = StyleSheet.create({
   },
   datasetStatLabel: {
     color: CHART_COLORS.sub,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
   },
   datasetStatValue: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   datasetChipRow: {
     flexDirection: "row",
@@ -1587,7 +1587,7 @@ const styles = StyleSheet.create({
   },
   datasetChipText: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   seriesList: {
@@ -1603,12 +1603,12 @@ const styles = StyleSheet.create({
   },
   seriesTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   seriesMeta: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -1618,7 +1618,7 @@ const styles = StyleSheet.create({
   },
   pointText: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
   },
   primaryActionText: {
     color: "#EAF2FF",
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   grid: {

@@ -502,7 +502,7 @@ function LineChart({
                           x={PAD_L - 8}
                           y={y + 4}
                           fill={withChartAlpha("#FFFFFF", 0.46)}
-                          fontSize="10"
+                          fontSize="11"
                           fontWeight="700"
                           textAnchor="end"
                         >
@@ -541,7 +541,7 @@ function LineChart({
                         x={getX(index, Math.max(data.length, 1), innerWidth)}
                         y={CHART_HEIGHT - 12}
                         fill={withChartAlpha("#FFFFFF", active ? 0.8 : 0.42)}
-                        fontSize="10"
+                        fontSize="11"
                         fontWeight={active ? "800" : "600"}
                         textAnchor="middle"
                       >
@@ -764,14 +764,14 @@ const styles = StyleSheet.create({
 
   title: {
     color: CHART_COLORS.textStrong,
-    fontWeight: "900",
+    fontWeight: "800",
     fontSize: 16,
   },
 
   subtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
 
   emptyCard: {
@@ -785,7 +785,7 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     color: CHART_COLORS.textStrong,
-    fontWeight: "900",
+    fontWeight: "800",
   },
 
   emptySubtitle: {
@@ -861,13 +861,13 @@ const styles = StyleSheet.create({
 
   legendName: {
     color: "#E5E7EB",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     flexShrink: 1,
   },
 
   legendValue: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
 });

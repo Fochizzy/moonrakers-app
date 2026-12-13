@@ -1010,7 +1010,7 @@ const styles = StyleSheet.create({
     minWidth: 164,
   },
   heroSubtitleSingleLine: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
 
@@ -1041,12 +1041,12 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 16,
     fontWeight: "800",
-    lineHeight: 18,
+    lineHeight: 21,
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 9,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 16,
     marginTop: 3,
   },
   headerBadge: {
@@ -1057,7 +1057,7 @@ const styles = StyleSheet.create({
   },
   headerBadgeText: {
     color: COLORS.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 
@@ -1076,7 +1076,7 @@ const styles = StyleSheet.create({
   },
   navPillText: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 
@@ -1109,13 +1109,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 9,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
@@ -1124,15 +1124,15 @@ const styles = StyleSheet.create({
   },
   summarySubtext: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   helperText: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
   chartSurfaceCard: {
@@ -1153,7 +1153,7 @@ const styles = StyleSheet.create({
   },
   summaryActionText: {
     color: COLORS.accent,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
 
@@ -1169,7 +1169,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabTextActive: {
@@ -1203,7 +1203,7 @@ const styles = StyleSheet.create({
   },
   underlineMainTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   underlineMainTabTextActive: {

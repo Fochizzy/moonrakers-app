@@ -167,11 +167,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   sectionSummary: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   groupList: {
@@ -188,12 +188,12 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   groupSummary: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 16,
   },
   rowList: {
@@ -216,12 +216,12 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   rowMeta: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   metricStrip: {
@@ -241,19 +241,19 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     color: COLORS.textMuted,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
   },
   metricValue: {
     color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   rowCaption: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 15,
   },
 });

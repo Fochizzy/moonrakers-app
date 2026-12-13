@@ -67,14 +67,14 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: '#FCA5A5',
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
     color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '900',
+    fontSize: 24,
+    fontWeight: '800',
   },
   helpText: {
     color: '#C6D8F6',

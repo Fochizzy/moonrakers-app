@@ -45,7 +45,7 @@ export default function PlayerBadge({
         <Text
           style={{
             color: '#FFFFFF',
-            fontWeight: 'bold',
+            fontWeight: '700',
             fontSize: size * 0.4,
           }}
         >
@@ -59,7 +59,7 @@ export default function PlayerBadge({
             marginTop: 4,
             color: '#CBD5E1',
             fontWeight: '700',
-            fontSize: 10,
+            fontSize: 12,
           }}
         >
           {totalPrestige} TP

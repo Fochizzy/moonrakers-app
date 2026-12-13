@@ -133,14 +133,14 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: "#67E8F9",
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   title: {
     color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "900",
+    fontSize: 24,
+    fontWeight: "800",
   },
   helpText: {
     color: "#C6D8F6",
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     color: "#7D9BC4",
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
     textAlign: "center",
   },
