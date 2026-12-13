@@ -85,6 +85,12 @@ export default function AnalyticsRecoveryCard({
         },
       ]}
     >
+      {eyebrow ? (
+        <Text style={[styles.eyebrow, { color: toneStyles.eyebrowColor }]}>
+          {eyebrow}
+        </Text>
+      ) : null}
+
       <View style={styles.header}>
         <Text style={styles.title}>{title}</Text>
         <View style={styles.headerMeta}>
@@ -102,11 +108,6 @@ export default function AnalyticsRecoveryCard({
       </View>
 
       <View style={styles.copy}>
-        {eyebrow ? (
-          <Text style={[styles.eyebrow, { color: toneStyles.eyebrowColor }]}>
-            {eyebrow}
-          </Text>
-        ) : null}
         <Text style={styles.body}>{body}</Text>
       </View>
 

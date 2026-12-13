@@ -15,7 +15,7 @@ import { resolveAnalyticsRecoveryState } from "@/utils/analyticsRecoveryState";
 import { APP_ICONS } from "@/utils/iconAccess";
 import { useAnalyticsPresentation } from "@/utils/useAnalyticsPresentation";
 
-import { palette as themePalette } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const ANALYTICS_CARD_TONES: Record<
   string,
   {
@@ -63,6 +63,8 @@ const ANALYTICS_CARD_TONES: Record<
   },
 };
 
+const ANALYTICS_CARD_SURFACE = "rgba(16,24,44,0.88)";
+
 const ANALYTICS_GLOSSARY_TARGETS = {
   compare: { category: "correlations" as const, label: "What is Compare?" },
   charts: { category: "scoring" as const, label: "What are Charts?" },
@@ -96,13 +98,11 @@ function AnalyticsCard({
   card,
   fullWidth = false,
   onPress,
-  tone,
 }: {
   accent: string;
   card: ReturnType<typeof getAnalyticsHubCards>[number];
   fullWidth?: boolean;
   onPress: () => void;
-  tone: (typeof ANALYTICS_CARD_TONES)[string];
 }) {
   const glossaryTarget =
     ANALYTICS_GLOSSARY_TARGETS[
@@ -116,8 +116,10 @@ function AnalyticsCard({
         styles.card,
         fullWidth ? styles.cardWide : styles.cardStandard,
         {
-          borderColor: tone.border,
-          backgroundColor: tone.fill,
+          // Every destination shares one surface so color does not imply a
+          // category; the accent only frames the icon art.
+          borderColor: themeColors.border.tile,
+          backgroundColor: ANALYTICS_CARD_SURFACE,
           shadowColor: accent,
         },
         pressed && styles.cardPressed,
@@ -130,6 +132,9 @@ function AnalyticsCard({
           <View style={styles.cardWideContent}>
             <View style={styles.cardWideTitleWrap}>
               <Text style={[styles.cardTitle, styles.cardTitleWide]}>{card.title}</Text>
+              <Text style={[styles.cardDescription, styles.cardTitleWide]} numberOfLines={2}>
+                {card.description}
+              </Text>
               {glossaryTarget ? (
                 <DefinitionsJumpLink
                   category={glossaryTarget.category}
@@ -150,6 +155,9 @@ function AnalyticsCard({
           <View style={styles.cardBody}>
             <View style={styles.cardBodyCopy}>
               <Text style={styles.cardTitle}>{card.title}</Text>
+              <Text style={styles.cardDescription} numberOfLines={2}>
+                {card.description}
+              </Text>
               {glossaryTarget ? (
                 <DefinitionsJumpLink
                   category={glossaryTarget.category}
@@ -188,15 +196,13 @@ export default function AnalyticsScreen() {
     showSourceBadgeWhenReady: false,
     staleEntityLabel: "analytics directory payload",
   });
-  const insightsCard = cards.find((card) => card.key === "insights") ?? null;
-  const insightsTone = ANALYTICS_CARD_TONES.insights;
   // Two per row, so the destinations split the page height instead of sitting at
-  // a fixed card height with dead space underneath.
-  const standardRows = useMemo(() => {
-    const standardCards = cards.filter((card) => card.key !== "insights");
+  // a fixed card height with dead space underneath. An odd card out spans the
+  // last row rather than leaving a hole beside it.
+  const gridRows = useMemo(() => {
     const rows: typeof cards[] = [];
-    for (let index = 0; index < standardCards.length; index += 2) {
-      rows.push(standardCards.slice(index, index + 2));
+    for (let index = 0; index < cards.length; index += 2) {
+      rows.push(cards.slice(index, index + 2));
     }
     return rows;
   }, [cards]);
@@ -256,9 +262,22 @@ export default function AnalyticsScreen() {
         </Pressable>
       </View>
 
-      {analyticsSectionState === "ready" ? (
+      {analyticsSectionState === "error" ? (
+        <AnalyticsRecoveryCard
+          eyebrow="Directory"
+          title={analyticsSectionTitle}
+          body={freshness.sourceCaption(analyticsSectionBody)}
+          tone="danger"
+          primaryAction={freshness.retryAction}
+          secondaryAction={null}
+        />
+      ) : null}
+
+      {analyticsSectionState !== "empty" ? (
+        // The destinations are static links, so they stay usable while the
+        // directory payload loads or fails; each screen reports its own data.
         <View style={styles.grid}>
-          {standardRows.map((row, rowIndex) => (
+          {gridRows.map((row, rowIndex) => (
             <View key={`analytics-row-${rowIndex}`} style={styles.gridRow}>
               {row.map((card) => {
                 const tone = ANALYTICS_CARD_TONES[card.key] ?? ANALYTICS_CARD_TONES.charts;
@@ -269,29 +288,17 @@ export default function AnalyticsScreen() {
                     key={card.key}
                     accent={tone.accent}
                     card={card}
+                    fullWidth={row.length === 1}
                     onPress={() => router.push(card.route)}
-                    tone={tone}
                   />
                 );
               })}
             </View>
           ))}
-
-          {insightsCard && insightsTone ? (
-            <View style={styles.gridRow}>
-              <AnalyticsCard
-                accent={insightsTone.accent}
-                card={insightsCard}
-                fullWidth
-                onPress={() => router.push(insightsCard.route)}
-                tone={insightsTone}
-              />
-            </View>
-          ) : null}
         </View>
       ) : (
-        // Loading, error, and setup states replace the destinations rather than
-        // sitting above them, so the tiles stay the whole page once they load.
+        // Setup states (no players, no games) replace the destinations: there
+        // is nothing behind them yet.
         <AnalyticsRecoveryCard
           eyebrow="Directory"
           title={analyticsSectionTitle}
@@ -412,7 +419,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   cardGlossaryText: {
-    color: "#DFF6FF",
+    color: themeColors.text.label,
+    fontSize: 12,
   },
   cardGlossaryTextCentered: {
     textAlign: "center",
@@ -431,6 +439,12 @@ const styles = StyleSheet.create({
     color: themePalette.white,
     fontSize: 20,
     fontWeight: "800",
+  },
+  cardDescription: {
+    color: themeColors.text.secondary,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: "600",
   },
   cardTitleWide: {
     textAlign: "center",
