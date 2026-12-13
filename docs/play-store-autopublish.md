@@ -1,9 +1,18 @@
 # Play Store autopublish (Google service account key)
 
 `npm run release:android` already ends in
-`eas build … --auto-submit-with-profile production --non-interactive`, so the
+`eas build … --auto-submit-with-profile alpha --non-interactive`, so the
 only missing piece for hands-off publishing is a **Google Play service account
-JSON key**. It has to be created inside your own Google account — nobody else
+JSON key**.
+
+> **Why alpha, not production (Dec 2026).** The app has no Production access on
+> Google Play yet: personal developer accounts need 12 testers opted in to a
+> closed test for 14 unbroken days before Google unlocks it. Until then every
+> production submission fails with "Precondition check failed", so releases go
+> to the Closed testing (alpha) track. Once Production access is granted, switch
+> the script back to `--auto-submit-with-profile production`. The key is also
+> stored on EAS (Credentials → Android → com.fochizzy.moonrakers), so
+> submissions work without the local `credentials/` file. It has to be created inside your own Google account — nobody else
 can mint it for you — but it is a five-minute, one-time job.
 
 Facts you need while clicking through:
