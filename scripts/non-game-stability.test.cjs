@@ -75,12 +75,13 @@ run("Non-game TypeScript surfaces use the current option and color contracts", (
   );
 
   assert.equal(
-    cardSource.includes("raw?.muted"),
+    /raw\??\.muted/.test(cardSource),
     false,
     "Expected ColorPlayerCard to stop reading raw?.muted from getPlayerColors"
   );
-  assert.ok(
-    cardSource.includes("raw?.subtext"),
+  assert.match(
+    cardSource,
+    /muted:\s*raw\.subtext/,
     "Expected ColorPlayerCard to use the current subtext color contract"
   );
 });

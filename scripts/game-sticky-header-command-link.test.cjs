@@ -49,8 +49,8 @@ assert.ok(
 
 assert.match(
   source,
-  /<Text[\s\S]*style=\{styles\.nameBadgeText\}[\s\S]*numberOfLines=\{1\}[\s\S]*adjustsFontSizeToFit[\s\S]*minimumFontScale=\{0\.75\}[\s\S]*>\s*\{currentPlayer\.name\}/,
-  "expected the active player name in the sticky game header to stay on one line and shrink to fit",
+  /<Text\s+style=\{\[styles\.nameBadgeText,\s*\{\s*color:\s*currentAccent\s*\}\]\}\s+numberOfLines=\{1\}\s+adjustsFontSizeToFit\s+minimumFontScale=\{0\.75\}\s*>\s*\{currentPlayer\.name\}/,
+  "expected the active player name to use their color and shrink to fit on one line",
 );
 
 assert.match(

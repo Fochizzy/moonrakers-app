@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import Text from "@/components/ui/Text";
 import { useTheme } from "@/theme";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
 type ActionButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -37,19 +38,19 @@ function getTone(variant: ActionButtonVariant) {
   switch (variant) {
     case "secondary":
       return {
-        backgroundColor: "rgba(96,165,250,0.24)",
-        borderColor: "rgba(96,165,250,0.34)",
-        pressedBackgroundColor: "rgba(96,165,250,0.3)",
-        titleColor: "#E0F2FE",
-        subtitleColor: "rgba(224,242,254,0.82)",
+        backgroundColor: `${MOONRAKERS_PALETTE.accent}22`,
+        borderColor: `${MOONRAKERS_PALETTE.accent}66`,
+        pressedBackgroundColor: `${MOONRAKERS_PALETTE.accent}40`,
+        titleColor: MOONRAKERS_PALETTE.accent,
+        subtitleColor: MOONRAKERS_PALETTE.secondaryText,
       } satisfies ActionTone;
     case "ghost":
       return {
-        backgroundColor: "rgba(255,255,255,0.08)",
-        borderColor: "rgba(148,163,184,0.22)",
-        pressedBackgroundColor: "rgba(255,255,255,0.12)",
-        titleColor: "#D7E7FF",
-        subtitleColor: "rgba(215,231,255,0.72)",
+        backgroundColor: `${MOONRAKERS_PALETTE.alloy}14`,
+        borderColor: `${MOONRAKERS_PALETTE.alloy}38`,
+        pressedBackgroundColor: `${MOONRAKERS_PALETTE.alloy}26`,
+        titleColor: MOONRAKERS_PALETTE.secondaryText,
+        subtitleColor: MOONRAKERS_PALETTE.mutedText,
       } satisfies ActionTone;
     case "danger":
       return {
@@ -62,11 +63,11 @@ function getTone(variant: ActionButtonVariant) {
     case "primary":
     default:
       return {
-        backgroundColor: "rgba(99,102,241,0.34)",
-        borderColor: "rgba(129,140,248,0.42)",
-        pressedBackgroundColor: "rgba(99,102,241,0.42)",
-        titleColor: "#F8FBFF",
-        subtitleColor: "rgba(232,240,255,0.86)",
+        backgroundColor: MOONRAKERS_PALETTE.accent,
+        borderColor: MOONRAKERS_PALETTE.accent,
+        pressedBackgroundColor: MOONRAKERS_PALETTE.accentPressed,
+        titleColor: MOONRAKERS_PALETTE.onAccent,
+        subtitleColor: MOONRAKERS_PALETTE.onAccent,
       } satisfies ActionTone;
   }
 }

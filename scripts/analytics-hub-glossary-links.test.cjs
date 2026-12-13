@@ -16,14 +16,14 @@ assert.match(
 
 assert.match(
   source,
-  /charts:\s*\{\s*category:\s*"scoring"\s+as const,\s*label:\s*"What are Charts\?"\s*\}/,
-  "expected Charts to expose a glossary link in the same question format as ELO"
+  /charts:\s*\{\s*category:\s*"scoring"\s+as const,\s*label:\s*"Chart glossary"\s*\}/,
+  "expected Chart Explorer to expose the chart glossary"
 );
 
 assert.match(
   source,
-  /stats:\s*\{\s*category:\s*"scoring"\s+as const,\s*label:\s*"What are Stats\?"\s*\}/,
-  "expected Stats to switch from a plain Glossary label to the same question format as ELO"
+  /stats:\s*\{\s*category:\s*"scoring"\s+as const,\s*label:\s*"Stats glossary"\s*\}/,
+  "expected League Stats to expose the stats glossary"
 );
 
 assert.match(
@@ -34,14 +34,20 @@ assert.match(
 
 assert.match(
   source,
-  /insights:\s*\{\s*category:\s*"correlations"\s+as const,\s*label:\s*"What are Insights\?"\s*\}/,
-  "expected Insights to expose a glossary link in the same question format as ELO"
+  /insights:\s*\{\s*category:\s*"correlations"\s+as const,\s*label:\s*"Insights glossary"\s*\}/,
+  "expected Performance Insights to expose the correlations glossary"
 );
 
 assert.match(
   source,
-  /fullWidth \? \([\s\S]*DefinitionsJumpLink[\s\S]*\) : \(/,
-  "expected the wide analytics card layout to render a glossary link too"
+  /<AnalyticsLink[\s\S]*?href=\{card\.route\}[\s\S]*?<\/AnalyticsLink>\s*\{glossaryTarget \? \(\s*<AnalyticsDefinitionsJumpLink/,
+  "expected the glossary link to follow the primary destination as a separate action"
+);
+
+assert.match(
+  source,
+  /href=\{buildDefinitionsRoute\(\{\s*category:\s*target\.category,\s*sourceLabel:\s*resolveDefinitionSourceLabel\(APP_ROUTES\.analytics\)/,
+  "expected glossary links to preserve their Definitions category and Analytics return source"
 );
 
 assert.doesNotMatch(

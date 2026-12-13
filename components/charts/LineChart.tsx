@@ -31,7 +31,7 @@ import {
   getChartStagePreset,
   withChartAlpha,
 } from "@/components/charts/chartVisualSystem";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { getMetricOrFallback, type MetricDefinition } from "@/utils/metricMap";
 import {
@@ -148,7 +148,7 @@ function formatMetricValue(value: number, metric: MetricDefinition): string {
 function getResolvedChartColor(color?: string | null, index = 0): string {
   const raw = String(color ?? "").trim();
   if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-    return raw;
+    return getKnownPlayerAccent(raw) ?? raw;
   }
 
   return getPlayerAccentColor(resolveStoredPlayerColor(raw, index));

@@ -39,7 +39,7 @@ export const styles = StyleSheet.create({
   },
   heroTopRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
     minWidth: 0,
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
   },
   heroEyebrow: {
     color: UI.textMuted,
@@ -64,12 +64,13 @@ export const styles = StyleSheet.create({
     maxWidth: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     paddingVertical: 7,
   },
   nameBadgeText: {
     color: UI.text,
     fontSize: 16,
+    lineHeight: 20,
     fontWeight: '800',
     flexShrink: 1,
     textAlign: 'center',
@@ -77,16 +78,24 @@ export const styles = StyleSheet.create({
   roundBadge: {
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    minWidth: 62,
+    alignItems: 'center',
+    paddingHorizontal: 7,
+    paddingVertical: 5,
   },
   roundBadgeText: {
     color: UI.text,
     fontSize: 10,
     fontWeight: '700',
+    lineHeight: 13,
+  },
+  roundBadgeDetails: {
+    color: UI.textMuted,
+    fontSize: 9,
+    lineHeight: 11,
   },
   commandButton: {
-    minWidth: 112,
+    minWidth: 78,
     alignSelf: 'flex-start',
     borderRadius: 8,
     borderWidth: 1,
@@ -113,16 +122,24 @@ export const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 10,
     borderWidth: 1,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     paddingVertical: 5,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
-  playerPillRail: {
-    width: 7,
-    height: 24,
-    borderRadius: 999,
+  playerPillMarker: {
+    width: 24,
+    height: 26,
+    flexShrink: 0,
+    borderRadius: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playerPillShip: {
+    width: 22,
+    height: 22,
   },
   playerPillBody: {
     flex: 1,
@@ -215,28 +232,21 @@ export const styles = StyleSheet.create({
     gap: 4,
   },
   contractButton: {
-    height: 42,
+    flex: 1,
+    minWidth: 0,
+    minHeight: 42,
     borderRadius: 8,
     borderWidth: 1.25,
-    flexDirection: 'row',
+    paddingHorizontal: 6,
+    paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
-  },
-  contractButtonExpanded: {
-    flex: 1,
-  },
-  contractButtonMinimized: {
-    width: 56,
-  },
-  contractIcon: {
-    fontSize: 18,
-    fontWeight: '800',
   },
   contractLabel: {
     color: UI.text,
     fontSize: 10,
     fontWeight: '700',
+    textAlign: 'center',
   },
   headToHeadButton: {
     minHeight: 50,
@@ -658,10 +668,6 @@ noneChip: {
   },
   baseActionText: {
     color: UI.gold,
-  },
-  endTurnAction: {
-    backgroundColor: withAlpha(UI.success, 0.08),
-    borderColor: withAlpha(UI.success, 0.34),
   },
   finishAction: {
     backgroundColor: withAlpha(UI.failure, 0.08),

@@ -1,12 +1,12 @@
 // turnTheme.ts
 
-export type PlayerColorName =
-  | 'green'
-  | 'purple'
-  | 'blue'
-  | 'orange'
-  | 'yellow'
-  | 'default';
+import {
+  PLAYER_COLOR_ACCENTS,
+  recognizePlayerColor,
+  type PlayerColorName as CrewColorName,
+} from './playerColor.ts';
+
+export type PlayerColorName = CrewColorName | 'default';
 
 type RGB = readonly [number, number, number];
 
@@ -51,55 +51,6 @@ const GLOW_ALPHA = 0.24;
 const RING_ALPHA = 0.34;
 const MUTED_TEXT_ALPHA = 0.78;
 
-const BASE_PLAYER_COLORS = {
-  green: {
-    key: 'green',
-    accent: '#96c260',
-    background: '#151b0d',
-    rgb: [150, 194, 96],
-  },
-  purple: {
-    key: 'purple',
-    accent: '#d082d7',
-    background: '#1d121e',
-    rgb: [208, 130, 215],
-  },
-  blue: {
-    key: 'blue',
-    accent: '#40acc9',
-    background: '#09181c',
-    rgb: [64, 172, 201],
-  },
-  orange: {
-    key: 'orange',
-    accent: '#f28413',
-    background: '#221203',
-    rgb: [242, 132, 19],
-  },
-  yellow: {
-    key: 'yellow',
-    accent: '#ecc58a',
-    background: '#211c13',
-    rgb: [236, 197, 138],
-  },
-  default: {
-    key: 'default',
-    accent: '#94a3b8',
-    background: '#081120',
-    rgb: [148, 163, 184],
-  },
-} as const satisfies Record<PlayerColorName, BasePlayerColor>;
-
-const PLAYER_COLOR_ALIASES: Record<string, Exclude<PlayerColorName, 'default'>> = {
-  gold: 'yellow',
-  amber: 'yellow',
-  violet: 'purple',
-  indigo: 'purple',
-  sky: 'blue',
-  cyan: 'blue',
-  lime: 'green',
-};
-
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -137,11 +88,11 @@ function rgbToHex([r, g, b]: RGB): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 }
 
-function lighten(hex: string, amount: number): string {
+export function lighten(hex: string, amount: number): string {
   return rgbToHex(mixRgb(hexToRgb(hex), [255, 255, 255], amount));
 }
 
-function darken(hex: string, amount: number): string {
+export function darken(hex: string, amount: number): string {
   return rgbToHex(mixRgb(hexToRgb(hex), [0, 0, 0], amount));
 }
 
@@ -149,39 +100,36 @@ function withAlpha(hex: string, alpha: number): string {
   return rgba(hexToRgb(hex), alpha);
 }
 
-function buildPlayerColorSet(base: BasePlayerColor): PlayerColorSet {
+function buildPlayerColorSet(
+  key: PlayerColorName,
+  accent: string,
+  background = darken(accent, 0.86),
+): PlayerColorSet {
+  const rgb = hexToRgb(accent);
   return {
-    ...base,
-    tint: rgba(base.rgb, TINT_ALPHA),
+    key,
+    accent,
+    background,
+    rgb,
+    tint: rgba(rgb, TINT_ALPHA),
   };
 }
 
 export const PLAYER_COLORS: Record<PlayerColorName, PlayerColorSet> = Object.freeze({
-  green: buildPlayerColorSet(BASE_PLAYER_COLORS.green),
-  purple: buildPlayerColorSet(BASE_PLAYER_COLORS.purple),
-  blue: buildPlayerColorSet(BASE_PLAYER_COLORS.blue),
-  orange: buildPlayerColorSet(BASE_PLAYER_COLORS.orange),
-  yellow: buildPlayerColorSet(BASE_PLAYER_COLORS.yellow),
-  default: buildPlayerColorSet(BASE_PLAYER_COLORS.default),
+  green: buildPlayerColorSet('green', PLAYER_COLOR_ACCENTS.green),
+  purple: buildPlayerColorSet('purple', PLAYER_COLOR_ACCENTS.purple),
+  blue: buildPlayerColorSet('blue', PLAYER_COLOR_ACCENTS.blue),
+  orange: buildPlayerColorSet('orange', PLAYER_COLOR_ACCENTS.orange),
+  yellow: buildPlayerColorSet('yellow', PLAYER_COLOR_ACCENTS.yellow),
+  default: buildPlayerColorSet('default', '#94a3b8', '#081120'),
 });
 
-function isPlayerColorName(value: string): value is PlayerColorName {
-  return value in PLAYER_COLORS;
-}
-
 export function parsePlayerColor(color?: string | null): PlayerColorName {
-  const normalized = color?.trim().toLowerCase();
-  if (!normalized) return 'default';
-
-  const resolved = PLAYER_COLOR_ALIASES[normalized] ?? normalized;
-  return isPlayerColorName(resolved) ? resolved : 'default';
+  return recognizePlayerColor(color) ?? 'default';
 }
 
 export function isKnownPlayerColor(color?: string | null): boolean {
-  if (!color) return false;
-
-  const normalized = color.trim().toLowerCase();
-  return isPlayerColorName(normalized) || normalized in PLAYER_COLOR_ALIASES;
+  return Boolean(recognizePlayerColor(color)) || color?.trim().toLowerCase() === 'default';
 }
 
 export function getPlayerColorSet(color?: string | null): PlayerColorSet {

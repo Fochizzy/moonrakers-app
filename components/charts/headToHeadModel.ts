@@ -1,3 +1,4 @@
+import { getKnownPlayerAccent } from "@/utils/playerColor";
 import { getTotalPrestigeFromTotals as totalPrestige } from "@/utils/gameTotals";
 type SnapshotEntry = Record<string, number | string | null | undefined>;
 
@@ -68,7 +69,9 @@ function n(value: unknown): number {
 }
 
 function getColor(color?: string | null, index = 0) {
-  if (typeof color === "string" && color.trim()) return color.trim();
+  if (typeof color === "string" && color.trim()) {
+    return getKnownPlayerAccent(color) ?? color.trim();
+  }
   return FALLBACK_COLORS[index % FALLBACK_COLORS.length]!;
 }
 

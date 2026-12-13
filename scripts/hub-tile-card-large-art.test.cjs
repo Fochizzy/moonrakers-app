@@ -26,23 +26,11 @@ run("HubTileCard supports large artwork for square and horizontal hub layouts", 
   const source = read("components/ui/HubTileCard.tsx");
 
   expectIncludes(source, 'emphasis?: "default" | "large"', "large emphasis prop");
-  expectIncludes(
-    source,
-    'resolvedLayout === "graphic-horizontal" && isLarge',
-    "large horizontal art condition"
-  );
-  expectIncludes(source, "styles.iconFrameLarge", "large square art frame");
-  expectIncludes(source, "styles.iconLarge", "large square art icon");
-  expectIncludes(
-    source,
-    "styles.iconFrameHorizontalGraphicLarge",
-    "large horizontal art frame"
-  );
-  expectIncludes(
-    source,
-    "styles.iconHorizontalGraphicLarge",
-    "large horizontal art icon"
-  );
+  expectIncludes(source, "(isHorizontal ? 82 : 94)", "large face sizes");
+  expectIncludes(source, "size={iconSize}", "artwork uses the responsive square face");
+  const artwork = read("components/ui/ArtworkButtonIcon.tsx");
+  expectIncludes(artwork, "pointerEvents=\"none\"", "the artwork does not create a second tap target");
+  expectIncludes(artwork, "top: pressed ? 3 : 0", "the artwork face depresses when tapped");
 });
 
 if (process.exitCode > 0) {

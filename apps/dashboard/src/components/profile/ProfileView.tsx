@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { PlayerProfileScreenPayload } from "@moonrakers/analytics-contract";
 
 import { asArray, asRecord, toText } from "@/components/charts/chartUtils";
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -88,6 +89,9 @@ function toRecentGames(
 
 export function ProfileView({ payload }: { payload: PlayerProfileScreenPayload }) {
   const selectedPlayerId = payload.selectedPlayerId ?? payload.hero.id ?? "";
+  const selectedPlayer = payload.playerOptions.find(
+    ({ id }) => id === selectedPlayerId,
+  );
   const compareLabel = payload.quickActions?.compareLabel?.trim() || "Compare player";
   const heroDetails = new Map(
     payload.topCards.map((card) => [
@@ -120,6 +124,19 @@ export function ProfileView({ payload }: { payload: PlayerProfileScreenPayload }
         }
         copy={payload.profileInsight?.body}
         eyebrow="Profile"
+        leading={
+          <PlayerAvatar
+            eager
+            player={{
+              id: selectedPlayerId,
+              name: payload.hero.name,
+              color: payload.hero.color ?? selectedPlayer?.color,
+              assignedCardArtIndex:
+                payload.hero.assignedCardArtIndex ?? selectedPlayer?.assignedCardArtIndex,
+            }}
+            size={72}
+          />
+        }
         meta={`${formatCount(payload.hero.totalGames)} rated games · ${formatRecord(
           payload.hero.totalWins,
           payload.hero.totalGames - payload.hero.totalWins,

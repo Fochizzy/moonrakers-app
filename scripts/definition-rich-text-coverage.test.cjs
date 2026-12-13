@@ -43,10 +43,10 @@ assert.match(
   "expected SectionCard headers to render subtitle text through the shared glossary-aware rich-text component",
 );
 
-assert.match(
+assert.doesNotMatch(
   hubTileCardSource,
-  /DefinitionRichText/,
-  "expected HubTileCard titles or descriptions to become glossary-aware on the home and players hubs",
+  /DefinitionRichText|DefinitionTermText|DefinitionsJumpLink/,
+  "expected HubTileCard copy to have a single navigation target without nested glossary actions",
 );
 
 assert.match(
@@ -63,7 +63,7 @@ assert.match(
 
 assert.match(
   analyticsSource,
-  /DefinitionTermText|DefinitionRichText|DefinitionsJumpLink/,
+  /buildDefinitionsRoute\(\{/,
   "expected the analytics destination hub to expose glossary-aware access on its cards",
 );
 
@@ -76,7 +76,7 @@ assert.match(
 assert.match(
   homeSource,
   /HubTileCard/,
-  "expected the home screen hub tiles to inherit glossary-aware card rendering",
+  "expected the home screen to use the shared navigation tile",
 );
 
 assert.match(

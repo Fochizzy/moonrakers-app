@@ -18,12 +18,10 @@ assert.match(
   "expected the analytics hub to import the shared app route helpers for Command navigation"
 );
 
-// The hub is now nothing but its destination tiles, so the Command link rides
-// in its own top row instead of a hero card.
 assert.match(
   analyticsSource,
-  /<View style=\{styles\.commandRow\}>[\s\S]*router\.push\(buildHomeRoute\(\)\)[\s\S]*Command[\s\S]*<\/View>/,
-  "expected the analytics hub to keep a top-row Command link back to home"
+  /<View style=\{styles\.commandRow\}>[\s\S]*router\.push\(buildHomeRoute\("hubs"\)\)[\s\S]*Back to Hubs[\s\S]*<\/View>/,
+  "expected Analytics to return to the Hubs tab"
 );
 
 assert.match(

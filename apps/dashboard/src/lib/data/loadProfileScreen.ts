@@ -1,7 +1,9 @@
 import { getPlayerProfileScreen } from "@moonrakers/analytics-contract";
 
+import { resolveCurrentPortraitAppearance } from "@/utils/playerPortraitCatalog";
 import { requireDashboardAccess } from "../auth/serverAccess";
 import { normalizeOptionalSearchParam } from "../readSearchParam";
+import { loadProfilePortraits } from "./loadProfilePortraits";
 import { reconcileViewerRollup } from "./reconcileViewerRollup";
 import { createAnalyticsRpcClient } from "./rpcClient";
 
@@ -20,11 +22,19 @@ export async function loadProfileScreen(input: LoadProfileScreenInput = {}) {
   });
   reconcileViewerRollup(supabase, userId, focusPlayerId);
 
-  return getPlayerProfileScreen(client, {
+  const payload = await getPlayerProfileScreen(client, {
     profileId: userId,
     focusPlayerId,
     opponentId: normalizeOptionalSearchParam(input.opponentId, {
       emptyValues: ["none"],
     }),
   });
+  const { hero } = payload;
+  if (!hero.id) return payload;
+
+  const portraits = await loadProfilePortraits(supabase, [hero.id]);
+  return {
+    ...payload,
+    hero: { ...hero, ...resolveCurrentPortraitAppearance(hero, portraits.get(hero.id)) },
+  };
 }

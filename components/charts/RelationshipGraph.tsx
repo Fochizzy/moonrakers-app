@@ -16,7 +16,11 @@ import ChartStage from "@/components/charts/ChartStage";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
 import buildAssistNetworkLayout from "@/components/charts/AssistNetworkOverview/buildAssistNetworkLayout";
-import { normalizeColor as normalizeChartColor } from "@/utils/chartTheme";
+import {
+  getPlayerColor as normalizePlayerChartColor,
+  normalizeColor as normalizeChartColor,
+} from "@/utils/chartTheme";
+import { PLAYER_COLOR_ACCENTS } from "@/utils/playerColor";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 import {
   DEFAULT_MAX_ITEMS,
@@ -120,12 +124,12 @@ const NODE_PLATE_STROKE = withChartAlpha("#F8FAFC", 0.14);
 const NODE_FILL_STROKE = withChartAlpha("#F8FAFC", 0.28);
 const NODE_LABEL_OUTLINE = withChartAlpha(COLORS.bg, 0.96);
 const FALLBACK_PLAYER_COLORS = [
-  "#A855F7",
-  "#3B82F6",
-  "#22C55E",
-  "#EF4444",
-  "#14B8A6",
-  "#F97316",
+  PLAYER_COLOR_ACCENTS.purple,
+  PLAYER_COLOR_ACCENTS.blue,
+  PLAYER_COLOR_ACCENTS.green,
+  "#F87171",
+  PLAYER_COLOR_ACCENTS.yellow,
+  PLAYER_COLOR_ACCENTS.orange,
 ];
 const DUPLICATE_HUE_OFFSETS = [0, 28, -24, 54, -46, 76];
 const DUPLICATE_SATURATION_OFFSETS = [0, 0.06, 0.03, 0.08, 0.05, 0.1];
@@ -143,9 +147,9 @@ function toNumber(value: unknown): number {
 
 function normalizeColor(color?: string, index = 0): string {
   if (typeof color === "string" && color.trim()) {
-    return normalizeChartColor(color);
+    return normalizePlayerChartColor(color);
   }
-  return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? "#A855F7";
+  return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? PLAYER_COLOR_ACCENTS.purple;
 }
 
 function clampChannel(value: number) {
@@ -582,7 +586,7 @@ function buildDeterministicAssistLayout(
           ? safeNum(cy + Math.sin(angle) * orbitY, cy)
           : safeNum(flowY, cy),
       radius: 14 + (safeNum(node.value) / valueMax) * 18,
-      colorValue: normalizeColor(player?.color, index),
+      colorValue: player?.color ?? normalizeColor(undefined, index),
       dominanceColor: getDominanceColor(supportBalance),
       dominanceLabel: getDominanceLabel(supportBalance),
       supportBalance,
@@ -784,7 +788,7 @@ export default function RelationshipGraph({
     : "Tap a node to inspect how much it gives, receives, and dominates the current network.";
   const focusAccent = selectedNode
     ? selectedNode.colorValue
-    : normalizeColor(insight.hub?.player.color ?? undefined, 0);
+    : insight.hub?.player.color ?? normalizeColor(undefined, 0);
 
   return (
     <View style={styles.wrap}>

@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, Image, View } from 'react-native';
 
 import Text from '@/components/ui/Text';
 import type { LeaderboardEntry } from '@/engine/gameEngine';
 import { glowStyle, withAlpha } from '@/utils/gameScreenTheme';
+import { PLAYER_SHIP_ICONS } from '@/utils/iconAccess';
 import { resolveStoredPlayerColor } from '@/utils/playerColor';
 import { getPlayerAccentColor } from '@/utils/turnTheme';
 
@@ -44,7 +45,8 @@ export default function AnimatedLeaderboardPill({
     previousRankRef.current = rank;
   }, [rank, motion]);
 
-  const accent = getPlayerAccentColor(resolveStoredPlayerColor(entry.color, rank));
+  const playerColor = resolveStoredPlayerColor(entry.color, rank);
+  const accent = getPlayerAccentColor(playerColor);
   const isActive = entry.id === activePlayerId;
 
   return (
@@ -79,12 +81,25 @@ export default function AnimatedLeaderboardPill({
       >
         <View
           style={[
-            styles.playerPillRail,
-            { backgroundColor: withAlpha(accent, isActive ? 0.92 : 0.62) },
+            styles.playerPillMarker,
+            {
+              borderColor: withAlpha(accent, isActive ? 0.8 : 0.45),
+              backgroundColor: withAlpha(accent, isActive ? 0.2 : 0.08),
+            },
           ]}
-        />
+        >
+          <Image
+            accessible={false}
+            source={PLAYER_SHIP_ICONS[playerColor]}
+            resizeMode="contain"
+            style={styles.playerPillShip}
+          />
+        </View>
         <View style={styles.playerPillBody}>
-          <Text style={styles.playerPillName} numberOfLines={1}>
+          <Text
+            style={[styles.playerPillName, isActive && { color: accent }]}
+            numberOfLines={1}
+          >
             {entry.name}
           </Text>
 

@@ -1,16 +1,6 @@
+import { MOONRAKERS_PALETTE } from './moonrakersPalette';
+
 const palette = {
-  gray: {
-    950: '#0B0B0F',
-    900: '#111827',
-    800: '#1E293B',
-    400: '#94A3B8',
-    50: '#FFFFFF',
-  },
-
-  indigo: {
-    500: '#6366F1',
-  },
-
   green: {
     500: '#22C55E',
   },
@@ -34,48 +24,49 @@ const palette = {
 
 export const colors = {
   background: {
-    primary: palette.gray[950],
-    secondary: palette.gray[900],
-    tertiary: palette.gray[800],
+    primary: MOONRAKERS_PALETTE.background,
+    secondary: MOONRAKERS_PALETTE.surface,
+    tertiary: MOONRAKERS_PALETTE.raised,
   },
 
   text: {
-    primary: palette.gray[50],
-    secondary: palette.gray[400],
-    muted: palette.gray[400],
-    brand: palette.indigo[500],
+    primary: MOONRAKERS_PALETTE.text,
+    secondary: MOONRAKERS_PALETTE.secondaryText,
+    muted: MOONRAKERS_PALETTE.mutedText,
+    brand: MOONRAKERS_PALETTE.accent,
+    onAccent: MOONRAKERS_PALETTE.onAccent,
   },
 
   border: {
     subtle: 'rgba(255,255,255,0.06)',
-    strong: 'rgba(255,255,255,0.12)',
-    tile: 'rgba(255,255,255,0.08)',
-    brand: 'rgba(99,102,241,0.28)',
+    strong: `${MOONRAKERS_PALETTE.alloy}45`,
+    tile: `${MOONRAKERS_PALETTE.alloy}30`,
+    brand: `${MOONRAKERS_PALETTE.accent}66`,
     emphasis: 'rgba(255,255,255,0.18)',
   },
 
   surface: {
-    card: palette.gray[800],
-    elevated: '#243047',
-    hero: '#162033',
-    glass: 'rgba(30,41,59,0.86)',
+    card: MOONRAKERS_PALETTE.surface,
+    elevated: MOONRAKERS_PALETTE.raised,
+    hero: MOONRAKERS_PALETTE.surface,
+    glass: `${MOONRAKERS_PALETTE.raised}DB`,
     tile: 'rgba(255,255,255,0.05)',
-    overlay: 'rgba(11,16,32,0.28)',
+    overlay: `${MOONRAKERS_PALETTE.deep}47`,
     alloy: 'rgba(255,255,255,0.04)',
   },
 
   accent: {
-    primary: palette.indigo[500],
+    primary: MOONRAKERS_PALETTE.accent,
     success: palette.green[500],
     warning: palette.yellow[400],
     error: palette.red[500],
-    info: '#60A5FA',
+    info: MOONRAKERS_PALETTE.accent,
   },
 
   interaction: {
     pressed: 'rgba(255,255,255,0.05)',
     hover: 'rgba(255,255,255,0.08)',
-    selected: 'rgba(99,102,241,0.18)',
+    selected: `${MOONRAKERS_PALETTE.accent}2E`,
   },
 
   rank: palette.rank,

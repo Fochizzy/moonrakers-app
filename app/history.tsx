@@ -44,6 +44,7 @@ import {
 } from '@/utils/gameTotals';
 import { describeConcession, normalizeConcessions, type GameEndReason } from '@/engine/concessions';
 import { COLORS } from '@/utils/colors';
+import { getKnownPlayerAccent } from '@/utils/playerColor';
 import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
 import ScalePressable from '@/components/ui/ScalePressable';
@@ -131,10 +132,8 @@ function getRoundsCount(game: StoredGame): number {
 
 function getWinnerColor(game: StoredGame, players: Player[]): string {
   const winnerId = getWinnerId(game);
-  const playerColor = players.find((p) => p.id === winnerId)?.color;
-  return typeof playerColor === 'string' && playerColor.trim()
-    ? playerColor
-    : COLORS.accent;
+  const color = players.find((player) => player.id === winnerId)?.color?.trim();
+  return getKnownPlayerAccent(color) ?? (color || COLORS.accent);
 }
 
 function resolveHistoryPlayerId({

@@ -538,7 +538,7 @@ export default function RegisterScreen() {
                 }
                 icon={
                   submitting ? (
-                    <ActivityIndicator color={theme.colors.text.primary} size="small" />
+                    <ActivityIndicator color={theme.colors.text.onAccent} size="small" />
                   ) : undefined
                 }
               />

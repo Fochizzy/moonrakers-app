@@ -1,3 +1,6 @@
+import { getKnownPlayerAccent } from './playerColor.ts';
+import { MOONRAKERS_PALETTE } from '../theme/moonrakersPalette.ts';
+
 const NAMED_COLOR_MAP: Record<string, string> = {
   red: '#ef4444',
   blue: '#3b82f6',
@@ -21,20 +24,20 @@ const NAMED_COLOR_MAP: Record<string, string> = {
 };
 
 export const chartColors = {
-  bg: '#08111f',
-  panelBg: 'rgba(15, 23, 42, 0.9)',
-  panelBgStrong: 'rgba(10, 16, 35, 0.94)',
-  surfaceBg: 'rgba(15, 23, 42, 0.9)',
+  bg: MOONRAKERS_PALETTE.background,
+  panelBg: MOONRAKERS_PALETTE.surface,
+  panelBgStrong: MOONRAKERS_PALETTE.deep,
+  surfaceBg: MOONRAKERS_PALETTE.surface,
   track: 'rgba(255,255,255,0.08)',
   grid: 'rgba(255,255,255,0.10)',
   border: 'rgba(255,255,255,0.12)',
   borderStrong: 'rgba(255,255,255,0.18)',
-  borderBright: 'rgba(125, 235, 255, 0.40)',
-  text: '#ffffff',
-  textStrong: '#F8FBFF',
-  subtext: '#cbd5e1',
-  muted: '#94a3b8',
-  primary: '#8b5cf6',
+  borderBright: `${MOONRAKERS_PALETTE.accent}66`,
+  text: MOONRAKERS_PALETTE.text,
+  textStrong: MOONRAKERS_PALETTE.text,
+  subtext: MOONRAKERS_PALETTE.secondaryText,
+  muted: MOONRAKERS_PALETTE.mutedText,
+  primary: MOONRAKERS_PALETTE.accent,
   purple: '#8b5cf6',
   cyan: '#06b6d4',
   green: '#22c55e',
@@ -84,7 +87,7 @@ export function normalizeColor(input?: string | null): string {
 }
 
 export function getPlayerColor(color?: string | null): string {
-  return normalizeColor(color);
+  return getKnownPlayerAccent(color) ?? normalizeColor(color);
 }
 
 export function withAlpha(color: string | undefined | null, alpha: number): string {

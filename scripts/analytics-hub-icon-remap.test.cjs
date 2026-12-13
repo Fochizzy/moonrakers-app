@@ -65,5 +65,10 @@ assert.equal(
   "elo",
   "expected ELO to use the semantic elo icon mapping on the analytics hub"
 );
+assert.equal(
+  cards.find((card) => card.key === "quarterly-trends")?.iconKey,
+  "missionHub",
+  "expected Trends to use mission artwork distinct from the History tile"
+);
 
 console.log("analytics-hub-icon-remap.test.cjs passed");

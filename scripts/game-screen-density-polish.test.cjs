@@ -23,8 +23,8 @@ assert.match(
 
 assert.match(
   source,
-  /contractButton:\s*\{[\s\S]*height:\s*42,/,
-  "expected the contract result buttons to get a little shorter so they stop dominating the screen",
+  /contractButton:\s*\{[^}]*flex:\s*1,[^}]*minHeight:\s*42,/,
+  "expected contract result buttons to keep equal widths and a compact minimum height",
 );
 
 assert.match(
@@ -32,6 +32,14 @@ assert.match(
   /contractLabel:\s*\{[\s\S]*fontSize:\s*10,/,
   "expected the contract labels to use the more compact text size",
 );
+
+for (const label of ["Contract Succeeded", "Contract Failed"]) {
+  assert.match(
+    source,
+    new RegExp(`<Text style=\\{styles\\.contractLabel\\}>${label}<\\/Text>\\s*<\\/ScaleButton>`),
+    `expected ${label} to remain visible and text-only regardless of selection`,
+  );
+}
 
 assert.match(
   source,
@@ -47,8 +55,8 @@ assert.match(
 
 assert.match(
   source,
-  /<Text style=\{\[styles\.playerRowTitle,\s*!assistOn && styles\.playerRowTitleQuiet\]\}>/,
-  "expected inactive assist rows to soften the row title text",
+  /styles\.playerRowTitle,\s*assistOn \? \{ color: accent \} : styles\.playerRowTitleQuiet,/,
+  "expected selected assist rows to show the player's accent while inactive titles stay muted",
 );
 
 assert.match(

@@ -150,8 +150,8 @@ assert.match(
 
 assert.match(
   gameSource,
-  /<View style=\{styles\.playerPillBody\}>[\s\S]*?<Text style=\{styles\.playerPillName\}[\s\S]*?<View style=\{styles\.playerPillMetrics\}>/m,
-  "expected the compact leaderboard pill to place abbreviated point and score metrics on a second row under the player name",
+  /<View style=\{styles\.playerPillBody\}>[\s\S]*?<Text\s+style=\{\[styles\.playerPillName,\s*isActive\s*&&\s*\{\s*color:\s*accent\s*\}\]\}[\s\S]*?<View style=\{styles\.playerPillMetrics\}>/m,
+  "expected the compact leaderboard pill to highlight the active name above the abbreviated metrics",
 );
 
 assert.match(

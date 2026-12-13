@@ -35,7 +35,7 @@ export default function SegmentedControl<T extends string>({
         styles.shell,
         {
           borderRadius: theme.shape.radius.segmentShell,
-          backgroundColor: "rgba(8,12,24,0.72)",
+          backgroundColor: theme.colors.background.secondary,
           borderColor: theme.colors.border.subtle,
         },
         style,

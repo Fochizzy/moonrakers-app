@@ -12,7 +12,6 @@ import {
   Pressable,
   TextInput,
   View,
-  Image,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -20,6 +19,7 @@ import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard"
 import AnalyticsSourceBadge from "@/components/analytics/AnalyticsSourceBadge";
 import AnalyticsControlRail from "@/components/analytics/AnalyticsControlRail";
 import MoonrakersIntelSection from "@/components/player/MoonrakersIntelSection";
+import PlayerCardIcon from "@/components/player/PlayerCardIcon";
 import PlayerProfileMetricTabs from "@/components/player-profile/PlayerProfileMetricTabs";
 import PlayerProfileRecentGames from "@/components/player-profile/PlayerProfileRecentGames";
 import PlayerSearchPicker from "@/components/players/PlayerSearchPicker";
@@ -64,11 +64,9 @@ import {
   buildSummary as buildFallbackSummary,
   buildTopCards as buildFallbackTopCards,
 } from "@/utils/eloScreenAnalytics";
-import { getPlayerCardSourceByArtIndex } from "@/utils/playerCardAssets";
 import { buildPlayerProfileMetricPresentation } from "@/utils/playerProfileMetricPresentation";
 import type { MoonrakersIntelProfile } from "@/utils/playerProfileMoonrakers";
-import { resolveAssignedCardArtIndexForProfile } from "@/utils/profileAppearance";
-import { isValidPlayerCardArtIndex } from "@/utils/playerCards";
+import { resolveCurrentPortraitAppearance, resolvePlayerPortraitChoice } from "@/utils/playerPortraitCatalog";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { uiPolish } from "@/utils/uiPolish";
 
@@ -91,11 +89,6 @@ type ProfileMetricTone =
   | "danger";
 
 const PROFILE_TABS: EloMetricTab[] = getVisibleEloMetricTabs();
-
-function getInitials(name?: string) {
-  if (!name?.trim()) return "?";
-  return name.trim().charAt(0).toUpperCase();
-}
 
 function toRecord(value: unknown): PayloadRecord {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -139,28 +132,6 @@ function hasMoonrakersIntelData(value: unknown) {
       typeof value === "object" &&
       !Array.isArray(value) &&
       (value as Record<string, unknown>).hasData === true,
-  );
-}
-
-function CropCardArt({
-  artIndex,
-  width,
-  height,
-}: {
-  artIndex: number;
-  width: number;
-  height: number;
-}) {
-  const source = getPlayerCardSourceByArtIndex(artIndex);
-
-  return (
-    <View style={[styles.cropWindow, { width, height }]}>
-      <Image
-        source={source}
-        resizeMode="cover"
-        style={styles.cropImage}
-      />
-    </View>
   );
 }
 
@@ -582,11 +553,10 @@ export default function PlayerProfileDetailScreen() {
     const nextPlayer = {
       id: String(hero.id ?? resolvedPlayerId ?? matchedStorePlayer?.id ?? ""),
       name: toStringValue(hero.name, matchedStorePlayer?.name || "Player"),
-      color: toStringValue(hero.color, matchedStorePlayer?.color || "") || undefined,
-      assignedCardArtIndex:
-        typeof hero.assignedCardArtIndex === "number"
-          ? hero.assignedCardArtIndex
-          : matchedStorePlayer?.assignedCardArtIndex ?? null,
+      ...resolveCurrentPortraitAppearance({
+        color: toStringValue(hero.color, ""),
+        assignedCardArtIndex: typeof hero.assignedCardArtIndex === "number" ? hero.assignedCardArtIndex : null,
+      }, matchedStorePlayer),
     };
     const signedInSelectedPlayerId = resolveSignedInPlayerOptionId({
       options: [nextPlayer],
@@ -603,11 +573,7 @@ export default function PlayerProfileDetailScreen() {
       return {
         ...nextPlayer,
         name: authProfilePlayerOption.name || nextPlayer.name,
-        color: authProfilePlayerOption.color ?? nextPlayer.color,
-        assignedCardArtIndex:
-          authProfilePlayerOption.assignedCardArtIndex ??
-          nextPlayer.assignedCardArtIndex ??
-          null,
+        ...resolveCurrentPortraitAppearance(nextPlayer, authProfilePlayerOption),
       };
     }
 
@@ -667,14 +633,7 @@ export default function PlayerProfileDetailScreen() {
   );
 
   const selectedPlayerName = selectedPlayer?.name || "Player";
-  const playerAccent = getPlayerAccentColor(selectedPlayer?.color);
-  const playerArtIndex =
-    (isValidPlayerCardArtIndex(selectedPlayer?.assignedCardArtIndex)
-      ? selectedPlayer?.assignedCardArtIndex
-      : resolveAssignedCardArtIndexForProfile({
-          favoriteColor: selectedPlayer?.color,
-          assignedCardArtIndex: null,
-        })) ?? 0;
+  const playerAccent = getPlayerAccentColor(resolvePlayerPortraitChoice(selectedPlayer).color);
 
   const opponentOptions = useMemo(() => {
     const options = toArray(payload?.opponentOptions);
@@ -1009,18 +968,13 @@ export default function PlayerProfileDetailScreen() {
             <Text style={styles.kicker}>Moonrakers</Text>
 
             <View style={styles.profileTitleRow}>
-              <View
-                style={[
-                  styles.profileCardBadge,
-                  { borderColor: playerAccent, shadowColor: playerAccent },
-                ]}
-              >
-                <CropCardArt artIndex={playerArtIndex} width={44} height={44} />
-                <View style={styles.profileCardBadgeDim} />
-                <Text style={styles.profileCardBadgeText}>
-                  {getInitials(selectedPlayer.name)}
-                </Text>
-              </View>
+              <PlayerCardIcon
+                player={selectedPlayer}
+                size={44}
+                height={44}
+                borderRadius={14}
+                showInitialBadge={false}
+              />
 
               <Text
                 style={[
@@ -1092,13 +1046,13 @@ export default function PlayerProfileDetailScreen() {
           <View style={[styles.metricCardTop, { backgroundColor: COLORS.accentSoft }]}>
             <View style={styles.metricCardTopHeader}>
               <View style={styles.metricCardTopHeaderMain}>
-                <View style={[styles.metricMiniCardBadge, { borderColor: COLORS.accent, shadowColor: COLORS.accent }]}>
-                  <CropCardArt artIndex={playerArtIndex} width={24} height={24} />
-                  <View style={styles.metricMiniCardBadgeDim} />
-                  <Text style={styles.metricMiniCardBadgeText}>
-                    {getInitials(selectedPlayer.name)}
-                  </Text>
-                </View>
+                <PlayerCardIcon
+                  player={selectedPlayer}
+                  size={24}
+                  height={24}
+                  borderRadius={8}
+                  showInitialBadge={false}
+                />
                 <DefinitionTermText
                   label="Current ELO"
                   metric="elo_current"
@@ -1117,13 +1071,13 @@ export default function PlayerProfileDetailScreen() {
           <View style={[styles.metricCardTop, { backgroundColor: COLORS.blueSoft }]}>
             <View style={styles.metricCardTopHeader}>
               <View style={styles.metricCardTopHeaderMain}>
-                <View style={[styles.metricMiniCardBadge, { borderColor: COLORS.blue, shadowColor: COLORS.blue }]}>
-                  <CropCardArt artIndex={playerArtIndex} width={24} height={24} />
-                  <View style={styles.metricMiniCardBadgeDim} />
-                  <Text style={styles.metricMiniCardBadgeText}>
-                    {getInitials(selectedPlayer.name)}
-                  </Text>
-                </View>
+                <PlayerCardIcon
+                  player={selectedPlayer}
+                  size={24}
+                  height={24}
+                  borderRadius={8}
+                  showInitialBadge={false}
+                />
                 <DefinitionTermText
                   label="Peak"
                   metric="elo_peak"
@@ -1142,13 +1096,13 @@ export default function PlayerProfileDetailScreen() {
           <View style={[styles.metricCardTop, { backgroundColor: COLORS.greenSoft }]}>
             <View style={styles.metricCardTopHeader}>
               <View style={styles.metricCardTopHeaderMain}>
-                <View style={[styles.metricMiniCardBadge, { borderColor: COLORS.green, shadowColor: COLORS.green }]}>
-                  <CropCardArt artIndex={playerArtIndex} width={24} height={24} />
-                  <View style={styles.metricMiniCardBadgeDim} />
-                  <Text style={styles.metricMiniCardBadgeText}>
-                    {getInitials(selectedPlayer.name)}
-                  </Text>
-                </View>
+                <PlayerCardIcon
+                  player={selectedPlayer}
+                  size={24}
+                  height={24}
+                  borderRadius={8}
+                  showInitialBadge={false}
+                />
                 <DefinitionTermText
                   label="Win Rate"
                   category="elo"
@@ -1302,22 +1256,13 @@ export default function PlayerProfileDetailScreen() {
             playerId={String(resolvedPlayerId)}
             recentGames={recentGames as Array<Record<string, unknown>>}
             renderBadge={() => (
-              <View
-                style={[
-                  styles.gameMiniCardBadge,
-                  { borderColor: playerAccent, shadowColor: playerAccent },
-                ]}
-              >
-                <CropCardArt
-                  artIndex={playerArtIndex}
-                  width={24}
-                  height={24}
-                />
-                <View style={styles.metricMiniCardBadgeDim} />
-                <Text style={styles.metricMiniCardBadgeText}>
-                  {getInitials(selectedPlayer.name)}
-                </Text>
-              </View>
+              <PlayerCardIcon
+                player={selectedPlayer}
+                size={24}
+                height={24}
+                borderRadius={8}
+                showInitialBadge={false}
+              />
             )}
           />
         </View>
@@ -1426,46 +1371,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "800",
   },
-  cropWindow: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    overflow: "hidden",
-    backgroundColor: "#111827",
-  },
-  cropImage: {
-    ...StyleSheet.absoluteFill,
-    width: "100%",
-    height: "100%",
-  },
   profileTitleRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-  },
-  profileCardBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    overflow: "hidden",
-    borderWidth: 2,
-    backgroundColor: "#000000",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.42,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 10,
-  },
-  profileCardBadgeDim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.18)",
-  },
-  profileCardBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "900",
-    zIndex: 2,
   },
   profileTitleGlow: {
     textShadowOffset: { width: 0, height: 0 },
@@ -1614,30 +1523,6 @@ const styles = StyleSheet.create({
     gap: 6,
     flex: 1,
     flexShrink: 1,
-  },
-  metricMiniCardBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    overflow: "hidden",
-    borderWidth: 1.5,
-    backgroundColor: "#000000",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
-  },
-  metricMiniCardBadgeDim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.18)",
-  },
-  metricMiniCardBadgeText: {
-    color: "#FFFFFF",
-    fontSize: 9,
-    fontWeight: "900",
-    zIndex: 2,
   },
   metricLabel: {
     color: COLORS.sub,
@@ -1794,19 +1679,5 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 8,
-  },
-  gameMiniCardBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    overflow: "hidden",
-    borderWidth: 1.5,
-    backgroundColor: "#000000",
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.34,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
   },
 });

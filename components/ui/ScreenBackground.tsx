@@ -7,6 +7,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
 const BACKGROUND_ALT = require("@/assets/Background 2.png");
 const AUTH_BACKGROUND = require("@/assets/Background.png");
@@ -30,10 +31,7 @@ export const BACKGROUND_PRESETS = {
 export type ScreenBackgroundPreset = keyof typeof BACKGROUND_PRESETS;
 
 type BackgroundPresetConfig = {
-  base: string;
-  overlay: string;
-  glowA: string;
-  glowB: string;
+  overlayAlpha: string;
   artSource: ImageSourcePropType;
   artVariant: "fill" | "identity";
   artOpacity: number;
@@ -45,100 +43,67 @@ type BackgroundPresetConfig = {
 
 const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
   quiet: {
-    base: "#07101D",
-    overlay: "rgba(7,16,29,0.74)",
-    glowA: "rgba(59,130,246,0.08)",
-    glowB: "rgba(168,85,247,0.1)",
+    overlayAlpha: "BD",
     artSource: BACKGROUND_ALT,
     artVariant: "fill",
     artOpacity: 0.42,
   },
   auth: {
-    base: "#0A1326",
-    overlay: "rgba(10,19,38,0.68)",
-    glowA: "rgba(168,85,247,0.16)",
-    glowB: "rgba(59,130,246,0.12)",
+    overlayAlpha: "AD",
     artSource: AUTH_BACKGROUND,
     artVariant: "fill",
     artOpacity: 0.58,
   },
   authHero: {
-    base: "#080F22",
-    overlay: "rgba(8,15,34,0.44)",
-    glowA: "rgba(167,139,250,0.12)",
-    glowB: "rgba(96,165,250,0.08)",
+    overlayAlpha: "70",
     artSource: AUTH_BACKGROUND,
     artVariant: "fill",
     artOpacity: 0.86,
   },
   launch: {
-    base: "#0A1326",
-    overlay: "rgba(10,19,38,0.62)",
-    glowA: "rgba(250,204,21,0.1)",
-    glowB: "rgba(168,85,247,0.14)",
+    overlayAlpha: "9E",
     artSource: AUTH_BACKGROUND,
     artVariant: "fill",
     artOpacity: 0.64,
   },
   analytics: {
-    base: "#06111F",
-    overlay: "rgba(6,17,31,0.78)",
-    glowA: "rgba(103,232,249,0.12)",
-    glowB: "rgba(96,165,250,0.1)",
+    overlayAlpha: "C7",
     artSource: RINGS,
     artVariant: "fill",
     artOpacity: 0.28,
   },
   command: {
-    base: "#061321",
-    overlay: "rgba(6,19,33,0.74)",
-    glowA: "rgba(129,140,248,0.12)",
-    glowB: "rgba(96,165,250,0.08)",
+    overlayAlpha: "BD",
     artSource: BACKGROUND_ALT,
     artVariant: "fill",
     artOpacity: 0.46,
   },
   archive: {
-    base: "#09111D",
-    overlay: "rgba(9,17,29,0.8)",
-    glowA: "rgba(45,212,191,0.08)",
-    glowB: "rgba(96,165,250,0.08)",
+    overlayAlpha: "CC",
     artSource: MOONRISE,
     artVariant: "fill",
     artOpacity: 0.32,
   },
   intel: {
-    base: "#08111F",
-    overlay: "rgba(8,17,31,0.76)",
-    glowA: "rgba(6,182,212,0.16)",
-    glowB: "rgba(168,85,247,0.14)",
+    overlayAlpha: "C2",
     artSource: MOONRISE,
     artVariant: "fill",
     artOpacity: 0.34,
   },
   detail: {
-    base: "#08111E",
-    overlay: "rgba(8,17,30,0.8)",
-    glowA: "rgba(167,139,250,0.12)",
-    glowB: "rgba(96,165,250,0.08)",
+    overlayAlpha: "CC",
     artSource: MOONRISE,
     artVariant: "fill",
     artOpacity: 0.3,
   },
   database: {
-    base: "#08121D",
-    overlay: "rgba(8,18,29,0.8)",
-    glowA: "rgba(34,197,94,0.12)",
-    glowB: "rgba(6,182,212,0.1)",
+    overlayAlpha: "CC",
     artSource: RINGS,
     artVariant: "fill",
     artOpacity: 0.22,
   },
   tactical: {
-    base: "#0A1422",
-    overlay: "rgba(10,20,34,0.82)",
-    glowA: "rgba(239,68,68,0.12)",
-    glowB: "rgba(20,184,166,0.1)",
+    overlayAlpha: "D1",
     artSource: BACKGROUND_ALT,
     artVariant: "fill",
     artOpacity: 0.2,
@@ -162,7 +127,7 @@ export default function ScreenBackground({
         style={[
           styles.fill,
           {
-            backgroundColor: config.base,
+            backgroundColor: MOONRAKERS_PALETTE.background,
           },
         ]}
       >
@@ -198,7 +163,7 @@ export default function ScreenBackground({
           style={[
             styles.overlay,
             {
-              backgroundColor: config.overlay,
+              backgroundColor: `${MOONRAKERS_PALETTE.background}${config.overlayAlpha}`,
             },
           ]}
         />
@@ -207,7 +172,7 @@ export default function ScreenBackground({
           style={[
             styles.topGlow,
             {
-              backgroundColor: config.glowA,
+              backgroundColor: `${MOONRAKERS_PALETTE.accent}15`,
             },
           ]}
         />
@@ -216,7 +181,7 @@ export default function ScreenBackground({
           style={[
             styles.sideGlow,
             {
-              backgroundColor: config.glowB,
+              backgroundColor: `${MOONRAKERS_PALETTE.alloy}11`,
             },
           ]}
         />

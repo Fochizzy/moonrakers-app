@@ -1,4 +1,6 @@
 import { chartColors, withAlpha } from "@/utils/chartTheme";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
+import { PLAYER_COLOR_ACCENTS } from "@/utils/playerColor";
 
 export type ChartTone =
   | "neutral"
@@ -24,20 +26,20 @@ export type ChartStagePreset = {
 };
 
 export const CHART_COLORS = {
-  bg: "#081120",
-  card: "rgba(12,18,38,0.92)",
-  cardAlt: "rgba(16,24,48,0.95)",
-  panel: "rgba(16,24,48,0.95)",
+  bg: chartColors.bg,
+  card: chartColors.panelBg,
+  cardAlt: MOONRAKERS_PALETTE.raised,
+  panel: chartColors.surfaceBg,
   panelStrong: chartColors.panelBgStrong,
-  text: "#E2E8F0",
-  textStrong: "#F8FAFC",
+  text: chartColors.text,
+  textStrong: chartColors.textStrong,
   wrap: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
-  accentSoft: "rgba(168,85,247,0.18)",
-  blue: "#3B82F6",
-  blueSoft: "rgba(59,130,246,0.18)",
+  sub: chartColors.muted,
+  muted: chartColors.muted,
+  accent: chartColors.primary,
+  accentSoft: `${MOONRAKERS_PALETTE.accent}2E`,
+  blue: PLAYER_COLOR_ACCENTS.blue,
+  blueSoft: `${PLAYER_COLOR_ACCENTS.blue}2E`,
   green: "#22C55E",
   greenSoft: "rgba(34,197,94,0.16)",
   danger: "#F87171",

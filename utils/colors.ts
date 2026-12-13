@@ -1,9 +1,12 @@
-export type PlayerColorName =
-  | 'green'
-  | 'purple'
-  | 'blue'
-  | 'yellow'
-  | 'orange';
+import {
+  PLAYER_COLOR_ACCENTS,
+  normalizeStoredPlayerColor,
+  type PlayerColorName,
+} from './playerColor.ts';
+import { darken, lighten } from './turnTheme.ts';
+import { MOONRAKERS_PALETTE } from '../theme/moonrakersPalette.ts';
+
+export type { PlayerColorName } from './playerColor.ts';
 
 export type PlayerColorSet = {
   base: string;
@@ -13,71 +16,32 @@ export type PlayerColorSet = {
   subtext: string;
 };
 
-const PLAYER_COLOR_MAP: Record<PlayerColorName, PlayerColorSet> = {
-  green: {
-    base: '#22C55E',
-    light: '#183126',
-    border: '#24543A',
-    text: '#DCFCE7',
-    subtext: '#A7F3D0',
-  },
-  purple: {
-    base: '#A855F7',
-    light: '#2B1F3D',
-    border: '#5B3B83',
-    text: '#F3E8FF',
-    subtext: '#D8B4FE',
-  },
-  blue: {
-    base: '#3B82F6',
-    light: '#1A2C45',
-    border: '#31527F',
-    text: '#DBEAFE',
-    subtext: '#93C5FD',
-  },
-  yellow: {
-    base: '#EAB308',
-    light: '#3B3317',
-    border: '#7C6720',
-    text: '#FEF3C7',
-    subtext: '#FDE68A',
-  },
-  orange: {
-    base: '#F97316',
-    light: '#3B2619',
-    border: '#7C4421',
-    text: '#FFEDD5',
-    subtext: '#FDBA74',
-  },
-};
+function buildPlayerPalette(base: string): PlayerColorSet {
+  return {
+    base,
+    light: darken(base, 0.78),
+    border: darken(base, 0.61),
+    text: lighten(base, 0.82),
+    subtext: lighten(base, 0.6),
+  };
+}
 
-const NORMALIZED: Record<string, PlayerColorName> = {
-  green: 'green',
-  purple: 'purple',
-  blue: 'blue',
-  yellow: 'yellow',
-  orange: 'orange',
+const PLAYER_COLOR_MAP: Record<PlayerColorName, PlayerColorSet> = {
+  green: buildPlayerPalette(PLAYER_COLOR_ACCENTS.green),
+  purple: buildPlayerPalette(PLAYER_COLOR_ACCENTS.purple),
+  blue: buildPlayerPalette(PLAYER_COLOR_ACCENTS.blue),
+  yellow: buildPlayerPalette(PLAYER_COLOR_ACCENTS.yellow),
+  orange: buildPlayerPalette(PLAYER_COLOR_ACCENTS.orange),
 };
 
 export const DEFAULT_PLAYER_COLOR: PlayerColorName = 'blue';
 
-export function normalizePlayerColor(
-  value?: string | null
-): PlayerColorName {
-  if (!value || typeof value !== 'string') return DEFAULT_PLAYER_COLOR;
-
-  const key = value.trim().toLowerCase();
-
-  return NORMALIZED[key] ?? DEFAULT_PLAYER_COLOR;
+export function normalizePlayerColor(value?: string | null): PlayerColorName {
+  return normalizeStoredPlayerColor(value, DEFAULT_PLAYER_COLOR);
 }
 
-export function getPlayerColors(
-  color?: string | null
-): PlayerColorSet {
-  const normalized = normalizePlayerColor(color);
-
-  // 🔒 HARD GUARANTEE: always return a valid object
-  return PLAYER_COLOR_MAP[normalized] ?? PLAYER_COLOR_MAP[DEFAULT_PLAYER_COLOR];
+export function getPlayerColors(color?: string | null): PlayerColorSet {
+  return PLAYER_COLOR_MAP[normalizePlayerColor(color)];
 }
 
 export function getPlayerBaseColor(color?: string | null) {
@@ -106,36 +70,36 @@ export function getChartColor(index: number): string {
 }
 
 export const APP_COLORS = {
-  background: '#0B1020',
-  card: '#162033',
-  cardBorder: '#253247',
+  background: MOONRAKERS_PALETTE.background,
+  card: MOONRAKERS_PALETTE.surface,
+  cardBorder: MOONRAKERS_PALETTE.steel,
   overlay: 'rgba(0,0,0,0.16)',
 
-  textPrimary: '#F8FAFC',
-  textSecondary: '#CBD5E1',
-  textMuted: '#94A3B8',
+  textPrimary: MOONRAKERS_PALETTE.text,
+  textSecondary: MOONRAKERS_PALETTE.secondaryText,
+  textMuted: MOONRAKERS_PALETTE.mutedText,
 };
 
 export const COLORS = {
-  bg: "#081120",
-  bgDeep: "#040814",
-  card: "rgba(12,18,38,0.92)",
-  cardAlt: "rgba(16,24,48,0.95)",
-  surface: "#0A1428",
-  surfaceAlt: "#0F172A",
-  surfaceGlass: "#0B1323",
-  text: "#E2E8F0",
-  textPrimary: "#F8FBFF",
-  textSecondary: "#C7D6F3",
-  textMuted: "#8EA6C8",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
-  accentSoft: "rgba(168,85,247,0.18)",
-  purple: "#A855F7",
-  blue: "#3B82F6",
-  blueSoft: "rgba(59,130,246,0.18)",
-  blueGlow: "#60A5FA",
+  bg: MOONRAKERS_PALETTE.background,
+  bgDeep: MOONRAKERS_PALETTE.deep,
+  card: `${MOONRAKERS_PALETTE.surface}EB`,
+  cardAlt: `${MOONRAKERS_PALETTE.raised}F2`,
+  surface: MOONRAKERS_PALETTE.surface,
+  surfaceAlt: MOONRAKERS_PALETTE.raised,
+  surfaceGlass: MOONRAKERS_PALETTE.surface,
+  text: MOONRAKERS_PALETTE.secondaryText,
+  textPrimary: MOONRAKERS_PALETTE.text,
+  textSecondary: MOONRAKERS_PALETTE.secondaryText,
+  textMuted: MOONRAKERS_PALETTE.mutedText,
+  sub: MOONRAKERS_PALETTE.mutedText,
+  muted: MOONRAKERS_PALETTE.mutedText,
+  accent: MOONRAKERS_PALETTE.accent,
+  accentSoft: `${MOONRAKERS_PALETTE.accent}2E`,
+  purple: PLAYER_COLOR_ACCENTS.purple,
+  blue: PLAYER_COLOR_ACCENTS.blue,
+  blueSoft: `${PLAYER_COLOR_ACCENTS.blue}2E`,
+  blueGlow: MOONRAKERS_PALETTE.accent,
   green: "#22C55E",
   greenSoft: "rgba(34,197,94,0.16)",
   success: "#22C55E",
@@ -147,7 +111,7 @@ export const COLORS = {
   cyan: "#67E8F9",
   border: "rgba(255,255,255,0.08)",
   borderSoft: "rgba(148,163,184,0.18)",
-  borderStrong: "rgba(139,92,246,0.36)",
+  borderStrong: `${MOONRAKERS_PALETTE.alloy}5C`,
   whiteSoft: "rgba(255,255,255,0.06)",
   input: "rgba(255,255,255,0.045)",
 } as const;

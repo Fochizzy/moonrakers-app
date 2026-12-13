@@ -27,7 +27,7 @@ import { buildPlayerCardEloMap, resolvePlayerCardElo } from "@/utils/playerCardE
 import DefinitionTermText from "@/components/ui/DefinitionTermText";
 import ScreenBackground from "@/components/ui/ScreenBackground";
 import Text from "@/components/ui/Text";
-import { getPlayerCardSourceByArtIndex } from "@/utils/playerCardAssets";
+import { resolvePlayerIconArtwork } from "@/utils/playerPortraits";
 
 type PlayerStats = {
   prestige?: number;
@@ -138,62 +138,22 @@ function buildChartGhostButton(disabled = false): ViewStyle {
   };
 }
 
-function getColorColumn(color?: string) {
-  switch ((color ?? "").toLowerCase()) {
-    case "blue":
-      return 0;
-    case "green":
-      return 1;
-    case "purple":
-      return 2;
-    case "orange":
-      return 3;
-    case "yellow":
-      return 4;
-    default:
-      return 2;
-  }
-}
-
-function buildCardArtIndex(color?: string, seed = 0) {
-  const column = getColorColumn(color);
-  const row = Math.abs(seed) % 6;
-  return row * 5 + column;
-}
-
-function resolveRenderableCardArtIndex(player?: Player | null) {
-  return typeof player?.assignedCardArtIndex === "number" &&
-    Number.isFinite(player.assignedCardArtIndex)
-    ? player.assignedCardArtIndex
-    : typeof player?.artIndex === "number" &&
-        Number.isFinite(player.artIndex)
-      ? player.artIndex
-      : typeof player?.id === "string" || typeof player?.id === "number"
-        ? buildCardArtIndex(
-            player?.color,
-            Number(String(player?.id).replace(/\D/g, "").slice(-3) || 0)
-          )
-        : buildCardArtIndex(player?.color, 0);
-}
-
-function CropCardArt({
-  artIndex,
+function PlayerPortrait({
+  player,
   width,
   height,
 }: {
-  artIndex: number;
+  player?: Player | null;
   width: number;
   height: number;
 }) {
-  const source = getPlayerCardSourceByArtIndex(artIndex);
+  const { source } = resolvePlayerIconArtwork(player);
 
   return (
     <View style={[styles.cropWindow, { width, height }]}>
-      <Image
-        source={source}
-        resizeMode="cover"
-        style={styles.cropImage}
-      />
+      {source ? (
+        <Image source={source} resizeMode="cover" style={styles.cropImage} accessible={false} />
+      ) : null}
     </View>
   );
 }
@@ -205,8 +165,6 @@ function SmallPlayerArt({
   player: Player;
   size?: number;
 }) {
-  const artIndex = resolveRenderableCardArtIndex(player);
-
   return (
     <View
       style={[
@@ -217,8 +175,8 @@ function SmallPlayerArt({
         },
       ]}
     >
-      <CropCardArt
-        artIndex={artIndex}
+      <PlayerPortrait
+        player={player}
         width={size}
         height={Math.round(size * 1.44)}
       />
@@ -490,21 +448,22 @@ export function PlayerCard({
   const router = useRouter();
   const scale = useSharedValue(1);
   const safePlayer = player ?? null;
+  const portraitColor = resolvePlayerIconArtwork(safePlayer).color;
 
   const anim = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
 
   const palette = useMemo(() => {
-    const raw = getPlayerColors?.(safePlayer?.color);
+    const raw = getPlayerColors(portraitColor ?? safePlayer?.color);
 
     return {
-      base: safeString(raw?.base, "#8B5CF6"),
-      text: safeString(raw?.text, "#F8FAFC"),
-      border: safeString(raw?.border, "rgba(148,163,184,0.16)"),
-      muted: safeString(raw?.subtext, "#94A3B8"),
+      base: raw.base,
+      text: raw.text,
+      border: raw.border,
+      muted: raw.subtext,
     };
-  }, [safePlayer?.color]);
+  }, [portraitColor, safePlayer?.color]);
 
   const accent = palette.base;
   const eloRaw = Number(safePlayer?.elo);
@@ -558,8 +517,6 @@ export function PlayerCard({
   const displayName = safeString(identity.displayName, "Unknown Player");
   const subtitle = safeString(identity.subtitle, "No player data");
   const featuredStats = `${resolved.gamesPlayed} Games • ${resolved.wins} Wins • ${winRate}% WR`;
-
-  const artIndex = resolveRenderableCardArtIndex(safePlayer);
 
   const openPlayerProfile = () => {
     if (!safePlayer?.id) return;
@@ -698,7 +655,7 @@ export function PlayerCard({
 
             <View style={styles.heroArtWrap}>
               <View style={styles.heroArtFrame}>
-                <CropCardArt artIndex={artIndex} width={86} height={124} />
+                <PlayerPortrait player={safePlayer} width={86} height={124} />
                 <View style={styles.heroArtDim} />
                 <View style={styles.heroInitialWrap}>
                   <Text style={styles.heroInitialText}>

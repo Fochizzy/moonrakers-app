@@ -12,7 +12,7 @@ import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import ChartStage from "@/components/charts/ChartStage";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
 type Segment = {
@@ -192,9 +192,8 @@ function buildLegendFromRows(rows: StackedRow[]) {
 }
 
 function resolvePlayerColor(row: StackedRow, players: PlayerLike[]) {
-  if (row.color) return normalizeAccentColor(row.color);
-  const matched = players.find((player) => String(player.id) === String(row.id));
-  return normalizeAccentColor(matched?.color);
+  const color = row.color || players.find((player) => String(player.id) === String(row.id))?.color;
+  return getKnownPlayerAccent(color) ?? normalizeAccentColor(color);
 }
 
 function buildChartWidth(deviceWidth: number) {
@@ -303,7 +302,7 @@ function StackedBarChart({
     () =>
       players.map((player, index) => ({
         ...player,
-        color: normalizeAccentColor(player.color, index),
+        color: getKnownPlayerAccent(player.color) ?? normalizeAccentColor(player.color, index),
       })),
     [players]
   );

@@ -164,13 +164,6 @@ export default function HomeScreen() {
   const startGlowScale = useRef(new Animated.Value(0.98)).current;
   const removePulse = useRef(new Animated.Value(1)).current;
 
-  const openBridgeDestination = (card: HubCard) => {
-    if (card.key === "players" && selectedPlayers.length > 0) {
-      openFullProfileFromHubs();
-      return;
-    }
-    router.push(card.route);
-  };
   const dockPulse = useRef(new Animated.Value(1)).current;
   const dockGlowOpacity = useRef(new Animated.Value(0)).current;
 
@@ -835,15 +828,6 @@ export default function HomeScreen() {
     router.push(buildPlayerProfileRoute(player.id));
   };
 
-  const openFullProfileFromHubs = () => {
-    const focusPlayer =
-      rankedPlayers.find((player) => player.id === signedInPlayerId) ??
-      selectedPlayers[0] ??
-      rankedPlayers[0];
-    if (!focusPlayer?.id) return;
-    router.push(buildPlayerProfileRoute(focusPlayer.id));
-  };
-
   const handleSignOut = async () => {
     await runSignOutFlow({
       setPasswordRecoveryPending,
@@ -1257,7 +1241,7 @@ export default function HomeScreen() {
           <View style={styles.hubsPanel}>
             {bridgeRows.map((row, rowIndex) => (
               <View key={`hub-row-${rowIndex}`} style={styles.hubGridRow}>
-                {row.map((card, columnIndex) => (
+                {row.map((card) => (
                   <HubTileCard
                     key={card.key}
                     title={card.title}
@@ -1265,13 +1249,8 @@ export default function HomeScreen() {
                     emphasis={bridgeDestinations.length > 4 ? "default" : "large"}
                     iconKey={card.iconKey ?? null}
                     layout={card.layout ?? (card.iconKey ? "graphic" : "text")}
-                    tint={
-                      (rowIndex * 2 + columnIndex) % 2 === 0
-                        ? "rgba(96,165,250,0.16)"
-                        : "rgba(168,85,247,0.14)"
-                    }
                     style={[styles.hubTileBase, styles.hubTile]}
-                    onPress={() => openBridgeDestination(card)}
+                    href={card.route}
                   />
                 ))}
               </View>

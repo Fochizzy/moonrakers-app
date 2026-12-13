@@ -8,6 +8,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { SignOutForm } from "@/components/auth/SignOutForm";
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 
 export type DashboardPlayerOption = {
   id: string;
@@ -15,6 +16,7 @@ export type DashboardPlayerOption = {
 };
 
 type DashboardTopbarProps = {
+  assignedCardArtIndex?: number | null;
   favoriteColor: string | null;
   playerOptions: DashboardPlayerOption[];
   profileName: string;
@@ -22,6 +24,7 @@ type DashboardTopbarProps = {
 };
 
 export function DashboardTopbar({
+  assignedCardArtIndex,
   favoriteColor,
   playerOptions,
   profileName,
@@ -33,7 +36,6 @@ export function DashboardTopbar({
   const [playerSearch, setPlayerSearch] = useState("");
   const [isFocusPending, startFocusTransition] = useTransition();
   const deferredPlayerSearch = useDeferredValue(playerSearch);
-  const profileAccent = favoriteColor?.trim() || "var(--gold)";
   const requestedFocusPlayerId =
     searchParams?.get("focusPlayerId")?.trim() || signedInPlayerId;
   const selectedOption =
@@ -83,15 +85,15 @@ export function DashboardTopbar({
   return (
     <header className="topbar">
       <div className="topbar__identity">
-        <span
-          aria-hidden="true"
-          className="chip__dot"
-          style={{
-            background: profileAccent,
-            boxShadow: `0 0 12px ${profileAccent}`,
-            width: "0.6rem",
-            height: "0.6rem",
+        <PlayerAvatar
+          eager
+          player={{
+            id: signedInPlayerId,
+            name: profileName,
+            color: favoriteColor,
+            assignedCardArtIndex,
           }}
+          size={32}
         />
         <span className="stat__label">Active pilot</span>
         <span className="topbar__name">{profileName}</span>

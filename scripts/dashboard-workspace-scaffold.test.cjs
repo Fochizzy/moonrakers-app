@@ -87,6 +87,9 @@ assert.equal(
 const layoutText = readText(path.join("apps", "dashboard", "src", "app", "layout.tsx"));
 // The product is "Moonraker's Analytics"; "Moonrakers" alone is the board game.
 assert.match(layoutText, /Moonraker’s Analytics/);
+assert.match(layoutText, /"--accent":\s*MOONRAKERS_PALETTE\.accent/);
+assert.match(layoutText, /"--blue":\s*PLAYER_COLOR_ACCENTS\.blue/);
+assert.match(layoutText, /style=\{paletteStyle\}/);
 
 // The scaffold held /launchpad only until the protected home route existed.
 // Now that `(dashboard)/page.tsx` owns `/`, shipping the scaffold alongside it
@@ -112,16 +115,6 @@ assert.equal(
 );
 
 const globalsCss = readText(path.join("apps", "dashboard", "src", "app", "globals.css"));
-assert.match(
-  globalsCss,
-  /--accent:\s*#A855F7/i,
-  "expected globals.css to keep the app primary accent color",
-);
-assert.match(
-  globalsCss,
-  /--blue:\s*#3B82F6/i,
-  "expected globals.css to keep the app comparison accent color",
-);
 assert.match(
   globalsCss,
   /--green:\s*#22C55E/i,

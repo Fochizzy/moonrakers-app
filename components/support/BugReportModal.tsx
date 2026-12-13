@@ -16,6 +16,7 @@ import {
   submitBugReport,
 } from '@/lib/support/submitBugReport';
 import { COLORS } from '@/utils/colors';
+import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
 
 type BugReportModalProps = {
   appVersion?: string | null;
@@ -157,7 +158,7 @@ export default function BugReportModal({
                     ]}
                   >
                     {sending ? (
-                      <ActivityIndicator color={COLORS.textPrimary} size="small" />
+                      <ActivityIndicator color={MOONRAKERS_PALETTE.onAccent} size="small" />
                     ) : (
                       <Text style={styles.buttonPrimaryText}>Submit</Text>
                     )}
@@ -242,11 +243,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   buttonPrimary: {
-    borderColor: 'rgba(168,85,247,0.55)',
+    borderColor: COLORS.accent,
     backgroundColor: COLORS.accent,
   },
   buttonPrimaryText: {
-    color: '#FFFFFF',
+    color: MOONRAKERS_PALETTE.onAccent,
     fontSize: 15,
     fontWeight: '700',
   },

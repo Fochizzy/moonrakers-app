@@ -7,6 +7,7 @@ import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import type { RosterGroup, RosterPlayer } from "@/lib/data/loadPlayerRoster";
 import { formatCount, formatRating, formatRecord } from "@/lib/formatNumber";
 import { playerAccent } from "@/lib/playerColor";
@@ -127,7 +128,10 @@ export function PlayerDirectoryView({
                       gap: "0.5rem",
                     }}
                   >
-                    <span className="tile__title">{player.name}</span>
+                    <span className="player-name-row">
+                      <PlayerAvatar player={player} />
+                      <span className="tile__title">{player.name}</span>
+                    </span>
                     {player.id === signedInPlayerId ? (
                       <span className="statline__label">You</span>
                     ) : null}

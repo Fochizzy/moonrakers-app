@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import ActionButton from "@/components/ui/ActionButton";
@@ -10,62 +10,63 @@ import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { useStore } from "@/store/useStore";
 import { getPlayersHubCards } from "@/utils/appHubs";
-import { APP_ROUTES } from "@/utils/appRoutes";
+import { buildHomeRoute, buildPlayerProfileRoute } from "@/utils/appRoutes";
+import { resolveCurrentPortraitAppearance } from "@/utils/playerPortraitCatalog";
+import { resolvePlayerIconArtwork } from "@/utils/playerPortraits";
 
 export default function PlayersScreen() {
   const router = useRouter();
   const cards = useMemo(() => getPlayersHubCards(), []);
   const players = useStore((state) => (Array.isArray(state?.players) ? state.players : []));
   const groups = useStore((state) => (Array.isArray(state?.groups) ? state.groups : []));
+  const authProfile = useStore((state) => state.authProfile);
+  const authUserId = useStore((state) => state.authSession?.user?.id);
+  const signedInPlayerId = authProfile?.id ?? authUserId;
+  const rosterPlayer = players.find((player) => player.id === signedInPlayerId);
+  const savedAppearance = resolveCurrentPortraitAppearance(rosterPlayer, {
+    color: authProfile?.favorite_color,
+    assignedCardArtIndex: authProfile?.assigned_card_art_index,
+  });
+  const playerArtwork = signedInPlayerId
+    ? resolvePlayerIconArtwork({ id: signedInPlayerId, ...savedAppearance }).source
+    : undefined;
 
   return (
     <PageShell preset="quiet" density="compact">
       <HeroCard
-        eyebrow="Players"
-        title="Roster"
+        title="Players"
         size="compact"
         variant="stat"
+        headerAction={
+          <ActionButton
+            title="Back to Hubs"
+            variant="secondary"
+            onPress={() => router.push(buildHomeRoute("hubs"))}
+          />
+        }
       >
         <View style={styles.heroMetaRow}>
           <MetricPill label="Players" value={players.length} />
           <MetricPill label="Groups" value={groups.length} />
-          <MetricPill label="Profiles" value={players.length > 0 ? "Ready" : "Empty"} />
         </View>
       </HeroCard>
 
-      <View style={styles.quickActionsRow}>
+      {signedInPlayerId ? (
         <ActionButton
-          title="Search player"
+          title="My Profile"
           variant="secondary"
-          style={styles.quickAction}
-          onPress={() => router.push(APP_ROUTES.playerDirectory)}
+          onPress={() => router.push(buildPlayerProfileRoute(signedInPlayerId))}
         />
-        <ActionButton
-          title="Add player"
-          variant="secondary"
-          style={styles.quickAction}
-          onPress={() => router.push(APP_ROUTES.roster)}
-        />
-      </View>
-
-      {players.length === 0 ? (
-        <SectionCard title="No roster yet">
-          <Pressable
-            onPress={() => router.push(APP_ROUTES.roster)}
-            style={({ pressed }) => [styles.primaryAction, pressed && styles.primaryActionPressed]}
-          >
-            <Text style={styles.primaryActionText}>Open roster</Text>
-          </Pressable>
-        </SectionCard>
       ) : null}
 
-      <SectionCard title="Surfaces">
+      <SectionCard>
         <View style={styles.grid}>
           {cards.map((card) => (
             <HubTileCard
               key={card.key}
               description={card.description}
               iconKey={card.iconKey ?? null}
+              artwork={card.key === "cards" ? playerArtwork : undefined}
               layout={card.key === "cards" ? "graphic-horizontal" : card.iconKey ? "graphic" : "text"}
               title={card.title}
               badge={card.bestFor}
@@ -73,7 +74,7 @@ export default function PlayersScreen() {
                 card.iconKey ? styles.surfaceTileGraphic : styles.surfaceTileText,
                 card.key === "cards" ? styles.surfaceTileWide : null,
               ]}
-              onPress={() => router.push(card.route)}
+              href={card.route}
             />
           ))}
         </View>
@@ -103,13 +104,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 10,
   },
-  quickActionsRow: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  quickAction: {
-    flex: 1,
-  },
   metricPill: {
     minWidth: 94,
     borderRadius: 14,
@@ -119,25 +113,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     gap: 4,
-  },
-  primaryAction: {
-    minHeight: 44,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(96,165,250,0.18)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.45)",
-  },
-  primaryActionPressed: {
-    transform: [{ scale: 0.985 }],
-  },
-  primaryActionText: {
-    color: "#EAF2FF",
-    fontSize: 13,
-    fontWeight: "800",
   },
   grid: {
     flexDirection: "row",

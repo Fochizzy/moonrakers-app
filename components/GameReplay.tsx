@@ -7,6 +7,8 @@ import {
   buildReplayAssistLedger,
   groupReplayAssistLedgerByHelper,
 } from '@/utils/replayAssists';
+import { getKnownPlayerAccent } from '@/utils/playerColor';
+import { withAlpha } from '@/utils/gameScreenTheme';
 import ChartShell from './charts/ChartShell';
 
 type ReplayPlayer = {
@@ -68,52 +70,14 @@ function getTotalPrestige(s?: SnapshotEntry) {
 }
 
 function getPlayerTheme(color?: string): PlayerCardTheme {
-  switch ((color ?? '').trim().toLowerCase()) {
-    case 'green':
-      return {
-        accent: '#22c55e',
-        tint: 'rgba(34, 197, 94, 0.12)',
-        border: 'rgba(34, 197, 94, 0.28)',
-        glow: 'rgba(34, 197, 94, 0.18)',
-      };
-    case 'purple':
-    case 'violet':
-      return {
-        accent: '#a855f7',
-        tint: 'rgba(168, 85, 247, 0.12)',
-        border: 'rgba(168, 85, 247, 0.28)',
-        glow: 'rgba(168, 85, 247, 0.18)',
-      };
-    case 'blue':
-      return {
-        accent: '#3b82f6',
-        tint: 'rgba(59, 130, 246, 0.12)',
-        border: 'rgba(59, 130, 246, 0.28)',
-        glow: 'rgba(59, 130, 246, 0.18)',
-      };
-    case 'orange':
-      return {
-        accent: '#f97316',
-        tint: 'rgba(249, 115, 22, 0.12)',
-        border: 'rgba(249, 115, 22, 0.28)',
-        glow: 'rgba(249, 115, 22, 0.18)',
-      };
-    case 'yellow':
-    case 'gold':
-      return {
-        accent: '#eab308',
-        tint: 'rgba(234, 179, 8, 0.12)',
-        border: 'rgba(234, 179, 8, 0.28)',
-        glow: 'rgba(234, 179, 8, 0.18)',
-      };
-    default:
-      return {
-        accent: '#94a3b8',
-        tint: 'rgba(148, 163, 184, 0.12)',
-        border: 'rgba(148, 163, 184, 0.22)',
-        glow: 'rgba(148, 163, 184, 0.16)',
-      };
-  }
+  const crewAccent = getKnownPlayerAccent(color);
+  const accent = crewAccent ?? '#94a3b8';
+  return {
+    accent,
+    tint: withAlpha(accent, 0.12),
+    border: withAlpha(accent, crewAccent ? 0.28 : 0.22),
+    glow: withAlpha(accent, crewAccent ? 0.18 : 0.16),
+  };
 }
 
 function formatDelta(value: number) {

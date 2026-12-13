@@ -23,8 +23,8 @@ assert.match(
 
 assert.match(
   source,
-  /\{!headToHeadMissionActive \? <Text style=\{styles\.sectionTitle\}>Direct Prestige<\/Text> : null\}/,
-  "expected the Direct Prestige heading to disappear once a head-to-head mission is picked",
+  /\{!headToHeadMissionActive \?\s*<Text style=\{styles\.sectionTitle\}>Direct Prestige<\/Text>\s*: null\}/,
+  "expected the text-only Direct Prestige heading to disappear once a head-to-head mission is picked",
 );
 
 assert.match(

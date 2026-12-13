@@ -23,6 +23,7 @@ export default async function DashboardLayout({
       </div>
       <div className="dashboard-main">
         <DashboardTopbar
+          assignedCardArtIndex={profile?.assigned_card_art_index ?? null}
           favoriteColor={profile?.favorite_color ?? null}
           playerOptions={playerOptions}
           profileName={profileName}

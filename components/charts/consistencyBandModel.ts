@@ -1,5 +1,5 @@
 import { getChartMetricValueOrNull } from "@/utils/chartMetricValue";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import type { SnapshotPoint, StorePlayer } from "@/utils/charts";
 
@@ -47,7 +47,7 @@ function playerName(player?: SimplePlayer | null) {
 
 function playerColor(player?: SimplePlayer | null, index = 0) {
   const color = String(player?.color || "").trim();
-  if (/^#|^rgb|^hsl/i.test(color)) return color;
+  if (/^#|^rgb|^hsl/i.test(color)) return getKnownPlayerAccent(color) ?? color;
   if (color) {
     return getPlayerAccentColor(resolveStoredPlayerColor(color, index));
   }

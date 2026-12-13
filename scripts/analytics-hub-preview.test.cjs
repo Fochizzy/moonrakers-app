@@ -12,18 +12,19 @@ function assertMatch(source, pattern, label) {
 }
 
 const analyticsSource = read(path.join("app", "analytics.tsx"));
+const artworkSource = read(path.join("components", "ui", "ArtworkButtonIcon.tsx"));
 const appHubsSource = read(path.join("utils", "appHubs.ts"));
 
 assertMatch(
   analyticsSource,
-  /APP_ICONS/,
-  "APP_ICONS usage on the analytics hub cards"
+  /iconKey=\{card\.iconKey\}/,
+  "the analytics tile forwards its photographed artwork"
 );
 
 assertMatch(
-  analyticsSource,
-  /function CroppedHubIcon\(/,
-  "cropped analytics poster helper"
+  artworkSource,
+  /source=\{artwork \?\? APP_ICONS\[iconKey\]\}/,
+  "the shared icon face renders the photo from the artwork registry"
 );
 
 assertMatch(
@@ -52,14 +53,14 @@ assertMatch(
 
 assertMatch(
   appHubsSource,
-  /key:\s*"insights"[\s\S]*?iconKey:\s*"thruster"/,
-  "insights card thruster artwork swap"
+  /key:\s*"insights"[^}]*iconKey:\s*"ships"/,
+  "fleet artwork on the Insights card"
 );
 
 assertMatch(
   appHubsSource,
-  /key:\s*"directory"[\s\S]*?iconKey:\s*"billBendo"/,
-  "profiles card Bill_Bendo artwork swap"
+  /key:\s*"directory"[\s\S]*?iconKey:\s*"profile"/,
+  "holographic portrait on the Player Directory card"
 );
 
 console.log("analytics-hub-preview.test.cjs passed");

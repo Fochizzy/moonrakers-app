@@ -114,8 +114,11 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   );
   assert.deepEqual(
     analyticsCards.map((card) => card.iconKey),
-    ["compare", "charts", "statistics", "elo", "history", "ships"]
+    ["compare", "charts", "statistics", "elo", "missionHub", "ships"]
   );
+  assert.deepEqual(analyticsCards.map((card) => card.title), [
+    "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Performance Insights",
+  ]);
 
   const playersHubCards = getPlayersHubCards();
   assert.deepEqual(
@@ -126,6 +129,11 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
       APP_ROUTES.playerCards,
     ]
   );
+  assert.deepEqual(
+    playersHubCards.map((card) => card.iconKey),
+    ["addRemoves", "profile", "playerCard"]
+  );
+  assert.deepEqual(playersHubCards.map((card) => card.title), ["Account & Groups", "Player Directory", "Player Cards"]);
 
   const bridgeCards = getBridgeDestinations();
   assert.deepEqual(
@@ -134,11 +142,11 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   );
   assert.deepEqual(
     bridgeCards.map((card) => card.iconKey),
-    ["miss", "shield", "orangePerson", "thruster", "moneyHub"]
+    ["history", "reactorCard", "shieldCard", "thrusterCard", "addRemoves"]
   );
   assert.equal(
     bridgeCards.find((card) => card.key === "players")?.title,
-    "Profile"
+    "Players"
   );
   assert.equal(
     bridgeCards.find((card) => card.key === "analytics")?.route,
@@ -147,7 +155,7 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   assert.equal(
     bridgeCards.find((card) => card.key === "profile-management")?.fullWidth,
     true,
-    "Expected Manage Users/Groups to use the final full-width row"
+    "Expected Account & Groups to use the final full-width row"
   );
 });
 

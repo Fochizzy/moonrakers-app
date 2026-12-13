@@ -163,14 +163,14 @@ describe("LineHistoryPanel with uneven attendance", () => {
     expect(captured.lines.every((line) => line.connectNulls === false)).toBe(true);
 
     // Astra: games 1-3, gap, game 5. Comet: game 1, gap, games 3-5.
-    expect(subpathCount(curveFor(view.container, ASTRA.color))).toBe(2);
-    expect(subpathCount(curveFor(view.container, COMET.color))).toBe(2);
-    expect(dotCount(view.container, ASTRA.color)).toBe(4);
-    expect(dotCount(view.container, COMET.color)).toBe(4);
+    expect(subpathCount(curveFor(view.container, "#00C5FF"))).toBe(2);
+    expect(subpathCount(curveFor(view.container, "#93B241"))).toBe(2);
+    expect(dotCount(view.container, "#00C5FF")).toBe(4);
+    expect(dotCount(view.container, "#93B241")).toBe(4);
 
     // The guest is a single point: one subpath, one dot, no line to 0.
-    expect(subpathCount(curveFor(view.container, GUEST.color))).toBe(1);
-    expect(dotCount(view.container, GUEST.color)).toBe(1);
+    expect(subpathCount(curveFor(view.container, "#FE8E3E"))).toBe(1);
+    expect(dotCount(view.container, "#FE8E3E")).toBe(1);
   });
 
   it("leaves a player who missed the game out of that game's tooltip", () => {

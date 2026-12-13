@@ -2,7 +2,7 @@
 // the games (snapshots) they played. Kept free of React so it can be tested
 // by running it.
 import { getAssistEfficiency, getDirectEfficiency } from "@/engine/gameEngine";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
 export type ChartDatum = {
@@ -69,7 +69,7 @@ function normalizePlayerName(player: Player, index: number): string {
 function normalizeColor(color?: string, index = 0): string {
   const raw = String(color ?? "").trim();
   if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-    return raw;
+    return getKnownPlayerAccent(raw) ?? raw;
   }
 
   if (raw) {
