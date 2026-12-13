@@ -349,6 +349,7 @@ const styles = StyleSheet.create({
   toggle: {
     minHeight: 44,
     minWidth: 44,
+    maxWidth: 144,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -360,6 +361,7 @@ const styles = StyleSheet.create({
   },
   toggleText: {
     color: themeColors.text.secondary,
+    textAlign: "center",
     fontWeight: "800",
     fontSize: 12,
   },

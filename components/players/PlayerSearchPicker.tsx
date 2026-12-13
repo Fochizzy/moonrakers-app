@@ -284,6 +284,7 @@ const styles = StyleSheet.create({
   railItem: {
     minHeight: 44,
     minWidth: 44,
+    maxWidth: 188,
     paddingHorizontal: 8,
     justifyContent: "center",
   },
@@ -297,6 +298,7 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   railLabel: {
+    flexShrink: 1,
     color: COLORS.sub,
     fontSize: 12,
     fontWeight: "700",

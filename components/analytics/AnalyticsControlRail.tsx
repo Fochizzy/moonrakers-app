@@ -95,7 +95,6 @@ export default function AnalyticsControlRail({
                 ]}
               >
                 <Text
-                  numberOfLines={tabVariant === "stacked" ? 3 : 1}
                   style={[
                     styles.tabButtonText,
                     active && styles.tabButtonTextActive,
@@ -184,6 +183,7 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     minWidth: 0,
+    maxWidth: 200,
     flexGrow: 1,
     flexBasis: "auto",
     alignItems: "center",
@@ -197,6 +197,7 @@ const styles = StyleSheet.create({
     flexBasis: "auto",
     flexGrow: 0,
     alignSelf: "stretch",
+    maxWidth: "100%",
     alignItems: "flex-start",
     justifyContent: "center",
     paddingHorizontal: 10,
@@ -209,6 +210,7 @@ const styles = StyleSheet.create({
   tabButtonText: {
     color: themePalette.slate[200],
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,

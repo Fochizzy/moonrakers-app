@@ -96,7 +96,7 @@ export default function ActionButton({
 }: ActionButtonProps) {
   const theme = useTheme();
   const tone = disabled ? DISABLED_TONE : getTone(variant);
-  const underlined = variant === "secondary" || variant === "ghost";
+  const underlined = !icon && (variant === "secondary" || variant === "ghost");
   const [focused, setFocused] = useState(false);
 
   return (

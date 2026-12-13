@@ -466,7 +466,6 @@ button:active {
 }
 
 .segmented__item,
-.swatch,
 .preview-nav__item,
 .preview-chip-button,
 .sidebar__link,
@@ -477,11 +476,17 @@ button:active {
   display: inline-flex;
   align-items: center;
   min-block-size: 2.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
   font-family: inherit;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  white-space: normal;
   cursor: pointer;
 }
 
@@ -490,11 +495,9 @@ button:active {
   color: var(--sub);
   font-size: var(--t-sm);
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .segmented__item:hover,
-.swatch:hover,
 .preview-nav__item:hover,
 .preview-chip-button:hover,
 .sidebar__link:hover,
@@ -504,7 +507,6 @@ button:active {
 }
 
 .segmented__item[aria-pressed="true"],
-.swatch[aria-pressed="true"],
 .preview-nav__item[aria-current="true"],
 .preview-chip-button[aria-pressed="true"],
 .sidebar__link[aria-current="page"],
@@ -1061,13 +1063,19 @@ a.tile:hover {
 }
 
 .swatch {
+  display: inline-flex;
+  align-items: center;
   gap: 0.4rem;
-  padding: 0.35rem 0.6rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--level-1);
   color: var(--sub);
+  font-family: inherit;
   font-size: var(--t-sm);
-  font-weight: 700;
+  font-weight: 600;
   text-transform: capitalize;
-  --control-accent: var(--swatch, var(--accent));
+  cursor: pointer;
 }
 
 .swatch__dot {
@@ -1075,6 +1083,12 @@ a.tile:hover {
   height: 0.75rem;
   border-radius: var(--r-pill);
   background: var(--swatch, var(--blue));
+}
+
+.swatch--active {
+  border-color: var(--swatch, var(--accent));
+  background: var(--level-3);
+  color: var(--text-strong);
 }
 
 /* -------------------------------------------------------------- sidebar -- */

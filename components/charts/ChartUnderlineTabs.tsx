@@ -91,9 +91,6 @@ function ChartUnderlineTabButton({
       ]}
     >
       <Text
-        numberOfLines={fill ? 1 : undefined}
-        adjustsFontSizeToFit={fill}
-        minimumFontScale={0.75}
         style={[
           styles.tabText,
           (active || isAction) && styles.tabTextActive,
@@ -120,7 +117,9 @@ const styles = StyleSheet.create({
   tabButton: {
     minHeight: 44,
     minWidth: 0,
+    maxWidth: "100%",
     paddingHorizontal: 4,
+    paddingVertical: 5,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
     flexDirection: "row",
@@ -134,6 +133,7 @@ const styles = StyleSheet.create({
   tabText: {
     color: CHART_COLORS.sub,
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: "800",
     flexShrink: 1,
     textAlign: "center",

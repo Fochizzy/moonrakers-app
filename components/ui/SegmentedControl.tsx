@@ -3,6 +3,7 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
@@ -28,6 +29,8 @@ export default function SegmentedControl<T extends string>({
   value,
 }: SegmentedControlProps<T>) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const compact = width <= 360;
   const [focused, setFocused] = useState<T | null>(null);
 
   return (
@@ -68,10 +71,12 @@ export default function SegmentedControl<T extends string>({
           >
             <Text
               variant="utilityLabel"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
               style={{
+                width: "100%",
+                fontSize: compact ? 11 : 12,
+                lineHeight: compact ? 15 : 16,
+                letterSpacing: 0,
+                textTransform: "none",
                 color: selected
                   ? theme.colors.text.primary
                   : theme.colors.text.secondary,
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
     marginBottom: -1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingVertical: 8,
   },
 });

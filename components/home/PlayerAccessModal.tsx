@@ -68,6 +68,7 @@ export default function PlayerAccessModal({
   onCreateGuest,
   onVerify,
 }: Props) {
+  const [closeFocused, setCloseFocused] = useState(false);
   const [query, setQuery] = useState("");
   const [username, setUsername] = useState("");
   const [passcode, setPasscode] = useState("");
@@ -147,7 +148,20 @@ export default function PlayerAccessModal({
               </Text>
               <Text style={styles.title}>{title}</Text>
             </View>
-            <ActionButton title="Close" variant="ghost" onPress={onClose} />
+            <Pressable
+              onPress={onClose}
+              onFocus={() => setCloseFocused(true)}
+              onBlur={() => setCloseFocused(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              style={({ pressed }) => [
+                styles.closeButton,
+                closeFocused && styles.closeButtonFocused,
+                pressed && styles.closeButtonPressed,
+              ]}
+            >
+              <Text style={styles.closeText}>×</Text>
+            </Pressable>
           </View>
 
           {isPicker ? (
@@ -366,6 +380,24 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   title: { color: themePalette.white, fontSize: 24, fontWeight: "800" },
+  closeButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+  closeButtonFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
+  closeButtonPressed: {
+    backgroundColor: "rgba(255,255,255,0.14)",
+  },
+  closeText: { color: themePalette.slate[100], fontSize: 30, lineHeight: 38 },
   input: {
     minHeight: 48,
     borderRadius: 15,

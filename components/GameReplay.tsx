@@ -697,9 +697,11 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     minHeight: 52,
-    paddingHorizontal: 2,
-    borderBottomWidth: 2,
-    borderBottomColor: themeColors.accent.secondary,
+    paddingHorizontal: 3,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: ui.borderStrong,
+    backgroundColor: ui.panelRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -713,7 +715,6 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }],
   },
   navButtonDisabled: {
-    borderBottomColor: 'transparent',
     opacity: 0.62,
   },
   navButtonText: {

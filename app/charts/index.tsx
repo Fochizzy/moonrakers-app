@@ -388,7 +388,6 @@ function ChartCard({
                 styles.chartCardTitle,
                 active && { color: toneStyle.value },
               ]}
-              numberOfLines={1}
             >
               {chart.title}
             </Text>

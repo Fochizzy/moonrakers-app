@@ -235,9 +235,6 @@ function HistoryTab({
       aria-selected={active}
     >
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.82}
         style={[styles.historyTabText, active && styles.historyTabTextActive]}
       >
         {label}
@@ -1024,6 +1021,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   historyTabText: {
+    flexShrink: 1,
     color: COLORS.sub,
     fontSize: 12,
     fontWeight: '800',

@@ -73,7 +73,10 @@ export default function ProfileAppearancePicker({
               accessibilityState={{ checked: selected }}
               style={({ pressed }) => [
                 styles.colorOption,
-                selected && { borderBottomColor: colorAccent },
+                {
+                  borderColor: selected ? `${colorAccent}AA` : `${colorAccent}40`,
+                  backgroundColor: selected ? `${colorAccent}18` : `${colorAccent}10`,
+                },
                 focusedColor === color && styles.colorOptionFocused,
                 pressed && styles.pressed,
               ]}
@@ -194,12 +197,12 @@ const styles = StyleSheet.create({
   },
   colorOption: {
     minHeight: 44,
-    paddingHorizontal: 8,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   colorOptionFocused: {
     outlineColor: themeColors.text.secondary,

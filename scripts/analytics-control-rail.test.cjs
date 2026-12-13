@@ -32,10 +32,10 @@ assert.match(
   "expected AnalyticsControlRail to prefer short tab labels when a route provides them",
 );
 
-assert.match(
+assert.doesNotMatch(
   railSource,
-  /numberOfLines=\{tabVariant === "stacked" \? 3 : 1\}/,
-  "expected stacked analytics rails to allow up to three lines for narrow labels"
+  /numberOfLines|ellipsizeMode/,
+  "analytics rail labels must wrap without ellipses"
 );
 
 assert.match(

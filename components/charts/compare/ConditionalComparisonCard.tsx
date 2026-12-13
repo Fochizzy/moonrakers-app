@@ -72,7 +72,7 @@ function QuickSelectTab({ label, color, active, multiple = false, onPress }: Qui
             active && styles.selectorDotActive,
           ]}
         />
-        <Text style={[styles.quickSelectText, active && styles.quickSelectTextActive]} numberOfLines={1}>
+        <Text style={[styles.quickSelectText, active && styles.quickSelectTextActive]}>
           {label}
         </Text>
       </View>
@@ -764,6 +764,7 @@ const styles = StyleSheet.create({
   },
   quickSelectTab: {
     minWidth: 112,
+    maxWidth: 170,
     paddingBottom: 2,
   },
   quickSelectTabFocused: {
@@ -772,6 +773,7 @@ const styles = StyleSheet.create({
   quickSelectTabBody: {
     minHeight: 40,
     paddingHorizontal: 2,
+    paddingVertical: 3,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -779,6 +781,7 @@ const styles = StyleSheet.create({
   quickSelectText: {
     color: themeColors.text.subtle,
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: '800',
     flexShrink: 1,
   },
