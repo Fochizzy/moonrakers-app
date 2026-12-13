@@ -227,7 +227,13 @@ function HistoryTab({
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.historyTab} onPress={onPress}>
+    <Pressable
+      style={styles.historyTab}
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      aria-selected={active}
+    >
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -676,7 +682,7 @@ export default function HistoryScreen() {
           </View>
 
           <Text style={styles.archiveControlLabel}>Filter</Text>
-          <View style={styles.historyTabRail}>
+          <View style={styles.historyTabRail} accessibilityRole="tablist" accessibilityLabel="Games to show">
           <HistoryTab
             label="All"
             active={historyFilter === 'all'}
@@ -701,10 +707,15 @@ export default function HistoryScreen() {
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.underlineSelectorRow}
+              accessibilityRole="tablist"
+              accessibilityLabel="Group"
             >
               <Pressable
                 style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                 onPress={() => setSelectedGroupName('all')}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: selectedGroupName === 'all' }}
+                aria-selected={selectedGroupName === 'all'}
               >
                 <Text
                   style={[
@@ -729,6 +740,9 @@ export default function HistoryScreen() {
                     key={groupName}
                     style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                     onPress={() => setSelectedGroupName(groupName)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    aria-selected={active}
                   >
                     <Text style={[styles.underlineTabText, active && styles.underlineTabTextActive]}>
                       {groupName}
@@ -744,7 +758,7 @@ export default function HistoryScreen() {
 
         <View style={styles.archiveControlGroup}>
           <Text style={styles.archiveControlLabel}>Sort By</Text>
-          <View style={styles.historyTabRail}>
+          <View style={styles.historyTabRail} accessibilityRole="tablist" accessibilityLabel="Sort games">
           <HistoryTab
             label="Newest"
             active={historySort === 'newest'}

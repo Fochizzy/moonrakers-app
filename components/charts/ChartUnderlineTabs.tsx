@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -15,11 +15,14 @@ export type ChartUnderlineTab = {
   label: string;
   badge?: string | null;
   kind?: "default" | "action";
+  accent?: string;
 };
 
 type Props = {
-  items: ChartUnderlineTab[];
-  activeKey: string;
+  items: readonly ChartUnderlineTab[];
+  activeKey?: string;
+  activeKeys?: readonly string[];
+  fill?: boolean;
   onChange: (key: string) => void;
   style?: StyleProp<ViewStyle>;
 };
@@ -27,58 +30,80 @@ type Props = {
 export default function ChartUnderlineTabs({
   items,
   activeKey,
+  activeKeys,
+  fill = false,
   onChange,
   style,
 }: Props) {
   if (!items.length) return null;
 
   return (
-    <View style={[styles.row, style]}>
-      {items.map((item) => {
-        const active = item.key === activeKey;
-        return (
-          <Pressable
-            key={item.key}
-            style={[
-              styles.tabButton,
-              item.kind === "action" && styles.tabButtonAction,
-            ]}
-            onPress={() => onChange(item.key)}
-          >
-            <View style={styles.tabLabelRow}>
-              <Text
-                style={[
-                  styles.tabText,
-                  item.kind === "action" && styles.tabTextAction,
-                  active && styles.tabTextActive,
-                ]}
-              >
-                {item.label}
-              </Text>
-              {item.badge ? (
-                <View style={[styles.tabBadge, active && styles.tabBadgeActive]}>
-                  <Text
-                    style={[
-                      styles.tabBadgeText,
-                      active && styles.tabBadgeTextActive,
-                    ]}
-                  >
-                    {item.badge}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <View
-              style={[
-                styles.tabLine,
-                item.kind === "action" && styles.tabLineAction,
-                active && styles.tabLineActive,
-              ]}
-            />
-          </Pressable>
-        );
-      })}
+    <View style={[styles.row, fill && styles.rowFill, style]}>
+      {items.map((item) => (
+        <ChartUnderlineTabButton
+          key={item.key}
+          item={item}
+          active={activeKeys?.includes(item.key) ?? item.key === activeKey}
+          multiple={Boolean(activeKeys)}
+          fill={fill}
+          onPress={() => onChange(item.key)}
+        />
+      ))}
     </View>
+  );
+}
+
+function ChartUnderlineTabButton({
+  item,
+  active,
+  multiple,
+  fill,
+  onPress,
+}: {
+  item: ChartUnderlineTab;
+  active: boolean;
+  multiple: boolean;
+  fill: boolean;
+  onPress: () => void;
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const isAction = item.kind === "action";
+  const accent = item.accent ?? CHART_COLORS.accent;
+
+  return (
+    <Pressable
+      accessibilityLabel={item.badge ? item.label + ", " + item.badge : item.label}
+      accessibilityRole={isAction ? "button" : multiple ? "checkbox" : "tab"}
+      accessibilityState={isAction ? undefined : multiple ? { checked: active } : { selected: active }}
+      aria-checked={multiple && !isAction ? active : undefined}
+      aria-selected={!multiple && !isAction ? active : undefined}
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      style={({ pressed }) => [
+        styles.tabButton,
+        fill && styles.tabButtonFill,
+        (active || isAction) && { borderBottomColor: active ? accent : withChartAlpha(accent, 0.65) },
+        (focused || hovered || pressed) && { backgroundColor: withChartAlpha(accent, focused ? 0.2 : 0.08) },
+      ]}
+    >
+      <Text
+        numberOfLines={fill ? 1 : undefined}
+        adjustsFontSizeToFit={fill}
+        minimumFontScale={0.75}
+        style={[
+          styles.tabText,
+          (active || isAction) && styles.tabTextActive,
+          active && item.accent && { color: item.accent },
+        ]}
+      >
+        {item.label}
+      </Text>
+      {item.badge ? <Text style={styles.tabBadgeText}>{item.badge}</Text> : null}
+    </Pressable>
   );
 }
 
@@ -88,65 +113,39 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
+  rowFill: {
+    flexWrap: "nowrap",
+    width: "100%",
+  },
   tabButton: {
-    gap: 4,
-  },
-  tabButtonAction: {
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: CHART_COLORS.accent,
-    backgroundColor: withChartAlpha(CHART_COLORS.panel, 0.72),
-  },
-  tabLabelRow: {
+    minHeight: 44,
+    minWidth: 0,
+    paddingHorizontal: 4,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
+  },
+  tabButtonFill: {
+    flex: 1,
   },
   tabText: {
     color: CHART_COLORS.sub,
     fontSize: 12,
     fontWeight: "800",
-  },
-  tabTextAction: {
-    color: CHART_COLORS.textStrong,
+    flexShrink: 1,
+    textAlign: "center",
   },
   tabTextActive: {
     color: CHART_COLORS.textStrong,
   },
-  tabBadge: {
-    minHeight: 18,
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: withChartAlpha(CHART_COLORS.accent, 0.14),
-    borderWidth: 1,
-    borderColor: CHART_COLORS.accent,
-  },
-  tabBadgeActive: {
-    backgroundColor: CHART_COLORS.accent,
-  },
   tabBadgeText: {
-    color: CHART_COLORS.accent,
+    color: CHART_COLORS.sub,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
-  },
-  tabBadgeTextActive: {
-    color: CHART_COLORS.panel,
-  },
-  tabLine: {
-    height: 2,
-    borderRadius: 999,
-    backgroundColor: withChartAlpha(CHART_COLORS.accent, 0),
-  },
-  tabLineAction: {
-    backgroundColor: withChartAlpha(CHART_COLORS.accent, 0.22),
-  },
-  tabLineActive: {
-    backgroundColor: CHART_COLORS.accent,
   },
 });

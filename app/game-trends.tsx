@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -98,8 +98,20 @@ function NavButton({
   label: string;
   onPress: () => void;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
-    <Pressable onPress={onPress} style={styles.navButton}>
+    <Pressable
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.navButton,
+        focused && styles.navButtonFocused,
+        pressed && styles.navButtonPressed,
+      ]}
+    >
       <Text style={styles.navButtonText}>{label}</Text>
     </Pressable>
   );
@@ -627,13 +639,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navButton: {
-    minWidth: "48%",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: "rgba(18,31,52,0.92)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.20)",
+    flexBasis: "48%",
+    minHeight: 44,
+    paddingHorizontal: 8,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: themeColors.accent.secondary,
+  },
+  navButtonFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
+  navButtonPressed: {
+    opacity: 0.72,
   },
   navButtonText: {
     color: themeColors.text.primary,

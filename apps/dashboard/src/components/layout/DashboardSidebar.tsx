@@ -60,6 +60,11 @@ function isNavItemActive(href: string, pathname: string | null) {
     return false;
   }
 
+  // A game summary and its turn history live beside the History route.
+  if (href === "/history" && /^\/(summary|game-trends)\/[^/]+/.test(pathname)) {
+    return true;
+  }
+
   return href === "/"
     ? pathname === "/"
     : pathname === href || pathname.startsWith(`${href}/`);

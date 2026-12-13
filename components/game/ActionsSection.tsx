@@ -46,7 +46,7 @@ export default function ActionsSection({
           disabled={!canEditPreviousTurn}
           onPress={onEditPreviousTurn}
           accessibilityLabel={editingRoundId ? 'Cancel edit' : showPreviousRounds ? 'Hide previous turn' : 'Edit previous turn'}
-          style={[styles.actionButton, styles.actionButtonCompact, styles.secondaryAction]}
+          style={[styles.actionButtonCompact, styles.secondaryAction]}
         >
           <Text style={styles.actionText}>
             {editingRoundId ? 'Cancel Edit' : showPreviousRounds ? 'Hide Previous Turn' : 'Edit Previous Turn'}
@@ -58,7 +58,6 @@ export default function ActionsSection({
           accessibilityLabel={stayAtBaseSelected ? 'Undo stay at base' : 'Stay at base'}
           accessibilityState={{ selected: stayAtBaseSelected }}
           style={[
-            styles.actionButton,
             styles.actionButtonCompact,
             stayAtBaseSelected ? styles.baseActionActive : styles.baseAction,
           ]}

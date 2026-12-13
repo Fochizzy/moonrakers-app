@@ -115,9 +115,7 @@ export function OnboardingForm({
               <button
                 aria-label={name}
                 aria-pressed={color === name}
-                className={
-                  color === name ? "swatch swatch--active" : "swatch"
-                }
+                className="swatch"
                 key={name}
                 onClick={() => setColor(name)}
                 style={{ "--swatch": playerAccent(name) } as React.CSSProperties}

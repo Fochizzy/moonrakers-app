@@ -18,8 +18,8 @@ const quickSelectTabUses = (source.match(/<QuickSelectTab/g) || []).length;
 
 assert.equal(
   quickSelectTabUses,
-  2,
-  `expected both anchor and partner quick select rows to render QuickSelectTab, found ${quickSelectTabUses}`
+  4,
+  "anchor and partner quick choices and search results use the same underline control"
 );
 
 assert.match(

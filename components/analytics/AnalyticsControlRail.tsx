@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -67,6 +67,9 @@ export default function AnalyticsControlRail({
   tabs = [],
   title,
 }: AnalyticsControlRailProps) {
+  const [focusedTab, setFocusedTab] = useState<string | null>(null);
+  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
+
   return (
     <SectionCard title={title} subtitle={subtitle} actions={actions} style={style}>
       {tabs.length ? (
@@ -79,13 +82,16 @@ export default function AnalyticsControlRail({
                 onPress={onTabChange ? () => onTabChange(tab.key) : undefined}
                 accessibilityRole="tab"
                 accessibilityLabel={tab.label}
-                accessibilityState={{ selected: tab.key === activeTabKey }}
+                accessibilityState={{ selected: active }}
+                aria-selected={active}
+                onFocus={() => setFocusedTab(tab.key)}
+                onBlur={() => setFocusedTab(null)}
+                onHoverIn={() => setHoveredTab(tab.key)}
+                onHoverOut={() => setHoveredTab(null)}
                 style={[
                   styles.tabButton,
                   tabVariant === "stacked" && styles.tabButtonStacked,
-                  tabVariant === "stacked" &&
-                    active &&
-                    styles.tabButtonStackedActive,
+                  (tab.key === focusedTab || tab.key === hoveredTab) && styles.tabButtonFocused,
                 ]}
               >
                 <Text
@@ -98,14 +104,12 @@ export default function AnalyticsControlRail({
                 >
                   {tab.shortLabel ?? tab.label}
                 </Text>
-                {tabVariant === "underline" ? (
-                  <View
-                    style={[
-                      styles.tabButtonUnderline,
-                      active && styles.tabButtonUnderlineActive,
-                    ]}
-                  />
-                ) : null}
+                <View
+                  style={[
+                    styles.tabButtonUnderline,
+                    active && styles.tabButtonUnderlineActive,
+                  ]}
+                />
               </Pressable>
             );
           })}
@@ -184,7 +188,7 @@ const styles = StyleSheet.create({
     flexBasis: "auto",
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 40,
+    minHeight: 44,
     paddingVertical: 4,
     paddingHorizontal: 10,
     gap: 6,
@@ -195,17 +199,12 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     alignItems: "flex-start",
     justifyContent: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceAlt,
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 3,
   },
-  tabButtonStackedActive: {
-    borderColor: COLORS.cyan,
-    backgroundColor: COLORS.cardAlt,
+  tabButtonFocused: {
+    backgroundColor: COLORS.accentSoft,
   },
   tabButtonText: {
     color: themePalette.slate[200],
@@ -228,7 +227,6 @@ const styles = StyleSheet.create({
     width: "100%",
     minWidth: 40,
     height: 2,
-    borderRadius: 999,
     backgroundColor: "transparent",
   },
   tabButtonUnderlineActive: {

@@ -1,12 +1,13 @@
 import React from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import ActionButton from "@/components/ui/ActionButton";
 import Text from "@/components/ui/Text";
 
 import ChartStage from "./ChartStage";
+import ChartUnderlineTabs from "./ChartUnderlineTabs";
 import type { ChartSetupStageStatus } from "./chartSetupRailModel";
-import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
+import { CHART_COLORS } from "./chartVisualSystem";
 
 type ChartSetupStageShellProps = {
   index: number;
@@ -72,9 +73,7 @@ export function ChartSetupStageShell({
             ) : null}
           </View>
           {completed && onEdit ? (
-            <Pressable onPress={onEdit} style={styles.editChip}>
-              <Text style={styles.editText}>Edit</Text>
-            </Pressable>
+            <ChartUnderlineTabs items={[{ key: "edit", label: "Edit", kind: "action" }]} onChange={onEdit} />
           ) : null}
         </View>
       ) : null}
@@ -148,19 +147,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     fontWeight: "700",
-  },
-  editChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: withChartAlpha(CHART_COLORS.blue, 0.35),
-    backgroundColor: withChartAlpha(CHART_COLORS.blue, 0.12),
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  editText: {
-    color: CHART_COLORS.blue,
-    fontSize: 12,
-    fontWeight: "800",
   },
   lockedBody: {
     minHeight: 2,

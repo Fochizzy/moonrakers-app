@@ -39,13 +39,22 @@ describe("DashboardSidebar", () => {
     ]);
   });
 
-  it("marks nested routes active without also lighting up Home", () => {
-    usePathnameMock.mockReturnValue("/summary/game-1");
+  it.each([
+    ["/summary/game-1", "History"],
+    ["/game-trends/game-1", "History"],
+    ["/charts/pace", "Charts"],
+  ])("marks the parent destination for %s without also highlighting Home", (path, label) => {
+    usePathnameMock.mockReturnValue(path);
     render(<DashboardSidebar />);
 
-    expect(
-      screen.queryByRole("link", { current: "page" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { current: "page" })).toHaveTextContent(label);
+  });
+
+  it("does not highlight a menu option for a shared route prefix", () => {
+    usePathnameMock.mockReturnValue("/charts-archive");
+    render(<DashboardSidebar />);
+
+    expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
   });
 
   it("keeps Profile and Profiles from matching each other", () => {

@@ -116,12 +116,19 @@ function NavButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <Pressable
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       style={({ pressed }) => [
         styles.navButton,
+        focused && styles.navButtonFocused,
         disabled && styles.navButtonDisabled,
         pressed && !disabled && styles.navButtonPressed,
       ]}
@@ -315,6 +322,11 @@ export default function GameReplay({
         </View>
       </AnimatedCard>
 
+      <View style={styles.navCenter}>
+        <Text style={styles.navCenterLabel}>Timeline Control</Text>
+        <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
+      </View>
+
       <View style={styles.navRow}>
         <NavButton label="⏮ Start" onPress={() => setStep(0)} disabled={!canGoPrev} />
         <NavButton
@@ -322,12 +334,6 @@ export default function GameReplay({
           onPress={() => setStep((s) => Math.max(0, s - 1))}
           disabled={!canGoPrev}
         />
-
-        <View style={styles.navCenter}>
-          <Text style={styles.navCenterLabel}>Timeline Control</Text>
-          <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
-        </View>
-
         <NavButton
           label="Next →"
           onPress={() => setStep((s) => Math.min(timeline.length - 1, s + 1))}
@@ -670,15 +676,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navCenter: {
-    flex: 1,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: ui.border,
-    backgroundColor: ui.panelAlt,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 2,
   },
   navCenterLabel: {
     color: ui.muted,
@@ -695,26 +694,33 @@ const styles = StyleSheet.create({
   },
 
   navButton: {
-    minWidth: 84,
+    flex: 1,
+    minWidth: 0,
     minHeight: 52,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: ui.borderStrong,
-    backgroundColor: ui.panelRaised,
+    paddingHorizontal: 2,
+    borderBottomWidth: 2,
+    borderBottomColor: themeColors.accent.secondary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  navButtonFocused: {
+    outlineColor: ui.muted,
+    outlineStyle: 'solid',
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   navButtonPressed: {
     transform: [{ scale: 0.98 }],
   },
   navButtonDisabled: {
-    opacity: 0.42,
+    borderBottomColor: 'transparent',
+    opacity: 0.62,
   },
   navButtonText: {
     color: ui.text,
     fontSize: 14,
     fontWeight: '800',
+    textAlign: 'center',
   },
   navButtonTextDisabled: {
     color: ui.muted,

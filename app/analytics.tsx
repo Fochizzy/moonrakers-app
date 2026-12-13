@@ -244,8 +244,9 @@ export default function AnalyticsScreen() {
     >
       <View style={styles.commandRow}>
         <Pressable
-          style={styles.commandButton}
+          style={({ pressed }) => [styles.commandButton, pressed && { opacity: 0.8 }]}
           onPress={() => router.push(buildHomeRoute("hubs"))}
+          accessibilityRole="button"
         >
           <Text style={styles.commandButtonText}>Back to Hubs</Text>
         </Pressable>
@@ -309,12 +310,11 @@ const styles = StyleSheet.create({
   },
   commandButton: {
     alignSelf: "flex-start",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: `${MOONRAKERS_PALETTE.accent}55`,
-    backgroundColor: MOONRAKERS_PALETTE.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: MOONRAKERS_PALETTE.accent,
+    paddingHorizontal: 8,
   },
   commandButtonText: {
     color: MOONRAKERS_PALETTE.accent,

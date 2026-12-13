@@ -1040,6 +1040,7 @@ export default function EloScreen() {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.periodRow}
+            accessibilityRole="tablist"
           >
             {periods.map((period) => {
               const active = activePeriodKey === period.key;
@@ -1047,8 +1048,9 @@ export default function EloScreen() {
                 <Pressable
                   key={period.key}
                   onPress={() => setLeaderboardPeriodKey(period.key)}
-                  accessibilityRole="button"
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
+                  aria-selected={active}
                   style={({ pressed }) => [
                     styles.periodChip,
                     active && styles.periodChipActive,
@@ -1336,15 +1338,14 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   periodChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    minHeight: 44,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
   },
   periodChipActive: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.accentSoft,
+    borderBottomColor: COLORS.accent,
   },
   periodChipText: {
     fontSize: 12,

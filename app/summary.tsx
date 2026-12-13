@@ -742,12 +742,12 @@ export default function SummaryScreen() {
 
       <SectionCard title="Actions">
         <View style={styles.actionsRow}>
-          <Pressable
-            style={[styles.actionButton, styles.secondaryAction]}
+          <ActionButton
+            title="Back to History"
+            variant="secondary"
             onPress={() => router.back()}
-          >
-            <Text style={styles.actionButtonText}>Back to History</Text>
-          </Pressable>
+            style={styles.secondaryAction}
+          />
 
           <Pressable
             style={[styles.actionButton, styles.primaryAction]}
@@ -1282,8 +1282,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secondaryAction: {
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderColor: "rgba(148, 163, 184, 0.16)",
+    flex: 1,
   },
   primaryAction: {
     backgroundColor: "rgba(96,165,250,0.18)",

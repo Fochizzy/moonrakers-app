@@ -1156,7 +1156,9 @@ export default function HomeScreen() {
                       {canTogglePlayerPreview ? (
                         <Pressable
                           onPress={() => setShowAllPlayers((current) => !current)}
-                          style={styles.commandPlayerToggleButton}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: showAllPlayers }}
+                          style={({ pressed }) => [styles.commandPlayerToggleButton, pressed && styles.playerMenuPressed]}
                         >
                           <Text style={styles.commandPlayerToggleText}>
                             {showAllPlayers ? "Show Less" : "Show All"}
@@ -1523,12 +1525,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   commandPlayerToggleButton: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(96,165,250,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.24)",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: themePalette.sky[300],
+  },
+  playerMenuPressed: {
+    opacity: 0.72,
   },
   commandPlayerToggleText: {
     color: themePalette.sky[200],

@@ -33,6 +33,12 @@ assert.match(
   "expected the contract labels to stay readable across the table (14pt, on the type scale)",
 );
 
+assert.match(
+  source,
+  /assistChoice:\s*\{[^}]*minHeight:\s*44,[^}]*borderBottomWidth:\s*2,[^}]*borderBottomColor:\s*'transparent'/,
+  "expected assist choices to use selection underlines with an unfilled inactive state",
+);
+
 for (const label of ["Contract Succeeded", "Contract Failed"]) {
   assert.match(
     source,

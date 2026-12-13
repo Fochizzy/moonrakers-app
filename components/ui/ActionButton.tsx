@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   GestureResponderEvent,
   Pressable,
@@ -96,11 +96,15 @@ export default function ActionButton({
 }: ActionButtonProps) {
   const theme = useTheme();
   const tone = disabled ? DISABLED_TONE : getTone(variant);
+  const underlined = variant === "secondary" || variant === "ghost";
+  const [focused, setFocused] = useState(false);
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       accessibilityRole="button"
       // Title and subtitle are separate Text nodes; joining them gives a
       // screen reader the whole button in one announcement.
@@ -109,14 +113,27 @@ export default function ActionButton({
       accessibilityState={{ disabled: Boolean(disabled) }}
       style={({ pressed }) => [
         styles.base,
-        {
-          borderRadius: theme.shape.radius.button,
-          backgroundColor: pressed && !disabled
-            ? tone.pressedBackgroundColor
-            : tone.backgroundColor,
-          borderColor: tone.borderColor,
-        },
+        underlined
+          ? {
+              borderWidth: 0,
+              borderBottomWidth: 2,
+              borderBottomColor: pressed ? tone.titleColor : tone.borderColor,
+              opacity: pressed && !disabled ? 0.8 : 1,
+            }
+          : {
+              borderRadius: theme.shape.radius.button,
+              backgroundColor: pressed && !disabled
+                ? tone.pressedBackgroundColor
+                : tone.backgroundColor,
+              borderColor: tone.borderColor,
+            },
         style,
+        focused && !disabled && {
+          outlineWidth: 2,
+          outlineColor: theme.colors.accent.primary,
+          outlineStyle: "solid",
+          outlineOffset: -2,
+        },
       ]}
     >
       <View style={styles.content}>

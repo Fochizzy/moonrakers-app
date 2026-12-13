@@ -162,6 +162,7 @@ export default function Game() {
     completeFinishedDraft,
   } = useSyncedGameDraft();
 
+  const [commandFocused, setCommandFocused] = useState(false);
   const [assistsCollapsed, setAssistsCollapsed] = useState(false);
   const [objectivesCollapsed, setObjectivesCollapsed] = useState(false);
   const [showPreviousRounds, setShowPreviousRounds] = useState(false);
@@ -1372,8 +1373,11 @@ export default function Game() {
             </View>
 
             <Pressable
-              style={styles.commandButton}
+              style={[styles.commandButton, commandFocused && styles.controlFocused]}
               disabled={isFinishingGame}
+              accessibilityRole="button"
+              onFocus={() => setCommandFocused(true)}
+              onBlur={() => setCommandFocused(false)}
               onPress={() => {
                 if (!finishPendingRef.current) router.push(buildHomeRoute());
               }}

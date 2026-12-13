@@ -147,14 +147,7 @@ export default function PlayerAccessModal({
               </Text>
               <Text style={styles.title}>{title}</Text>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={onClose}
-              style={styles.closeButton}
-            >
-              <Text style={styles.closeText}>×</Text>
-            </Pressable>
+            <ActionButton title="Close" variant="ghost" onPress={onClose} />
           </View>
 
           {isPicker ? (
@@ -373,15 +366,6 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   title: { color: themePalette.white, fontSize: 24, fontWeight: "800" },
-  closeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.08)",
-  },
-  closeText: { color: themePalette.slate[100], fontSize: 32, lineHeight: 43 },
   input: {
     minHeight: 48,
     borderRadius: 15,

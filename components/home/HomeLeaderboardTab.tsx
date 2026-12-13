@@ -64,6 +64,7 @@ export function HomeLeaderboardTab({
   const authProfile = useStore((state) => state.authProfile);
   const [sortBy, setSortBy] = useState<SortMetric>("elo");
   const [periodKey, setPeriodKey] = useState<string>(ALL_TIME_PERIOD_KEY);
+  const [focusedOption, setFocusedOption] = useState<string | null>(null);
   const leaderboardQuery = useLiveAnalyticsQuery({
     enabled: Boolean(profileId),
     queryKey: `home-leaderboard:${profileId || "anon"}:${sortBy}`,
@@ -192,7 +193,15 @@ export function HomeLeaderboardTab({
               <Pressable
                 key={metric}
                 onPress={() => setSortBy(metric)}
-                style={({ pressed }) => [styles.toggle, pressed && styles.pressScaleSm]}
+                onFocus={() => setFocusedOption(`sort:${metric}`)}
+                onBlur={() => setFocusedOption(null)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.toggle,
+                  focusedOption === `sort:${metric}` && styles.toggleFocused,
+                  pressed && styles.pressScaleSm,
+                ]}
               >
                 <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
                   {sortLabel(metric)}
@@ -214,17 +223,20 @@ export function HomeLeaderboardTab({
               <Pressable
                 key={period.key}
                 onPress={() => setPeriodKey(period.key)}
-                accessibilityRole="button"
+                onFocus={() => setFocusedOption(`period:${period.key}`)}
+                onBlur={() => setFocusedOption(null)}
+                accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
-                  styles.periodChip,
-                  active && styles.periodChipActive,
+                  styles.toggle,
+                  focusedOption === `period:${period.key}` && styles.toggleFocused,
                   pressed && styles.pressScaleSm,
                 ]}
               >
-                <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>
+                <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
                   {period.label}
                 </Text>
+                <View style={[styles.toggleLine, active && styles.toggleLineActive]} />
               </Pressable>
             );
           })}
@@ -322,27 +334,8 @@ const styles = StyleSheet.create({
   },
   periodRow: {
     flexDirection: "row",
-    gap: 8,
-    paddingVertical: 2,
-  },
-  periodChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  periodChipActive: {
-    borderColor: "rgba(168,85,247,0.6)",
-    backgroundColor: "rgba(168,85,247,0.18)",
-  },
-  periodChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: themeColors.text.secondary,
-  },
-  periodChipTextActive: {
-    color: themePalette.white,
+    gap: 14,
+    paddingHorizontal: 4,
   },
   toggleRow: {
     flexDirection: "row",
@@ -354,8 +347,16 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   toggle: {
-    paddingBottom: 2,
+    minHeight: 44,
+    minWidth: 44,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  toggleFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   toggleText: {
     color: themeColors.text.secondary,
