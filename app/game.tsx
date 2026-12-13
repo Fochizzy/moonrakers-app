@@ -50,7 +50,6 @@ import {
 } from '@/engine/concessions';
 import {
   getPlayerAccentColor,
-  getPlayerBackgroundColor,
 } from '@/utils/turnTheme';
 import { APP_ROUTES, buildHomeRoute } from '@/utils/appRoutes';
 import {
@@ -303,7 +302,10 @@ export default function Game() {
   );
   const currentDark = mixWithBlack(currentAccent, 0.8);
   const currentDarker = mixWithBlack(currentAccent, 0.88);
-  const appBackground = getPlayerBackgroundColor(currentPlayer?.color ?? getFallbackPlayerColor(0));
+  // The page stays neutral; the active player's color lives on the hero card,
+  // the leaderboard rail and selected controls, so it identifies whose turn it
+  // is without washing every surface in that hue.
+  const appBackground = UI.black;
   const hasOutcomeSelection = contractChoice === 1 || failureChoice === 1;
   const canSubmitTurn = useMemo(() => {
     if (!activeGame || !currentPlayer) return false;
@@ -1304,7 +1306,7 @@ export default function Game() {
           {
             backgroundColor: stayAtBaseSelected
               ? withAlpha(UI.signal, 0.025)
-              : makePlayerWash(currentAccent, 0.05),
+              : makePlayerWash(currentAccent, 0.02),
           },
         ]}
       />
@@ -1323,6 +1325,7 @@ export default function Game() {
             styles.heroCard,
             {
               borderColor: editingRoundId ? withAlpha(UI.signal, 0.28) : withAlpha(currentAccent, 0.24),
+              borderTopColor: editingRoundId ? UI.signal : currentAccent,
               backgroundColor: UI.panelElevated,
             },
           ]}

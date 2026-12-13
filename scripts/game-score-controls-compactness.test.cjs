@@ -17,8 +17,8 @@ assert.doesNotMatch(
 
 assert.match(
   source,
-  /const animatedHeight = progress\.interpolate\(\{\s*inputRange: \[0, 1\],\s*outputRange: \[0, 52\],\s*\}\);/s,
-  "expected assist rows to use a slightly shorter animated height so stacked players sit closer together",
+  /const animatedHeight = progress\.interpolate\(\{\s*inputRange: \[0, 1\],\s*outputRange: \[0, 58\],\s*\}\);/s,
+  "expected assist rows to be just tall enough for 40pt Yes/No and stepper controls",
 );
 
 assert.match(

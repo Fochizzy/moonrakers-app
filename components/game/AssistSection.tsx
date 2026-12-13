@@ -31,7 +31,7 @@ function AssistAnimatedRow({
 
   const animatedHeight = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 52],
+    outputRange: [0, 58],
   });
 
   const animatedMarginBottom = progress.interpolate({
@@ -245,7 +245,8 @@ export default function AssistSection({
                           <Text style={styles.choiceChipText}>Yes</Text>
                         </ScaleButton>
 
-                        <View style={[styles.assistInlinePrestige, !assistOn && styles.disabled]}>
+                        {assistOn ? (
+                        <View style={styles.assistInlinePrestige}>
                           <ScaleButton
                             disabled={!assistOn}
                             onPress={() =>
@@ -289,6 +290,7 @@ export default function AssistSection({
                             <Text style={styles.miniStepperText}>+</Text>
                           </ScaleButton>
                         </View>
+                        ) : null}
                       </View>
                     ) : null}
                   </View>

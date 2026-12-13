@@ -5,32 +5,32 @@ const source = readGameScreenSource();
 
 assert.match(
   source,
-  /prestigeStepperButton:\s*\{[\s\S]*width:\s*38,[\s\S]*height:\s*38,/,
-  "expected the Direct Prestige stepper buttons to shrink a bit so the hero scoring block carries less visual weight",
+  /prestigeStepperButton:\s*\{[\s\S]*width:\s*48,[\s\S]*height:\s*48,/,
+  "expected the Direct Prestige stepper buttons to meet the 48pt touch target used at the table",
 );
 
 assert.match(
   source,
-  /prestigeCenterWrap:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*44,/,
-  "expected the Direct Prestige value container to get slightly smaller for a more conservative first card",
+  /prestigeCenterWrap:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*48,/,
+  "expected the Direct Prestige value container to line up with the 48pt steppers",
 );
 
 assert.match(
   source,
-  /prestigeValueBox:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*44,/,
-  "expected the Direct Prestige value pill to match the reduced compact size",
+  /prestigeValueBox:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*48,/,
+  "expected the Direct Prestige value pill to match the stepper height",
 );
 
 assert.match(
   source,
-  /contractButton:\s*\{[\s\S]*height:\s*42,/,
-  "expected the contract result buttons to get a little shorter so they stop dominating the screen",
+  /contractButton:\s*\{[\s\S]*height:\s*48,/,
+  "expected the contract result buttons to meet the 48pt touch target",
 );
 
 assert.match(
   source,
-  /contractLabel:\s*\{[\s\S]*fontSize:\s*10,/,
-  "expected the contract labels to use the more compact text size",
+  /contractLabel:\s*\{[\s\S]*fontSize:\s*13,/,
+  "expected the contract labels to stay readable across the table (13pt, above the 12pt floor)",
 );
 
 assert.match(
