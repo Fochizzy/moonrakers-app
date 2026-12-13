@@ -714,7 +714,7 @@ export default function ChartsIndexScreen() {
     setupError && !effectiveSetupPayload && !supabaseSetupFallbackLoading
   );
   const setupRecoveryMessage = usingLocalSetupFallback
-    ? "The published chart setup is unavailable right now, so these options are using Supabase roster data instead."
+    ? "Chart setup didn't load, so these options come from your roster."
     : null;
   const hasFocusPlayerToggle = supportsChartFocusPlayerToggle(selectedChart.key);
   const hasScopePlayerToggle = supportsChartScopePlayerToggle(selectedChart.key);

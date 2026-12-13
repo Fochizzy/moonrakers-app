@@ -249,7 +249,7 @@ export default function AnalyticsScreen() {
         ? "Your roster is ready, but you need mission history before the analytics hub can populate."
         : error
           ? error
-          : "Syncing the analytics hub surface from the published Supabase payload.";
+          : "Loading the latest league numbers…";
 
   return (
     <PageShell preset="analytics" density="compact" viewport="fit" contentContainerStyle={styles.pageContent}>

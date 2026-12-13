@@ -68,8 +68,8 @@ export function useAnalyticsRecovery(
         : "Your roster is ready, but you need mission history before the analytics hub can populate.";
     if (error) return error;
     return context === "leaderboard"
-      ? "Supabase has not published any leaderboard rows for this account yet."
-      : "Syncing the analytics hub surface from the published Supabase payload.";
+      ? "No leaderboard yet. Finish a game to start one."
+      : "Loading the latest league numbers…";
   }, [recoveryState.kind, error, context]);
 
   const primaryAction = useMemo<RecoveryAction | null>(() => {

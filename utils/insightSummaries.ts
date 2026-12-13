@@ -121,7 +121,7 @@ function resolveTurnOrderSeatLabel(row: InsightSummaryTurnOrderRow | null | unde
 function buildMacroFactorStatement(macroRows: InsightSummaryRow[]) {
   const strongestRow = findStrongestRow(macroRows);
   if (!strongestRow) {
-    return "No macro correlation signals are published yet.";
+    return "No league-wide correlations yet.";
   }
 
   return `${toCountLabel(macroRows.length, "macro factor")} live; top read: ${
@@ -162,14 +162,14 @@ function buildTurnOrderSeatStatement(
   turnOrderSummary: InsightSummaryTurnOrderSummary | null,
 ) {
   if (!turnOrderSummary) {
-    return "No published turn-order interpretation yet.";
+    return "No turn-order read yet.";
   }
 
   const bestSeat = turnOrderSummary.bestSeat ?? null;
   const worstSeat = turnOrderSummary.worstSeat ?? null;
 
   if (!bestSeat && !worstSeat) {
-    return "No seat-level turn-order split is published yet.";
+    return "No seat-by-seat split yet.";
   }
 
   const sameSeatRow =
@@ -251,7 +251,7 @@ export function buildInsightSummaryStatements({
       )}.`,
       strongestRow
         ? `Top read: ${strongestRow.label || "Personal signal"} at ${formatSigned(toFiniteNumber(strongestRow.value))}.`
-        : "No personal correlation signals are published yet.",
+        : "No personal correlations yet.",
     ];
   }
 
@@ -276,6 +276,6 @@ export function buildInsightSummaryStatements({
     `${toCountLabel(synergyPairs.length, "alliance pair")} live.`,
     strongestPair && strongestPairLabel
       ? `Top live pair: ${strongestPairLabel} at ${Math.round(toFiniteNumber(strongestPair.score))}.`
-      : "No synergy pairs are published yet.",
+      : "No synergy pairs yet.",
   ];
 }

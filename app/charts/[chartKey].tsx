@@ -1275,7 +1275,7 @@ export default function ChartKeyScreen() {
             emptyState.subtitle,
             toStringValue(
               emptyState.description,
-              "Supabase has not published any data for this chart yet.",
+              "No data for this chart yet.",
             ),
           )}
           tone="info"

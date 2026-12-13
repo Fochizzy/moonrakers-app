@@ -207,7 +207,7 @@ function ProfileTabRailShell({
   activeTab,
   onTabChange,
   opponentLabel,
-  signalsLabel,
+  signalsLabel: _signalsLabel,
   onLayout,
   style,
 }: ProfileTabRailShellProps) {
@@ -222,20 +222,14 @@ function ProfileTabRailShell({
         style={styles.profileTabsRail}
       />
 
-      <View style={styles.profileSummaryCards}>
-        <View style={styles.profileSummaryCard}>
-          <Text style={styles.profileSummaryLabel}>View</Text>
-          <Text style={styles.profileSummaryValue}>{activeTab}</Text>
+      {opponentLabel && opponentLabel !== "All" ? (
+        <View style={styles.profileSummaryCards}>
+          <View style={styles.profileSummaryCard}>
+            <Text style={styles.profileSummaryLabel}>Opponent</Text>
+            <Text style={styles.profileSummaryValue}>{opponentLabel}</Text>
+          </View>
         </View>
-        <View style={styles.profileSummaryCard}>
-          <Text style={styles.profileSummaryLabel}>Opponent</Text>
-          <Text style={styles.profileSummaryValue}>{opponentLabel}</Text>
-        </View>
-        <View style={styles.profileSummaryCard}>
-          <Text style={styles.profileSummaryLabel}>Signals</Text>
-          <Text style={styles.profileSummaryValue}>{signalsLabel}</Text>
-        </View>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -931,14 +925,14 @@ export default function PlayerProfileDetailScreen() {
           title: toStringValue(effectiveProfileInsight.title, "Profile insight"),
           body: toStringValue(
             effectiveProfileInsight.body,
-            "No server-authored profile insight is available yet.",
+            "No profile insight yet. Finish a few more games to unlock one.",
           ),
         },
         activeInsight: {
           title: toStringValue(effectiveActiveInsight.title, `${activeTab} Insight`),
           body: toStringValue(
             effectiveActiveInsight.body,
-            "No server-authored insight is available yet.",
+            "No insight yet. Finish a few more games to unlock one.",
           ),
         },
       }),
@@ -961,8 +955,8 @@ export default function PlayerProfileDetailScreen() {
     ? "Device fallback"
     : freshness.sourceLabel;
   const profileReadyCaption = usingLocalProfileFallback
-    ? "Saved history on this device is filling in while the published Supabase profile is still empty."
-    : "Full profile analytics are now coming from the published Supabase contract.";
+    ? "Showing games saved on this device until the league profile is ready."
+    : "Career numbers across every finished league game.";
 
   if (!selectedPlayer) {
     return (
@@ -1089,81 +1083,51 @@ export default function PlayerProfileDetailScreen() {
           }}
         />
 
+        <View style={styles.metricGridHelpRow}>
+          <DefinitionsJumpLink label="What is ELO?" category="elo" />
+        </View>
         <View style={styles.metricGridTop}>
-          <View style={[styles.metricCardTop, { backgroundColor: COLORS.accentSoft }]}>
-            <View style={styles.metricCardTopHeader}>
-              <View style={styles.metricCardTopHeaderMain}>
-                <View style={[styles.metricMiniCardBadge, { borderColor: COLORS.accent, shadowColor: COLORS.accent }]}>
-                  <CropCardArt artIndex={playerArtIndex} width={24} height={24} />
-                  <View style={styles.metricMiniCardBadgeDim} />
-                  <Text style={styles.metricMiniCardBadgeText}>
-                    {getInitials(selectedPlayer.name)}
-                  </Text>
-                </View>
-                <DefinitionTermText
-                  label="Current ELO"
-                  metric="elo_current"
-                  numberOfLines={1}
-                  style={styles.metricLabel}
-                />
-              </View>
-              <DefinitionsJumpLink label="Definition" metric="elo_current" />
-            </View>
+          <View style={styles.metricCardTop}>
+            <DefinitionTermText
+              label="Current ELO"
+              metric="elo_current"
+              quiet
+              numberOfLines={1}
+              style={styles.metricLabel}
+            />
             <Text style={[styles.metricValue, { color: getEloColor(effectiveCurrentElo) }]}>
               {formatElo(effectiveCurrentElo)}
             </Text>
             <Text style={styles.metricSub}>Live rating</Text>
           </View>
 
-          <View style={[styles.metricCardTop, { backgroundColor: COLORS.blueSoft }]}>
-            <View style={styles.metricCardTopHeader}>
-              <View style={styles.metricCardTopHeaderMain}>
-                <View style={[styles.metricMiniCardBadge, { borderColor: COLORS.blue, shadowColor: COLORS.blue }]}>
-                  <CropCardArt artIndex={playerArtIndex} width={24} height={24} />
-                  <View style={styles.metricMiniCardBadgeDim} />
-                  <Text style={styles.metricMiniCardBadgeText}>
-                    {getInitials(selectedPlayer.name)}
-                  </Text>
-                </View>
-                <DefinitionTermText
-                  label="Peak"
-                  metric="elo_peak"
-                  numberOfLines={1}
-                  style={styles.metricLabel}
-                />
-              </View>
-              <DefinitionsJumpLink label="Definition" metric="elo_peak" />
-            </View>
+          <View style={styles.metricCardTop}>
+            <DefinitionTermText
+              label="Peak ELO"
+              metric="elo_peak"
+              quiet
+              numberOfLines={1}
+              style={styles.metricLabel}
+            />
             <Text style={[styles.metricValue, { color: getEloColor(effectivePeakElo) }]}>
               {formatElo(effectivePeakElo)}
             </Text>
-            <Text style={styles.metricSub}>Best rating reached</Text>
+            <Text style={styles.metricSub}>Best reached</Text>
           </View>
 
-          <View style={[styles.metricCardTop, { backgroundColor: COLORS.greenSoft }]}>
-            <View style={styles.metricCardTopHeader}>
-              <View style={styles.metricCardTopHeaderMain}>
-                <View style={[styles.metricMiniCardBadge, { borderColor: COLORS.green, shadowColor: COLORS.green }]}>
-                  <CropCardArt artIndex={playerArtIndex} width={24} height={24} />
-                  <View style={styles.metricMiniCardBadgeDim} />
-                  <Text style={styles.metricMiniCardBadgeText}>
-                    {getInitials(selectedPlayer.name)}
-                  </Text>
-                </View>
-                <DefinitionTermText
-                  label="Win Rate"
-                  category="elo"
-                  numberOfLines={1}
-                  style={styles.metricLabel}
-                />
-              </View>
-              <DefinitionsJumpLink label="Definition" category="elo" />
-            </View>
-            <Text style={[styles.metricValue, { color: COLORS.green }]}>
+          <View style={styles.metricCardTop}>
+            <DefinitionTermText
+              label="Win Rate"
+              category="elo"
+              quiet
+              numberOfLines={1}
+              style={styles.metricLabel}
+            />
+            <Text style={[styles.metricValue, { color: COLORS.text }]}>
               {`${Math.round(effectiveWinRate * 100)}%`}
             </Text>
             <Text style={styles.metricSub}>
-              {effectiveTotalWins} wins / {effectiveTotalGames} games
+              {effectiveTotalWins} of {effectiveTotalGames} games
             </Text>
           </View>
         </View>
@@ -1275,7 +1239,7 @@ export default function PlayerProfileDetailScreen() {
         ) : (
           <EmptyStateCard
             message="No profile analytics available yet."
-            hint="Finish or import more games to unlock server-authored stats for this player."
+            hint="Finish or import more games to unlock stats for this player."
           />
         )}
 
@@ -1589,46 +1553,26 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     letterSpacing: 0.2,
   },
+  metricGridHelpRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: 4,
+  },
   metricGridTop: {
     flexDirection: "row",
-    gap: 4,
-    marginBottom: 6,
+    gap: 8,
+    marginBottom: 8,
   },
   metricCardTop: {
     flex: 1,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 10,
-    minHeight: 76,
-    justifyContent: "center",
-  },
-  metricCardTopHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-    marginBottom: 4,
-  },
-  metricCardTopHeaderMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-    flexShrink: 1,
-  },
-  metricMiniCardBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    overflow: "hidden",
-    borderWidth: 1.5,
-    backgroundColor: themePalette.black,
-    alignItems: "center",
-    justifyContent: "center",
-    shadowOpacity: 0.32,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 6,
+    minWidth: 0,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "rgba(255,255,255,0.035)",
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    gap: 4,
   },
   metricMiniCardBadgeDim: {
     ...StyleSheet.absoluteFill,
@@ -1641,14 +1585,18 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   metricLabel: {
-    color: COLORS.sub,
-    fontSize: 12,
-    marginBottom: 4,
+    color: COLORS.textMuted,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
   metricValue: {
-    fontSize: 16,
+    fontSize: 24,
     fontWeight: "800",
-    lineHeight: 21,
+    lineHeight: 29,
+    fontVariant: ["tabular-nums"],
   },
   metricSub: {
     color: COLORS.muted,

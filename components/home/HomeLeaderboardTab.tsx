@@ -227,7 +227,7 @@ export function HomeLeaderboardTab({
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
-            "This leaderboard uses the same published ELO feed as the dedicated analytics surfaces.",
+            "Ranked by current ELO rating.",
           )}
           messageTitle={emptyQuarter ? "No games this quarter yet" : leaderboardMessageTitle}
           messageBody={
@@ -253,38 +253,43 @@ export function HomeLeaderboardTab({
                   <PlayerCardIcon player={player} size={34} borderRadius={8} />
 
                   <View style={styles.lbPlayerInfo}>
-                    <Text style={styles.lbName}>{player.name}</Text>
-                    <DefinitionRichText
-                      text={`${player.wins} Wins | ${player.gamesPlayed} Games Played | Efficiency ${(player.efficiency * 100).toFixed(0)}%`}
-                      style={styles.lbSub}
-                    />
+                    <View style={styles.lbNameRow}>
+                      <Text style={index === 0 ? styles.metaRankTop : styles.metaRank}>
+                        #{index + 1}
+                      </Text>
+                      <Text style={styles.lbName} numberOfLines={1}>
+                        {player.name}
+                      </Text>
+                    </View>
+                    <Text style={styles.lbSub} numberOfLines={1}>
+                      {`${player.wins} wins · ${player.gamesPlayed} games · ${(player.efficiency * 100).toFixed(0)}% efficiency`}
+                    </Text>
                   </View>
 
                   <RankBadge rating={player.elo} size="sm" />
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Text style={index === 0 ? styles.metaRankTop : styles.metaRank}>
-                    #{index + 1}
-                  </Text>
-                  {typeof player.peakElo === "number" ? (
-                    <DefinitionRichText
-                      text={`Peak ${formatElo(player.peakElo)}`}
-                      style={styles.metaElo}
-                    />
-                  ) : null}
-                  <DefinitionRichText
-                    text={`Score ${Math.round(player.score)}`}
-                    style={styles.metaScore}
-                  />
-                  <DefinitionRichText
-                    text={`Total Prestige ${Math.round(player.prestige)}`}
-                    style={styles.metaPrestige}
-                  />
-                  <DefinitionRichText
-                    text={`Prestige / Game ${player.avgPrestige.toFixed(1)}`}
-                    style={styles.metaAvg}
-                  />
+                  {[
+                    typeof player.peakElo === "number"
+                      ? { key: "peak", label: "Peak", value: formatElo(player.peakElo) }
+                      : null,
+                    { key: "score", label: "Score", value: String(Math.round(player.score)) },
+                    { key: "prestige", label: "Total Prestige", value: String(Math.round(player.prestige)) },
+                    { key: "avg", label: "Prestige / Game", value: player.avgPrestige.toFixed(1) },
+                  ]
+                    .filter((stat): stat is { key: string; label: string; value: string } => stat !== null)
+                    .map((stat) => (
+                      <View key={stat.key} style={styles.metaStat}>
+                        <DefinitionRichText
+                          text={stat.label}
+                          linkAppearance="quiet"
+                          numberOfLines={1}
+                          style={styles.metaLabel}
+                        />
+                        <Text style={styles.metaValue}>{stat.value}</Text>
+                      </View>
+                    ))}
                 </View>
               </Pressable>
             ))
@@ -362,75 +367,83 @@ const styles = StyleSheet.create({
     backgroundColor: themeColors.accent.primary,
   },
   lbCard: {
-    padding: 12,
+    padding: 14,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.18)",
-    gap: 7,
+    borderColor: "rgba(255,255,255,0.08)",
+    gap: 12,
   },
   lbCardPressed: {
-    backgroundColor: "rgba(96,165,250,0.10)",
-    borderColor: "rgba(96,165,250,0.38)",
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderColor: "rgba(147,197,253,0.30)",
   },
   playerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   lbPlayerInfo: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
+  },
+  lbNameRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
   },
   lbName: {
+    flexShrink: 1,
     color: themePalette.white,
     fontSize: 16,
+    lineHeight: 20,
     fontWeight: "800",
-    letterSpacing: 0.5,
   },
   lbSub: {
-    color: themeColors.text.label,
+    color: themeColors.text.secondary,
     fontSize: 12,
-    fontWeight: "700",
-    marginTop: 1,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
   },
   metaRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    alignItems: "center",
+    gap: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)",
+  },
+  metaStat: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  metaLabel: {
+    color: themeColors.text.muted,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  metaValue: {
+    color: themeColors.text.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   metaRank: {
-    color: "#E5E7EB",
-    fontSize: 12,
+    color: themeColors.text.secondary,
+    fontSize: 14,
     fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   metaRankTop: {
-    color: themePalette.teal[300],
-    textShadowColor: themePalette.teal[300],
-    textShadowRadius: 6,
-    fontSize: 12,
+    color: themeColors.accent.primary,
+    fontSize: 14,
     fontWeight: "800",
-  },
-  metaElo: {
-    color: themeColors.accent.secondary,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  metaScore: {
-    color: themePalette.white,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  metaPrestige: {
-    color: themePalette.violet[300],
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  metaAvg: {
-    color: themeColors.text.label,
-    fontSize: 12,
-    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   skeletonCard: {
     opacity: 0.55,

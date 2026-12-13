@@ -17,24 +17,24 @@ export function describeAnalyticsSource(
   switch (kind) {
     case "server-stale":
       return {
-        label: label?.trim() || "Stale server data",
-        body: "The last successful Supabase payload is still showing because the latest refresh failed.",
+        label: label?.trim() || "Out of date",
+        body: "Showing the last numbers that loaded. The latest refresh didn't go through.",
         borderColor: "rgba(45, 212, 191, 0.34)",
         backgroundColor: "rgba(4, 47, 46, 0.24)",
         textColor: themePalette.teal[300],
       };
     case "supabase-fallback":
       return {
-        label: label?.trim() || "Supabase fallback",
-        body: "Direct Supabase history is filling in while the published analytics payload is unavailable or empty.",
+        label: label?.trim() || "Partial data",
+        body: "Built from saved games while the full league numbers are unavailable.",
         borderColor: "rgba(94, 234, 212, 0.30)",
         backgroundColor: "rgba(17, 94, 89, 0.26)",
         textColor: "#99F6E4",
       };
     case "device-fallback":
       return {
-        label: label?.trim() || "Device fallback",
-        body: "Saved history on this device is filling in while published analytics are unavailable.",
+        label: label?.trim() || "This device only",
+        body: "Built from games saved on this device while league numbers are unavailable.",
         borderColor: "rgba(167, 139, 250, 0.34)",
         backgroundColor: "rgba(49, 46, 129, 0.22)",
         textColor: "#C4B5FD",
@@ -43,7 +43,7 @@ export function describeAnalyticsSource(
     default:
       return {
         label: label?.trim() || "Server data",
-        body: "Published analytics payload from Supabase.",
+        body: "Up to date.",
         borderColor: "rgba(103, 232, 249, 0.30)",
         backgroundColor: "rgba(8, 47, 73, 0.24)",
         textColor: themePalette.cyan[300],
@@ -58,6 +58,11 @@ export default function AnalyticsSourceBadge({
   kind: AnalyticsSourceKind;
   label?: string | null;
 }) {
+  // Fresh server data is the normal state; only call out the exceptions.
+  if (kind === "server") {
+    return null;
+  }
+
   const tone = describeAnalyticsSource(kind, label);
 
   return (

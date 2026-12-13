@@ -216,7 +216,7 @@ export function resolveVisibleEloInsight(
     return (
       primary ?? {
         title: `${normalizedTab} Insight`,
-        body: "No server-authored insight is available yet.",
+        body: "No insight yet. Finish a few more games to unlock one.",
       }
     );
   }
@@ -225,7 +225,7 @@ export function resolveVisibleEloInsight(
   if (!primary && !projection) {
     return {
       title: "Skills Insight",
-      body: "No server-authored insight is available yet.",
+      body: "No insight yet. Finish a few more games to unlock one.",
     };
   }
 

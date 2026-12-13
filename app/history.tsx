@@ -455,7 +455,7 @@ export default function HistoryScreen() {
     if (!normalizedGameId || !isHistoryUuid(normalizedGameId)) {
       Alert.alert(
         'Delete unavailable',
-        'Only Supabase-saved games can be deleted from History now.'
+        'Only games saved to your account can be deleted.'
       );
       return;
     }
@@ -470,7 +470,7 @@ export default function HistoryScreen() {
     if (!normalizedHostProfileId) {
       Alert.alert(
         'Delete unavailable',
-        'This game is missing its cloud owner, so it cannot be deleted from Supabase here.'
+        'This game has no saved owner, so it can\'t be deleted here.'
       );
       return;
     }
@@ -478,7 +478,7 @@ export default function HistoryScreen() {
     if (normalizedHostProfileId !== signedInProfileId) {
       Alert.alert(
         'Delete unavailable',
-        'Only the host who saved this game can delete it from Supabase.'
+        'Only the host who saved this game can delete it.'
       );
       return;
     }

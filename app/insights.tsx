@@ -507,15 +507,15 @@ export default function InsightsScreen() {
         ? "No tracked games yet"
         : error
           ? "Insights unavailable"
-          : "No insight payload yet";
+          : "No insights yet";
   const insightsMessageBody =
     recoveryState.kind === "no-players"
       ? "Set up your roster first so the correlation hub has real Moonrakers players to compare."
       : recoveryState.kind === "no-games"
-        ? "Track a few games before expecting the server-authored insights feed to populate."
+        ? "Insights appear after a few finished games."
         : error
           ? error
-          : "Supabase has not published any player-aware correlation options for this screen yet.";
+          : "No player correlations yet. They appear after a few finished games.";
 
   return (
     <PageShell preset="analytics">
@@ -580,7 +580,7 @@ export default function InsightsScreen() {
         helpCategory="correlations"
         state={insightsState}
         sourceCaption={freshness.sourceCaption(
-          "These correlations come from the published Supabase insights payload, so they match what the rest of the league sees.",
+          "How your choices line up with winning, across every finished league game.",
         )}
         messageTitle={insightsMessageTitle}
         messageBody={insightsMessageBody}

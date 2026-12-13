@@ -52,6 +52,8 @@ function getToneStyles(tone: Tone) {
   }
 }
 
+const MEANINGFUL_TONES = new Set<Tone>(["green", "warning", "red"]);
+
 function MetricCard({
   label,
   value,
@@ -67,25 +69,29 @@ function MetricCard({
   onPress?: (() => void) | null;
   ctaLabel?: string;
 }) {
-  const toneStyles = getToneStyles(tone);
+  // Tiles share one neutral surface; color is reserved for values that carry
+  // meaning (good / caution / bad), not used to tell tiles apart.
+  const valueColor = MEANINGFUL_TONES.has(tone)
+    ? getToneStyles(tone).valueColor
+    : COLORS.text;
   const Wrapper = onPress ? Pressable : View;
 
   return (
     <Wrapper
       onPress={onPress ?? undefined}
-      style={[
-        styles.metricCard,
-        {
-          borderColor: toneStyles.borderColor,
-          backgroundColor: toneStyles.backgroundColor,
-        },
-      ]}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityHint={onPress && ctaLabel ? `Opens the ${label} ${ctaLabel.toLowerCase()}` : undefined}
+      style={styles.metricCard}
     >
       <View style={styles.metricHeader}>
         <Text style={styles.metricLabel}>{label}</Text>
-        {ctaLabel ? <Text style={styles.metricCta}>{ctaLabel}</Text> : null}
+        {ctaLabel ? (
+          <View style={styles.metricCtaBadge}>
+            <Text style={styles.metricCta}>?</Text>
+          </View>
+        ) : null}
       </View>
-      <Text style={[styles.metricValue, { color: toneStyles.valueColor }]}>{value}</Text>
+      <Text style={[styles.metricValue, { color: valueColor }]}>{value}</Text>
       <DefinitionRichText text={sub} style={styles.metricSub} />
     </Wrapper>
   );
@@ -222,7 +228,7 @@ export default function MoonrakersIntelSection({
           label="Base Turns / Game"
           value={profile.playstyle.baseTurnsPerGameLabel}
           sub="Stay-at-base tempo"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseTurnsPerGame")}
           ctaLabel="Definition"
         />
@@ -230,7 +236,7 @@ export default function MoonrakersIntelSection({
           label="Base Rate"
           value={profile.playstyle.baseRateLabel}
           sub="Share of playable turns"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseRate")}
           ctaLabel="Definition"
         />
@@ -329,7 +335,7 @@ export default function MoonrakersIntelSection({
           label="Base Rate"
           value={profile.baseDiscipline.baseRateLabel}
           sub="Average stay-at-base share"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseRate")}
           ctaLabel="Definition"
         />
@@ -337,7 +343,7 @@ export default function MoonrakersIntelSection({
           label="Base Turns / Game"
           value={profile.baseDiscipline.baseTurnsPerGameLabel}
           sub="Average base turns"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseTurnsPerGame")}
           ctaLabel="Definition"
         />
@@ -598,6 +604,8 @@ const styles = StyleSheet.create({
     minHeight: 96,
     borderRadius: 16,
     borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "rgba(255,255,255,0.035)",
     padding: 12,
     gap: 6,
   },
@@ -615,16 +623,25 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     flexShrink: 1,
   },
+  metricCtaBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   metricCta: {
-    color: COLORS.blue,
-    fontSize: 11,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+    color: COLORS.sub,
+    fontSize: 12,
+    lineHeight: 14,
+    fontWeight: "700",
   },
   metricValue: {
     fontSize: 20,
     fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   metricSub: {
     color: COLORS.sub,

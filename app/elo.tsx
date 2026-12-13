@@ -501,7 +501,7 @@ export default function EloScreen() {
     if (!payload?.insights || typeof payload.insights !== "object") {
       return {
         title: `${activeTab} Insight`,
-        body: "No server-authored insight is available yet.",
+        body: "No insight yet. Finish a few more games to unlock one.",
       };
     }
 
@@ -519,7 +519,7 @@ export default function EloScreen() {
         const rawBody =
           typeof insight?.body === "string" && insight.body.trim()
             ? insight.body.trim()
-            : "No server-authored insight is available yet.";
+            : "No insight yet. Finish a few more games to unlock one.";
 
         return activeTab === "Momentum"
           ? replaceRecentFormSummaryInText(rawBody, selectedSummary.recentForm)
@@ -644,7 +644,7 @@ export default function EloScreen() {
     (typeof asRecord(payload?.emptyState).description === "string" &&
     String(asRecord(payload?.emptyState).description).trim()
       ? String(asRecord(payload?.emptyState).description).trim()
-      : "No server-authored ELO data is available yet.");
+      : "No ELO ratings yet. Finish a game to start the ladder.");
   const {
     recoveryState,
     sectionState: baseSectionState,
@@ -673,9 +673,9 @@ export default function EloScreen() {
           : "No ELO data yet";
   const emptyStateBody =
     recoveryState.kind === "no-players"
-      ? "Set up your roster first so the published ELO payload has real players to rank."
+      ? "Add players to your roster so there is someone to rank."
       : recoveryState.kind === "no-games"
-        ? "Track a few games before expecting the shared ELO payload to populate."
+        ? "Ratings appear after your first finished game."
         : error
           ? error
           : emptyStateDescription;
@@ -883,10 +883,10 @@ export default function EloScreen() {
         sourceKind={freshness.sourceKind}
         sourceLabel={freshness.sourceLabel}
         sourceCaption={freshness.sourceCaption(
-          "This focus view uses the published Supabase ELO payload, so its top signals stay aligned with the shared leaderboard.",
+          "Where this player stands and what's moving their rating.",
         )}
         messageTitle={emptyStateTitle}
-        messageBody={loading ? "Loading server-authored ELO metrics." : emptyStateBody}
+        messageBody={loading ? "Loading ELO numbers…" : emptyStateBody}
         primaryAction={freshness.retryAction}
         tone={error ? "danger" : sharedSectionState === "ready" ? "info" : "warning"}
       >
@@ -1006,12 +1006,12 @@ export default function EloScreen() {
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
-            "This leaderboard uses the same published ELO source as the home leaderboard tab.",
+            "Ranked by current ELO rating.",
           )}
           messageTitle={emptyQuarterBoard ? "No games this quarter yet" : emptyStateTitle}
           messageBody={
             loading
-              ? "Loading server-authored leaderboard."
+              ? "Loading leaderboard…"
               : emptyQuarterBoard
                 ? "Quarterly ELO starts at 0 each quarter. Finish a game to put players on this board."
                 : emptyStateBody
@@ -1114,7 +1114,7 @@ export default function EloScreen() {
           `Published ${activeTab.toLowerCase()} metrics from the shared ELO payload.`,
         )}
         messageTitle={emptyStateTitle}
-        messageBody={loading ? "Loading server-authored section metrics." : emptyStateBody}
+        messageBody={loading ? "Loading section numbers…" : emptyStateBody}
         primaryAction={freshness.retryAction}
         tone={error ? "danger" : sharedSectionState === "ready" ? "info" : "warning"}
       >

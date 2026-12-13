@@ -1,6 +1,7 @@
 import React from "react";
 import {
   Pressable,
+  ScrollView,
   StyleProp,
   StyleSheet,
   View,
@@ -68,12 +69,7 @@ export default function AnalyticsControlRail({
   return (
     <SectionCard title={title} subtitle={subtitle} actions={actions} style={style}>
       {tabs.length ? (
-        <View
-          style={[
-            styles.tabRail,
-            tabVariant === "stacked" && styles.tabRailStacked,
-          ]}
-        >
+        <TabRailContainer stacked={tabVariant === "stacked"}>
           {tabs.map((tab) => {
             const active = tab.key === activeTabKey;
             return (
@@ -112,7 +108,7 @@ export default function AnalyticsControlRail({
               </Pressable>
             );
           })}
-        </View>
+        </TabRailContainer>
       ) : null}
 
       {search ? (
@@ -141,12 +137,39 @@ export default function AnalyticsControlRail({
   );
 }
 
+/**
+ * Underline tabs sit on one line and scroll sideways when they don't fit,
+ * instead of wrapping into an uneven 3 + 2 grid. Stacked tabs stay a column.
+ */
+function TabRailContainer({
+  children,
+  stacked,
+}: {
+  children: React.ReactNode;
+  stacked: boolean;
+}) {
+  if (stacked) {
+    return <View style={[styles.tabRail, styles.tabRailStacked]}>{children}</View>;
+  }
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.tabRail}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   tabRail: {
+    flexGrow: 1,
     flexDirection: "row",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
     alignItems: "flex-end",
-    gap: 8,
+    gap: 4,
   },
   tabRailStacked: {
     flexDirection: "column",
@@ -157,11 +180,12 @@ const styles = StyleSheet.create({
   tabButton: {
     minWidth: 0,
     flexGrow: 1,
-    flexBasis: "30%",
+    flexBasis: "auto",
     alignItems: "center",
     justifyContent: "center",
+    minHeight: 40,
     paddingVertical: 4,
-    paddingHorizontal: 4,
+    paddingHorizontal: 10,
     gap: 6,
   },
   tabButtonStacked: {
@@ -207,6 +231,6 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   tabButtonUnderlineActive: {
-    backgroundColor: COLORS.cyan,
+    backgroundColor: COLORS.accent,
   },
 });

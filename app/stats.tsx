@@ -359,7 +359,7 @@ export default function StatsScreen() {
     return {
       playerId: selectedPlayerId,
       label: selectedPlayer?.label ?? "Selected player",
-      summary: "This Supabase payload does not yet expose a separate detail card for the selected player.",
+      summary: "No detail card for this player yet.",
       stats: {},
       synthetic: true,
     };
@@ -481,7 +481,7 @@ export default function StatsScreen() {
     },
     "player-empty": {
       title: "No player-specific detail yet",
-      body: "League data exists, but the current player does not have a full detail payload on this screen yet.",
+      body: "League numbers are in, but this player doesn't have a detail card yet.",
       primaryAction: {
         label: "Choose another player",
         onPress: () => {
@@ -529,14 +529,14 @@ export default function StatsScreen() {
                 : "ready"
         }
         sourceCaption={freshness.sourceCaption(
-          "League totals, overview cards, and top signals now come from the published Supabase stats payload.",
+          "League-wide totals and the strongest patterns so far.",
         )}
         messageTitle={
           loading ? "Loading stats" : error ? "Stats unavailable" : recoveryProps?.title
         }
         messageBody={
           loading
-            ? "Pulling the latest Supabase-authored statistics payload."
+            ? "Loading the latest numbers…"
             : error
               ? error
               : recoveryProps?.body
@@ -589,7 +589,7 @@ export default function StatsScreen() {
           <MetricClusterSection
             title={overviewFormClosingTitle}
             cluster={overviewFormClosing}
-            emptyText="Supabase has not returned any form-and-closing metrics yet."
+            emptyText="No form-and-closing numbers yet."
             accent={COLORS.purple}
           />
         ) : null}
@@ -728,7 +728,7 @@ export default function StatsScreen() {
         : !playerOptions.length
           ? {
               title: "No player analytics yet",
-              body: "Supabase has not returned any player options for this account yet.",
+              body: "No players to show yet.",
               primaryAction: null,
               secondaryAction: null,
               tone: "warning" as const,
@@ -740,12 +740,12 @@ export default function StatsScreen() {
         <AnalyticsStateSection
           eyebrow="Players"
           title="Player analytics"
-          subtitle="Inspect the published player directory and detail cards authored by Supabase."
+          subtitle="Pick a player to see their detail card."
           actions={<DefinitionsJumpLink category="efficiency" />}
           helpCategory="efficiency"
           state={loading ? "loading" : error ? "error" : "empty"}
           sourceCaption={freshness.sourceCaption(
-            "Published player analytics from the shared Supabase stats payload.",
+            "Every player's numbers, side by side.",
           )}
           messageTitle={
             loading
@@ -756,7 +756,7 @@ export default function StatsScreen() {
           }
           messageBody={
             loading
-              ? "Refreshing player cards from the Supabase stats payload."
+              ? "Refreshing player numbers…"
               : error
                 ? error
                 : recoveryProps?.body
@@ -804,8 +804,8 @@ export default function StatsScreen() {
             cluster={pressureContext}
             emptyText={
               selectedPlayerDetailIsSynthetic
-                ? "This fallback player card does not include a real pressure-context payload yet."
-                : "Supabase has not returned any pressure-context metrics for this player yet."
+                ? "Pressure-context numbers aren't available for this player yet."
+                : "No pressure-context numbers for this player yet."
             }
             accent={COLORS.green}
           />
@@ -842,7 +842,7 @@ export default function StatsScreen() {
                 : "ready"
         }
         sourceCaption={freshness.sourceCaption(
-          "Playstyle spotlight is published from Supabase so stay-at-base tempo and style read stay consistent with the deeper player intel surfaces.",
+          "How each player scores: direct, assisted, or through objectives.",
         )}
         messageTitle={
           loading
@@ -853,7 +853,7 @@ export default function StatsScreen() {
         }
         messageBody={
           loading
-            ? "Fetching playstyle summaries from Supabase."
+            ? "Loading playstyles…"
             : error
               ? error
               : recoveryProps?.body
@@ -980,7 +980,7 @@ export default function StatsScreen() {
         }
         messageBody={
           loading
-            ? "Waiting for Supabase-authored correlation data."
+            ? "Loading correlations…"
             : error
               ? error
               : recoveryProps?.body
@@ -1027,7 +1027,7 @@ export default function StatsScreen() {
     return (
       <AnalyticsStateSection
         eyebrow="Games"
-        title="Supabase summary"
+        title="Summary"
         state={
           loading
             ? "loading"
@@ -1047,7 +1047,7 @@ export default function StatsScreen() {
         }
         messageBody={
           loading
-            ? "Requesting server-authored game analytics."
+            ? "Loading game numbers…"
             : error
               ? error
               : recoveryProps?.body
@@ -1112,6 +1112,7 @@ export default function StatsScreen() {
     <PageShell preset="analytics">
       <SectionCard
         eyebrow="Statistics"
+        title="League Stats"
         style={styles.headerCard}
         actions={
           <ActionButton
@@ -1125,7 +1126,6 @@ export default function StatsScreen() {
 
       <AnalyticsControlRail
         title="Browse Statistics"
-        subtitle="Move between the current server-authored slices without leaving the screen."
         tabs={statsTabs}
         activeTabKey={activeTab}
         onTabChange={(key) => setActiveTab(key as StatsTab)}

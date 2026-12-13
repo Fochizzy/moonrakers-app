@@ -19,7 +19,7 @@ function main() {
     usingCloudFallbackData: false,
   }).label;
 
-  assert.equal(staleLabel, "Stale server data");
+  assert.equal(staleLabel, "Out of date");
 
   const staleServer = resolveChartDetailProvenance({
     hasServerPayload: true,

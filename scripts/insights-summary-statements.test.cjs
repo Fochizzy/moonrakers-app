@@ -137,7 +137,7 @@ assertStatementsMatch(
     /Reading tablewide win patterns\./i,
     /2 macro factors live; top read: Contracts \/ Failures Ratio vs Win Rate at \+0\.51\./i,
     /7 finished games are in sample\./i,
-    /No published turn-order interpretation yet\./i,
+    /No turn-order read yet\./i,
   ],
   "expected macro summaries to describe the sample, factor count, strongest macro read, and missing turn-order state"
 );

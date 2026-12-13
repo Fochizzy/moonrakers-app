@@ -699,7 +699,7 @@ const RAW_DEFINITION_GROUPS: DefinitionGroup[] = [
       {
         key: "correlationFeed",
         title: "Correlation Feed",
-        body: "A ranked stream of server-authored relationship reads, not a single raw metric.",
+        body: "A ranked list of relationship reads, not a single raw metric.",
       },
       {
         key: "topSignals",
