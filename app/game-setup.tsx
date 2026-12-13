@@ -163,13 +163,17 @@ function TurnOrderRow({
         <View
           style={[
             styles.rowCard,
+            // Neutral card with the player's color on a left rail, so four
+            // rows read as one list rather than four tinted panels.
             {
-              borderColor: isHighlighted ? accent : `${accent}4A`,
+              borderColor: isHighlighted ? accent : "rgba(255,255,255,0.08)",
+              borderLeftColor: accent,
+              borderLeftWidth: 4,
               backgroundColor: isActive
-                ? darkenHex(accent, 0.68)
+                ? darkenHex(accent, 0.78)
                 : isSelected
-                  ? darkenHex(accent, 0.74)
-                : darkenHex(accent, 0.8),
+                  ? darkenHex(accent, 0.84)
+                  : "rgba(12,18,34,0.92)",
               shadowColor: accent,
             },
           ]}
@@ -197,11 +201,7 @@ function TurnOrderRow({
               >
                 <Text style={[styles.firstChipText, { color: accent }]}>Selected</Text>
               </View>
-            ) : (
-              <View style={styles.tapSelectChip}>
-                <Text style={styles.tapSelectChipText}>Tap to select</Text>
-              </View>
-            )}
+            ) : null}
           </View>
 
           <View style={styles.rowBody}>
@@ -225,11 +225,11 @@ function TurnOrderRow({
                 {displayName}
               </Text>
 
-              <Text style={styles.rowMeta} numberOfLines={2}>
-                {isSelected
-                  ? "Change color from the top-right button."
-                  : "Tap to select. Hold to drag."}
-              </Text>
+              {isSelected || isFirstCaptain ? (
+                <Text style={styles.rowMeta} numberOfLines={2}>
+                  {isSelected ? "Change color from the top-right button." : "Takes the first turn."}
+                </Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -1070,21 +1070,6 @@ const styles = StyleSheet.create({
   },
   colorOverlayCloseButton: {
     alignSelf: "flex-start",
-  },
-  tapSelectChip: {
-    minWidth: 76,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tapSelectChipText: {
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 0.6,
-    color: themeColors.text.secondary,
   },
   orderChipRail: {
     gap: 6,
