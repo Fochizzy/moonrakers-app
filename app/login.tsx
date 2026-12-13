@@ -286,7 +286,7 @@ export default function LoginScreen() {
               autoCorrect={false}
               keyboardType="email-address"
               placeholder="Email"
-              placeholderTextColor="#6E7F9D"
+              placeholderTextColor={themePalette.slate[500]}
               style={[
                 styles.input,
                 {
@@ -312,7 +312,7 @@ export default function LoginScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 placeholder="Password"
-                placeholderTextColor="#6E7F9D"
+                placeholderTextColor={themePalette.slate[500]}
                 secureTextEntry={!passwordVisible}
                 style={[
                   styles.passwordInput,
@@ -339,7 +339,7 @@ export default function LoginScreen() {
                 <Ionicons
                   name={passwordVisible ? "eye-off" : "eye"}
                   size={20}
-                  color="#B7C8E6"
+                  color={themePalette.slate[300]}
                 />
               </Pressable>
             </View>
@@ -398,25 +398,49 @@ export default function LoginScreen() {
               />
 
               <ActionButton
-                title={activeAction === "reset" ? "Sending..." : "Reset password email"}
-                variant="secondary"
-                disabled={!canSendEmail || busy}
-                onPress={handleResetPassword}
-              />
-
-              <ActionButton
                 title="Create account"
                 variant="secondary"
                 disabled={busy}
                 onPress={() => router.push(APP_ROUTES.register)}
               />
 
-              <ActionButton
-                title={activeAction === "resend" ? "Sending..." : "Resend confirmation email"}
-                variant="ghost"
-                disabled={!canSendEmail || busy}
-                onPress={handleResendConfirmation}
-              />
+              <View style={styles.emailLinks}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !canSendEmail || busy }}
+                  disabled={!canSendEmail || busy}
+                  hitSlop={8}
+                  onPress={handleResetPassword}
+                >
+                  <Text
+                    style={[
+                      styles.emailLinkText,
+                      (!canSendEmail || busy) && styles.emailLinkTextDisabled,
+                    ]}
+                  >
+                    {activeAction === "reset" ? "Sending..." : "Reset password email"}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !canSendEmail || busy }}
+                  disabled={!canSendEmail || busy}
+                  hitSlop={8}
+                  onPress={handleResendConfirmation}
+                >
+                  <Text
+                    style={[
+                      styles.emailLinkText,
+                      (!canSendEmail || busy) && styles.emailLinkTextDisabled,
+                    ]}
+                  >
+                    {activeAction === "resend" ? "Sending..." : "Resend confirmation email"}
+                  </Text>
+                </Pressable>
+              </View>
+              {!canSendEmail ? (
+                <Text style={styles.emailLinkHint}>Enter your email above to use these.</Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -444,7 +468,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 28,
-    shadowColor: "#020617",
+    shadowColor: themePalette.ink[950],
     shadowOpacity: 0.34,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
@@ -456,7 +480,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 18,
     gap: 12,
-    shadowColor: "#020617",
+    shadowColor: themePalette.ink[950],
     shadowOpacity: 0.32,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
@@ -475,7 +499,7 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#D7E1F4",
+    color: themePalette.slate[100],
   },
   explainer: {
     fontSize: 12,
@@ -535,13 +559,33 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 3,
-    backgroundColor: "#18324F",
+    backgroundColor: themePalette.ink[600],
   },
   rememberText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: "700",
-    color: "#D7E1F4",
+    color: themePalette.slate[100],
+  },
+  emailLinks: {
+    alignItems: "center",
+    gap: 10,
+    paddingTop: 4,
+  },
+  emailLinkText: {
+    color: themeColors.text.label,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "600",
+  },
+  emailLinkTextDisabled: {
+    color: themeColors.text.muted,
+  },
+  emailLinkHint: {
+    color: themeColors.text.muted,
+    fontSize: 12,
+    lineHeight: 16,
+    textAlign: "center",
   },
   actions: {
     gap: 10,

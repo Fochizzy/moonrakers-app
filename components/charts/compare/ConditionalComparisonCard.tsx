@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   eyebrow: {
-    color: '#7DEBFF',
+    color: themePalette.cyan[300],
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
@@ -667,7 +667,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 4,
-    color: '#96A8C4',
+    color: themePalette.slate[450],
     fontSize: 12,
     lineHeight: 15,
   },
@@ -715,19 +715,19 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sentenceStatic: {
-    color: '#D9E6F7',
+    color: themePalette.slate[100],
     fontSize: 14,
     lineHeight: 19,
     fontWeight: '800',
   },
   sentenceTokenPrimary: {
-    color: '#7DEBFF',
+    color: themePalette.cyan[300],
     fontSize: 14,
     lineHeight: 19,
     fontWeight: '800',
   },
   sentenceTokenSecondary: {
-    color: '#C4B5FD',
+    color: themePalette.violet[200],
     fontSize: 14,
     lineHeight: 19,
     fontWeight: '800',
@@ -750,7 +750,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   builderHelp: {
-    color: '#96A8C4',
+    color: themePalette.slate[450],
     fontSize: 12,
     lineHeight: 16,
   },
@@ -806,7 +806,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   quickSelectTabLineActive: {
-    backgroundColor: '#7DEBFF',
+    backgroundColor: themePalette.cyan[300],
   },
   horizontalCards: {
     gap: 6,
@@ -838,7 +838,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(148,163,184,0.42)',
   },
   selectorDotActive: {
-    shadowColor: '#7DEBFF',
+    shadowColor: themePalette.cyan[300],
     shadowOpacity: 0.8,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
@@ -858,7 +858,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   selectorSubActive: {
-    color: '#D7F7FF',
+    color: themePalette.slate[100],
   },
   controlGrid: {
     gap: 6,
@@ -877,7 +877,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   controlSub: {
-    color: '#96A8C4',
+    color: themePalette.slate[450],
     fontSize: 12,
     lineHeight: 16,
   },
@@ -919,7 +919,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   optionHintActive: {
-    color: '#E6F8FF',
+    color: themePalette.slate[50],
   },
   selectionGrid: {
     flexDirection: 'row',
@@ -1025,7 +1025,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148,163,184,0.20)',
   },
   sectionToggleText: {
-    color: '#D9E6F7',
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1101,7 +1101,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(125, 235, 255, 0.28)',
   },
   anchorBadgeText: {
-    color: '#EFFFFF',
+    color: themePalette.slate[50],
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1134,7 +1134,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   helpText: {
-    color: '#C9D8EC',
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
     flex: 1,
@@ -1145,7 +1145,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   helpBullet: {
-    color: '#C9D8EC',
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
   },

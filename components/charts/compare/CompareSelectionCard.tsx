@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Text from '@/components/ui/Text';
 import { CompareMode, DensityMode, Group, Player, StoredGame } from '@/utils/compareTypes';
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   title?: string;
   subtitle?: string;
@@ -35,7 +35,7 @@ const BORDER = 'rgba(148, 163, 184, 0.18)';
 const BORDER_STRONG = 'rgba(125, 235, 255, 0.55)';
 const TEXT = themeColors.text.body;
 const SUBTEXT = themeColors.text.subtle;
-const ACCENT = '#7DEBFF';
+const ACCENT = themePalette.cyan[300];
 const ACCENT_SOFT = 'rgba(86, 120, 255, 0.22)';
 
 function getEntities(mode: CompareMode, players: Player[], groups: Group[]) {
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   countLabel: {
-    color: '#D9E8FF',
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: '700',
     marginTop: 1,
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(148, 163, 184, 0.42)',
   },
   identityDotSelected: {
-    shadowColor: '#7DEBFF',
+    shadowColor: themePalette.cyan[300],
     shadowOpacity: 0.9,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   rowActionTextSelected: {
-    color: '#EFFFFF',
+    color: themePalette.slate[50],
   },
   slotGrid: {
     flexDirection: 'row',
@@ -500,10 +500,10 @@ const styles = StyleSheet.create({
   actionText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#F3FCFF',
+    color: themePalette.slate[50],
   },
   secondaryButtonText: {
-    color: '#FDB4B4',
+    color: themePalette.red[300],
   },
   primaryButtonTextDisabled: {
     color: 'rgba(226, 232, 240, 0.56)',

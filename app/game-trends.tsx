@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroNote: {
-    color: "#BBD2F6",
+    color: themePalette.sky[200],
     fontSize: 12,
     lineHeight: 17,
   },
@@ -736,11 +736,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   predictionBadgeCorrect: {
-    color: "#DCFCE7",
+    color: themePalette.green[100],
     backgroundColor: "rgba(34,197,94,0.18)",
   },
   predictionBadgeMiss: {
-    color: "#99F6E4",
+    color: themePalette.teal[200],
     backgroundColor: "rgba(59,130,246,0.18)",
   },
   playerCard: {

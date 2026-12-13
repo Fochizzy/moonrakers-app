@@ -30,7 +30,6 @@ export default function PlayersScreen() {
         <View style={styles.heroMetaRow}>
           <MetricPill label="Players" value={players.length} />
           <MetricPill label="Groups" value={groups.length} />
-          <MetricPill label="Profiles" value={players.length > 0 ? "Ready" : "Empty"} />
         </View>
       </HeroCard>
 
@@ -60,7 +59,7 @@ export default function PlayersScreen() {
         </SectionCard>
       ) : null}
 
-      <SectionCard title="Surfaces">
+      <SectionCard title="Go to">
         <View style={styles.grid}>
           {cards.map((card) => (
             <HubTileCard

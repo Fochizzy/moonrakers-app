@@ -18,7 +18,7 @@ type SavedGameLike = {
   totals?: Record<string, { totalPrestige?: number; prestige?: number } | undefined> | null;
 };
 
-const AMBER = "#FBBF24";
+const AMBER = themePalette.amber[400];
 
 const TONES = {
   neutral: { color: COLORS.blueGlow, backgroundColor: COLORS.blueSoft, borderColor: "rgba(96,165,250,0.4)" },

@@ -1178,7 +1178,7 @@ export default function AddPlayersScreen() {
               value={groupName}
               onChangeText={setGroupName}
               placeholder="Group name"
-              placeholderTextColor="#6E87AE"
+              placeholderTextColor={themePalette.slate[500]}
               style={styles.input}
             />
 
@@ -1266,7 +1266,7 @@ export default function AddPlayersScreen() {
               value={groupSearchQuery}
               onChangeText={setGroupSearchQuery}
               placeholder="Search groups"
-              placeholderTextColor="#6E87AE"
+              placeholderTextColor={themePalette.slate[500]}
               style={styles.groupSearchInput}
             />
 
@@ -1344,7 +1344,7 @@ export default function AddPlayersScreen() {
                           style={styles.deleteSmallBtn}
                         >
                           {deletingGroupId === group.id ? (
-                            <ActivityIndicator color="#FDE2E2" />
+                            <ActivityIndicator color={themePalette.slate[100]} />
                           ) : (
                             <Text style={styles.deleteSmallBtnText}>Delete</Text>
                           )}
@@ -1411,7 +1411,7 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
-    backgroundColor: "#030712",
+    backgroundColor: themePalette.ink[950],
   },
   overlay: {
     ...StyleSheet.absoluteFill,
@@ -1448,7 +1448,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   subtitle: {
-    color: "#8FAED7",
+    color: themePalette.slate[450],
     fontSize: 14,
     marginTop: 2,
   },
@@ -1520,7 +1520,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   profileSetupCalloutText: {
-    color: "#D7E7FF",
+    color: themePalette.slate[100],
     fontSize: 14,
     lineHeight: 19,
     fontWeight: "700",
@@ -1556,7 +1556,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   saveButtonPending: {
-    shadowColor: "#A78BFA",
+    shadowColor: themePalette.violet[300],
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.55,
     shadowRadius: 14,
@@ -1564,7 +1564,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(167,139,250,0.55)",
   },
   deleteHint: {
-    color: "#F6C4C4",
+    color: themePalette.red[200],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "700",
@@ -1575,7 +1575,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   input: {
-    backgroundColor: "#081426",
+    backgroundColor: themePalette.ink[850],
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.18)",
@@ -1611,7 +1611,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   passcodeHelp: {
-    color: "#A9C1E7",
+    color: themePalette.sky[300],
     fontSize: 12,
     lineHeight: 18,
     marginTop: 3,
@@ -1668,7 +1668,7 @@ const styles = StyleSheet.create({
   },
   groupPlayerMetaText: {
     flex: 1,
-    color: "#A9C1E7",
+    color: themePalette.sky[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1681,7 +1681,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.24)",
   },
   groupPlayerToggleText: {
-    color: "#BFE4FF",
+    color: themePalette.sky[200],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.3,
@@ -1699,7 +1699,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.06)",
   },
   groupPlayerName: {
-    color: "#F3F7FF",
+    color: themePalette.slate[50],
     fontSize: 12,
     fontWeight: "800",
     width: "100%",
@@ -1709,7 +1709,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   groupSearchInput: {
-    backgroundColor: "#081426",
+    backgroundColor: themePalette.ink[850],
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.18)",
@@ -1736,7 +1736,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.42)",
   },
   groupSortChipText: {
-    color: "#BFD3F4",
+    color: themePalette.slate[200],
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1781,7 +1781,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   groupMeta: {
-    color: "#84A3CC",
+    color: themePalette.slate[450],
     fontSize: 12,
     marginTop: 2,
   },
@@ -1794,7 +1794,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(239,68,68,0.26)",
   },
   deleteSmallBtnText: {
-    color: "#F6A3A3",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "800",
   },

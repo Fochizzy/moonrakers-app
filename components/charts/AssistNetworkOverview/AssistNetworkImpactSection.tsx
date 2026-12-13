@@ -4,14 +4,14 @@ import { StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import type { AssistNetworkImpactResult } from "./buildAssistNetworkImpact";
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const COLORS = {
   text: themeColors.text.body,
   sub: themeColors.text.secondary,
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
   positive: themeColors.accent.success,
-  negative: "#F97316",
+  negative: themePalette.orange[500],
 };
 
 type Props = {

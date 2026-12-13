@@ -6,7 +6,7 @@ import { resolvePlayerInitials } from "@/utils/playerDisplayName";
 import { SelectionShimmer } from "./SelectionShimmer";
 import type { GroupLike, PlayerLike } from "./homeTypes";
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export function GroupSelectionCard({
   group,
   selected,
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   groupNameUltraCompact: {
     flexShrink: 1,
     minWidth: 0,
-    color: "#E9D5FF",
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: "800",
     marginRight: 6,

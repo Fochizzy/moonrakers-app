@@ -191,7 +191,7 @@ describe("PreviewView", () => {
       PREVIEW_LEAGUE_ROWS.length,
     );
     // The table-wide statements come from the app's own summary builder.
-    expect(read.getByText(/top read:/i)).toBeInTheDocument();
+    expect(read.getByText(/strongest:/i)).toBeInTheDocument();
   });
 
   it("labels each page with what it is for and what is on it", async () => {

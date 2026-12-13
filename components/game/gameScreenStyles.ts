@@ -295,7 +295,7 @@ export const styles = StyleSheet.create({
     bottom: 0,
   },
   headToHeadActiveMeta: {
-    color: '#eef2f7',
+    color: themePalette.slate[50],
     fontSize: 12,
     fontWeight: '600',
     textAlign: 'left',
@@ -654,7 +654,7 @@ noneChip: {
     borderColor: UI.lineStrong,
   },
   baseAction: {
-    backgroundColor: '#0a0a0a',
+    backgroundColor: themePalette.void.base,
     borderColor: withAlpha(UI.signal, 0.36),
   },
   baseActionActive: {

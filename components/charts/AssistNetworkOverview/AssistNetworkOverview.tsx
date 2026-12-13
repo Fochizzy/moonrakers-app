@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   noteLabel: {
-    color: "#CBD5F5",
+    color: themePalette.slate[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   warningTitle: {
-    color: "#99F6E4",
+    color: themePalette.teal[200],
     fontSize: 12,
     fontWeight: "800",
   },

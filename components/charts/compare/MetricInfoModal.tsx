@@ -115,19 +115,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 8,
-    color: '#A5B4FC',
+    color: themePalette.sky[300],
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
   body: {
     fontSize: 16,
     lineHeight: 23,
-    color: '#D8E3F0',
+    color: themePalette.slate[100],
   },
   formula: {
     fontSize: 14,
     lineHeight: 22,
-    color: '#C4B5FD',
+    color: themePalette.violet[200],
   },
   button: {
     marginTop: 24,

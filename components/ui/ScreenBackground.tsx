@@ -7,6 +7,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
+import { palette as themePalette } from '@/theme/colors';
 
 const BACKGROUND_ALT = require("@/assets/Background 2.png");
 const AUTH_BACKGROUND = require("@/assets/Background.png");
@@ -45,7 +46,7 @@ type BackgroundPresetConfig = {
 
 const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
   quiet: {
-    base: "#07101D",
+    base: themePalette.ink[900],
     overlay: "rgba(7,16,29,0.74)",
     glowA: "rgba(59,130,246,0.08)",
     glowB: "rgba(168,85,247,0.1)",
@@ -54,7 +55,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.42,
   },
   auth: {
-    base: "#0A1326",
+    base: themePalette.ink[850],
     overlay: "rgba(10,19,38,0.68)",
     glowA: "rgba(168,85,247,0.16)",
     glowB: "rgba(59,130,246,0.12)",
@@ -63,7 +64,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.58,
   },
   authHero: {
-    base: "#080F22",
+    base: themePalette.ink[900],
     overlay: "rgba(8,15,34,0.44)",
     glowA: "rgba(167,139,250,0.12)",
     glowB: "rgba(96,165,250,0.08)",
@@ -72,7 +73,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.86,
   },
   launch: {
-    base: "#0A1326",
+    base: themePalette.ink[850],
     overlay: "rgba(10,19,38,0.62)",
     glowA: "rgba(250,204,21,0.1)",
     glowB: "rgba(168,85,247,0.14)",
@@ -81,7 +82,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.64,
   },
   analytics: {
-    base: "#06111F",
+    base: themePalette.ink[900],
     overlay: "rgba(6,17,31,0.78)",
     glowA: "rgba(103,232,249,0.12)",
     glowB: "rgba(96,165,250,0.1)",
@@ -90,7 +91,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.28,
   },
   command: {
-    base: "#061321",
+    base: themePalette.ink[900],
     overlay: "rgba(6,19,33,0.74)",
     glowA: "rgba(192,132,252,0.12)",
     glowB: "rgba(96,165,250,0.08)",
@@ -99,7 +100,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.46,
   },
   archive: {
-    base: "#09111D",
+    base: themePalette.ink[900],
     overlay: "rgba(9,17,29,0.8)",
     glowA: "rgba(45,212,191,0.08)",
     glowB: "rgba(96,165,250,0.08)",
@@ -108,7 +109,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.32,
   },
   intel: {
-    base: "#08111F",
+    base: themePalette.ink[900],
     overlay: "rgba(8,17,31,0.76)",
     glowA: "rgba(6,182,212,0.16)",
     glowB: "rgba(168,85,247,0.14)",
@@ -117,7 +118,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.34,
   },
   detail: {
-    base: "#08111E",
+    base: themePalette.ink[900],
     overlay: "rgba(8,17,30,0.8)",
     glowA: "rgba(167,139,250,0.12)",
     glowB: "rgba(96,165,250,0.08)",
@@ -126,7 +127,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.3,
   },
   database: {
-    base: "#08121D",
+    base: themePalette.ink[900],
     overlay: "rgba(8,18,29,0.8)",
     glowA: "rgba(34,197,94,0.12)",
     glowB: "rgba(6,182,212,0.1)",
@@ -135,7 +136,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
     artOpacity: 0.22,
   },
   tactical: {
-    base: "#0A1422",
+    base: themePalette.ink[900],
     overlay: "rgba(10,20,34,0.82)",
     glowA: "rgba(239,68,68,0.12)",
     glowB: "rgba(20,184,166,0.1)",

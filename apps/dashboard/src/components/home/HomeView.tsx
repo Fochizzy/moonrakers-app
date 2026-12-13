@@ -97,7 +97,7 @@ export function HomeView({
           value={formatCount(payload.hero.players)}
         />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           detail="Finished tables feeding the current readout."
           label="Logged games"
           value={formatCount(payload.hero.games)}

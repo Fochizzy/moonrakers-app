@@ -74,7 +74,7 @@ const COMPARISON_SERIES_PRESETS = [
     dashArray: "5 4",
   },
   {
-    stroke: "#38BDF8",
+    stroke: themePalette.cyan[400],
     fill: "rgba(56,189,248,0.08)",
     dashArray: "10 4",
   },
@@ -84,7 +84,7 @@ const COMPARISON_SERIES_PRESETS = [
     dashArray: "2 4",
   },
   {
-    stroke: "#34D399",
+    stroke: themePalette.green[400],
     fill: "rgba(52,211,153,0.08)",
     dashArray: "12 3 2 3",
   },

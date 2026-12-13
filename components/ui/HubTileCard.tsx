@@ -4,6 +4,7 @@ import { Image, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-
 import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import Text from "@/components/ui/Text";
 import { APP_ICONS, type AppIconKey } from "@/utils/iconAccess";
+import { palette as themePalette } from '@/theme/colors';
 
 type HubTileCardProps = {
   description?: string;
@@ -298,7 +299,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   badgeText: {
-    color: "#D7E7FF",
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: "800",
   },

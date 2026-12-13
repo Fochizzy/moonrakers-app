@@ -60,6 +60,7 @@ import { toNumberValue, toStringValue, toDisplayValue } from "@/utils/numbers";
 import { getSupportedMetricKeysForChart, type NormalizedGame } from "@/utils/charts";
 import { getMetricOrFallback } from "@/utils/metricMap";
 import { hasMissingRoundByRoundDetail } from "@/utils/roundDetailAvailability";
+import { palette as themePalette } from '@/theme/colors';
 
 type PayloadRecord = Record<string, unknown>;
 type CloudFallbackSnapshot = Awaited<ReturnType<typeof loadCloudSnapshot>>;
@@ -1440,7 +1441,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   heroDefinitionText: {
-    color: "#DFF6FF",
+    color: themePalette.slate[100],
   },
   heroActionRow: {
     flexDirection: "row",

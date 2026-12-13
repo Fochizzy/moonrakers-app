@@ -97,7 +97,7 @@ export function HistoryView({ focusGameId, rows }: HistoryViewProps) {
 
       <div className="stat-grid">
         <MetricCard label="Games" value={rows.length} />
-        <MetricCard accent="var(--gold)" label="Games with you" value={myGames} />
+        <MetricCard accent="var(--signal)" label="Games with you" value={myGames} />
         <MetricCard label="Rounds logged" value={totalRounds} />
         <MetricCard label="Groups" value={groupNames.length} />
       </div>

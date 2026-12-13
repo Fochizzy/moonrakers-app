@@ -1363,7 +1363,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   playerAddedNoticeText: {
-    color: "#A7F3D0",
+    color: themePalette.teal[200],
     fontSize: 14,
     fontWeight: "800",
   },
@@ -1498,7 +1498,7 @@ const styles = StyleSheet.create({
   },
   commandPlayerMetaText: {
     flex: 1,
-    color: "#A9C1E7",
+    color: themePalette.sky[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1511,7 +1511,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.24)",
   },
   commandPlayerToggleText: {
-    color: "#BFE4FF",
+    color: themePalette.sky[200],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.3,

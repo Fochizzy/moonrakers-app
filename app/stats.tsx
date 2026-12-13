@@ -31,7 +31,9 @@ import { useAnalyticsRecovery } from "@/utils/useAnalyticsRecovery";
 import { useAnalyticsPresentation } from "@/utils/useAnalyticsPresentation";
 import { formatDate } from "@/utils/formatters";
 import { COLORS } from "@/utils/colors";
+import { colors as themeColors } from "@/theme/colors";
 import { toNumberValue, toStringValue, toDisplayValue } from "@/utils/numbers";
+import { palette as themePalette } from '@/theme/colors';
 
 type StatsTab = "overview" | "players" | "playstyle" | "correlations" | "games";
 
@@ -109,42 +111,28 @@ function formatGeneratedAtValue(value: unknown) {
   return formatted === "Invalid Date" ? null : formatted;
 }
 
+/**
+ * The payload reports its refresh time as a "refresh-status" signal. That is
+ * metadata, not a finding, so it is lifted out of the ranked list and shown as
+ * a "Last refreshed …" caption instead of ranking as signal #1.
+ */
 function normalizeTopSignals(value: unknown, generatedAt: unknown) {
   const formattedGeneratedAt = formatGeneratedAtValue(generatedAt);
-  const topSignals = toArray(value).map((signal) => {
+  let refreshedAt = formattedGeneratedAt;
+  const signals = toArray(value).filter((signal) => {
     const signalKey = toStringValue(signal.key, "");
     if (signalKey !== "refresh-status" && signalKey !== "last-refreshed") {
-      return signal;
+      return true;
     }
 
-    return {
-      ...signal,
-      label: "Last refreshed",
-      value: formattedGeneratedAt ?? "Unavailable",
-    };
+    refreshedAt = refreshedAt ?? formatGeneratedAtValue(signal.value);
+    return false;
   });
 
-  if (!formattedGeneratedAt) {
-    return topSignals;
-  }
-
-  const hasRefreshSignal = topSignals.some((signal) => {
-    const signalKey = toStringValue(signal.key, "");
-    return signalKey === "refresh-status" || signalKey === "last-refreshed";
-  });
-
-  if (hasRefreshSignal) {
-    return topSignals;
-  }
-
-  return [
-    {
-      key: "last-refreshed",
-      label: "Last refreshed",
-      value: formattedGeneratedAt,
-    },
-    ...topSignals,
-  ];
+  return {
+    signals,
+    lastRefreshedLabel: refreshedAt ? `Last refreshed ${refreshedAt}` : null,
+  };
 }
 
 function isRateLikeMetric(metric: PayloadRecord) {
@@ -286,7 +274,10 @@ export default function StatsScreen() {
       !hiddenOverviewCardKeys.has(cardLabel)
     );
   });
-  const topSignals = normalizeTopSignals(overview.topSignals, payload?.generatedAt);
+  const { signals: topSignals, lastRefreshedLabel } = normalizeTopSignals(
+    overview.topSignals,
+    payload?.generatedAt,
+  );
   const halftimeProfile = toRecord(overview.halftimeProfile);
   const contractEfficiency = toRecord(payload?.contractEfficiency);
   const groupMeta = toRecord(payload?.groupMeta);
@@ -455,7 +446,7 @@ export default function StatsScreen() {
   const sharedRecoveryCards = useMemo(() => ({
     "no-players": {
       title: "No tracked players yet",
-      body: "Set up your roster first so the analytics surfaces have real commanders to work with.",
+      body: "Add players to your roster to start tracking stats.",
       primaryAction: {
         label: "Open roster",
         onPress: () => router.push(APP_ROUTES.roster),
@@ -561,6 +552,9 @@ export default function StatsScreen() {
 
         <View style={styles.signalSection}>
           <Text style={styles.compactSectionTitle}>Top Signals</Text>
+          {lastRefreshedLabel ? (
+            <Text style={styles.signalUpdated}>{lastRefreshedLabel}</Text>
+          ) : null}
           {topSignals.length > 0 ? (
             topSignals.map((signal, index) => (
               <View
@@ -580,7 +574,7 @@ export default function StatsScreen() {
             ))
           ) : (
             <Text style={styles.emptyInlineText}>
-              Supabase has not returned any top signals yet.
+              No standout patterns yet.
             </Text>
           )}
         </View>
@@ -778,7 +772,7 @@ export default function StatsScreen() {
           helpCategory="efficiency"
           state="ready"
           sourceCaption={freshness.sourceCaption(
-            "This detail card follows the shared Focus Player selection so the same player read carries across the stats surface.",
+            "Shows the player picked in Focus Player above.",
           )}
         >
           {detailStats.length > 0 ? (
@@ -1172,6 +1166,12 @@ export default function StatsScreen() {
 }
 
 const styles = StyleSheet.create({
+  signalUpdated: {
+    color: themeColors.text.secondary,
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: -4,
+  },
   headerCard: {
     gap: 0,
     paddingHorizontal: 12,
@@ -1207,7 +1207,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabButtonText: {
-    color: "#AFC3E8",
+    color: themePalette.slate[200],
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",

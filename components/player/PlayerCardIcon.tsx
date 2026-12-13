@@ -3,7 +3,8 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { PLAYER_CARD_IMAGE_BY_FILE } from "@/utils/playerCardAssets";
 import { getCardArtIndicesForColor } from "@/utils/playerCards";
 
-import { colors as themeColors, palette as themePalette } from '@/theme/colors';
+import { palette as themePalette } from '@/theme/colors';
+import { getPlayerAccentColor, parsePlayerColor } from '@/utils/turnTheme';
 type PlayerLike = {
   id?: string;
   name?: string;
@@ -31,24 +32,9 @@ function getSingleInitial(value?: string) {
 }
 
 function getAccent(color?: string) {
-  switch ((color ?? "").toLowerCase()) {
-    case "green":
-      return "#84CC16";
-    case "purple":
-      return themePalette.violet[300];
-    case "blue":
-      return themeColors.accent.secondary;
-    case "orange":
-      return "#FB923C";
-    case "yellow":
-      return "#FACC15";
-    case "red":
-      return themePalette.red[400];
-    case "pink":
-      return "#F472B6";
-    default:
-      return themePalette.slate[300];
-  }
+  // Same player palette as the game screen, history and charts.
+  const key = parsePlayerColor(color);
+  return key === "default" ? themePalette.slate[300] : getPlayerAccentColor(key);
 }
 
 function isValidArtIndex(value: unknown): value is number {

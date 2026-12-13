@@ -166,9 +166,9 @@ function AnimatedCard({
             <LinearGradient
               pointerEvents="none"
               colors={[
-                withAlpha('#0b1020', 0.98),
-                withAlpha('#0a0f1c', 0.94),
-                withAlpha('#060913', 0.98),
+                withAlpha(themePalette.ink[900], 0.98),
+                withAlpha(themePalette.void.soft, 0.94),
+                withAlpha(themePalette.ink[950], 0.98),
               ]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    backgroundColor: withAlpha('#09111f', 0.88),
+    backgroundColor: withAlpha(themePalette.ink[900], 0.88),
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
     minHeight: 72,

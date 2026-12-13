@@ -65,6 +65,16 @@ function formatSigned(value: number) {
   return `${sign}${normalized.toFixed(2)}`;
 }
 
+/** "+0.35" → "moderate positive (+0.35)" so readers needn't know correlation scales. */
+function describeCorrelation(value: number) {
+  const normalized = toFiniteNumber(value);
+  const magnitude = Math.abs(normalized);
+  const strength =
+    magnitude < 0.1 ? "no real" : magnitude < 0.3 ? "weak" : magnitude < 0.5 ? "moderate" : "strong";
+  const direction = magnitude < 0.1 ? "" : normalized > 0 ? " positive" : " negative";
+  return `${strength}${direction} link (${formatSigned(normalized)})`;
+}
+
 function formatPercent(value: number) {
   return `${Math.round(toFiniteNumber(value) * 100)}%`;
 }
@@ -124,9 +134,9 @@ function buildMacroFactorStatement(macroRows: InsightSummaryRow[]) {
     return "No league-wide correlations yet.";
   }
 
-  return `${toCountLabel(macroRows.length, "macro factor")} live; top read: ${
+  return `${toCountLabel(macroRows.length, "macro factor")} tracked; strongest: ${
     strongestRow.label || "Macro factor"
-  } at ${formatSigned(toFiniteNumber(strongestRow.value))}.`;
+  }, ${describeCorrelation(toFiniteNumber(strongestRow.value))}.`;
 }
 
 function buildTurnOrderContextStatement(
@@ -250,7 +260,7 @@ export function buildInsightSummaryStatements({
         "partner trend",
       )}.`,
       strongestRow
-        ? `Top read: ${strongestRow.label || "Personal signal"} at ${formatSigned(toFiniteNumber(strongestRow.value))}.`
+        ? `Strongest: ${strongestRow.label || "Personal signal"}, ${describeCorrelation(toFiniteNumber(strongestRow.value))}.`
         : "No personal correlations yet.",
     ];
   }

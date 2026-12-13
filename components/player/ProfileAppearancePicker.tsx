@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   subtitle: {
-    color: "#9FB3D1",
+    color: themePalette.slate[450],
     fontSize: 14,
     lineHeight: 19,
   },
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   previewHint: {
-    color: "#A8B6D8",
+    color: themePalette.slate[450],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "700",

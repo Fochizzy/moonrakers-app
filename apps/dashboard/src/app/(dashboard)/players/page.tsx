@@ -26,7 +26,7 @@ export default async function PlayersHubPage() {
         />
         <MetricCard label="Groups" value={roster.groups.length} />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           detail="Players with at least one rated game."
           label="Rated players"
           value={ratedPlayers.length}

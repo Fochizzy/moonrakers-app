@@ -61,7 +61,7 @@ export function useAnalyticsRecovery(
 
   const messageBody = useMemo(() => {
     if (recoveryState.kind === "no-players")
-      return "Set up your roster first so the analytics surfaces have real commanders to work with.";
+      return "Add players to your roster to start tracking stats.";
     if (recoveryState.kind === "no-games")
       return context === "leaderboard"
         ? "Track a few games before expecting the shared ELO leaderboard to populate."

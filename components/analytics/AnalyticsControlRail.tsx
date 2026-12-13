@@ -15,6 +15,7 @@ import PlayerSearchPicker, {
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { COLORS } from "@/utils/colors";
+import { palette as themePalette } from '@/theme/colors';
 
 export type AnalyticsControlRailTab = {
   key: string;
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.cardAlt,
   },
   tabButtonText: {
-    color: "#AFC3E8",
+    color: themePalette.slate[200],
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",

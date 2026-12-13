@@ -23,7 +23,7 @@ import {
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const UI = {
-  background: "#071016",
+  background: themePalette.void.muted,
   card: "rgba(9, 14, 24, 0.94)",
   border: "rgba(45, 212, 191, 0.28)",
   borderStrong: "rgba(45, 212, 191, 0.58)",
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clearActionText: {
-    color: "#fecaca",
+    color: themePalette.red[200],
     fontSize: 16,
     fontWeight: "700",
   },

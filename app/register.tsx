@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
     color: themePalette.red[300],
   },
   noteOk: {
-    color: "#6EE7B7",
+    color: themePalette.green[300],
   },
   previewCard: {
     gap: 4,

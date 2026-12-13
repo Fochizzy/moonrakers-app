@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(248, 113, 113, 0.32)',
-    backgroundColor: '#07111F',
+    backgroundColor: themePalette.ink[900],
   },
   content: {
     gap: 12,
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.24)',
-    backgroundColor: '#0B1628',
+    backgroundColor: themePalette.ink[850],
   },
   playerName: {
     flex: 1,

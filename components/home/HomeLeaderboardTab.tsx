@@ -173,7 +173,11 @@ export function HomeLeaderboardTab({
         contentContainerStyle={styles.inlineLeaderboardContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.toggleRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.toggleRow}
+        >
           {(
             ["elo", "wins", "games", "score", "prestige", "efficiency", "avgPrestige"] as SortMetric[]
           ).map((metric) => {
@@ -191,7 +195,7 @@ export function HomeLeaderboardTab({
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <ScrollView
           horizontal
@@ -227,7 +231,7 @@ export function HomeLeaderboardTab({
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
-            "Ranked by current ELO rating.",
+            "Ranked by ELO rating. Everyone starts at 0.",
           )}
           messageTitle={emptyQuarter ? "No games this quarter yet" : leaderboardMessageTitle}
           messageBody={
@@ -336,8 +340,8 @@ const styles = StyleSheet.create({
   },
   toggleRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
+    flexWrap: "nowrap",
+    paddingHorizontal: 4,
     alignItems: "flex-end",
     columnGap: 14,
     rowGap: 8,

@@ -1006,7 +1006,7 @@ export default function EloScreen() {
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
-            "Ranked by current ELO rating.",
+            "Ranked by ELO rating. Everyone starts at 0.",
           )}
           messageTitle={emptyQuarterBoard ? "No games this quarter yet" : emptyStateTitle}
           messageBody={
@@ -1111,7 +1111,7 @@ export default function EloScreen() {
         sourceKind={freshness.sourceKind}
         sourceLabel={freshness.sourceLabel}
         sourceCaption={freshness.sourceCaption(
-          `Published ${activeTab.toLowerCase()} metrics from the shared ELO payload.`,
+          `${activeTab} numbers for every ranked player.`,
         )}
         messageTitle={emptyStateTitle}
         messageBody={loading ? "Loading section numbers…" : emptyStateBody}

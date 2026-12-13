@@ -159,7 +159,7 @@ export function EloView({ payload }: { payload: EloScreenPayload }) {
             value={formatRating(summary.peakElo)}
           />
           <MetricCard
-            accent="var(--gold)"
+            accent="var(--signal)"
             label="Record"
             value={formatRecord(summary.wins, summary.losses)}
           />

@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.32)",
-    backgroundColor: "#07111F",
+    backgroundColor: themePalette.ink[900],
     padding: 20,
   },
   eyebrow: {
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   input: {
-    backgroundColor: "#081426",
+    backgroundColor: themePalette.ink[850],
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.24)",

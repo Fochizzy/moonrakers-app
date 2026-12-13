@@ -228,7 +228,7 @@ export default function DefinitionsScreen() {
             value={query}
             onChangeText={setQuery}
             placeholder="Search metrics or jump to a category"
-            placeholderTextColor="#7D96B9"
+            placeholderTextColor={themePalette.slate[550]}
             style={styles.searchInput}
           />
 
@@ -444,7 +444,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sourceContextLabel: {
-    color: "#9FB6D8",
+    color: themePalette.slate[450],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   categoryTabText: {
-    color: "#AFC3E8",
+    color: themePalette.slate[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -524,7 +524,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   relatedTermsLabel: {
-    color: "#9FB6D8",
+    color: themePalette.slate[450],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   relatedTermChipText: {
-    color: "#DFF7FF",
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",

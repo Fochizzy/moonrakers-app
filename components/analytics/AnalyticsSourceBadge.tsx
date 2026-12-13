@@ -29,7 +29,7 @@ export function describeAnalyticsSource(
         body: "Built from saved games while the full league numbers are unavailable.",
         borderColor: "rgba(94, 234, 212, 0.30)",
         backgroundColor: "rgba(17, 94, 89, 0.26)",
-        textColor: "#99F6E4",
+        textColor: themePalette.teal[200],
       };
     case "device-fallback":
       return {
@@ -37,7 +37,7 @@ export function describeAnalyticsSource(
         body: "Built from games saved on this device while league numbers are unavailable.",
         borderColor: "rgba(167, 139, 250, 0.34)",
         backgroundColor: "rgba(49, 46, 129, 0.22)",
-        textColor: "#C4B5FD",
+        textColor: themePalette.violet[200],
       };
     case "server":
     default:

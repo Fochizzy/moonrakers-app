@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     marginTop: -2,
   },
   relatedLabel: {
-    color: "#9FB6D8",
+    color: themePalette.slate[450],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   secondaryActionText: {
-    color: "#D7E7FF",
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: "800",
   },

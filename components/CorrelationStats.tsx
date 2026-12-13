@@ -256,7 +256,7 @@ function getStrengthMeta(value: number) {
   if (abs >= 0.5) {
     return {
       label: 'Strong',
-      color: '#38bdf8',
+      color: themePalette.cyan[400],
       glow: 'rgba(56,189,248,0.24)',
       track: 'rgba(56,189,248,0.88)',
     };
@@ -294,7 +294,7 @@ function getDirectionMeta(value: number) {
   }
 
   if (value < -0.08) {
-    return { label: 'Negative', color: '#fb7185' };
+    return { label: 'Negative', color: themePalette.red[400] };
   }
 
   return { label: 'Neutral', color: themePalette.slate[300] };
@@ -472,7 +472,7 @@ function SynergyCard({
 }) {
   const accent =
     rank === 0
-      ? '#facc15'
+      ? themePalette.yellow[400]
       : rank === 1
         ? themePalette.cyan[300]
         : rank === 2
@@ -679,8 +679,8 @@ export default function CorrelationStats({
 
       {(view === 'all' || view === 'pairing') && (
         <InsightsSectionPanel
-          eyebrow="RELATIONSHIP DATA"
-          title="Personal Correlations"
+          eyebrow="Your signals"
+          title="What lines up with your wins"
           meta={`${correlations.length} metrics`}
         >
           {showOverviewChrome ? (
@@ -695,8 +695,7 @@ export default function CorrelationStats({
               <Text style={styles.emptyTitle}>No personal signals yet</Text>
               {showOverviewChrome ? (
                 <Text style={styles.emptySubtitle}>
-                  Supabase has not returned any personal correlation signals for this
-                  view yet.
+                  These appear after a few finished games.
                 </Text>
               ) : null}
             </View>
@@ -724,8 +723,8 @@ export default function CorrelationStats({
 
       {(view === 'all' || view === 'macro') && (
         <InsightsSectionPanel
-          eyebrow="GLOBAL META"
-          title="Macro Correlations"
+          eyebrow="League-wide"
+          title="What lines up with winning"
           meta={`${globalMetaCorrelations.length} factors`}
         >
           {globalMetaCorrelations.length === 0 ? (
@@ -733,8 +732,7 @@ export default function CorrelationStats({
               <Text style={styles.emptyTitle}>No macro signals yet</Text>
               {showOverviewChrome ? (
                 <Text style={styles.emptySubtitle}>
-                  Supabase has not returned any macro correlation signals for this
-                  view yet.
+                  These appear after a few finished league games.
                 </Text>
               ) : null}
             </View>
@@ -761,8 +759,8 @@ export default function CorrelationStats({
 
       {(view === 'all' || view === 'synergy') && (
         <InsightsSectionPanel
-          eyebrow="ALLIANCE MATRIX"
-          title="Top Synergy Pairs"
+          eyebrow="Pairs"
+          title="Who plays well together"
           meta={synergyPairs.length === 0 ? 'No data' : `${synergyPairs.length} pairs`}
         >
           {synergyPairs.length === 0 ? (
@@ -802,7 +800,7 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: 28,
     gap: 18,
-    backgroundColor: '#040812',
+    backgroundColor: themePalette.ink[950],
     borderWidth: 1,
     borderColor: 'rgba(96,165,250,0.18)',
     shadowColor: themeColors.accent.primary,

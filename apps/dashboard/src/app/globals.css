@@ -17,7 +17,7 @@
   --blue-soft: rgba(59, 130, 246, 0.18);
   --green: #22c55e;
   --green-soft: rgba(34, 197, 94, 0.16);
-  --gold: #2dd4bf;
+  --signal: #2dd4bf;
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.16);
   --border: rgba(255, 255, 255, 0.08);
@@ -302,7 +302,7 @@ button:active {
 }
 
 .eyebrow {
-  color: var(--gold);
+  color: var(--signal);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -730,7 +730,7 @@ a.tile:hover {
 }
 
 .data-table td.is-good {
-  color: var(--gold);
+  color: var(--signal);
   font-weight: 700;
 }
 
@@ -800,7 +800,7 @@ a.tile:hover {
 .form-run__tick[data-result="W"] {
   border-color: rgba(45, 212, 191, 0.4);
   background: rgba(45, 212, 191, 0.14);
-  color: var(--gold);
+  color: var(--signal);
 }
 
 .form-run__tick[data-result="L"] {
@@ -1193,7 +1193,7 @@ a.tile:hover {
 }
 
 .term-link {
-  color: var(--gold);
+  color: var(--signal);
   border-bottom: 1px dashed rgba(45, 212, 191, 0.45);
 }
 
@@ -1247,7 +1247,7 @@ a.tile:hover {
   border-radius: var(--r-pill);
   border: 1px solid rgba(45, 212, 191, 0.32);
   background: rgba(45, 212, 191, 0.1);
-  color: var(--gold);
+  color: var(--signal);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1575,7 +1575,7 @@ a.tile:hover {
 }
 
 .preview-chart-meta__label {
-  color: var(--gold);
+  color: var(--signal);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1607,7 +1607,7 @@ a.tile:hover {
 
 .preview-picker__label {
   margin: 0;
-  color: var(--gold);
+  color: var(--signal);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1698,7 +1698,7 @@ a.tile:hover {
   padding: 0.05rem 0.45rem;
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.08);
-  color: var(--gold);
+  color: var(--signal);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -1982,7 +1982,7 @@ a.tile:hover {
   width: 0.35rem;
   height: 0.35rem;
   border-radius: var(--r-pill);
-  background: var(--gold);
+  background: var(--signal);
 }
 
 /* Was `text-transform: lowercase` over the whole line, which turned the label
@@ -2255,7 +2255,7 @@ a.tile:hover {
   border-radius: var(--r-pill);
   border: 1px solid rgba(45, 212, 191, 0.32);
   background: rgba(45, 212, 191, 0.1);
-  color: var(--gold);
+  color: var(--signal);
   font-size: var(--t-xs);
   font-weight: 700;
   white-space: nowrap;

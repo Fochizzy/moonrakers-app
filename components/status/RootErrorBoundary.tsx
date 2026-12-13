@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import { reportError } from "@/lib/telemetry/errorReporting";
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   children: React.ReactNode;
 };
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#05070b",
+    backgroundColor: themePalette.void.base,
     padding: 32,
     gap: 12,
   },
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(96,165,250,0.3)",
   },
   buttonText: {
-    color: "#E0F2FE",
+    color: themePalette.slate[100],
     fontSize: 14,
     fontWeight: "800",
   },

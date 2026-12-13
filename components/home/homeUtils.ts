@@ -197,8 +197,8 @@ export function sortLabel(metric: SortMetric) {
     case "games": return "Games";
     case "score": return "Score";
     case "prestige": return "Prestige";
-    case "efficiency": return "Eff";
-    case "avgPrestige": return "Avg";
+    case "efficiency": return "Efficiency";
+    case "avgPrestige": return "Per Game";
     default: return metric;
   }
 }

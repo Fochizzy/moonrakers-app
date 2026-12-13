@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   cardActive: {
     backgroundColor: 'rgba(86, 120, 255, 0.22)',
     borderColor: 'rgba(125, 235, 255, 0.58)',
-    shadowColor: '#7DEBFF',
+    shadowColor: themePalette.cyan[300],
     shadowOpacity: 0.18,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 0 },
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   subActive: {
-    color: '#D7F7FF',
+    color: themePalette.slate[100],
   },
 });
 

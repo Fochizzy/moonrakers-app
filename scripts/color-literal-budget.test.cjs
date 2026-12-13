@@ -1,6 +1,5 @@
-// Ratchet for the theme migration: files on the legacy allowlist may keep their
-// existing hex colors but not gain more, and the allowlist may only shrink.
-// Lower BUDGET whenever a migration removes literals.
+// The theme migration is complete: the legacy allowlist must stay empty and no
+// file may be exempted from the no-hex-color lint rule.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -8,8 +7,8 @@ const path = require("node:path");
 const projectRoot = path.resolve(__dirname, "..");
 const allowlist = require(path.join(projectRoot, "theme", "colorLiteralAllowlist.cjs"));
 
-const BUDGET = 191;
-const MAX_FILES = 62;
+const BUDGET = 0;
+const MAX_FILES = 0;
 const HEX = /["'`]#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})["'`]/g;
 
 let total = 0;

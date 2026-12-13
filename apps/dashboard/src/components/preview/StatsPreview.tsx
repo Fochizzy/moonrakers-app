@@ -79,7 +79,7 @@ export function StatsPreview({ families }: { families: PreviewStatFamily[] }) {
             value={formatDecimal(summary.prestigePerSeat, 1)}
           />
           <MetricCard
-            accent="var(--gold)"
+            accent="var(--signal)"
             detail={`${formatCount(summary.assistCount)} assists exchanged`}
             label="Assist Share"
             value={`${formatDecimal(summary.assistShareOfPrestige, 1)}%`}

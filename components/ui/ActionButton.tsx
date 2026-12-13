@@ -10,7 +10,7 @@ import {
 import Text from "@/components/ui/Text";
 import { useTheme } from "@/theme";
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ActionButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 type ActionButtonProps = {
@@ -41,7 +41,7 @@ function getTone(variant: ActionButtonVariant) {
         backgroundColor: "rgba(96,165,250,0.24)",
         borderColor: "rgba(96,165,250,0.34)",
         pressedBackgroundColor: "rgba(96,165,250,0.3)",
-        titleColor: "#E0F2FE",
+        titleColor: themePalette.slate[100],
         subtitleColor: "rgba(224,242,254,0.82)",
       } satisfies ActionTone;
     case "ghost":
@@ -49,7 +49,7 @@ function getTone(variant: ActionButtonVariant) {
         backgroundColor: "rgba(255,255,255,0.08)",
         borderColor: "rgba(148,163,184,0.22)",
         pressedBackgroundColor: "rgba(255,255,255,0.12)",
-        titleColor: "#D7E7FF",
+        titleColor: themePalette.slate[100],
         subtitleColor: "rgba(215,231,255,0.72)",
       } satisfies ActionTone;
     case "danger":
@@ -57,7 +57,7 @@ function getTone(variant: ActionButtonVariant) {
         backgroundColor: "rgba(239,68,68,0.24)",
         borderColor: "rgba(248,113,113,0.36)",
         pressedBackgroundColor: "rgba(239,68,68,0.32)",
-        titleColor: "#FECACA",
+        titleColor: themePalette.red[200],
         subtitleColor: "rgba(254,202,202,0.82)",
       } satisfies ActionTone;
     case "primary":

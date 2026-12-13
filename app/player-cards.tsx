@@ -160,7 +160,7 @@ function derivePlayerCardStats(player: PlayerLike, games: unknown[]) {
         : "Rising fleet commander",
     subtitle:
       totalGames > 0
-        ? `${totalGames} games logged`
+        ? `${totalPrestige} total prestige`
         : "No logged games yet",
   };
 }
@@ -293,7 +293,7 @@ export default function PlayerCardsScreen() {
       <HeroCard
         eyebrow="Fleet Roster"
         title="Player Cards"
-        subtitle="Search players, switch the focused commander, and jump into a full profile from the same surface."
+        subtitle="Find a player to see their card, then open their full profile."
         size="compact"
         variant="stat"
         actions={
@@ -309,10 +309,6 @@ export default function PlayerCardsScreen() {
           <MetricPill
             label="Focused Rank"
             value={focusedPlayer?.rank ? `#${focusedPlayer.rank}` : "None"}
-          />
-          <MetricPill
-            label="Mode"
-            value={normalizedQuery ? "Searching" : "Roster"}
           />
         </View>
       </HeroCard>
@@ -387,7 +383,7 @@ export default function PlayerCardsScreen() {
 
       <SectionCard
         title="Current Card"
-        subtitle="The selected commander card uses the same fallback ELO source across player-card surfaces."
+        subtitle="The card for the player you picked above."
         actions={<DefinitionsJumpLink label="Definition" category="elo" />}
       >
         {focusedPlayer ? (
@@ -585,7 +581,7 @@ const styles = StyleSheet.create({
     color: themeColors.text.primary,
   },
   searchResultMeta: {
-    color: "#9FB3D9",
+    color: themePalette.slate[450],
     fontSize: 12,
     fontWeight: "700",
   },

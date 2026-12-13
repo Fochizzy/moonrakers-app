@@ -10,7 +10,7 @@ import {
 } from '@/engine/concessions';
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
-const ACCENT = '#7DD3FC';
+const ACCENT = themePalette.sky[300];
 
 /**
  * "Play to" control: common presets plus a stepper for anything else.

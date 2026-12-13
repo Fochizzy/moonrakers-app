@@ -104,7 +104,7 @@ export function ReplayPanel({
                   name="Replay Value"
                   stroke="var(--blue)"
                   strokeWidth={3}
-                  dot={{ r: 4, fill: "var(--gold)" }}
+                  dot={{ r: 4, fill: "var(--signal)" }}
                   type="monotone"
                 />
               </LineChart>

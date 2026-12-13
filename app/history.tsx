@@ -50,7 +50,7 @@ import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
 import ScalePressable from '@/components/ui/ScalePressable';
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = {
   id: string;
   name: string;
@@ -1112,7 +1112,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(251,113,133,0.30)',
   },
   swipeDeleteText: {
-    color: '#FECDD3',
+    color: themePalette.red[200],
     fontWeight: '800',
     fontSize: 12,
   },

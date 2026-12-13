@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.3)",
-    backgroundColor: "#07111F",
+    backgroundColor: themePalette.ink[900],
     padding: 18,
   },
   header: {
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.08)",
   },
-  closeText: { color: "#D7E7FF", fontSize: 32, lineHeight: 43 },
+  closeText: { color: themePalette.slate[100], fontSize: 32, lineHeight: 43 },
   input: {
     minHeight: 48,
     borderRadius: 15,
@@ -410,13 +410,13 @@ const styles = StyleSheet.create({
   candidatePressed: { backgroundColor: "rgba(96,165,250,0.14)" },
   candidateCopy: { flex: 1, gap: 3 },
   candidateName: { color: themeColors.text.primary, fontSize: 16, fontWeight: "800" },
-  candidateMeta: { color: "#9CB5D8", fontSize: 12, fontWeight: "700" },
+  candidateMeta: { color: themePalette.slate[450], fontSize: 12, fontWeight: "700" },
   candidateArrow: { color: themeColors.text.label, fontSize: 32, fontWeight: "700" },
-  emptyText: { color: "#9CB5D8", textAlign: "center", paddingVertical: 24 },
+  emptyText: { color: themePalette.slate[450], textAlign: "center", paddingVertical: 24 },
   form: { gap: 12 },
   helpText: { color: themePalette.slate[200], fontSize: 14, lineHeight: 19 },
   errorText: { color: themePalette.red[300], fontSize: 12, lineHeight: 18, fontWeight: "700" },
-  okText: { color: "#6EE7B7", fontSize: 12, lineHeight: 18, fontWeight: "700" },
+  okText: { color: themePalette.green[300], fontSize: 12, lineHeight: 18, fontWeight: "700" },
   handoffCard: {
     gap: 10,
     borderRadius: 16,
@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  handoffLabel: { color: "#9CB5D8", fontSize: 12, fontWeight: "700" },
+  handoffLabel: { color: themePalette.slate[450], fontSize: 12, fontWeight: "700" },
   handoffValue: {
     color: themeColors.text.primary,
     fontSize: 20,

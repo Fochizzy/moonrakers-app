@@ -229,7 +229,7 @@ export function GameTrendsView({
         <MetricCard label="Rounds" value={roundCount} />
         <MetricCard label="Lead changes" value={leadChanges} />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           detail="How often the running leader was the eventual winner."
           label="Leader held"
           value={percent(trends.predictionAccuracy)}

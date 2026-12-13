@@ -38,6 +38,8 @@ export const palette = {
     400: '#94A3B8',
     450: '#8EA6C8',
     500: '#7D8CA3',
+    /** Lightest gray that still clears 4.5:1 for small text on every card surface. */
+    550: '#8191A8',
     600: '#64748B',
   },
 
@@ -59,15 +61,18 @@ export const palette = {
   },
 
   teal: {
+    200: '#99F6E4',
     300: '#5EEAD4',
     400: '#2DD4BF',
   },
 
   cyan: {
     300: '#67E8F9',
+    400: '#38BDF8',
   },
 
   green: {
+    100: '#DCFCE7',
     300: '#86EFAC',
     400: '#4ADE80',
     500: '#22C55E',
@@ -75,10 +80,24 @@ export const palette = {
 
   amber: {
     300: '#FCD34D',
+    400: '#FBBF24',
     500: '#F59E0B',
   },
 
+  yellow: {
+    400: '#FACC15',
+  },
+
+  orange: {
+    500: '#F97316',
+  },
+
+  pink: {
+    400: '#F472B6',
+  },
+
   red: {
+    200: '#FECACA',
     300: '#FCA5A5',
     400: '#F87171',
     500: '#EF4444',
@@ -134,7 +153,7 @@ export const colors = {
     /** Blue-gray metadata on dark cards (axis labels, captions). */
     subtle: palette.slate[450],
     /** Hints, placeholders, disabled — one step dimmer than secondary. */
-    muted: palette.slate[600],
+    muted: palette.slate[550],
     /** Eyebrows and small labels on dark surfaces. */
     label: palette.sky[300],
     brand: palette.violet[500],

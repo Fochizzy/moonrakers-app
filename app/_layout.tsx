@@ -363,7 +363,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#02030A",
+    backgroundColor: themePalette.void.base,
   },
   appShell: {
     flex: 1,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   },
   baseBg: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "#02030A",
+    backgroundColor: themePalette.void.base,
   },
   starField: {
     ...StyleSheet.absoluteFill,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   overlayMessage: {
-    color: "#DCE8FF",
+    color: themePalette.slate[100],
     fontSize: 16,
     lineHeight: 22,
     textAlign: "center",

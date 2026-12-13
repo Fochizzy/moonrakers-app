@@ -33,7 +33,7 @@ export function DashboardTopbar({
   const [playerSearch, setPlayerSearch] = useState("");
   const [isFocusPending, startFocusTransition] = useTransition();
   const deferredPlayerSearch = useDeferredValue(playerSearch);
-  const profileAccent = favoriteColor?.trim() || "var(--gold)";
+  const profileAccent = favoriteColor?.trim() || "var(--signal)";
   const requestedFocusPlayerId =
     searchParams?.get("focusPlayerId")?.trim() || signedInPlayerId;
   const selectedOption =

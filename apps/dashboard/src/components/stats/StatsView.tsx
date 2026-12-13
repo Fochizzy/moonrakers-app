@@ -41,7 +41,7 @@ const TONE_ACCENTS: Record<string, string> = {
   accent: "var(--accent)",
   blue: "var(--blue)",
   danger: "var(--danger)",
-  success: "var(--gold)",
+  success: "var(--signal)",
 };
 
 /**

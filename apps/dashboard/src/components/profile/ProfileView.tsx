@@ -141,7 +141,7 @@ export function ProfileView({ payload }: { payload: PlayerProfileScreenPayload }
           value={formatRating(payload.hero.peakElo)}
         />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           detail={heroDetails.get("win rate")}
           label="Win rate"
           value={formatPercent(payload.hero.winRate)}

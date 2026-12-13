@@ -871,7 +871,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   overviewDate: {
-    color: "#A5B4FC",
+    color: themePalette.sky[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
     minWidth: 92,
   },
   winnerChipLabel: {
-    color: "#C4B5FD",
+    color: themePalette.violet[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -992,7 +992,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   highlightLabel: {
-    color: "#A5B4FC",
+    color: themePalette.sky[300],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1004,7 +1004,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   highlightMeta: {
-    color: "#B8C2D9",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1066,7 +1066,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   rankMeta: {
-    color: "#B8C2D9",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1102,7 +1102,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(94,234,212,0.35)",
   },
   smallWinnerPillText: {
-    color: "#CCFBF1",
+    color: themePalette.green[100],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1168,7 +1168,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   replaySubtitle: {
-    color: "#B8C2D9",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
@@ -1261,7 +1261,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   emptyInlineText: {
-    color: "#B8C2D9",
+    color: themePalette.slate[300],
     fontSize: 14,
     lineHeight: 19,
     fontWeight: "700",

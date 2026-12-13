@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   result: {
-    color: "#7DD3FC",
+    color: themePalette.sky[300],
     fontSize: 14,
     fontWeight: "600",
   },

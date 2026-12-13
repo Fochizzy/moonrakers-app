@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 1,
     padding: 16,
-    backgroundColor: "#08101f",
+    backgroundColor: themePalette.ink[900],
     shadowOpacity: 0.24,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 10 },
@@ -1243,7 +1243,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     overflow: "hidden",
-    backgroundColor: "#111827",
+    backgroundColor: themePalette.ink[800],
   },
   cropImage: {
     ...StyleSheet.absoluteFill,

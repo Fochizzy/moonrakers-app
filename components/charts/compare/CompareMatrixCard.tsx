@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   },
   metricDefinitionHint: {
     marginTop: 2,
-    color: '#7DD3FC',
+    color: themePalette.sky[300],
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.24,
@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   metricSortLabel: {
-    color: '#E0F2FE',
+    color: themePalette.slate[100],
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',

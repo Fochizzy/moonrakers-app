@@ -687,7 +687,7 @@ export default function GameSetup() {
             ]}
           />
           <View style={styles.launchCard}>
-            <ActivityIndicator size="small" color="#7DD3FC" />
+            <ActivityIndicator size="small" color={themePalette.sky[300]} />
           </View>
         </Animated.View>
       ) : null}
@@ -713,7 +713,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sectionLabel: {
-    color: "#7DD3FC",
+    color: themePalette.sky[300],
   },
   summaryCard: {
     borderRadius: 24,
@@ -722,7 +722,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(8, 13, 34, 0.96)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.24)",
-    shadowColor: "#38BDF8",
+    shadowColor: themePalette.cyan[400],
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
@@ -850,7 +850,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   nameChipBadgeTextActive: {
-    color: "#020617",
+    color: themePalette.ink[950],
   },
   nameChipText: {
     color: themeColors.text.primary,
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(8, 13, 34, 0.96)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.22)",
-    shadowColor: "#38BDF8",
+    shadowColor: themePalette.cyan[400],
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
@@ -1061,7 +1061,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   colorOverlayEyebrow: {
-    color: "#7DD3FC",
+    color: themePalette.sky[300],
   },
   colorOverlayName: {
     color: themeColors.text.primary,
@@ -1124,7 +1124,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   launchSubtitle: {
-    color: "#BAE6FD",
+    color: themePalette.sky[200],
     fontSize: 14,
     fontWeight: "800",
     textAlign: "center",

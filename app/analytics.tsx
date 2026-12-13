@@ -27,14 +27,14 @@ const ANALYTICS_CARD_TONES: Record<
   }
 > = {
   compare: {
-    accent: "#7DD3FC",
+    accent: themePalette.sky[300],
     border: "rgba(125,211,252,0.32)",
     glow: "rgba(125,211,252,0.14)",
     fill: "rgba(14,39,58,0.9)",
     panel: "rgba(10,29,43,0.54)",
   },
   charts: {
-    accent: "#A78BFA",
+    accent: themePalette.violet[300],
     border: "rgba(167,139,250,0.32)",
     glow: "rgba(192,132,252,0.14)",
     fill: "rgba(28,26,58,0.9)",
@@ -48,14 +48,14 @@ const ANALYTICS_CARD_TONES: Record<
     panel: "rgba(34,20,56,0.54)",
   },
   elo: {
-    accent: "#34D399",
+    accent: themePalette.green[400],
     border: "rgba(52,211,153,0.34)",
     glow: "rgba(16,185,129,0.15)",
     fill: "rgba(20,54,52,0.9)",
     panel: "rgba(15,48,44,0.54)",
   },
   insights: {
-    accent: "#F472B6",
+    accent: themePalette.pink[400],
     border: "rgba(244,114,182,0.34)",
     glow: "rgba(236,72,153,0.14)",
     fill: "rgba(63,24,48,0.9)",
@@ -244,7 +244,7 @@ export default function AnalyticsScreen() {
           : "Analytics Destinations";
   const analyticsSectionBody =
     recoveryState.kind === "no-players"
-      ? "Set up your roster first so the analytics surfaces have real commanders to work with."
+      ? "Add players to your roster to start tracking stats."
       : recoveryState.kind === "no-games"
         ? "Your roster is ready, but you need mission history before the analytics hub can populate."
         : error
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   commandButtonText: {
-    color: "#DFF6FF",
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.35,

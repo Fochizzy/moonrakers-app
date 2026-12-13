@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(248, 113, 113, 0.32)',
-    backgroundColor: '#07111F',
+    backgroundColor: themePalette.ink[900],
     padding: 20,
   },
   eyebrow: {

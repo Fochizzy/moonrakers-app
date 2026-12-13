@@ -1128,7 +1128,7 @@ const styles = StyleSheet.create({
   legendName: {
     flex: 1,
     minWidth: 0,
-    color: "#E5E7EB",
+    color: themePalette.slate[100],
     fontSize: 12,
     fontWeight: "800",
   },

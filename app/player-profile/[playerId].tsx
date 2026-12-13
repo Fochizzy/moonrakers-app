@@ -214,8 +214,7 @@ function ProfileTabRailShell({
   return (
     <View style={[styles.stickyProfileTabShell, style]} onLayout={onLayout}>
       <AnalyticsControlRail
-        title="Profile Tabs"
-        subtitle="Custom player breakdown"
+        title="Breakdown"
         tabs={PROFILE_TABS.map((tab) => ({ key: tab, label: tab }))}
         activeTabKey={activeTab}
         onTabChange={(key) => onTabChange(key as EloMetricTab)}
@@ -952,7 +951,7 @@ export default function PlayerProfileDetailScreen() {
     ? "device-fallback"
     : freshness.sourceKind;
   const profileSourceLabel = usingLocalProfileFallback
-    ? "Device fallback"
+    ? "This device only"
     : freshness.sourceLabel;
   const profileReadyCaption = usingLocalProfileFallback
     ? "Showing games saved on this device until the league profile is ready."
@@ -1098,7 +1097,7 @@ export default function PlayerProfileDetailScreen() {
             <Text style={[styles.metricValue, { color: getEloColor(effectiveCurrentElo) }]}>
               {formatElo(effectiveCurrentElo)}
             </Text>
-            <Text style={styles.metricSub}>Live rating</Text>
+            <Text style={styles.metricSub}>Everyone starts at 0</Text>
           </View>
 
           <View style={styles.metricCardTop}>
@@ -1112,7 +1111,9 @@ export default function PlayerProfileDetailScreen() {
             <Text style={[styles.metricValue, { color: getEloColor(effectivePeakElo) }]}>
               {formatElo(effectivePeakElo)}
             </Text>
-            <Text style={styles.metricSub}>Best reached</Text>
+            <Text style={styles.metricSub}>
+              {effectivePeakElo > STARTING_ELO ? "Best reached" : "Not above start yet"}
+            </Text>
           </View>
 
           <View style={styles.metricCardTop}>
@@ -1248,7 +1249,7 @@ export default function PlayerProfileDetailScreen() {
         ) : (
           <EmptyStateCard
             message="No Moonrakers Intel available yet."
-            hint="This profile does not currently expose a published Moonrakers Intel payload."
+            hint="Intel appears after this player finishes a few more games."
           />
         )}
 
@@ -1356,7 +1357,7 @@ const styles = StyleSheet.create({
   },
   androidStickyProfileTabsOverlayShell: {
     marginBottom: 0,
-    shadowColor: "#020617",
+    shadowColor: themePalette.ink[950],
     shadowOpacity: 0.36,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 10 },
@@ -1396,7 +1397,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     overflow: "hidden",
-    backgroundColor: "#111827",
+    backgroundColor: themePalette.ink[800],
   },
   cropImage: {
     ...StyleSheet.absoluteFill,

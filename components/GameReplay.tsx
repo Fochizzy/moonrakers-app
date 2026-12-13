@@ -44,10 +44,10 @@ type PlayerCardTheme = {
 };
 
 const ui = {
-  bg: '#020617',
+  bg: themePalette.ink[950],
   panel: themeColors.background.primary,
-  panelAlt: '#0b1728',
-  panelRaised: '#0f1c31',
+  panelAlt: themePalette.ink[850],
+  panelRaised: themePalette.ink[750],
   border: 'rgba(148, 163, 184, 0.14)',
   borderStrong: 'rgba(148, 163, 184, 0.26)',
   text: themeColors.text.primary,

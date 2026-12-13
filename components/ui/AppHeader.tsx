@@ -2,7 +2,7 @@ import React from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 
-import { colors as themeColors } from '@/theme/colors';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const HEADER_EMBLEM = require("../../assets/Header_2.png");
 
 export default function AppHeader({
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     marginBottom: 6,
-    color: "#D58BFF",
+    color: themePalette.violet[300],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.6,
