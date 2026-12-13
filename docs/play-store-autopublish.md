@@ -70,8 +70,12 @@ gcloud iam service-accounts keys create credentials/play-service-account.json --
 - Cloud project `<CLOUD_PROJECT_ID>` (number `<CLOUD_PROJECT_NUMBER>`), `androidpublisher.googleapis.com` enabled
 - Service account **`eas-submit@<CLOUD_PROJECT_ID>.iam.gserviceaccount.com`**
 - Key written to `%USERPROFILE%\.secrets\moonrakers-play-service-account.json`
-  (canonical copy, outside every git repo) and copied to
-  `credentials/play-service-account.json`, which `eas.json` points at
+  (canonical copy, outside every git repo)
+- Same key uploaded to EAS (Credentials → Android → com.fochizzy.moonrakers →
+  Google Service Account Key for Play Store Submissions, Dec 2026). The submit
+  profiles in `eas.json` carry no `serviceAccountKeyPath`, so every
+  `eas submit` uses the EAS-stored key from any machine. `scripts/play/play.mjs`
+  still reads a local copy at `credentials/play-service-account.json`
 - Invited under Play **Users and permissions**, scoped to Moonraker's Analytics
   only, with view app information + all three release permissions (production,
   testing tracks, manage tester lists)

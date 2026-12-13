@@ -32,20 +32,17 @@
   "submit": {
     "internal": {
       "android": {
-        "track": "internal",
-        "serviceAccountKeyPath": "./credentials/play-service-account.json"
+        "track": "internal"
       }
     },
     "alpha": {
       "android": {
-        "track": "alpha",
-        "serviceAccountKeyPath": "./credentials/play-service-account.json"
+        "track": "alpha"
       }
     },
     "production": {
       "android": {
-        "track": "production",
-        "serviceAccountKeyPath": "./credentials/play-service-account.json"
+        "track": "production"
       }
     }
   }
