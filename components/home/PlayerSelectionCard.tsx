@@ -8,6 +8,7 @@ import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { SelectionShimmer } from "./SelectionShimmer";
 import type { PlayerLike } from "./homeTypes";
 
+import { colors as themeColors } from '@/theme/colors';
 export function PlayerSelectionCard({
   player,
   selected,
@@ -128,14 +129,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   playerCompactName: {
-    color: "#EAF2FF",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "800",
     textAlign: "left",
     width: "100%",
   },
   lockedText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
   },
   lockBadge: {
     position: "absolute",
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(148,163,184,0.22)",
   },
   lockBadgeText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.4,

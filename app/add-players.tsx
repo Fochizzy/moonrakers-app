@@ -69,6 +69,7 @@ import {
 } from "@/utils/profileAppearance";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type TabKey = "players" | "groups";
 
 type PlayerLike = {
@@ -1016,7 +1017,7 @@ export default function AddPlayersScreen() {
                     value={playerUsername}
                     onChangeText={setPlayerUsername}
                     placeholder="Username"
-                    placeholderTextColor="#7D9BC4"
+                    placeholderTextColor={themeColors.text.subtle}
                     autoCapitalize="none"
                     autoCorrect={false}
                     maxLength={20}
@@ -1083,7 +1084,7 @@ export default function AddPlayersScreen() {
                         ? "New passcode (3–8 letters or numbers)"
                         : "Passcode (3–8 letters or numbers)"
                     }
-                    placeholderTextColor="#7D9BC4"
+                    placeholderTextColor={themeColors.text.subtle}
                     autoCapitalize="none"
                     autoCorrect={false}
                     secureTextEntry
@@ -1093,7 +1094,7 @@ export default function AddPlayersScreen() {
                     value={confirmPlayerPasscode}
                     onChangeText={setConfirmPlayerPasscode}
                     placeholder="Confirm passcode"
-                    placeholderTextColor="#7D9BC4"
+                    placeholderTextColor={themeColors.text.subtle}
                     autoCapitalize="none"
                     autoCorrect={false}
                     secureTextEntry
@@ -1434,7 +1435,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   backText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 24,
     fontWeight: "800",
   },
@@ -1442,7 +1443,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 32,
     fontWeight: "800",
   },
@@ -1489,12 +1490,12 @@ const styles = StyleSheet.create({
     borderColor: "rgba(67,117,183,0.16)",
   },
   sectionTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 20,
     fontWeight: "800",
   },
   helperText: {
-    color: "#7D9BC4",
+    color: themeColors.text.subtle,
     fontSize: 12,
     marginTop: -4,
   },
@@ -1507,14 +1508,14 @@ const styles = StyleSheet.create({
     borderColor: "rgba(125,211,252,0.3)",
   },
   profileSetupCalloutEyebrow: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   profileSetupCalloutTitle: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -1537,19 +1538,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   previewHeroEyebrow: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.7,
     textTransform: "uppercase",
   },
   previewHeroTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 24,
     fontWeight: "800",
   },
   previewHeroSubtitle: {
-    color: "#C6D8F6",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "600",
@@ -1569,7 +1570,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   smallLabel: {
-    color: "#E8F1FF",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -1578,7 +1579,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.18)",
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -1605,7 +1606,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   passcodeTitle: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1616,13 +1617,13 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   passcodeStatus: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.7,
   },
   passcodeError: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1644,12 +1645,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   groupSelectionSummaryTitle: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: "800",
   },
   groupSelectionSummaryText: {
-    color: "#C6D8F6",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "600",
@@ -1712,7 +1713,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.18)",
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 13,
@@ -1740,7 +1741,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   groupSortChipTextActive: {
-    color: "#FFFFFF",
+    color: themePalette.white,
   },
   groupCard: {
     borderRadius: 18,
@@ -1767,7 +1768,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.24)",
   },
   groupCountText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1775,7 +1776,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   groupName: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1807,7 +1808,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   groupCardPlayerName: {
-    color: "#E8F1FF",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "700",
     width: "100%",

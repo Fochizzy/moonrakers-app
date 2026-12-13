@@ -16,6 +16,7 @@ import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 import { buildCompareChartModel } from "./compareChartModel";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = {
   id?: string | null;
   name?: string | null;
@@ -62,7 +63,7 @@ function normalizeColor(color?: string | null, index = 0) {
     return getPlayerAccentColor(resolveStoredPlayerColor(raw, index));
   }
 
-  return index === 0 ? "#3B82F6" : "#A855F7";
+  return index === 0 ? themePalette.sky[500] : themeColors.accent.primary;
 }
 
 function round(value: number, digits = 1) {
@@ -291,14 +292,14 @@ function CompareChart({
                     y1={y}
                     x2={chartWidth - PAD_R}
                     y2={y}
-                    stroke={withChartAlpha("#FFFFFF", index === 0 ? 0.14 : 0.06)}
+                    stroke={withChartAlpha(themePalette.white, index === 0 ? 0.14 : 0.06)}
                     strokeWidth={1}
                     strokeDasharray="4 7"
                   />
                   <SvgText
                     x={PAD_L - 8}
                     y={y + 4}
-                    fill={withChartAlpha("#FFFFFF", 0.48)}
+                    fill={withChartAlpha(themePalette.white, 0.48)}
                     fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
@@ -316,7 +317,7 @@ function CompareChart({
                   <SvgText
                     x={groupX + MIN_GROUP_WIDTH / 2}
                     y={CHART_HEIGHT - 12}
-                    fill={withChartAlpha("#FFFFFF", 0.66)}
+                    fill={withChartAlpha(themePalette.white, 0.66)}
                     fontSize="11"
                     fontWeight="700"
                     textAnchor="middle"
@@ -386,7 +387,7 @@ function CompareBar({
       <SvgText
         x={x + BAR_WIDTH / 2}
         y={y - 6}
-        fill={withChartAlpha("#FFFFFF", 0.92)}
+        fill={withChartAlpha(themePalette.white, 0.92)}
         fontSize="11"
         fontWeight="800"
         textAnchor="middle"

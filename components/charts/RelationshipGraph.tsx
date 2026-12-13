@@ -34,6 +34,7 @@ import {
   getSelectedEdgeStrokeWidth,
 } from "./relationshipGraph.utils";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = { id: string; name?: string; color?: string };
 type Relationships = Record<string, Record<string, number>>;
 type RelationshipEdge = {
@@ -116,15 +117,15 @@ const VIEW_OPTIONS: GraphMode[] = ["flow", "network"];
 
 const COLORS = CHART_COLORS;
 const NODE_PLATE_FILL = withChartAlpha(COLORS.bg, 0.82);
-const NODE_PLATE_STROKE = withChartAlpha("#F8FAFC", 0.14);
-const NODE_FILL_STROKE = withChartAlpha("#F8FAFC", 0.28);
+const NODE_PLATE_STROKE = withChartAlpha(themeColors.text.primary, 0.14);
+const NODE_FILL_STROKE = withChartAlpha(themeColors.text.primary, 0.28);
 const NODE_LABEL_OUTLINE = withChartAlpha(COLORS.bg, 0.96);
 const FALLBACK_PLAYER_COLORS = [
-  "#A855F7",
-  "#3B82F6",
-  "#22C55E",
-  "#EF4444",
-  "#14B8A6",
+  themeColors.accent.primary,
+  themePalette.sky[500],
+  themeColors.accent.success,
+  themeColors.accent.error,
+  themeColors.accent.signal,
   "#F97316",
 ];
 const DUPLICATE_HUE_OFFSETS = [0, 28, -24, 54, -46, 76];
@@ -145,7 +146,7 @@ function normalizeColor(color?: string, index = 0): string {
   if (typeof color === "string" && color.trim()) {
     return normalizeChartColor(color);
   }
-  return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? "#A855F7";
+  return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? themeColors.accent.primary;
 }
 
 function clampChannel(value: number) {
@@ -989,7 +990,7 @@ export default function RelationshipGraph({
                             width={edgeLabelWidth}
                             height={18}
                             rx={9}
-                            fill={withChartAlpha("#F8FAFC", active ? 0.9 : 0.74)}
+                            fill={withChartAlpha(themeColors.text.primary, active ? 0.9 : 0.74)}
                             stroke={withChartAlpha(edge.color, active ? 0.5 : 0.24)}
                             strokeWidth={0.9}
                           />
@@ -997,7 +998,7 @@ export default function RelationshipGraph({
                             x={edgeLabelX}
                             y={edgeLabelY + 3}
                             fontSize="11"
-                            fill="#0F172A"
+                            fill={themePalette.ink[800]}
                             fontWeight="800"
                             textAnchor="middle"
                           >
@@ -1015,10 +1016,10 @@ export default function RelationshipGraph({
                 const isFocusDefault = !selectedNodeId && focusAccent === node.colorValue;
                 const glowAlpha = isSelected || isFocusDefault ? 0.16 : 0.08;
                 const plateStroke = isSelected
-                  ? withChartAlpha("#F8FAFC", 0.24)
+                  ? withChartAlpha(themeColors.text.primary, 0.24)
                   : NODE_PLATE_STROKE;
                 const fillStroke = isSelected
-                  ? withChartAlpha("#F8FAFC", 0.42)
+                  ? withChartAlpha(themeColors.text.primary, 0.42)
                   : NODE_FILL_STROKE;
 
                 return (
@@ -1072,7 +1073,7 @@ export default function RelationshipGraph({
                       x={safeNum(node.x)}
                       y={safeNum(node.y + node.radius + NODE_LABEL_OFFSET)}
                       fontSize="11"
-                      fill="#F8FAFC"
+                      fill={themeColors.text.primary}
                       fontWeight="700"
                       textAnchor="middle"
                     >

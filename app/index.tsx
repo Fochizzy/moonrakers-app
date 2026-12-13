@@ -90,6 +90,7 @@ import {
   tabLabel,
 } from "@/components/home/homeUtils";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ initialTab?: string }>();
@@ -1141,7 +1142,7 @@ export default function HomeScreen() {
                       value={playerSearch}
                       onChangeText={setPlayerSearch}
                       placeholder="Search players"
-                      placeholderTextColor="#7D9BC4"
+                      placeholderTextColor={themeColors.text.subtle}
                       style={styles.commandSearchInput}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -1397,24 +1398,24 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(96,165,250,0.18)",
   },
   gameRosterNumberText: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
     fontWeight: "800",
   },
   gameRosterName: {
     flex: 1,
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
   gameRosterHost: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.6,
   },
   gameRosterRemove: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,
@@ -1432,7 +1433,8 @@ const styles = StyleSheet.create({
   },
   homeTabControl: {
     marginTop: 2,
-    alignSelf: "center",
+    alignSelf: "stretch",
+    marginHorizontal: 12,
   },
   homeTabContent: {
     flex: 1,
@@ -1456,7 +1458,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.18)",
   },
   emptyPanelText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1484,7 +1486,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   commandPlayerHint: {
-    color: "#7D9BC4",
+    color: themeColors.text.subtle,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -1538,7 +1540,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.2)",
     backgroundColor: "rgba(9,14,28,0.96)",
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: "700",
     paddingHorizontal: 14,

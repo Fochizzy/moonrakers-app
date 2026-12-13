@@ -10,6 +10,7 @@ import {
 } from "@/utils/profileAppearance";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   assignedCardArtIndex?: number | null;
   favoriteColor?: CardColor | null;
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -207,7 +208,7 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   colorChipText: {
-    color: "#EAF2FF",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -231,14 +232,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   previewTitle: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
   previewValue: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
   },
   emptyText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardOptionText: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "800",
   },

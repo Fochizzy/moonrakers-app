@@ -33,6 +33,7 @@ import { ThemeProvider, useTheme } from "@/theme";
 import { APP_ROUTES } from "@/utils/appRoutes";
 import { mergeRegisteredProfilesIntoPlayers } from "@/utils/registeredProfilePlayer";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const STAR_POSITIONS = [
@@ -130,7 +131,7 @@ function LoadingOverlay({
   return (
     <View style={styles.overlayBackdrop}>
       <View style={styles.overlayCard}>
-        <ActivityIndicator color="#60A5FA" size="large" />
+        <ActivityIndicator color={themeColors.accent.secondary} size="large" />
         <Text style={styles.overlayTitle}>Loading account</Text>
         <Text style={styles.overlayMessage}>{message}</Text>
         {showAction ? (
@@ -379,7 +380,7 @@ const styles = StyleSheet.create({
   },
   star: {
     position: "absolute",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: themePalette.white,
   },
   nebulaPurple: {
     position: "absolute",
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   overlayTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 20,
     fontWeight: "800",
     textAlign: "center",
@@ -498,7 +499,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.34)",
   },
   overlayButtonText: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },

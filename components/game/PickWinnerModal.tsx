@@ -4,6 +4,7 @@ import { Modal, StyleSheet, View } from 'react-native';
 import ActionButton from '@/components/ui/ActionButton';
 import Text from '@/components/ui/Text';
 
+import { palette as themePalette } from '@/theme/colors';
 /** Lets the table choose between players tied for the lead when a game is called. */
 export default function PickWinnerModal({
   visible,
@@ -65,19 +66,19 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   eyebrow: {
-    color: '#FCA5A5',
+    color: themePalette.red[300],
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
-    color: '#FFFFFF',
+    color: themePalette.white,
     fontSize: 24,
     fontWeight: '800',
   },
   helpText: {
-    color: '#C6D8F6',
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
   },

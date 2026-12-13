@@ -9,6 +9,7 @@ import useReplayAnalytics, {
   type ReplayPoint,
 } from "./useReplayAnalytics";
 
+import { colors as themeColors } from '@/theme/colors';
 type SnapshotValue =
   | number
   | string
@@ -36,8 +37,8 @@ type Props = {
 
 const COLORS = {
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
   border: "rgba(255,255,255,0.08)",
 };
 

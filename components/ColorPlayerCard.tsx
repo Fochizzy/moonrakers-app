@@ -29,6 +29,7 @@ import ScreenBackground from "@/components/ui/ScreenBackground";
 import Text from "@/components/ui/Text";
 import { getPlayerCardSourceByArtIndex } from "@/utils/playerCardAssets";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PlayerStats = {
   prestige?: number;
   totalPrestige?: number;
@@ -121,7 +122,7 @@ const localButtonSystem = {
   } satisfies ViewStyle,
 };
 
-function buildChartButton(isSelected = false, accent = "#8B5CF6"): ViewStyle {
+function buildChartButton(isSelected = false, accent: string = themeColors.accent.primary): ViewStyle {
   return {
     borderColor: isSelected ? `${accent}AA` : `${accent}55`,
     backgroundColor: isSelected ? `${accent}18` : `${accent}12`,
@@ -499,10 +500,10 @@ export function PlayerCard({
     const raw = getPlayerColors?.(safePlayer?.color);
 
     return {
-      base: safeString(raw?.base, "#8B5CF6"),
-      text: safeString(raw?.text, "#F8FAFC"),
+      base: safeString(raw?.base, themeColors.accent.primary),
+      text: safeString(raw?.text, themeColors.text.primary),
       border: safeString(raw?.border, "rgba(148,163,184,0.16)"),
-      muted: safeString(raw?.subtext, "#94A3B8"),
+      muted: safeString(raw?.subtext, themeColors.text.secondary),
     };
   }, [safePlayer?.color]);
 
@@ -772,7 +773,7 @@ export function PlayerCard({
           <Text
             style={[
               styles.actionButtonPrimaryText,
-              { color: isSelected ? accent : "#F8FAFC" },
+              { color: isSelected ? accent : themeColors.text.primary },
             ]}
           >
             Player Card
@@ -908,8 +909,8 @@ export default function ColorPlayerCardScreen() {
                     String(player.id) === String(rankedSelectedPlayer?.id);
 
                   const rawPalette = getPlayerColors?.(player.color);
-                  const accent = safeString(rawPalette?.base, "#8B5CF6");
-                  const textColor = safeString(rawPalette?.text, "#F8FAFC");
+                  const accent = safeString(rawPalette?.base, themeColors.accent.primary);
+                  const textColor = safeString(rawPalette?.text, themeColors.text.primary);
 
                   return (
                     <Pressable
@@ -931,7 +932,7 @@ export default function ColorPlayerCardScreen() {
                       <Text
                         style={[
                           styles.selectorCardText,
-                          { color: active ? textColor : "#CBD5E1" },
+                          { color: active ? textColor : themePalette.slate[300] },
                         ]}
                         numberOfLines={1}
                       >
@@ -954,7 +955,7 @@ export default function ColorPlayerCardScreen() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#081120",
+    backgroundColor: themeColors.background.primary,
   },
   backgroundLayer: {
     ...StyleSheet.absoluteFill,
@@ -971,7 +972,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   screenTitle: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 32,
     fontWeight: "800",
   },
@@ -984,7 +985,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   selectorLabel: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1021,12 +1022,12 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   emptyStateTitle: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
   emptyStateText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     marginTop: 6,
     fontSize: 14,
   },
@@ -1143,7 +1144,7 @@ const styles = StyleSheet.create({
   },
   featuredStatText: {
     flex: 1,
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -1165,7 +1166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   eloLabel: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1.2,
@@ -1189,7 +1190,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(148,163,184,0.12)",
   },
   heroMiniLabel: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1199,7 +1200,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     fontSize: 20,
     fontWeight: "800",
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
   },
   heroArtWrap: {
     width: 102,
@@ -1213,7 +1214,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.10)",
-    backgroundColor: "#0f172a",
+    backgroundColor: themePalette.ink[800],
     position: "relative",
   },
   heroArtDim: {
@@ -1229,7 +1230,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   heroInitialText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
     textAlign: "center",
@@ -1254,7 +1255,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "#0f172a",
+    backgroundColor: themePalette.ink[800],
     position: "relative",
   },
   smallArtDim: {
@@ -1270,7 +1271,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   smallArtInitialText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
@@ -1283,7 +1284,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionHeaderText: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 1,
@@ -1304,7 +1305,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.04)",
   },
   statTileLabel: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1334,7 +1335,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   actionButtonSecondaryText: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontWeight: "800",
     fontSize: 16,
     letterSpacing: 0.2,

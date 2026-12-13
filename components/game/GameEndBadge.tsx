@@ -10,6 +10,7 @@ import {
 } from "@/engine/concessions";
 import { COLORS } from "@/utils/colors";
 
+import { palette as themePalette } from '@/theme/colors';
 type SavedGameLike = {
   endReason?: GameEndReason | null;
   targetPrestige?: number | null;
@@ -22,7 +23,7 @@ const AMBER = "#FBBF24";
 const TONES = {
   neutral: { color: COLORS.blueGlow, backgroundColor: COLORS.blueSoft, borderColor: "rgba(96,165,250,0.4)" },
   warning: { color: AMBER, backgroundColor: "rgba(251,191,36,0.14)", borderColor: "rgba(251,191,36,0.4)" },
-  danger: { color: "#FCA5A5", backgroundColor: COLORS.dangerSoft, borderColor: "rgba(239,68,68,0.4)" },
+  danger: { color: themePalette.red[300], backgroundColor: COLORS.dangerSoft, borderColor: "rgba(239,68,68,0.4)" },
 } as const;
 
 /** The best prestige among the players who did not concede. */

@@ -15,6 +15,7 @@ import { resolveAnalyticsRecoveryState } from "@/utils/analyticsRecoveryState";
 import { APP_ICONS } from "@/utils/iconAccess";
 import { useAnalyticsPresentation } from "@/utils/useAnalyticsPresentation";
 
+import { palette as themePalette } from '@/theme/colors';
 const ANALYTICS_CARD_TONES: Record<
   string,
   {
@@ -40,7 +41,7 @@ const ANALYTICS_CARD_TONES: Record<
     panel: "rgba(25,24,49,0.54)",
   },
   stats: {
-    accent: "#C084FC",
+    accent: themePalette.violet[300],
     border: "rgba(192,132,252,0.32)",
     glow: "rgba(168,85,247,0.14)",
     fill: "rgba(40,26,63,0.9)",
@@ -427,7 +428,7 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   cardTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 20,
     fontWeight: "800",
   },

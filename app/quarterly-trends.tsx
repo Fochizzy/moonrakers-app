@@ -25,18 +25,19 @@ import {
 } from "@/utils/quarterlyInsights";
 import { formatElo, getEloColor } from "@/utils/ratingDisplay";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const TONE_STYLE: Record<InsightTone, { mark: string; color: string }> = {
-  up: { mark: "▲", color: "#4ADE80" },
-  down: { mark: "▼", color: "#F87171" },
-  steady: { mark: "■", color: "#CBD5E1" },
-  info: { mark: "●", color: "#93C5FD" },
+  up: { mark: "▲", color: themePalette.green[400] },
+  down: { mark: "▼", color: themePalette.red[400] },
+  steady: { mark: "■", color: themePalette.slate[300] },
+  info: { mark: "●", color: themeColors.text.label },
 };
 
 const DIRECTION_STYLE: Record<QuarterlyComparisonRow["direction"], { mark: string; color: string }> = {
-  better: { mark: "▲", color: "#4ADE80" },
-  worse: { mark: "▼", color: "#F87171" },
-  same: { mark: "=", color: "#CBD5E1" },
-  none: { mark: "", color: "#CBD5E1" },
+  better: { mark: "▲", color: themePalette.green[400] },
+  worse: { mark: "▼", color: themePalette.red[400] },
+  same: { mark: "=", color: themePalette.slate[300] },
+  none: { mark: "", color: themePalette.slate[300] },
 };
 
 function ordinal(n: number): string {
@@ -93,7 +94,7 @@ function EloTile({ label, elo }: { label: string; elo: QuarterlyTrendsElo | null
       <Text
         style={[
           styles.statValue,
-          { color: hasNumber(rating) ? getEloColor(rating) : "#64748B" },
+          { color: hasNumber(rating) ? getEloColor(rating) : themeColors.text.muted },
         ]}
       >
         {hasNumber(rating) ? formatElo(rating) : "–"}
@@ -280,7 +281,7 @@ export default function QuarterlyTrendsScreen() {
                         <Text
                           style={[
                             styles.historyElo,
-                            { color: hasNumber(entry.quarterElo) ? getEloColor(entry.quarterElo) : "#64748B" },
+                            { color: hasNumber(entry.quarterElo) ? getEloColor(entry.quarterElo) : themeColors.text.muted },
                           ]}
                         >
                           {hasNumber(entry.quarterElo) ? formatElo(entry.quarterElo) : "–"}
@@ -318,12 +319,12 @@ export default function QuarterlyTrendsScreen() {
                     opponent.allTimeGames > 0 ? opponent.allTimeAhead / opponent.allTimeGames : null;
                   const color =
                     qShare === null || aShare === null
-                      ? "#CBD5E1"
+                      ? themePalette.slate[300]
                       : qShare - aShare >= 0.05
-                        ? "#4ADE80"
+                        ? themePalette.green[400]
                         : aShare - qShare >= 0.05
-                          ? "#F87171"
-                          : "#CBD5E1";
+                          ? themePalette.red[400]
+                          : themePalette.slate[300];
                   return (
                     <View key={opponent.opponentId} style={styles.opponentRow}>
                       <Text style={styles.historyLabel}>{opponent.name}</Text>
@@ -377,10 +378,10 @@ const styles = StyleSheet.create({
   chipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
   },
   chipTextActive: {
-    color: "#FFFFFF",
+    color: themePalette.white,
   },
   statRow: {
     flexDirection: "row",
@@ -397,7 +398,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   statLabel: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
   },
   insightText: {
     flex: 1,
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 14,
     lineHeight: 19,
   },
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
     borderBottomColor: "rgba(148,163,184,0.16)",
   },
   tableHead: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   tableLabel: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   historyLabel: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -522,7 +523,7 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: "#C084FC",
+    backgroundColor: themePalette.violet[300],
   },
   historyMeta: {
     color: "rgba(226,232,240,0.62)",

@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import Text from "@/components/ui/Text";
 
+import { palette as themePalette } from '@/theme/colors';
 export type AnalyticsSourceKind =
   | "server"
   | "server-stale"
@@ -20,7 +21,7 @@ export function describeAnalyticsSource(
         body: "The last successful Supabase payload is still showing because the latest refresh failed.",
         borderColor: "rgba(45, 212, 191, 0.34)",
         backgroundColor: "rgba(4, 47, 46, 0.24)",
-        textColor: "#5EEAD4",
+        textColor: themePalette.teal[300],
       };
     case "supabase-fallback":
       return {
@@ -45,7 +46,7 @@ export function describeAnalyticsSource(
         body: "Published analytics payload from Supabase.",
         borderColor: "rgba(103, 232, 249, 0.30)",
         backgroundColor: "rgba(8, 47, 73, 0.24)",
-        textColor: "#67E8F9",
+        textColor: themePalette.cyan[300],
       };
   }
 }

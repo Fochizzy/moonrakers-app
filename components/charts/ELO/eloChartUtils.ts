@@ -1,5 +1,6 @@
 import { chartColors } from '@/utils/chartTheme';
 
+import { colors as themeColors } from '@/theme/colors';
 export const ELO_CHART_DIMENSIONS = {
   WIDTH: 340,
   HEIGHT: 282,
@@ -122,21 +123,21 @@ function fallbackChartColorFromId(id: string): string {
     chartColors.pink,
   ].filter(Boolean) as string[];
 
-  if (!palette.length) return '#8B5CF6';
+  if (!palette.length) return themeColors.accent.primary;
 
   let hash = 0;
   for (let i = 0; i < id.length; i += 1) {
     hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   }
 
-  return palette[hash % palette.length] ?? '#8B5CF6';
+  return palette[hash % palette.length] ?? themeColors.accent.primary;
 }
 
 export function getPlayerColor(
   playerOrColor?: string | Player,
   players?: Player[]
 ): string {
-  if (!playerOrColor) return chartColors.purple ?? '#8B5CF6';
+  if (!playerOrColor) return chartColors.purple ?? themeColors.accent.primary;
 
   if (typeof playerOrColor === 'object') {
     if (
@@ -149,7 +150,7 @@ export function getPlayerColor(
   }
 
   const directString = playerOrColor.trim();
-  if (!directString) return chartColors.purple ?? '#8B5CF6';
+  if (!directString) return chartColors.purple ?? themeColors.accent.primary;
 
   if (
     directString.startsWith('#') ||

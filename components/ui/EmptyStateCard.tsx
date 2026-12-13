@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors } from '@/theme/colors';
 type EmptyStateCardProps = {
   message: string;
   hint?: string;
@@ -49,12 +50,12 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   message: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 14,
     fontWeight: "700",
   },
   hint: {
-    color: "#7D9BC4",
+    color: themeColors.text.subtle,
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 16,
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   actionText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "800",
   },

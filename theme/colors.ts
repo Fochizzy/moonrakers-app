@@ -20,12 +20,23 @@ export const palette = {
     600: '#243047',
   },
 
+  /** Near-black surfaces for the live game screen, darker than `ink`. */
+  void: {
+    base: '#05070B',
+    panel: '#090C12',
+    muted: '#0B1018',
+    elevated: '#0C1018',
+    soft: '#0C121B',
+    card: '#101722',
+  },
+
   slate: {
     50: '#F8FBFF',
     100: '#E2E8F0',
     200: '#C7D6F3',
     300: '#CBD5E1',
     400: '#94A3B8',
+    450: '#8EA6C8',
     500: '#7D8CA3',
     600: '#64748B',
   },
@@ -57,6 +68,7 @@ export const palette = {
   },
 
   green: {
+    300: '#86EFAC',
     400: '#4ADE80',
     500: '#22C55E',
   },
@@ -105,6 +117,8 @@ export const colors = {
     body: palette.slate[100],
     /** Supporting copy, metadata. */
     secondary: palette.slate[400],
+    /** Blue-gray metadata on dark cards (axis labels, captions). */
+    subtle: palette.slate[450],
     /** Hints, placeholders, disabled — one step dimmer than secondary. */
     muted: palette.slate[600],
     /** Eyebrows and small labels on dark surfaces. */

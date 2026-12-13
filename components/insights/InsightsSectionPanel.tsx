@@ -4,6 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import DefinitionRichText from '@/components/ui/DefinitionRichText';
 import Text from '@/components/ui/Text';
 
+import { colors as themeColors } from '@/theme/colors';
 type Props = {
   eyebrow: string;
   title: string;
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#f8fafc',
+    color: themeColors.text.primary,
   },
   sectionMeta: {
     fontSize: 11,

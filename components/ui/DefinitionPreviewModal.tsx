@@ -17,6 +17,7 @@ import {
   getRelatedDefinitionKeys,
 } from "@/utils/definitionCatalog";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type DefinitionPreviewModalProps = {
   category?: string | null;
   metric?: string | null;
@@ -167,20 +168,20 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   eyebrow: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   title: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 20,
     lineHeight: 24,
     fontWeight: "800",
   },
   body: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
     fontWeight: "600",
@@ -226,13 +227,13 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   relatedChipText: {
-    color: "#E8F1FF",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
   },
   relatedChipTextCurrent: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
   actions: {
     flexDirection: "row",
@@ -250,7 +251,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   primaryActionText: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: "800",
   },

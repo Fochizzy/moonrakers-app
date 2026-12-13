@@ -11,6 +11,7 @@ import {
 } from '@/utils/conditionalCompareHelpers';
 import { Group, Player } from '@/utils/compareTypes';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Entity = {
   id: string;
   name: string;
@@ -314,7 +315,7 @@ export default function ConditionalComparisonCard({
               value={anchorSearchQuery}
               onChangeText={setAnchorSearchQuery}
               placeholder={subjectMode === 'groups' ? 'Search groups for anchor' : 'Search players for anchor'}
-              placeholderTextColor="#8FA6C4"
+              placeholderTextColor={themeColors.text.subtle}
               autoCapitalize="none"
               autoCorrect={false}
               style={styles.searchInput}
@@ -434,7 +435,7 @@ export default function ConditionalComparisonCard({
               value={partnerSearchQuery}
               onChangeText={setPartnerSearchQuery}
               placeholder={subjectMode === 'groups' ? 'Search groups for partners' : 'Search players for partners'}
-              placeholderTextColor="#8FA6C4"
+              placeholderTextColor={themeColors.text.subtle}
               autoCapitalize="none"
               autoCorrect={false}
               style={styles.searchInput}
@@ -660,7 +661,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   title: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -695,7 +696,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(248,113,113,0.20)',
   },
   topButtonText: {
-    color: '#E2E8F0',
+    color: themeColors.text.body,
     fontWeight: '800',
     fontSize: 12,
   },
@@ -708,7 +709,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(125,235,255,0.24)',
   },
   sentenceTextCompact: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 14,
     lineHeight: 19,
     fontWeight: '800',
@@ -732,7 +733,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sentenceTokenTertiary: {
-    color: '#86EFAC',
+    color: themePalette.green[300],
     fontSize: 14,
     lineHeight: 19,
     fontWeight: '800',
@@ -744,7 +745,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   builderLabel: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -759,7 +760,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(148,163,184,0.16)',
     backgroundColor: 'rgba(11, 18, 32, 0.94)',
-    color: '#E5EEF9',
+    color: themeColors.text.body,
     fontSize: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -768,7 +769,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   quickSelectLabel: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
@@ -790,13 +791,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   quickSelectText: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
     fontWeight: '800',
     flexShrink: 1,
   },
   quickSelectTextActive: {
-    color: '#FFFFFF',
+    color: themePalette.white,
   },
   quickSelectTabLine: {
     marginTop: 4,
@@ -844,15 +845,15 @@ const styles = StyleSheet.create({
   },
   selectorTitle: {
     flex: 1,
-    color: '#E5EEF9',
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: '800',
   },
   selectorTitleActive: {
-    color: '#FFFFFF',
+    color: themePalette.white,
   },
   selectorSub: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
     marginTop: 4,
   },
@@ -871,7 +872,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   controlTitle: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -904,15 +905,15 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(196, 181, 253, 0.48)',
   },
   optionLabel: {
-    color: '#E5EEF9',
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: '800',
   },
   optionLabelActive: {
-    color: '#FFFFFF',
+    color: themePalette.white,
   },
   optionHint: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
     marginTop: 5,
     lineHeight: 17,
@@ -937,7 +938,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   emptySearchText: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
@@ -966,7 +967,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148,163,184,0.16)',
   },
   compareButtonText: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -985,7 +986,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148,163,184,0.16)',
   },
   summaryLabel: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
@@ -993,7 +994,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     marginTop: 6,
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -1007,7 +1008,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1044,13 +1045,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sortTitle: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
   },
   sortSub: {
     marginTop: 4,
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
   },
   rows: {
@@ -1082,12 +1083,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   resultName: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
   },
   resultSub: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
     marginTop: 4,
   },
@@ -1120,14 +1121,14 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148,163,184,0.10)',
   },
   metricLabel: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   metricValue: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: '800',
     marginTop: 5,
@@ -1149,7 +1150,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   emptyText: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 14,
     lineHeight: 19,
   },

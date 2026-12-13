@@ -31,6 +31,7 @@ import {
   formatModeValue,
 } from "./eloChartModeHelpers";
 
+import { palette as themePalette } from '@/theme/colors';
 type Props = {
   games?: Game[];
   seriesPaths?: RenderSeries[];
@@ -261,14 +262,14 @@ export default function EloChartPlot({
                     y1={y}
                     x2={WIDTH - PAD_R}
                     y2={y}
-                    stroke={withAlpha("#FFFFFF", index === yTicks.length - 1 ? 0.1 : 0.05)}
+                    stroke={withAlpha(themePalette.white, index === yTicks.length - 1 ? 0.1 : 0.05)}
                     strokeWidth={1}
                     strokeDasharray="4 6"
                   />
                   <SvgText
                     x={PAD_L - 8}
                     y={y + 4}
-                    fill={withAlpha("#FFFFFF", 0.44)}
+                    fill={withAlpha(themePalette.white, 0.44)}
                     fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
@@ -309,7 +310,7 @@ export default function EloChartPlot({
                   <SvgText
                     x={x}
                     y={HEIGHT - 10}
-                    fill={withAlpha("#FFFFFF", active ? 0.82 : 0.4)}
+                    fill={withAlpha(themePalette.white, active ? 0.82 : 0.4)}
                     fontSize="11"
                     fontWeight={active ? "800" : "600"}
                     textAnchor="middle"
@@ -374,7 +375,7 @@ export default function EloChartPlot({
                           cy={point.y}
                           r={selected ? 5.2 : 2.9}
                           fill={row.colorValue}
-                          stroke={withAlpha("#FFFFFF", selected ? 0.92 : 0.52)}
+                          stroke={withAlpha(themePalette.white, selected ? 0.92 : 0.52)}
                           strokeWidth={selected ? 1.5 : 0.9}
                           opacity={hasExplicitFocus ? (isFocused ? 1 : 0.52) : 1}
                         />
@@ -581,7 +582,7 @@ const styles = StyleSheet.create({
 
   inspectorTitle: {
     flex: 1,
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -593,13 +594,13 @@ const styles = StyleSheet.create({
 
   inspectorSubtext: {
     marginTop: 4,
-    color: withAlpha("#FFFFFF", 0.62),
+    color: withAlpha(themePalette.white, 0.62),
     fontSize: 12,
     fontWeight: "700",
   },
 
   inspectorStory: {
-    color: withAlpha("#FFFFFF", 0.78),
+    color: withAlpha(themePalette.white, 0.78),
     fontSize: 12,
     fontWeight: "800",
   },

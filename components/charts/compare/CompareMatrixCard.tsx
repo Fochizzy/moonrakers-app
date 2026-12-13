@@ -15,6 +15,7 @@ import { getDeltaColor } from '@/utils/compareDelta';
 import { resolveDefinitionTarget } from '@/utils/definitionTargets';
 import { getEfficiencyTier } from '@/utils/efficiencyUtils';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   title?: string;
   rows: CompareRow[];
@@ -288,7 +289,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: '800',
     paddingTop: 6,
@@ -308,12 +309,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(74,222,128,0.36)',
   },
   filterLabel: {
-    color: '#E5EEF9',
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: '800',
   },
   filterLabelActive: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
   },
   stack: {
     gap: 8,
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(125, 235, 255, 0.22)',
   },
   groupLabel: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: '800',
   },
@@ -351,7 +352,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   metricTitle: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: '800',
   },
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 12,
     lineHeight: 16,
-    color: '#93C5FD',
+    color: themeColors.text.label,
     fontWeight: '700',
   },
   metricSortButton: {
@@ -390,7 +391,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.28,
   },
   metricSortHint: {
-    color: '#94A3B8',
+    color: themeColors.text.secondary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -410,13 +411,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   playerName: {
-    color: '#E2E8F0',
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: '800',
   },
   playerMeta: {
     marginTop: 2,
-    color: '#94A3B8',
+    color: themeColors.text.secondary,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -425,16 +426,16 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   metricValue: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: '800',
     textAlign: 'right',
   },
   metricValueBest: {
-    color: '#86EFAC',
+    color: themePalette.green[300],
   },
   metricValueWorst: {
-    color: '#FCA5A5',
+    color: themePalette.red[300],
   },
   deltaValue: {
     marginTop: 2,

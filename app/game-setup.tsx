@@ -42,6 +42,7 @@ import { normalizePreferredProfileColor } from "@/utils/profileAppearance";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PlayerLike = GameSetupTurnOrderPlayer;
 
 type GroupLike = {
@@ -107,7 +108,7 @@ function getAccentColor(color?: string, index = 0) {
 }
 
 function darkenHex(hex?: string, amount = 0.42) {
-  if (!hex || !hex.startsWith("#")) return "#0F172A";
+  if (!hex || !hex.startsWith("#")) return themePalette.ink[800];
   const clean = hex.replace("#", "");
   const full =
     clean.length === 3
@@ -737,7 +738,7 @@ const styles = StyleSheet.create({
   summaryHint: {
     flex: 1,
     textAlign: "right",
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -763,7 +764,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   startingBadgeText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -782,17 +783,17 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   startingName: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 20,
     fontWeight: "800",
   },
   startingMeta: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
     fontWeight: "700",
   },
   summaryEmptyText: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 14,
     fontWeight: "700",
   },
@@ -800,7 +801,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   summaryTextLabel: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
   },
   nameStripBlock: {
     gap: 10,
@@ -814,7 +815,7 @@ const styles = StyleSheet.create({
   nameStripHint: {
     flex: 1,
     textAlign: "right",
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -844,7 +845,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   nameChipBadgeText: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -852,12 +853,12 @@ const styles = StyleSheet.create({
     color: "#020617",
   },
   nameChipText: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: "800",
   },
   nameChipMeta: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -892,7 +893,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   listHint: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 18,
@@ -902,7 +903,7 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   inlineOrderSummary: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 14,
     lineHeight: 19,
     fontWeight: "800",
@@ -960,7 +961,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.72)",
   },
   rowOrderPillText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -992,13 +993,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rowName: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
     textAlign: "left",
   },
   rowMeta: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 16,
@@ -1019,7 +1020,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   dragHandleText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.4,
@@ -1063,7 +1064,7 @@ const styles = StyleSheet.create({
     color: "#7DD3FC",
   },
   colorOverlayName: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -1083,7 +1084,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.6,
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
   },
   orderChipRail: {
     gap: 6,
@@ -1103,7 +1104,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   orderChipName: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: "800",
     maxWidth: 72,
@@ -1133,7 +1134,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(125,211,252,0.24)",
   },
   launchTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 20,
     fontWeight: "800",
   },

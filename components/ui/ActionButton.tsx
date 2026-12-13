@@ -10,6 +10,7 @@ import {
 import Text from "@/components/ui/Text";
 import { useTheme } from "@/theme";
 
+import { colors as themeColors } from '@/theme/colors';
 type ActionButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 type ActionButtonProps = {
@@ -65,7 +66,7 @@ function getTone(variant: ActionButtonVariant) {
         backgroundColor: "rgba(168,85,247,0.34)",
         borderColor: "rgba(192,132,252,0.5)",
         pressedBackgroundColor: "rgba(168,85,247,0.42)",
-        titleColor: "#F8FBFF",
+        titleColor: themeColors.text.primary,
         subtitleColor: "rgba(232,240,255,0.86)",
       } satisfies ActionTone;
   }

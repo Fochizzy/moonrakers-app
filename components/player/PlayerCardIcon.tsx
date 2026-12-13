@@ -3,6 +3,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { PLAYER_CARD_IMAGE_BY_FILE } from "@/utils/playerCardAssets";
 import { getCardArtIndicesForColor } from "@/utils/playerCards";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PlayerLike = {
   id?: string;
   name?: string;
@@ -34,19 +35,19 @@ function getAccent(color?: string) {
     case "green":
       return "#84CC16";
     case "purple":
-      return "#C084FC";
+      return themePalette.violet[300];
     case "blue":
-      return "#60A5FA";
+      return themeColors.accent.secondary;
     case "orange":
       return "#FB923C";
     case "yellow":
       return "#FACC15";
     case "red":
-      return "#F87171";
+      return themePalette.red[400];
     case "pink":
       return "#F472B6";
     default:
-      return "#CBD5E1";
+      return themePalette.slate[300];
   }
 }
 
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
   shell: {
     overflow: "hidden",
     borderWidth: 1,
-    backgroundColor: "#0F172A",
+    backgroundColor: themePalette.ink[800],
     position: "relative",
   },
   image: {
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   initialText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
     fontWeight: "800",
   },

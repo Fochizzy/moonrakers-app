@@ -4,12 +4,13 @@ import { StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import type { AssistNetworkImpactResult } from "./buildAssistNetworkImpact";
 
+import { colors as themeColors } from '@/theme/colors';
 const COLORS = {
-  text: "#E2E8F0",
-  sub: "#94A3B8",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
-  positive: "#22C55E",
+  positive: themeColors.accent.success,
   negative: "#F97316",
 };
 

@@ -6,6 +6,7 @@ import { resolvePlayerInitials } from "@/utils/playerDisplayName";
 import { SelectionShimmer } from "./SelectionShimmer";
 import type { GroupLike, PlayerLike } from "./homeTypes";
 
+import { colors as themeColors } from '@/theme/colors';
 export function GroupSelectionCard({
   group,
   selected,
@@ -61,7 +62,7 @@ const styles = StyleSheet.create({
   groupCardCompactActive: {
     borderColor: "rgba(96,165,250,0.78)",
     backgroundColor: "rgba(96,165,250,0.08)",
-    shadowColor: "#60A5FA",
+    shadowColor: themeColors.accent.secondary,
     shadowOpacity: 0.14,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 0 },
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   groupInitialsText: {
-    color: "#60A5FA",
+    color: themeColors.accent.secondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.5,

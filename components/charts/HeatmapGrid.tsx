@@ -14,6 +14,7 @@ import {
   truncateLabel,
 } from "./heatmapUtils";
 
+import { colors as themeColors } from '@/theme/colors';
 type Props = {
   dataLength: number;
   matrix: MatrixRow[];
@@ -25,10 +26,10 @@ type Props = {
 const COLORS = {
   panel: "rgba(16,24,48,0.95)",
   card: "rgba(12,18,38,0.92)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
   border: "rgba(255,255,255,0.08)",
   borderStrong: "rgba(255,255,255,0.14)",

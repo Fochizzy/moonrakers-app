@@ -27,6 +27,7 @@ import { useAnalyticsRecovery } from "@/utils/useAnalyticsRecovery";
 import { getInitials, n, normalizeId, normalizeName, sortLabel } from "./homeUtils";
 import type { EnrichedPlayer, SortMetric } from "./homeTypes";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 function LeaderboardSkeleton() {
   return (
     <>
@@ -323,10 +324,10 @@ const styles = StyleSheet.create({
   periodChipText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
   },
   periodChipTextActive: {
-    color: "#FFFFFF",
+    color: themePalette.white,
   },
   toggleRow: {
     flexDirection: "row",
@@ -342,12 +343,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   toggleText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontWeight: "800",
     fontSize: 12,
   },
   toggleTextActive: {
-    color: "#A855F7",
+    color: themeColors.accent.primary,
   },
   toggleLine: {
     marginTop: 4,
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   toggleLineActive: {
-    backgroundColor: "#A855F7",
+    backgroundColor: themeColors.accent.primary,
   },
   lbCard: {
     padding: 12,
@@ -382,13 +383,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   lbName: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: "800",
     letterSpacing: 0.5,
   },
   lbSub: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "700",
     marginTop: 1,
@@ -405,29 +406,29 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   metaRankTop: {
-    color: "#5EEAD4",
-    textShadowColor: "#5EEAD4",
+    color: themePalette.teal[300],
+    textShadowColor: themePalette.teal[300],
     textShadowRadius: 6,
     fontSize: 12,
     fontWeight: "800",
   },
   metaElo: {
-    color: "#60A5FA",
+    color: themeColors.accent.secondary,
     fontSize: 12,
     fontWeight: "800",
   },
   metaScore: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
     fontWeight: "800",
   },
   metaPrestige: {
-    color: "#C084FC",
+    color: themePalette.violet[300],
     fontSize: 12,
     fontWeight: "800",
   },
   metaAvg: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "800",
   },

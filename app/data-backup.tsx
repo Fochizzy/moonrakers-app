@@ -26,6 +26,7 @@ import { commitFeedback, warningFeedback } from "@/utils/haptics";
 import { buildHomeRoute } from "@/utils/appRoutes";
 import { coerceUuid } from "@/lib/ids/uuid";
 
+import { palette as themePalette } from '@/theme/colors';
 type BusyAction = "backup" | "players" | "import" | null;
 
 type ErrorDigest = {
@@ -391,7 +392,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   digestMessage: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -400,7 +401,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   digestEmpty: {
-    color: "#86EFAC",
+    color: themePalette.green[300],
     fontSize: 12,
     fontWeight: "600",
   },

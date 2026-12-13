@@ -1,6 +1,7 @@
 const js = require('@eslint/js');
 const tseslint = require('typescript-eslint');
 const importPlugin = require('eslint-plugin-import');
+const colorLiteralAllowlist = require('./theme/colorLiteralAllowlist.cjs');
 
 // Globals every Node script may use, CommonJS or ES module.
 const nodeGlobals = {
@@ -77,6 +78,24 @@ module.exports = [
   },
 
   {
+    // Colors come from theme/colors.ts. A raw hex string in a screen or
+    // component is a new, unnamed color; reach for a token instead, or add one
+    // to the theme if the design really needs it.
+    files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
+    // Escape glob brackets so dynamic-route files like [chartKey].tsx match.
+    ignores: colorLiteralAllowlist.map((file) => file.replace(/[[\]]/g, '\\$&')),
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+          message: 'Use a color token from @/theme/colors instead of a hex literal.',
+        },
+      ],
+    },
+  },
+
+  {
     // The verification scripts are CommonJS node programs, not app modules.
     // Linting them as ESM browser code produced thousands of phantom no-undef
     // and no-require-imports errors that buried every real finding.
@@ -84,6 +103,7 @@ module.exports = [
       'scripts/**/*.{cjs,js}',
       'scripts/**/*.ts',
       '*.cjs',
+      'theme/**/*.cjs',
       'app.config.js',
       'metro.config.js',
       'babel.config.js',

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Text from '@/components/ui/Text';
 import { CompareMode, DensityMode, Group, Player, StoredGame } from '@/utils/compareTypes';
 
+import { colors as themeColors } from '@/theme/colors';
 type Props = {
   title?: string;
   subtitle?: string;
@@ -32,8 +33,8 @@ const PANEL = 'rgba(15, 23, 42, 0.92)';
 const PANEL_ALT = 'rgba(11, 18, 32, 0.96)';
 const BORDER = 'rgba(148, 163, 184, 0.18)';
 const BORDER_STRONG = 'rgba(125, 235, 255, 0.55)';
-const TEXT = '#E5EEF9';
-const SUBTEXT = '#8FA6C4';
+const TEXT = themeColors.text.body;
+const SUBTEXT = themeColors.text.subtle;
 const ACCENT = '#7DEBFF';
 const ACCENT_SOFT = 'rgba(86, 120, 255, 0.22)';
 
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   title: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 16,
     lineHeight: 21,
     fontWeight: '800',
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   countValue: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 24,
     fontWeight: '800',
   },
@@ -461,7 +462,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   slotName: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: '800',
     marginTop: 4,

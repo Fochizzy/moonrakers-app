@@ -13,19 +13,20 @@ import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
 import { getPlayerColor as normalizePlayerColor } from "@/utils/chartTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const COLORS = {
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
-  blue: "#3B82F6",
+  blue: themePalette.sky[500],
   blueSoft: "rgba(59,130,246,0.18)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.16)",
-  red: "#EF4444",
+  red: themeColors.accent.error,
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
 };
@@ -153,7 +154,7 @@ function getPlayerColor(color?: string, index = 0): string {
     COLORS.green,
     COLORS.blue,
     COLORS.red,
-    "#14B8A6",
+    themeColors.accent.signal,
     "#E879F9",
     "#F97316",
   ];

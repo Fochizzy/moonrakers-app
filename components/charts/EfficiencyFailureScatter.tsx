@@ -11,6 +11,7 @@ import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { buildScatterPoints } from "./efficiencyFailureScatterPoints";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = { id: string; name?: string; color?: string };
 type SnapshotPoint = {
   round?: number;
@@ -31,8 +32,8 @@ type Props = {
 const COLORS = {
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
   border: "rgba(255,255,255,0.08)",
 };
 
@@ -42,7 +43,7 @@ function getColor(color?: string, index = 0) {
   if (normalized) {
     return getPlayerAccentColor(resolveStoredPlayerColor(normalized, index));
   }
-  const fallback = ["#A855F7", "#3B82F6", "#22C55E", "#3B82F6", "#EF4444"];
+  const fallback = [themeColors.accent.primary, themePalette.sky[500], themeColors.accent.success, themePalette.sky[500], themeColors.accent.error];
   return fallback[index % fallback.length];
 }
 

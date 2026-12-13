@@ -28,6 +28,7 @@ import {
 import { useStore } from "@/store/useStore";
 import { APP_ROUTES, buildHomeRoute } from "@/utils/appRoutes";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ActiveAction = "login" | "resend" | "reset" | null;
 const APP_ICON = require("@/assets/icon.png");
 
@@ -291,7 +292,7 @@ export default function LoginScreen() {
                 {
                   backgroundColor: "rgba(15,25,48,0.72)",
                   borderColor: "rgba(59,130,246,0.24)",
-                  color: "#F8FBFF",
+                  color: themeColors.text.primary,
                 },
               ]}
               value={email}
@@ -316,7 +317,7 @@ export default function LoginScreen() {
                 style={[
                   styles.passwordInput,
                   {
-                    color: "#F8FBFF",
+                    color: themeColors.text.primary,
                   },
                 ]}
                 value={password}
@@ -380,7 +381,7 @@ export default function LoginScreen() {
                 style={[
                   styles.message,
                   {
-                    color: "#C7D6F3",
+                    color: themePalette.slate[200],
                   },
                 ]}
               >
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     lineHeight: 43,
     fontWeight: "800",
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
   subtitle: {
     fontSize: 14,
@@ -479,7 +480,7 @@ const styles = StyleSheet.create({
   explainer: {
     fontSize: 12,
     lineHeight: 17,
-    color: "#7D9BC4",
+    color: themeColors.text.subtle,
     fontWeight: "600",
   },
   input: {

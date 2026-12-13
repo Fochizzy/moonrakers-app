@@ -8,6 +8,7 @@ import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
 import ActionButton from "@/components/ui/ActionButton";
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type RecoveryAction = {
   label: string;
   onPress: () => void;
@@ -22,26 +23,26 @@ function resolveTone(tone: AnalyticsRecoveryTone) {
       return {
         borderColor: "rgba(245, 158, 11, 0.34)",
         backgroundColor: "rgba(42, 28, 6, 0.92)",
-        eyebrowColor: "#FCD34D",
+        eyebrowColor: themePalette.amber[300],
       };
     case "danger":
       return {
         borderColor: "rgba(248, 113, 113, 0.30)",
         backgroundColor: "rgba(42, 13, 18, 0.92)",
-        eyebrowColor: "#FCA5A5",
+        eyebrowColor: themePalette.red[300],
       };
     case "success":
       return {
         borderColor: "rgba(34, 197, 94, 0.28)",
         backgroundColor: "rgba(10, 32, 20, 0.92)",
-        eyebrowColor: "#86EFAC",
+        eyebrowColor: themePalette.green[300],
       };
     case "info":
     default:
       return {
         borderColor: "rgba(103, 232, 249, 0.22)",
         backgroundColor: "rgba(6, 14, 28, 0.88)",
-        eyebrowColor: "#67E8F9",
+        eyebrowColor: themePalette.cyan[300],
       };
   }
 }
@@ -165,13 +166,13 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   title: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
     flex: 1,
   },
   body: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 18,
   },

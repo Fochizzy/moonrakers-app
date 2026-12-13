@@ -72,6 +72,7 @@ import { isValidPlayerCardArtIndex } from "@/utils/playerCards";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { uiPolish } from "@/utils/uiPolish";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type StorePlayer = {
   id: string;
   name?: string;
@@ -1449,7 +1450,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: "hidden",
     borderWidth: 2,
-    backgroundColor: "#000000",
+    backgroundColor: themePalette.black,
     alignItems: "center",
     justifyContent: "center",
     shadowOpacity: 0.42,
@@ -1462,7 +1463,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.18)",
   },
   profileCardBadgeText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: "800",
     zIndex: 2,
@@ -1583,7 +1584,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.34)",
   },
   headerBadgeText: {
-    color: "#E8F1FF",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -1621,7 +1622,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: "hidden",
     borderWidth: 1.5,
-    backgroundColor: "#000000",
+    backgroundColor: themePalette.black,
     alignItems: "center",
     justifyContent: "center",
     shadowOpacity: 0.32,
@@ -1634,7 +1635,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.18)",
   },
   metricMiniCardBadgeText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
     fontWeight: "800",
     zIndex: 2,
@@ -1801,7 +1802,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     overflow: "hidden",
     borderWidth: 1.5,
-    backgroundColor: "#000000",
+    backgroundColor: themePalette.black,
     alignItems: "center",
     justifyContent: "center",
     shadowOpacity: 0.34,

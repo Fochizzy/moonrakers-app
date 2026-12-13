@@ -49,6 +49,7 @@ import type {
   SparklineProps,
 } from "./sparklineTypes";
 
+import { palette as themePalette } from '@/theme/colors';
 const DEFAULT_HEIGHT = 88;
 const DEFAULT_WIDTH = 280;
 const DEFAULT_STROKE_WIDTH = 2;
@@ -629,8 +630,8 @@ function Sparkline({
               <Defs>
                 <LinearGradient id={backgroundId} x1="0" y1="0" x2="0" y2="1">
                   <Stop offset="0%" stopColor={withChartAlpha(focusedSeriesColor, 0.16)} />
-                  <Stop offset="62%" stopColor={withChartAlpha("#FFFFFF", 0.02)} />
-                  <Stop offset="100%" stopColor={withChartAlpha("#FFFFFF", 0)} />
+                  <Stop offset="62%" stopColor={withChartAlpha(themePalette.white, 0.02)} />
+                  <Stop offset="100%" stopColor={withChartAlpha(themePalette.white, 0)} />
                 </LinearGradient>
 
                 <LinearGradient id={beamId} x1="0" y1="0" x2="0" y2="1">
@@ -661,7 +662,7 @@ function Sparkline({
                     y1={y}
                     x2={width - padding}
                     y2={y}
-                    stroke={withChartAlpha("#FFFFFF", index === 1 ? 0.08 : 0.05)}
+                    stroke={withChartAlpha(themePalette.white, index === 1 ? 0.08 : 0.05)}
                     strokeWidth={1}
                     strokeDasharray="4 6"
                   />
@@ -760,7 +761,7 @@ function Sparkline({
                         cy={point.y}
                         r={isSelected ? selectedPointRadius - 0.4 : pointRadius - 0.3}
                         fill={comparisonColor}
-                        stroke={withChartAlpha("#FFFFFF", isSelected ? 0.78 : 0.32)}
+                        stroke={withChartAlpha(themePalette.white, isSelected ? 0.78 : 0.32)}
                         strokeWidth={isSelected ? 1.2 : 0.7}
                         opacity={isSelected ? (comparisonFocused ? 0.98 : 0.86) : activeFocusedSeriesKey ? (comparisonFocused ? 0.84 : 0.42) : 0.72}
                       />
@@ -786,7 +787,7 @@ function Sparkline({
                         cy={point.y}
                         r={isSelected ? selectedPointRadius : pointRadius}
                         fill={color}
-                        stroke={withChartAlpha("#FFFFFF", isSelected ? 0.94 : 0.42)}
+                        stroke={withChartAlpha(themePalette.white, isSelected ? 0.94 : 0.42)}
                         strokeWidth={isSelected ? 1.4 : 0.8}
                         opacity={isSelected ? (primaryFocused ? 1 : 0.9) : activeFocusedSeriesKey ? (primaryFocused ? 0.9 : 0.48) : 0.82}
                       />

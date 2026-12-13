@@ -3,6 +3,7 @@ import { View, Text } from 'react-native';
 
 import { getPlayerBaseColor } from '@/utils/colors';
 
+import { palette as themePalette } from '@/theme/colors';
 type Props = {
   name: string;
   color?: string;
@@ -44,7 +45,7 @@ export default function PlayerBadge({
       >
         <Text
           style={{
-            color: '#FFFFFF',
+            color: themePalette.white,
             fontWeight: '700',
             fontSize: size * 0.4,
           }}
@@ -57,7 +58,7 @@ export default function PlayerBadge({
         <Text
           style={{
             marginTop: 4,
-            color: '#CBD5E1',
+            color: themePalette.slate[300],
             fontWeight: '700',
             fontSize: 12,
           }}

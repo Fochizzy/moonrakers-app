@@ -3,6 +3,7 @@ import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import type { SnapshotPoint, StorePlayer } from "@/utils/charts";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type SimplePlayer = Pick<StorePlayer, "id" | "name" | "color">;
 
 export type BumpSeriesRow = {
@@ -36,7 +37,7 @@ export type BumpChartModel = {
   biggestClimber: BumpSeriesRow | null;
 };
 
-const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6", "#EF4444"];
+const FALLBACK_COLORS = [themeColors.accent.primary, themePalette.sky[500], themeColors.accent.success, themeColors.accent.signal, themeColors.accent.error];
 
 function playerName(player?: SimplePlayer | null) {
   return String(player?.name || "Unknown").trim() || "Unknown";

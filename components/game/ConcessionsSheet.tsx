@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import ActionButton from '@/components/ui/ActionButton';
 import Text from '@/components/ui/Text';
 
+import { palette as themePalette } from '@/theme/colors';
 export type ConcessionsSheetPlayer = {
   id: string;
   name: string;
@@ -142,24 +143,24 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   eyebrow: {
-    color: '#FCA5A5',
+    color: themePalette.red[300],
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
-    color: '#FFFFFF',
+    color: themePalette.white,
     fontSize: 24,
     fontWeight: '800',
   },
   helpText: {
-    color: '#C6D8F6',
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
   },
   sectionLabel: {
-    color: '#67E8F9',
+    color: themePalette.cyan[300],
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -183,12 +184,12 @@ const styles = StyleSheet.create({
   },
   playerName: {
     flex: 1,
-    color: '#FFFFFF',
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: '800',
   },
   playerPrestige: {
-    color: '#CBD5E1',
+    color: themePalette.slate[300],
     fontSize: 14,
     fontWeight: '800',
   },

@@ -21,16 +21,17 @@ import {
   sanitizeHeadToHeadSelection,
 } from "@/utils/headToHeadMission";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const UI = {
   background: "#071016",
   card: "rgba(9, 14, 24, 0.94)",
   border: "rgba(45, 212, 191, 0.28)",
   borderStrong: "rgba(45, 212, 191, 0.58)",
-  text: "#ffffff",
+  text: themePalette.white,
   textMuted: "rgba(255,255,255,0.68)",
-  accent: "#2dd4bf",
+  accent: themeColors.accent.signal,
   accentSoft: "rgba(45, 212, 191, 0.14)",
-  danger: "#ef4444",
+  danger: themeColors.accent.error,
 } as const;
 
 const EMPTY_CURRENT_STATE = {

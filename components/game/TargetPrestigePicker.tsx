@@ -9,6 +9,7 @@ import {
   clampTargetPrestige,
 } from '@/engine/concessions';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const ACCENT = '#7DD3FC';
 
 /**
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     color: ACCENT,
   },
   hint: {
-    color: '#CBD5E1',
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 17,
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(125, 211, 252, 0.24)',
   },
   stepText: {
-    color: '#F8FAFC',
+    color: themeColors.text.primary,
     fontSize: 24,
     fontWeight: '800',
     lineHeight: 32,
@@ -145,12 +146,12 @@ const styles = StyleSheet.create({
   value: {
     minWidth: 44,
     textAlign: 'center',
-    color: '#F8FAFC',
+    color: themeColors.text.primary,
     fontSize: 24,
     fontWeight: '800',
   },
   valueUnset: {
-    color: '#64748B',
+    color: themeColors.text.muted,
   },
   presetRow: {
     flexDirection: 'row',
@@ -171,12 +172,12 @@ const styles = StyleSheet.create({
     borderColor: ACCENT,
   },
   presetText: {
-    color: '#CBD5E1',
+    color: themePalette.slate[300],
     fontSize: 16,
     fontWeight: '800',
   },
   presetTextSelected: {
-    color: '#F8FAFC',
+    color: themeColors.text.primary,
   },
   pressed: {
     opacity: 0.72,

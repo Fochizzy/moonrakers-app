@@ -17,6 +17,7 @@ import {
 } from '@/lib/support/submitBugReport';
 import { COLORS } from '@/utils/colors';
 
+import { palette as themePalette } from '@/theme/colors';
 type BugReportModalProps = {
   appVersion?: string | null;
   onClose: () => void;
@@ -246,7 +247,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.accent,
   },
   buttonPrimaryText: {
-    color: '#FFFFFF',
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: '700',
   },

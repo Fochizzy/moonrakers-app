@@ -5,6 +5,7 @@ import { getAssistEfficiency, getDirectEfficiency } from "@/engine/gameEngine";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type ChartDatum = {
   round?: number;
   gameIndex?: number;
@@ -77,17 +78,17 @@ function normalizeColor(color?: string, index = 0): string {
   }
 
   const fallback = [
-    "#A855F7",
-    "#3B82F6",
-    "#22C55E",
-    "#3B82F6",
-    "#EF4444",
-    "#14B8A6",
+    themeColors.accent.primary,
+    themePalette.sky[500],
+    themeColors.accent.success,
+    themePalette.sky[500],
+    themeColors.accent.error,
+    themeColors.accent.signal,
     "#E879F9",
     "#F97316",
   ];
 
-  return fallback[index % fallback.length] ?? "#A855F7";
+  return fallback[index % fallback.length] ?? themeColors.accent.primary;
 }
 
 function uniquePlayers(players: Player[]) {

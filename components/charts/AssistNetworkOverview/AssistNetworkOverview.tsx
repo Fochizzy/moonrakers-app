@@ -12,6 +12,7 @@ import buildAssistNetworkDataset from "./buildAssistNetworkDataset";
 import buildAssistNetworkImpact from "./buildAssistNetworkImpact";
 import buildAssistNetworkLayout from "./buildAssistNetworkLayout";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = { id: string; name?: string; color?: string };
 type Props = {
   games?: NormalizedGame[];
@@ -266,12 +267,12 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   noteBody: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     lineHeight: 18,
   },
   emptyText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -289,7 +290,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   warningBody: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -302,7 +303,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   interpretationTitle: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -310,7 +311,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   interpretationLine: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     lineHeight: 18,
   },

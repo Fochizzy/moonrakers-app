@@ -15,6 +15,7 @@ import {
   type ChartStageTone,
 } from "./chartVisualSystem";
 
+import { palette as themePalette } from '@/theme/colors';
 type Props = {
   title: string;
   value?: string;
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   helper: {
-    color: withChartAlpha("#FFFFFF", 0.68),
+    color: withChartAlpha(themePalette.white, 0.68),
     fontSize: 12,
     fontWeight: "700",
   },
@@ -151,7 +152,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   story: {
-    color: withChartAlpha("#FFFFFF", 0.84),
+    color: withChartAlpha(themePalette.white, 0.84),
     fontSize: 12,
     fontWeight: "800",
   },

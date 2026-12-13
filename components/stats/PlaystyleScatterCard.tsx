@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Text as SvgText } from "react-native-svg";
 
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type PlaystyleScatterPoint = {
   id: string;
   x: number;
@@ -73,7 +74,7 @@ export default function PlaystyleScatterCard({
   subtitle,
   yLabel,
   points,
-  accentColor = "#67E8F9",
+  accentColor = themePalette.cyan[300],
   emptyText = "Not enough chart points yet.",
 }: Props) {
   const yRange = useMemo(() => getYRange(points), [points]);
@@ -224,12 +225,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: "800",
   },
   subtitle: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 16,
   },
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   axisLabel: {
-    color: "#8EA6C8",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -267,12 +268,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   emptyTitle: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: "800",
   },
   emptyText: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 16,
   },

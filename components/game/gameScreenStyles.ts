@@ -9,6 +9,7 @@ import { withAlpha } from '@/utils/gameScreenTheme';
 
 import { UI } from './gameScreenUi';
 
+import { palette as themePalette } from '@/theme/colors';
 export const styles = StyleSheet.create({
   screen: {
     flex: 1,
@@ -328,7 +329,7 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1.5,
     borderColor: withAlpha(UI.signal, 0.72),
-    backgroundColor: '#000000',
+    backgroundColor: themePalette.black,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -657,7 +658,7 @@ noneChip: {
     borderColor: withAlpha(UI.signal, 0.36),
   },
   baseActionActive: {
-    backgroundColor: '#000000',
+    backgroundColor: themePalette.black,
     borderColor: withAlpha(UI.signal, 0.68),
   },
   baseActionText: {

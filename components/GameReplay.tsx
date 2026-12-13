@@ -9,6 +9,7 @@ import {
 } from '@/utils/replayAssists';
 import ChartShell from './charts/ChartShell';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ReplayPlayer = {
   id: string;
   name: string;
@@ -44,15 +45,15 @@ type PlayerCardTheme = {
 
 const ui = {
   bg: '#020617',
-  panel: '#081120',
+  panel: themeColors.background.primary,
   panelAlt: '#0b1728',
   panelRaised: '#0f1c31',
   border: 'rgba(148, 163, 184, 0.14)',
   borderStrong: 'rgba(148, 163, 184, 0.26)',
-  text: '#f8fafc',
-  muted: '#94a3b8',
-  soft: '#cbd5e1',
-  success: '#22c55e',
+  text: themeColors.text.primary,
+  muted: themeColors.text.secondary,
+  soft: themePalette.slate[300],
+  success: themeColors.accent.success,
   star: 'rgba(255,255,255,0.9)',
   starSoft: 'rgba(255,255,255,0.35)',
   nebulaBlue: 'rgba(59, 130, 246, 0.14)',
@@ -71,7 +72,7 @@ function getPlayerTheme(color?: string): PlayerCardTheme {
   switch ((color ?? '').trim().toLowerCase()) {
     case 'green':
       return {
-        accent: '#22c55e',
+        accent: themeColors.accent.success,
         tint: 'rgba(34, 197, 94, 0.12)',
         border: 'rgba(34, 197, 94, 0.28)',
         glow: 'rgba(34, 197, 94, 0.18)',
@@ -79,14 +80,14 @@ function getPlayerTheme(color?: string): PlayerCardTheme {
     case 'purple':
     case 'violet':
       return {
-        accent: '#a855f7',
+        accent: themeColors.accent.primary,
         tint: 'rgba(168, 85, 247, 0.12)',
         border: 'rgba(168, 85, 247, 0.28)',
         glow: 'rgba(168, 85, 247, 0.18)',
       };
     case 'blue':
       return {
-        accent: '#3b82f6',
+        accent: themePalette.sky[500],
         tint: 'rgba(59, 130, 246, 0.12)',
         border: 'rgba(59, 130, 246, 0.28)',
         glow: 'rgba(59, 130, 246, 0.18)',
@@ -108,7 +109,7 @@ function getPlayerTheme(color?: string): PlayerCardTheme {
       };
     default:
       return {
-        accent: '#94a3b8',
+        accent: themeColors.text.secondary,
         tint: 'rgba(148, 163, 184, 0.12)',
         border: 'rgba(148, 163, 184, 0.22)',
         glow: 'rgba(148, 163, 184, 0.16)',
@@ -658,7 +659,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#60a5fa',
+    backgroundColor: themeColors.accent.secondary,
   },
   progressLabels: {
     flexDirection: 'row',

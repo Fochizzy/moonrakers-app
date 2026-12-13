@@ -28,6 +28,7 @@ import { buildBumpChartModel, describeLatestRank } from "./bumpChartModel";
 import { splitIntoContiguousRuns } from "./lineChartModel";
 import type { SnapshotPoint as ChartSnapshotPoint } from "@/utils/charts";
 
+import { palette as themePalette } from '@/theme/colors';
 type Player = {
   id: string;
   name?: string;
@@ -172,8 +173,8 @@ export default function BumpChart({
             <Defs>
               <LinearGradient id={backgroundId} x1="0" y1="0" x2="0" y2="1">
                 <Stop offset="0%" stopColor={withChartAlpha(beamColor, 0.14)} />
-                <Stop offset="68%" stopColor={withChartAlpha("#FFFFFF", 0.015)} />
-                <Stop offset="100%" stopColor={withChartAlpha("#FFFFFF", 0)} />
+                <Stop offset="68%" stopColor={withChartAlpha(themePalette.white, 0.015)} />
+                <Stop offset="100%" stopColor={withChartAlpha(themePalette.white, 0)} />
               </LinearGradient>
 
               <LinearGradient id={beamId} x1="0" y1="0" x2="0" y2="1">
@@ -229,7 +230,7 @@ export default function BumpChart({
                     x2={chartWidth - 18}
                     y2={y}
                     stroke={withChartAlpha(
-                      "#FFFFFF",
+                      themePalette.white,
                       rank === model.maxRank ? 0.1 : 0.06
                     )}
                     strokeWidth={1}
@@ -238,7 +239,7 @@ export default function BumpChart({
                   <SvgText
                     x={44}
                     y={y + 4}
-                    fill={withChartAlpha("#FFFFFF", 0.46)}
+                    fill={withChartAlpha(themePalette.white, 0.46)}
                     fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
@@ -258,7 +259,7 @@ export default function BumpChart({
                   x={x}
                   y={innerHeight + 46}
                   fill={withChartAlpha(
-                    "#FFFFFF",
+                    themePalette.white,
                     index === model.labels.length - 1 ? 0.82 : 0.42
                   )}
                   fontSize="11"
@@ -337,7 +338,7 @@ export default function BumpChart({
                           cy={point.y}
                           r={isLatest ? (isFocused ? 5.1 : 4.1) : isFocused ? 4 : 2.8}
                           fill={series.color}
-                          stroke={withChartAlpha("#FFFFFF", isLatest ? 0.94 : 0.46)}
+                          stroke={withChartAlpha(themePalette.white, isLatest ? 0.94 : 0.46)}
                           strokeWidth={isLatest ? 1.4 : 0.8}
                           opacity={isLatest ? 1 : isFocused ? 0.94 : 0.76}
                         />

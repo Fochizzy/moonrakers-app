@@ -2,6 +2,7 @@ import React from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors } from '@/theme/colors';
 const HEADER_EMBLEM = require("../../assets/Header_2.png");
 
 export default function AppHeader({
@@ -88,8 +89,8 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 999,
-    backgroundColor: "#60A5FA",
-    shadowColor: "#60A5FA",
+    backgroundColor: themeColors.accent.secondary,
+    shadowColor: themeColors.accent.secondary,
     shadowOpacity: 0.95,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#A855F7",
+    color: themeColors.accent.primary,
     letterSpacing: 0.3,
   },
   textCompact: {
@@ -129,7 +130,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 6,
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 14,
     lineHeight: 19,
   },

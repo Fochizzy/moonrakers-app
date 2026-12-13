@@ -24,6 +24,7 @@ import { getGameTurnCount, getTotalPrestigeFromTotals } from "@/utils/gameTotals
 import { toNumber } from "@/utils/numbers";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = {
   id: string;
   name: string;
@@ -635,7 +636,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.20)",
   },
   navButtonText: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -649,7 +650,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -667,12 +668,12 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   metricLabel: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "700",
   },
   metricValue: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -690,7 +691,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.14)",
   },
   miniTagText: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -711,7 +712,7 @@ const styles = StyleSheet.create({
   },
   statPillLabel: {
     fontSize: 11,
-    color: "#8EA6C8",
+    color: themeColors.text.subtle,
     marginBottom: 2,
     textTransform: "uppercase",
     letterSpacing: 0.35,
@@ -719,10 +720,10 @@ const styles = StyleSheet.create({
   statPillValue: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
   },
   noteText: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     lineHeight: 18,
   },
@@ -752,7 +753,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   openText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -762,7 +763,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   emptyText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 12,
     lineHeight: 18,
   },

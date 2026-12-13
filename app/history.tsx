@@ -48,6 +48,7 @@ import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
 import ScalePressable from '@/components/ui/ScalePressable';
 
+import { colors as themeColors } from '@/theme/colors';
 type Player = {
   id: string;
   name: string;
@@ -1017,7 +1018,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.15,
   },
   historyTabTextActive: {
-    color: '#EAF2FF',
+    color: themeColors.text.body,
   },
   historyTabUnderline: {
     width: '100%',

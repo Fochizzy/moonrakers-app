@@ -20,6 +20,7 @@ import {
   getRelatedDefinitionKeys,
 } from "@/utils/definitionCatalog";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const SORTED_DEFINITION_GROUPS = [...DEFINITION_GROUPS].sort((left, right) =>
   left.title.localeCompare(right.title, undefined, {
     numeric: true,
@@ -413,7 +414,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   commandButtonText: {
-    color: "#E8F1FF",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -424,7 +425,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     backgroundColor: "rgba(255,255,255,0.04)",
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
@@ -459,7 +460,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   sourceContextChipText: {
-    color: "#E8F1FF",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   categoryTabTextActive: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
   categoryTabUnderline: {
     width: "100%",
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   categoryTabUnderlineActive: {
-    backgroundColor: "#67E8F9",
+    backgroundColor: themePalette.cyan[300],
   },
   definitionList: {
     gap: 10,
@@ -508,12 +509,12 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.30)",
   },
   definitionTitle: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
   definitionBody: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "600",
@@ -565,6 +566,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   relatedTermChipTextCurrent: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
 });

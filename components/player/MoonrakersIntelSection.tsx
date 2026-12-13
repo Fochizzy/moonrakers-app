@@ -6,23 +6,24 @@ import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import type { MoonrakersIntelProfile } from "@/utils/playerProfileMoonrakers";
 import { buildDefinitionsRoute } from "@/utils/appRoutes";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const COLORS = {
   panel: "rgba(10,20,40,0.92)",
   panelAlt: "rgba(15,23,42,0.94)",
   border: "rgba(255,255,255,0.08)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.16)",
-  blue: "#60A5FA",
+  blue: themeColors.accent.secondary,
   blueSoft: "rgba(96,165,250,0.14)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.14)",
-  signal: "#2DD4BF",
+  signal: themeColors.accent.signal,
   signalSoft: "rgba(45,212,191,0.14)",
-  warning: "#F59E0B",
+  warning: themeColors.accent.warning,
   warningSoft: "rgba(245,158,11,0.14)",
-  red: "#F87171",
+  red: themePalette.red[400],
   redSoft: "rgba(248,113,113,0.14)",
 };
 

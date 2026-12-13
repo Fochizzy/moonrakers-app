@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import { reportError } from "@/lib/telemetry/errorReporting";
 
+import { colors as themeColors } from '@/theme/colors';
 type Props = {
   children: React.ReactNode;
 };
@@ -73,7 +74,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },

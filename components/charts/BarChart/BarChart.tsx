@@ -16,6 +16,7 @@ import {
   type ValueMode,
 } from "./barChartModel";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type { ChartDatum, Player } from "./barChartModel";
 
 type Props = {
@@ -35,23 +36,23 @@ type Props = {
 };
 
 const COLORS = {
-  bg: "#081120",
+  bg: themeColors.background.primary,
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
-  blue: "#3B82F6",
+  blue: themePalette.sky[500],
   blueSoft: "rgba(59,130,246,0.18)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.16)",
-  red: "#EF4444",
+  red: themeColors.accent.error,
   redSoft: "rgba(239,68,68,0.16)",
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
-  signal: "#2DD4BF",
+  signal: themeColors.accent.signal,
 };
 
 function withAlpha(hex: string, alphaHex: string) {

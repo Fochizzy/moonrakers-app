@@ -6,6 +6,7 @@ import Text from '@/components/ui/Text';
 
 import TargetPrestigePicker from './TargetPrestigePicker';
 
+import { palette as themePalette } from '@/theme/colors';
 /**
  * Sets or changes what the game is played to. `required` hides the cancel
  * action: a game without a target has no way to end, so it must get one.
@@ -83,19 +84,19 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   eyebrow: {
-    color: '#67E8F9',
+    color: themePalette.cyan[300],
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
-    color: '#FFFFFF',
+    color: themePalette.white,
     fontSize: 24,
     fontWeight: '800',
   },
   helpText: {
-    color: '#C6D8F6',
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
   },

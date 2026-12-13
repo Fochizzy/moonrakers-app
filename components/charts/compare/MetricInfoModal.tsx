@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Text from '@/components/ui/Text';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type CompareMetricInfo = {
   key: string;
   label: string;
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
     padding: 22,
   },
   eyebrow: {
-    color: '#60A5FA',
+    color: themeColors.accent.secondary,
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
@@ -102,7 +103,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '800',
     marginBottom: 12,
-    color: '#FFFFFF',
+    color: themePalette.white,
   },
   section: {
     marginTop: 16,
@@ -131,14 +132,14 @@ const styles = StyleSheet.create({
   button: {
     marginTop: 24,
     alignSelf: 'stretch',
-    backgroundColor: '#60A5FA',
+    backgroundColor: themeColors.accent.secondary,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 16,
     alignItems: 'center',
   },
   buttonText: {
-    color: '#081120',
+    color: themeColors.background.primary,
     fontSize: 14,
     fontWeight: '800',
   },

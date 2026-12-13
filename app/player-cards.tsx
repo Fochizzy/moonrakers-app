@@ -24,6 +24,7 @@ import { COLORS } from "@/utils/colors";
 import { buildPlayerCardEloMap, resolvePlayerCardElo } from "@/utils/playerCardElo";
 import { toNumber } from "@/utils/numbers";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PlayerLike = {
   id: string;
   name: string;
@@ -512,14 +513,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   currentPlayerEyebrow: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   currentPlayerName: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -532,7 +533,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(147,197,253,0.26)",
   },
   currentPlayerBadgeText: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
     fontWeight: "800",
   },
@@ -576,12 +577,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   searchResultName: {
-    color: "#E5EEF9",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "800",
   },
   searchResultNameActive: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
   searchResultMeta: {
     color: "#9FB3D9",
@@ -589,13 +590,13 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   searchResultAction: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   searchResultActionActive: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
   },
   searchEmpty: {
     borderRadius: 14,

@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/ui/Text';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type FocusKey = 'outcomes' | 'prestige' | 'assists' | 'objectives' | 'efficiency' | 'positioning';
 
 type Props = { activeKey: FocusKey; onSelect: (key: FocusKey) => void };
@@ -58,15 +59,15 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   label: {
-    color: '#E5EEF9',
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: '700',
   },
   labelActive: {
-    color: '#FFFFFF',
+    color: themePalette.white,
   },
   sub: {
-    color: '#8FA6C4',
+    color: themeColors.text.subtle,
     fontSize: 12,
     marginTop: 2,
   },

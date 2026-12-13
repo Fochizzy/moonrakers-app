@@ -12,6 +12,7 @@ import ActionButton from "@/components/ui/ActionButton";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors } from '@/theme/colors';
 type AnalyticsStateSectionProps = {
   actions?: React.ReactNode;
   children?: React.ReactNode;
@@ -122,7 +123,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sourceCaption: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 12,
     lineHeight: 17,
     marginTop: -2,

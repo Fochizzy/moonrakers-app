@@ -36,6 +36,7 @@ import { buildGameResultShareText } from "@/utils/shareGameResult";
 import { buildGamePace, formatDuration } from "@/utils/turnPace";
 import { commitFeedback, warningFeedback } from "@/utils/haptics";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = {
   id: string;
   name: string;
@@ -851,7 +852,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: {
-    color: "#D8B4FE",
+    color: themePalette.violet[200],
     fontSize: 12,
     fontWeight: "800",
   },
@@ -865,7 +866,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   overviewGameName: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -891,7 +892,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   winnerChipValue: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
     marginTop: 2,
@@ -911,14 +912,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   summaryStatLabel: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   summaryStatValue: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 20,
     fontWeight: "800",
   },
@@ -937,14 +938,14 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   paceStatLabel: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   paceStatValue: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -956,7 +957,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   paceName: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -975,7 +976,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(147, 197, 253, 0.22)",
   },
   groupTagText: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
     fontWeight: "800",
   },
@@ -998,7 +999,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   highlightValue: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1051,7 +1052,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rankBubbleText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -1060,7 +1061,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rankName: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1073,7 +1074,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   concessionMeta: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "700",
     marginTop: 2,
@@ -1087,7 +1088,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(239,68,68,0.35)",
   },
   smallConcededPillText: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1123,14 +1124,14 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   scoreMetricLabel: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   scoreMetricValue: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1162,7 +1163,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   replayTitle: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -1181,7 +1182,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(147,197,253,0.24)",
   },
   turnChipText: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1202,14 +1203,14 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   replayMetricLabel: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   replayMetricValue: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -1220,7 +1221,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   assistBlockLabel: {
-    color: "#8EA3C7",
+    color: themeColors.text.subtle,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -1250,12 +1251,12 @@ const styles = StyleSheet.create({
   },
   assistChipName: {
     flexShrink: 1,
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
   },
   assistChipValue: {
-    color: "#86EFAC",
+    color: themePalette.green[300],
     fontSize: 12,
     fontWeight: "800",
   },
@@ -1289,7 +1290,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.42)",
   },
   actionButtonText: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 14,
     fontWeight: "800",
   },

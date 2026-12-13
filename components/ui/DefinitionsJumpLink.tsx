@@ -15,6 +15,7 @@ import {
 } from "@/utils/appRoutes";
 import { resolveDefinitionTarget } from "@/utils/definitionTargets";
 
+import { colors as themeColors } from '@/theme/colors';
 type DefinitionsJumpLinkProps = {
   category?: string | null;
   label?: string;
@@ -75,7 +76,7 @@ const styles = StyleSheet.create({
     opacity: 0.72,
   },
   linkText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,

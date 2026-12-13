@@ -1,4 +1,5 @@
 import { getTotalPrestigeFromTotals as totalPrestige } from "@/utils/gameTotals";
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type SnapshotEntry = Record<string, number | string | null | undefined>;
 
 export type HeadToHeadPlayer = {
@@ -60,7 +61,7 @@ type BuildHeadToHeadVisualModelArgs = {
   compareId?: string | null;
 };
 
-const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6"];
+const FALLBACK_COLORS = [themeColors.accent.primary, themePalette.sky[500], themeColors.accent.success, themeColors.accent.signal];
 
 function n(value: unknown): number {
   const parsed = Number(value);

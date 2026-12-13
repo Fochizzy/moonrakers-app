@@ -12,6 +12,7 @@ import { useStore } from "@/store/useStore";
 import { getPlayersHubCards } from "@/utils/appHubs";
 import { APP_ROUTES } from "@/utils/appRoutes";
 
+import { colors as themeColors } from '@/theme/colors';
 export default function PlayersScreen() {
   const router = useRouter();
   const cards = useMemo(() => getPlayersHubCards(), []);
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.985 }],
   },
   primaryActionText: {
-    color: "#EAF2FF",
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: "800",
   },
