@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   },
   text: {
     fontSize: 24,
-    fontWeight: "900",
+    fontWeight: "800",
     color: MOONRAKERS_PALETTE.text,
     letterSpacing: 0.3,
   },
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 6,
     color: MOONRAKERS_PALETTE.mutedText,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
   subtitleCompact: {

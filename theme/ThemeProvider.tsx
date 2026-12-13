@@ -13,8 +13,6 @@ const shape = {
   radius: {
     card: 20,
     chip: 999,
-    segmentShell: 18,
-    segment: 14,
     button: 14,
   },
 } as const;

@@ -1,12 +1,7 @@
-import {
-  PLAYER_COLOR_ACCENTS,
-  normalizeStoredPlayerColor,
-  type PlayerColorName,
-} from './playerColor.ts';
-import { darken, lighten } from './turnTheme.ts';
-import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
+import { normalizeStoredPlayerColor, type PlayerColorName } from "./playerColor.ts";
+import { colors as themeColors, MOONRAKERS_PALETTE, palette } from "@/theme/colors";
 
-export type { PlayerColorName } from './playerColor.ts';
+export type { PlayerColorName } from "./playerColor.ts";
 
 export type PlayerColorSet = {
   base: string;
@@ -16,22 +11,42 @@ export type PlayerColorSet = {
   subtext: string;
 };
 
-function buildPlayerPalette(base: string): PlayerColorSet {
-  return {
-    base,
-    light: darken(base, 0.78),
-    border: darken(base, 0.61),
-    text: lighten(base, 0.82),
-    subtext: lighten(base, 0.6),
-  };
-}
-
 const PLAYER_COLOR_MAP: Record<PlayerColorName, PlayerColorSet> = {
-  green: buildPlayerPalette(PLAYER_COLOR_ACCENTS.green),
-  purple: buildPlayerPalette(PLAYER_COLOR_ACCENTS.purple),
-  blue: buildPlayerPalette(PLAYER_COLOR_ACCENTS.blue),
-  yellow: buildPlayerPalette(PLAYER_COLOR_ACCENTS.yellow),
-  orange: buildPlayerPalette(PLAYER_COLOR_ACCENTS.orange),
+  green: {
+    base: palette.player.green.accent,
+    light: palette.player.green.light,
+    border: palette.player.green.border,
+    text: palette.player.green.text,
+    subtext: palette.player.green.subtext,
+  },
+  purple: {
+    base: palette.player.purple.accent,
+    light: palette.player.purple.light,
+    border: palette.player.purple.border,
+    text: palette.player.purple.text,
+    subtext: palette.player.purple.subtext,
+  },
+  blue: {
+    base: palette.player.blue.accent,
+    light: palette.player.blue.light,
+    border: palette.player.blue.border,
+    text: palette.player.blue.text,
+    subtext: palette.player.blue.subtext,
+  },
+  yellow: {
+    base: palette.player.yellow.accent,
+    light: palette.player.yellow.light,
+    border: palette.player.yellow.border,
+    text: palette.player.yellow.text,
+    subtext: palette.player.yellow.subtext,
+  },
+  orange: {
+    base: palette.player.orange.accent,
+    light: palette.player.orange.light,
+    border: palette.player.orange.border,
+    text: palette.player.orange.text,
+    subtext: palette.player.orange.subtext,
+  },
 };
 
 export const DEFAULT_PLAYER_COLOR: PlayerColorName = 'blue';
@@ -40,8 +55,13 @@ export function normalizePlayerColor(value?: string | null): PlayerColorName {
   return normalizeStoredPlayerColor(value, DEFAULT_PLAYER_COLOR);
 }
 
-export function getPlayerColors(color?: string | null): PlayerColorSet {
-  return PLAYER_COLOR_MAP[normalizePlayerColor(color)];
+export function getPlayerColors(
+  color?: string | null
+): PlayerColorSet {
+  const normalized = normalizePlayerColor(color);
+
+  // ðŸ”’ HARD GUARANTEE: always return a valid object
+  return PLAYER_COLOR_MAP[normalized] ?? PLAYER_COLOR_MAP[DEFAULT_PLAYER_COLOR];
 }
 
 export function getPlayerBaseColor(color?: string | null) {
@@ -69,6 +89,7 @@ export function getChartColor(index: number): string {
   return PLAYER_COLOR_MAP[key]?.base ?? PLAYER_COLOR_MAP.blue.base;
 }
 
+/** Legacy aliases. Prefer `colors` from '@/theme' in new code. */
 export const APP_COLORS = {
   background: MOONRAKERS_PALETTE.background,
   card: MOONRAKERS_PALETTE.surface,
@@ -96,18 +117,22 @@ export const COLORS = {
   muted: MOONRAKERS_PALETTE.mutedText,
   accent: MOONRAKERS_PALETTE.accent,
   accentSoft: `${MOONRAKERS_PALETTE.accent}2E`,
-  purple: PLAYER_COLOR_ACCENTS.purple,
-  blue: PLAYER_COLOR_ACCENTS.blue,
-  blueSoft: `${PLAYER_COLOR_ACCENTS.blue}2E`,
+  purple: palette.player.purple.accent,
+  blue: palette.player.blue.accent,
+  blueSoft: `${palette.player.blue.accent}2E`,
   blueGlow: MOONRAKERS_PALETTE.accent,
-  green: "#22C55E",
+  green: palette.green[500],
   greenSoft: "rgba(34,197,94,0.16)",
-  success: "#22C55E",
-  red: "#EF4444",
+  success: themeColors.accent.success,
+  red: palette.red[500],
   redSoft: "rgba(239,68,68,0.16)",
-  danger: "#EF4444",
+  danger: themeColors.accent.error,
   dangerSoft: "rgba(239,68,68,0.16)",
-  gold: "#2DD4BF",
+  gold: themeColors.accent.signal,
+  warning: themeColors.accent.warning,
+  warningSoft: themeColors.accent.warningSoft,
+  signal: themeColors.accent.signal,
+  signalSoft: themeColors.accent.signalSoft,
   cyan: "#67E8F9",
   border: "rgba(255,255,255,0.08)",
   borderSoft: "rgba(148,163,184,0.18)",

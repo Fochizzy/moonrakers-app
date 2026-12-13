@@ -14,6 +14,7 @@ import {
   truncateLabel,
 } from "./heatmapUtils";
 
+import { colors as themeColors } from '@/theme/colors';
 type Props = {
   dataLength: number;
   matrix: MatrixRow[];
@@ -25,10 +26,10 @@ type Props = {
 const COLORS = {
   panel: "rgba(16,24,48,0.95)",
   card: "rgba(12,18,38,0.92)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
   border: "rgba(255,255,255,0.08)",
   borderStrong: "rgba(255,255,255,0.14)",
@@ -119,7 +120,7 @@ export default function HeatmapGrid({
           x={PAD + 10}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
         >
           Player
@@ -128,7 +129,7 @@ export default function HeatmapGrid({
           x={PAD + NAME_W + 18}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
           textAnchor="middle"
         >
@@ -138,7 +139,7 @@ export default function HeatmapGrid({
           x={PAD + NAME_W + 72}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
           textAnchor="middle"
         >
@@ -148,7 +149,7 @@ export default function HeatmapGrid({
           x={PAD + NAME_W + 130}
           y={PAD + 22}
           fill={COLORS.sub}
-          fontSize="10"
+          fontSize="11"
           fontWeight="800"
           textAnchor="middle"
         >

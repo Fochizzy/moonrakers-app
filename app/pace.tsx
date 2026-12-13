@@ -15,6 +15,7 @@ import { buildHomeRoute } from "@/utils/appRoutes";
 import { toNumber } from "@/utils/numbers";
 import { formatDuration } from "@/utils/turnPace";
 
+import { colors as themeColors } from '@/theme/colors';
 function formatSeconds(seconds: unknown): string {
   return formatDuration(Math.max(0, toNumber(seconds)) * 1000);
 }
@@ -158,16 +159,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   statLabel: {
-    color: "#8EA3C7",
-    fontSize: 10,
+    color: themeColors.text.subtle,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   statValue: {
-    color: "#F8FAFC",
-    fontSize: 18,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 20,
+    fontWeight: "800",
   },
   breakdownList: {
     marginTop: 12,
@@ -179,7 +180,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   breakdownLabel: {
-    color: "#E2E8F0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -195,13 +196,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   playerName: {
-    color: "#E2E8F0",
-    fontSize: 13,
+    color: themeColors.text.body,
+    fontSize: 14,
     fontWeight: "700",
   },
   playerMeta: {
     color: "rgba(226,232,240,0.62)",
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500",
   },
   emptyPlayers: {

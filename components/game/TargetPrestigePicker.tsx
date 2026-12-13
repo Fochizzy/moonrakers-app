@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import Text from '@/components/ui/Text';
@@ -9,7 +9,8 @@ import {
   clampTargetPrestige,
 } from '@/engine/concessions';
 
-const ACCENT = '#7DD3FC';
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
+const ACCENT = themePalette.sky[300];
 
 /**
  * "Play to" control: common presets plus a stepper for anything else.
@@ -28,6 +29,7 @@ export default function TargetPrestigePicker({
   label?: string;
   hint?: string;
 }) {
+  const [focusedPreset, setFocusedPreset] = useState<number | null>(null);
   const step = (delta: number) => {
     onChange(clampTargetPrestige((value ?? TARGET_PRESTIGE_PRESETS[1]) + delta));
   };
@@ -78,9 +80,12 @@ export default function TargetPrestigePicker({
               accessibilityLabel={`Play to ${preset}`}
               disabled={disabled}
               onPress={() => onChange(preset)}
+              onFocus={() => setFocusedPreset(preset)}
+              onBlur={() => setFocusedPreset(null)}
               style={({ pressed }) => [
                 styles.preset,
                 selected && styles.presetSelected,
+                focusedPreset === preset && styles.presetFocused,
                 pressed && styles.pressed,
               ]}
             >
@@ -116,7 +121,7 @@ const styles = StyleSheet.create({
     color: ACCENT,
   },
   hint: {
-    color: '#CBD5E1',
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 17,
@@ -137,20 +142,20 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(125, 211, 252, 0.24)',
   },
   stepText: {
-    color: '#F8FAFC',
-    fontSize: 22,
+    color: themeColors.text.primary,
+    fontSize: 24,
     fontWeight: '800',
-    lineHeight: 24,
+    lineHeight: 32,
   },
   value: {
     minWidth: 44,
     textAlign: 'center',
-    color: '#F8FAFC',
-    fontSize: 26,
-    fontWeight: '900',
+    color: themeColors.text.primary,
+    fontSize: 24,
+    fontWeight: '800',
   },
   valueUnset: {
-    color: '#64748B',
+    color: themeColors.text.muted,
   },
   presetRow: {
     flexDirection: 'row',
@@ -158,25 +163,28 @@ const styles = StyleSheet.create({
   },
   preset: {
     flex: 1,
-    minHeight: 38,
-    borderRadius: 12,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
   presetSelected: {
-    backgroundColor: 'rgba(125, 211, 252, 0.18)',
-    borderColor: ACCENT,
+    borderBottomColor: ACCENT,
+  },
+  presetFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: 'solid',
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   presetText: {
-    color: '#CBD5E1',
-    fontSize: 15,
+    color: themePalette.slate[300],
+    fontSize: 16,
     fontWeight: '800',
   },
   presetTextSelected: {
-    color: '#F8FAFC',
+    color: ACCENT,
   },
   pressed: {
     opacity: 0.72,

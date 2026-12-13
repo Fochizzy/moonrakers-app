@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   tileLabel: {
-    fontSize: 8,
+    fontSize: 11,
     color: COLORS.textMuted,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
   },
   tileValue: {
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     color: COLORS.textPrimary,
   },
   targetTable: {

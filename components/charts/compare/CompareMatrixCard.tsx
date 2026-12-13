@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import ChartUnderlineTabs from '@/components/charts/ChartUnderlineTabs';
 import Text from '@/components/ui/Text';
 import { buildDefinitionsRoute } from '@/utils/appRoutes';
 import {
@@ -15,6 +16,7 @@ import { getDeltaColor } from '@/utils/compareDelta';
 import { resolveDefinitionTarget } from '@/utils/definitionTargets';
 import { getEfficiencyTier } from '@/utils/efficiencyUtils';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   title?: string;
   rows: CompareRow[];
@@ -156,11 +158,10 @@ export default function CompareMatrixCard({
       <View style={styles.headerRow}>
         {title ? <Text style={styles.title}>{title}</Text> : <View style={styles.headerSpacer} />}
 
-        <Pressable onPress={onToggleTopMetricsOnly} style={[styles.filterCard, topMetricsOnly && styles.filterCardActive]}>
-          <Text style={[styles.filterLabel, topMetricsOnly && styles.filterLabelActive]}>
-            {topMetricsOnly ? 'Top metrics' : 'All metrics'}
-          </Text>
-        </Pressable>
+        <ChartUnderlineTabs
+          items={[{ key: 'toggle', label: topMetricsOnly ? 'Top metrics' : 'All metrics', kind: 'action' }]}
+          onChange={onToggleTopMetricsOnly}
+        />
       </View>
 
       <View style={styles.stack}>
@@ -288,32 +289,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: '#F8FBFF',
-    fontSize: 18,
-    fontWeight: '900',
-    paddingTop: 6,
-  },
-  filterCard: {
-    minWidth: 148,
-    borderRadius: 14,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(15,23,42,0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.18)',
-    justifyContent: 'center',
-  },
-  filterCardActive: {
-    backgroundColor: 'rgba(34,197,94,0.14)',
-    borderColor: 'rgba(74,222,128,0.36)',
-  },
-  filterLabel: {
-    color: '#E5EEF9',
-    fontSize: 11,
+    color: themeColors.text.primary,
+    fontSize: 20,
     fontWeight: '800',
-  },
-  filterLabelActive: {
-    color: '#F8FBFF',
+    paddingTop: 6,
   },
   stack: {
     gap: 8,
@@ -326,9 +305,9 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(125, 235, 255, 0.22)',
   },
   groupLabel: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   metricCard: {
     borderRadius: 14,
@@ -351,23 +330,23 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   metricTitle: {
-    color: '#F8FBFF',
-    fontSize: 15,
-    fontWeight: '900',
+    color: themeColors.text.primary,
+    fontSize: 16,
+    fontWeight: '800',
   },
   metricDefinitionHint: {
     marginTop: 2,
-    color: '#7DD3FC',
-    fontSize: 9,
+    color: themePalette.sky[300],
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.24,
     textTransform: 'uppercase',
   },
   metricVerdict: {
     marginTop: 4,
-    fontSize: 10,
-    lineHeight: 14,
-    color: '#93C5FD',
+    fontSize: 12,
+    lineHeight: 16,
+    color: themeColors.text.label,
     fontWeight: '700',
   },
   metricSortButton: {
@@ -383,15 +362,15 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   metricSortLabel: {
-    color: '#E0F2FE',
-    fontSize: 10,
-    fontWeight: '900',
+    color: themePalette.slate[100],
+    fontSize: 11,
+    fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.28,
   },
   metricSortHint: {
-    color: '#94A3B8',
-    fontSize: 8,
+    color: themeColors.text.secondary,
+    fontSize: 12,
     fontWeight: '700',
   },
   rowStack: {
@@ -410,14 +389,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   playerName: {
-    color: '#E2E8F0',
+    color: themeColors.text.body,
     fontSize: 14,
     fontWeight: '800',
   },
   playerMeta: {
     marginTop: 2,
-    color: '#94A3B8',
-    fontSize: 9,
+    color: themeColors.text.secondary,
+    fontSize: 12,
     fontWeight: '700',
   },
   valuePanel: {
@@ -425,25 +404,25 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   metricValue: {
-    color: '#F8FBFF',
+    color: themeColors.text.primary,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
     textAlign: 'right',
   },
   metricValueBest: {
-    color: '#86EFAC',
+    color: themePalette.green[300],
   },
   metricValueWorst: {
-    color: '#FCA5A5',
+    color: themePalette.red[300],
   },
   deltaValue: {
     marginTop: 2,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
   },
   tierText: {
     marginTop: 3,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
 });

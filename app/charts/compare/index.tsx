@@ -2,12 +2,12 @@ import React, { useEffect, useMemo, useReducer, useState } from "react";
 import {
   LayoutAnimation,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   UIManager,
   View,
 } from "react-native";
+import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import AnalyticsControlRail from "@/components/analytics/AnalyticsControlRail";
@@ -781,24 +781,14 @@ export default function IndexScreen() {
             )}
           </View>
 
-          <View style={styles.underlineSelectorRow}>
-            {(["players", "groups"] as CompareMode[]).map((value) => {
-              const active = mode === value;
-              const label = value === "players" ? "Players" : "Group";
-              return (
-                <Pressable
-                  key={value}
-                  style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
-                  onPress={() => setModeAndSync(value)}
-                >
-                  <Text style={[styles.underlineTabText, active && styles.underlineTabTextActive]}>
-                    {label}
-                  </Text>
-                  <View style={[styles.underlineTabLine, active && styles.underlineTabLineActive]} />
-                </Pressable>
-              );
-            })}
-          </View>
+          <ChartUnderlineTabs
+            items={[
+              { key: "players", label: "Players" },
+              { key: "groups", label: "Groups" },
+            ]}
+            activeKey={mode}
+            onChange={(key) => setModeAndSync(key as CompareMode)}
+          />
         </View>
 
         {activeTab === "conditional" ? (
@@ -844,12 +834,10 @@ export default function IndexScreen() {
                     <Text style={styles.summarySubtext}>{resolvedSelectionSummaryLabel}</Text>
                   </View>
 
-                  <Pressable
-                    style={({ pressed }) => [styles.summaryActionButton, pressed && { opacity: 0.9 }]}
-                    onPress={() => setCompareSetupCollapsed(false)}
-                  >
-                    <Text style={styles.summaryActionText}>Edit lineup</Text>
-                  </Pressable>
+                  <ChartUnderlineTabs
+                    items={[{ key: "edit", label: "Edit lineup", kind: "action" }]}
+                    onChange={() => setCompareSetupCollapsed(false)}
+                  />
                 </View>
 
                 <CompareSummaryStrip rows={rows} />
@@ -1010,7 +998,7 @@ const styles = StyleSheet.create({
     minWidth: 164,
   },
   heroSubtitleSingleLine: {
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
 
@@ -1041,12 +1029,12 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 16,
     fontWeight: "800",
-    lineHeight: 18,
+    lineHeight: 21,
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 9,
-    lineHeight: 13,
+    fontSize: 12,
+    lineHeight: 16,
     marginTop: 3,
   },
   headerBadge: {
@@ -1057,28 +1045,10 @@ const styles = StyleSheet.create({
   },
   headerBadgeText: {
     color: COLORS.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
 
-  navRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 4,
-  },
-  navPill: {
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  navPillText: {
-    color: COLORS.text,
-    fontSize: 11,
-    fontWeight: "800",
-  },
 
   sectionCompact: {
     backgroundColor: COLORS.card,
@@ -1109,13 +1079,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 9,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
@@ -1124,15 +1094,15 @@ const styles = StyleSheet.create({
   },
   summarySubtext: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   helperText: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
   },
   chartSurfaceCard: {
@@ -1143,47 +1113,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 6,
   },
-  summaryActionButton: {
-    backgroundColor: COLORS.accentSoft,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.accent,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  summaryActionText: {
-    color: COLORS.accent,
-    fontSize: 10,
-    fontWeight: "800",
-  },
 
-  underlineSelectorRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    columnGap: 10,
-    rowGap: 6,
-    alignItems: "flex-end",
-  },
-  underlineTabButton: {
-    paddingBottom: 2,
-  },
-  underlineTabText: {
-    color: COLORS.sub,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  underlineTabTextActive: {
-    color: COLORS.accent,
-  },
-  underlineTabLine: {
-    marginTop: 4,
-    height: 2,
-    borderRadius: 999,
-    backgroundColor: "transparent",
-  },
-  underlineTabLineActive: {
-    backgroundColor: COLORS.accent,
-  },
 
   tabGrid: {
     marginBottom: 4,
@@ -1203,7 +1133,7 @@ const styles = StyleSheet.create({
   },
   underlineMainTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   underlineMainTabTextActive: {

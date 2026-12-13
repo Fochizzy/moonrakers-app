@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
+import { palette as themePalette } from "@/theme/colors";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import type { PlayerIconIdentity } from "@/utils/playerPortraitCatalog";
 import { resolvePlayerIconArtwork } from "@/utils/playerPortraits";
@@ -106,8 +107,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   initialText: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900",
+    color: themePalette.white,
+    fontSize: 12,
+    fontWeight: "800",
   },
 });

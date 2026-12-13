@@ -47,10 +47,16 @@ assert.match(
   "expected the Player Card screen to use the shared portrait source",
 );
 
+for (const screen of [profileSource, directorySource]) {
+  assert.match(screen, /@\/components\/player\/PlayerCardIcon/);
+}
+
 for (const name of ["PlayerCardIcon.tsx", "ColorCardIcon.tsx"]) {
-  const compatibilitySource = read(path.join("app", "player", name));
-  assert.match(compatibilitySource, /@\/components\/player\/PlayerCardIcon/);
-  assert.doesNotMatch(compatibilitySource, /PLAYER_CARD_IMAGE_BY_FILE|Math\.random/);
+  assert.equal(
+    fs.existsSync(path.join(projectRoot, "app", "player", name)),
+    false,
+    `expected the shared portrait component to stay outside Expo Router: ${name}`,
+  );
 }
 
 console.log("player-card-source-consistency.test.cjs passed");

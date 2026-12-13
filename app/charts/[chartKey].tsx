@@ -26,7 +26,6 @@ import CompareChart from "@/components/charts/CompareChart";
 import { resolveChartDetailProvenance } from "@/lib/charts/chartDetailProvenance";
 import {
   CHART_COLORS,
-  CHART_LAYOUT,
 } from "@/components/charts/chartVisualSystem";
 import {
   canAdjustChartFromHub,
@@ -60,6 +59,7 @@ import { toNumberValue, toStringValue, toDisplayValue } from "@/utils/numbers";
 import { getSupportedMetricKeysForChart, type NormalizedGame } from "@/utils/charts";
 import { getMetricOrFallback } from "@/utils/metricMap";
 import { hasMissingRoundByRoundDetail } from "@/utils/roundDetailAvailability";
+import { palette as themePalette } from '@/theme/colors';
 
 type PayloadRecord = Record<string, unknown>;
 type CloudFallbackSnapshot = Awaited<ReturnType<typeof loadCloudSnapshot>>;
@@ -1275,7 +1275,7 @@ export default function ChartKeyScreen() {
             emptyState.subtitle,
             toStringValue(
               emptyState.description,
-              "Supabase has not published any data for this chart yet.",
+              "No data for this chart yet.",
             ),
           )}
           tone="info"
@@ -1435,15 +1435,16 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
     fontWeight: "700",
   },
   heroDefinitionText: {
-    color: "#DFF6FF",
+    color: themePalette.slate[100],
   },
   heroActionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
   },
   chartSection: {
@@ -1461,15 +1462,15 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   primaryButton: {
     alignSelf: "flex-start",
-    borderRadius: CHART_LAYOUT.chipRadius,
-    borderWidth: 1,
-    borderColor: `${CHART_COLORS.accent}55`,
-    backgroundColor: CHART_COLORS.accentSoft,
+    minHeight: 44,
+    borderBottomWidth: 2,
+    borderBottomColor: CHART_COLORS.accent,
+    justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 7,
     alignItems: "center",
@@ -1482,10 +1483,10 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     alignSelf: "flex-start",
-    borderRadius: CHART_LAYOUT.chipRadius,
-    borderWidth: 1,
-    borderColor: CHART_COLORS.border,
-    backgroundColor: CHART_COLORS.whiteSoft,
+    minHeight: 44,
+    borderBottomWidth: 2,
+    borderBottomColor: CHART_COLORS.accent,
+    justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 7,
     alignItems: "center",
@@ -1522,7 +1523,7 @@ const styles = StyleSheet.create({
   },
   detailMetricRailValue: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   detailMetricTabsScroll: {
@@ -1543,7 +1544,7 @@ const styles = StyleSheet.create({
   sparklineTitle: {
     color: CHART_COLORS.textStrong,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     alignSelf: "flex-start",
   },
   datasetSummaryRow: {
@@ -1562,15 +1563,15 @@ const styles = StyleSheet.create({
   },
   datasetStatLabel: {
     color: CHART_COLORS.sub,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
   },
   datasetStatValue: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   datasetChipRow: {
     flexDirection: "row",
@@ -1587,7 +1588,7 @@ const styles = StyleSheet.create({
   },
   datasetChipText: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   seriesList: {
@@ -1603,12 +1604,12 @@ const styles = StyleSheet.create({
   },
   seriesTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   seriesMeta: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
@@ -1618,7 +1619,7 @@ const styles = StyleSheet.create({
   },
   pointText: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

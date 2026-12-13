@@ -1,3 +1,4 @@
+import { palette as themePalette } from '@/theme/colors';
 export type HeatmapMode =
   | 'raw'
   | 'relativeToLobby'
@@ -81,7 +82,7 @@ export function formatDisplayValue(value: number, mode: HeatmapMode): string {
 }
 
 export function getCellTextColor(intensity: number): string {
-  return intensity > 0.58 ? '#ffffff' : '#dbe7ff';
+  return intensity > 0.58 ? themePalette.white : themePalette.slate[100];
 }
 
 export function truncateLabel(value: string, max = 14): string {

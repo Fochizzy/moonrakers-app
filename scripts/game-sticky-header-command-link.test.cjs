@@ -41,7 +41,7 @@ assert.ok(
 );
 
 assert.ok(
-  source.includes("style={styles.commandButton}") &&
+  source.includes("style={[styles.commandButton, commandFocused && styles.controlFocused]}") &&
     source.includes("router.push(buildHomeRoute())") &&
     source.includes("<Text style={styles.commandButtonText}>Command</Text>"),
   "expected the sticky game header to keep the Command action on the right side of the hero top row",
@@ -67,20 +67,20 @@ assert.match(
 
 assert.match(
   source,
-  /commandButton:\s*\{[\s\S]*alignSelf:\s*'flex-start',[\s\S]*borderRadius:\s*8,/,
-  "expected the game screen to define a compact top-right command button style",
+  /commandButton:\s*\{[^}]*alignSelf:\s*'flex-start',[^}]*borderBottomWidth:\s*2,[^}]*minHeight:\s*44,/,
+  "expected the top-right Command action to use an underline and keep a 44-point touch target",
 );
 
 assert.match(
   source,
-  /roundBadgeText:\s*\{[\s\S]*fontSize:\s*10,[\s\S]*fontWeight:\s*'700',/,
-  "expected the sticky game header round label to use the smaller compact text size",
+  /roundBadgeText:\s*\{[\s\S]*fontSize:\s*12,[\s\S]*fontWeight:\s*'700',/,
+  "expected the sticky game header round label to use the 12pt floor size",
 );
 
 assert.match(
   source,
-  /commandButtonText:\s*\{[\s\S]*fontSize:\s*10,[\s\S]*fontWeight:\s*'700',/,
-  "expected the Command label to use the smaller compact text size",
+  /commandButtonText:\s*\{[\s\S]*fontSize:\s*12,[\s\S]*fontWeight:\s*'700',/,
+  "expected the Command label to use the 12pt floor size",
 );
 
 console.log("game-sticky-header-command-link.test.cjs passed");

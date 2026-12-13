@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Text from "@/components/ui/Text";
+import { palette } from "@/theme/colors";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import {
   ALERT_BUTTON_GAP,
@@ -43,7 +44,7 @@ const BUTTON_TONES = {
   destructive: {
     backgroundColor: "rgba(239,68,68,0.2)",
     borderColor: "rgba(248,113,113,0.5)",
-    color: "#FECACA",
+    color: palette.red[200],
   },
 } as const;
 

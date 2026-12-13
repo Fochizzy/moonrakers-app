@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
   },
   text: {
     color: chartSurfaceTokens.chipText,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
 });

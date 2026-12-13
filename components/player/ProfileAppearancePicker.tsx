@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import Text from "@/components/ui/Text";
@@ -10,6 +10,7 @@ import {
 } from "@/utils/profileAppearance";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   assignedCardArtIndex?: number | null;
   favoriteColor?: CardColor | null;
@@ -35,6 +36,7 @@ export default function ProfileAppearancePicker({
   subtitle,
   title,
 }: Props) {
+  const [focusedColor, setFocusedColor] = useState<CardColor | null>(null);
   const resolvedAssignedCardArtIndex = useMemo(
     () =>
       resolveAssignedCardArtIndexForProfile({
@@ -65,12 +67,17 @@ export default function ProfileAppearancePicker({
             <Pressable
               key={color}
               onPress={() => onSelectFavoriteColor(color)}
+              onFocus={() => setFocusedColor(color)}
+              onBlur={() => setFocusedColor(null)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
               style={({ pressed }) => [
-                styles.colorChip,
+                styles.colorOption,
                 {
                   borderColor: selected ? `${colorAccent}AA` : `${colorAccent}40`,
                   backgroundColor: selected ? `${colorAccent}18` : `${colorAccent}10`,
                 },
+                focusedColor === color && styles.colorOptionFocused,
                 pressed && styles.pressed,
               ]}
             >
@@ -83,7 +90,7 @@ export default function ProfileAppearancePicker({
                   },
                 ]}
               />
-              <Text style={[styles.colorChipText, selected && { color: colorAccent }]}>
+              <Text style={[styles.colorOptionText, selected && { color: colorAccent }]}>
                 {getColorLabel(color)}
               </Text>
             </Pressable>
@@ -174,13 +181,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
-    color: "#9FB3D1",
-    fontSize: 13,
+    color: themePalette.slate[450],
+    fontSize: 14,
     lineHeight: 19,
   },
   colorRow: {
@@ -188,14 +195,20 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  colorChip: {
-    minHeight: 40,
+  colorOption: {
+    minHeight: 44,
+    paddingHorizontal: 12,
     borderRadius: 14,
     borderWidth: 1,
-    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  colorOptionFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   colorDot: {
     width: 10,
@@ -206,8 +219,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 3,
   },
-  colorChipText: {
-    color: "#EAF2FF",
+  colorOptionText: {
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -231,19 +244,19 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   previewTitle: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
   previewValue: {
-    color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 20,
+    fontWeight: "800",
   },
   previewHint: {
-    color: "#A8B6D8",
+    color: themePalette.slate[450],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "700",
@@ -256,7 +269,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
   },
   emptyText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -277,8 +290,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardOptionText: {
-    color: "#CBD5E1",
-    fontSize: 11,
+    color: themePalette.slate[300],
+    fontSize: 12,
     fontWeight: "800",
   },
   pressed: {

@@ -1,6 +1,5 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -15,6 +14,7 @@ import Text from "@/components/ui/Text";
 import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Segment = {
   key: string;
   label: string;
@@ -73,14 +73,14 @@ export type StackedBarChartProps = {
 const COLORS = {
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
-  blue: "#3B82F6",
+  blue: themePalette.sky[500],
   blueSoft: "rgba(59,130,246,0.18)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.16)",
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
@@ -114,43 +114,6 @@ function compactNumber(value: number) {
   if (abs >= 100) return `${Math.round(value)}`;
   if (abs >= 10) return value.toFixed(1).replace(/\.0$/, "");
   return value.toFixed(1).replace(/\.0$/, "");
-}
-
-function withAlpha(hexOrRgba: string, alpha: number) {
-  if (!hexOrRgba) return `rgba(255,255,255,${alpha})`;
-
-  if (hexOrRgba.startsWith("rgba(")) {
-    return hexOrRgba.replace(
-      /rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/,
-      `rgba($1,$2,$3,${alpha})`
-    );
-  }
-
-  if (hexOrRgba.startsWith("rgb(")) {
-    return hexOrRgba.replace(
-      /rgb\((\d+),\s*(\d+),\s*(\d+)\)/,
-      `rgba($1,$2,$3,${alpha})`
-    );
-  }
-
-  if (hexOrRgba.startsWith("#")) {
-    let hex = hexOrRgba.replace("#", "");
-    if (hex.length === 3) {
-      hex = hex
-        .split("")
-        .map((char) => char + char)
-        .join("");
-    }
-
-    if (hex.length !== 6) return `rgba(255,255,255,${alpha})`;
-
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${alpha})`;
-  }
-
-  return `rgba(255,255,255,${alpha})`;
 }
 
 function normalizeAccentColor(color?: string, index = 0) {
@@ -508,33 +471,16 @@ function StackedBarChart({
           />
 
           {currentPlayerMode === "selected" ? (
-            <View style={styles.playerSelectionRow}>
-              {normalizedPlayers.map((player) => {
-                const active = currentSelectedPlayerIds.includes(String(player.id));
-                return (
-                  <Pressable
-                    key={player.id}
-                    style={[
-                      styles.playerPill,
-                      active && {
-                        backgroundColor: withAlpha(player.color || COLORS.accent, 0.16),
-                        borderColor: withAlpha(player.color || COLORS.accent, 0.58),
-                      },
-                    ]}
-                    onPress={() => togglePlayer(String(player.id))}
-                  >
-                    <Text
-                      style={[
-                        styles.playerPillText,
-                        { color: active ? player.color || COLORS.accent : COLORS.sub },
-                      ]}
-                    >
-                      {player.name || "Unknown"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <ChartUnderlineTabs
+              items={normalizedPlayers.map((player) => ({
+                key: String(player.id),
+                label: player.name || "Unknown",
+                accent: player.color || COLORS.accent,
+              }))}
+              activeKeys={currentSelectedPlayerIds}
+              onChange={togglePlayer}
+              style={styles.playerSelectionRow}
+            />
           ) : null}
         </View>
       ) : null}
@@ -690,12 +636,12 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
   sectionCompact: {
@@ -716,19 +662,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   underlineScroll: {
     paddingRight: 12,
@@ -738,18 +684,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     marginTop: 10,
-  },
-  playerPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.whiteSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  playerPillText: {
-    fontSize: 11,
-    fontWeight: "800",
   },
   chartStage: {
     marginBottom: 6,
@@ -782,7 +716,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
 });

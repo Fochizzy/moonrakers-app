@@ -15,6 +15,7 @@ import {
   type ChartStageTone,
 } from "./chartVisualSystem";
 
+import { palette as themePalette } from '@/theme/colors';
 type Props = {
   title: string;
   value?: string;
@@ -129,33 +130,33 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   titleCompact: {
     fontSize: 12,
   },
   value: {
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   valueCompact: {
     fontSize: 12,
   },
   helper: {
-    color: withChartAlpha("#FFFFFF", 0.68),
-    fontSize: 11,
+    color: withChartAlpha(themePalette.white, 0.68),
+    fontSize: 12,
     fontWeight: "700",
   },
   helperCompact: {
-    fontSize: 10,
+    fontSize: 12,
   },
   story: {
-    color: withChartAlpha("#FFFFFF", 0.84),
-    fontSize: 11,
+    color: withChartAlpha(themePalette.white, 0.84),
+    fontSize: 12,
     fontWeight: "800",
   },
   storyCompact: {
-    fontSize: 10,
+    fontSize: 12,
   },
 });

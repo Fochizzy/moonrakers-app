@@ -2,6 +2,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Text from '@/components/ui/Text';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type CompareMetricInfo = {
   key: string;
   label: string;
@@ -91,7 +92,7 @@ const styles = StyleSheet.create({
     padding: 22,
   },
   eyebrow: {
-    color: '#60A5FA',
+    color: themeColors.accent.secondary,
     fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
@@ -100,9 +101,9 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
     marginBottom: 12,
-    color: '#FFFFFF',
+    color: themePalette.white,
   },
   section: {
     marginTop: 16,
@@ -114,33 +115,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     marginBottom: 8,
-    color: '#A5B4FC',
+    color: themePalette.sky[300],
     textTransform: 'uppercase',
     letterSpacing: 0.8,
   },
   body: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 23,
-    color: '#D8E3F0',
+    color: themePalette.slate[100],
   },
   formula: {
     fontSize: 14,
     lineHeight: 22,
-    color: '#C4B5FD',
+    color: themePalette.violet[200],
   },
   button: {
     marginTop: 24,
     alignSelf: 'stretch',
-    backgroundColor: '#60A5FA',
+    backgroundColor: themeColors.accent.secondary,
     paddingHorizontal: 16,
     paddingVertical: 14,
     borderRadius: 16,
     alignItems: 'center',
   },
   buttonText: {
-    color: '#081120',
+    color: themeColors.background.primary,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 });
 

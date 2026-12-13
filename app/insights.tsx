@@ -32,6 +32,7 @@ import {
 import { useAnalyticsRecovery } from "@/utils/useAnalyticsRecovery";
 import { useAnalyticsPresentation } from "@/utils/useAnalyticsPresentation";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PayloadRecord = Record<string, unknown>;
 
 type InsightSectionTab =
@@ -506,15 +507,15 @@ export default function InsightsScreen() {
         ? "No tracked games yet"
         : error
           ? "Insights unavailable"
-          : "No insight payload yet";
+          : "No insights yet";
   const insightsMessageBody =
     recoveryState.kind === "no-players"
       ? "Set up your roster first so the correlation hub has real Moonrakers players to compare."
       : recoveryState.kind === "no-games"
-        ? "Track a few games before expecting the server-authored insights feed to populate."
+        ? "Insights appear after a few finished games."
         : error
           ? error
-          : "Supabase has not published any player-aware correlation options for this screen yet.";
+          : "No player correlations yet. They appear after a few finished games.";
 
   return (
     <PageShell preset="analytics">
@@ -579,7 +580,7 @@ export default function InsightsScreen() {
         helpCategory="correlations"
         state={insightsState}
         sourceCaption={freshness.sourceCaption(
-          "These correlations come from the published Supabase insights payload, so they match what the rest of the league sees.",
+          "How your choices line up with winning, across every finished league game.",
         )}
         messageTitle={insightsMessageTitle}
         messageBody={insightsMessageBody}
@@ -711,16 +712,16 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   title: {
-    color: "#EAF2FF",
-    fontSize: 18,
-    fontWeight: "900",
+    color: themeColors.text.body,
+    fontSize: 20,
+    fontWeight: "800",
     flex: 1,
   },
   backButton: {
     alignSelf: "flex-start",
   },
   backButtonText: {
-    color: "#7D9BC4",
+    color: themeColors.text.subtle,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -737,16 +738,16 @@ const styles = StyleSheet.create({
   },
   linkButton: {
     flex: 1,
-    backgroundColor: "#0f172a",
+    backgroundColor: themePalette.ink[800],
     borderWidth: 1,
-    borderColor: "#334155",
+    borderColor: themePalette.ink[600],
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderRadius: 10,
     alignItems: "center",
   },
   linkButtonText: {
-    color: "#e2e8f0",
+    color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
@@ -759,15 +760,15 @@ const styles = StyleSheet.create({
   contextActionCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#334155",
-    backgroundColor: "#0f172a",
+    borderColor: themePalette.ink[600],
+    backgroundColor: themePalette.ink[800],
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
   contextActionTitle: {
-    color: "#f8fafc",
+    color: themeColors.text.primary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   sectionTabRail: {
     paddingTop: 4,
@@ -783,14 +784,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   sectionTabButtonText: {
-    color: "#AFC3E8",
-    fontSize: 11,
+    color: themePalette.slate[200],
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,
   },
   sectionTabButtonTextActive: {
-    color: "#f8fafc",
+    color: themeColors.text.primary,
   },
   sectionTabUnderline: {
     width: "100%",
@@ -800,11 +801,11 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   sectionTabUnderlineActive: {
-    backgroundColor: "#67e8f9",
+    backgroundColor: themePalette.cyan[300],
   },
   playerSearchHint: {
-    color: "#94a3b8",
-    fontSize: 11,
+    color: themeColors.text.secondary,
+    fontSize: 12,
     lineHeight: 17,
   },
   selectorShell: {
@@ -823,13 +824,13 @@ const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 999,
-    backgroundColor: "#67e8f9",
+    backgroundColor: themePalette.cyan[300],
     flexShrink: 0,
   },
   summaryText: {
     flex: 1,
-    color: "#dbe7f6",
-    fontSize: 11,
+    color: themePalette.slate[100],
+    fontSize: 12,
     lineHeight: 16,
     fontWeight: "800",
   },
@@ -837,9 +838,9 @@ const styles = StyleSheet.create({
     minHeight: 42,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#253247",
+    borderColor: themePalette.ink[600],
     backgroundColor: "rgba(255,255,255,0.04)",
-    color: "#f8fafc",
+    color: themeColors.text.primary,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 12,
@@ -861,36 +862,36 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: "#253247",
+    borderColor: themePalette.ink[600],
     backgroundColor: "rgba(15,23,42,0.92)",
   },
   playerSearchResultActive: {
-    borderColor: "#67e8f9",
+    borderColor: themePalette.cyan[300],
   },
   playerSearchResultTextWrap: {
     flex: 1,
     gap: 2,
   },
   playerSearchResultName: {
-    color: "#f8fafc",
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: "800",
   },
   playerSearchResultMeta: {
-    color: "#94a3b8",
-    fontSize: 10,
+    color: themeColors.text.secondary,
+    fontSize: 12,
     fontWeight: "700",
   },
   playerSearchResultAction: {
-    color: "#67e8f9",
+    color: themePalette.cyan[300],
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   playerSearchEmpty: {
-    color: "#94a3b8",
-    fontSize: 11,
+    color: themeColors.text.secondary,
+    fontSize: 12,
     lineHeight: 17,
     paddingHorizontal: 4,
     paddingVertical: 8,

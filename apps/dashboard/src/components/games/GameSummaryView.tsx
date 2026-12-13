@@ -71,7 +71,7 @@ export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
         <MetricCard label="Players" value={summary.playerCount} />
         <MetricCard label="Rounds" value={summary.roundCount} />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           detail={
             summary.hasRecordedWinner
               ? undefined

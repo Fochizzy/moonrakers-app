@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Text as SvgText } from "react-native-svg";
 
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type PlaystyleScatterPoint = {
   id: string;
   x: number;
@@ -73,7 +74,7 @@ export default function PlaystyleScatterCard({
   subtitle,
   yLabel,
   points,
-  accentColor = "#67E8F9",
+  accentColor = themePalette.cyan[300],
   emptyText = "Not enough chart points yet.",
 }: Props) {
   const yRange = useMemo(() => getYRange(points), [points]);
@@ -128,7 +129,7 @@ export default function PlaystyleScatterCard({
                     x={x}
                     y={HEIGHT - 8}
                     fill="rgba(199,214,243,0.82)"
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     textAnchor="middle"
                   >
@@ -154,7 +155,7 @@ export default function PlaystyleScatterCard({
                     x={LEFT - 8}
                     y={y + 3}
                     fill="rgba(199,214,243,0.82)"
-                    fontSize="10"
+                    fontSize="11"
                     fontWeight="700"
                     textAnchor="end"
                   >
@@ -224,13 +225,13 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    color: "#F8FBFF",
-    fontSize: 13,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 14,
+    fontWeight: "800",
   },
   subtitle: {
-    color: "#C7D6F3",
-    fontSize: 11,
+    color: themePalette.slate[200],
+    fontSize: 12,
     lineHeight: 16,
   },
   countBadge: {
@@ -240,8 +241,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   countBadgeText: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
@@ -252,8 +253,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   axisLabel: {
-    color: "#8EA6C8",
-    fontSize: 10,
+    color: themeColors.text.subtle,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.5,
@@ -267,13 +268,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   emptyTitle: {
-    color: "#F8FBFF",
-    fontSize: 13,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 14,
+    fontWeight: "800",
   },
   emptyText: {
-    color: "#C7D6F3",
-    fontSize: 11,
+    color: themePalette.slate[200],
+    fontSize: 12,
     lineHeight: 16,
   },
 });

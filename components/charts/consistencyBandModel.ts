@@ -3,6 +3,7 @@ import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerCo
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import type { SnapshotPoint, StorePlayer } from "@/utils/charts";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type SimplePlayer = Pick<StorePlayer, "id" | "name" | "color">;
 
 export type ConsistencyBandRow = {
@@ -31,7 +32,7 @@ export type ConsistencyBandModel = {
   medianLeader: ConsistencyBandRow | null;
 };
 
-const FALLBACK_COLORS = ["#A855F7", "#3B82F6", "#22C55E", "#14B8A6", "#EF4444"];
+const FALLBACK_COLORS = [themeColors.accent.primary, themePalette.sky[500], themeColors.accent.success, themeColors.accent.signal, themeColors.accent.error];
 
 /**
  * The Most Stable, Swingiest and Median Leader labels need two games. One game

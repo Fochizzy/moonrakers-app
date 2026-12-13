@@ -160,29 +160,50 @@ function SummaryCard({
   label,
   value,
   meta,
-  accent,
+  comparison,
 }: {
   label: string;
   value: string;
   meta?: string;
-  accent: string;
+  /**
+   * The player's number against the baseline in `meta`. Color is reserved for
+   * this comparison: green/red only when higher is clearly better, otherwise a
+   * neutral arrow.
+   */
+  comparison?: { you: number; baseline: number; higherIsBetter: boolean };
 }) {
+  const delta =
+    comparison && Number.isFinite(comparison.you) && Number.isFinite(comparison.baseline)
+      ? comparison.you - comparison.baseline
+      : null;
+  const direction = delta === null || Math.abs(delta) < 1e-9 ? null : delta > 0 ? "up" : "down";
+  const directionColor = !direction
+    ? COLORS.textSecondary
+    : !comparison?.higherIsBetter
+      ? COLORS.blueGlow
+      : direction === "up"
+        ? COLORS.success
+        : COLORS.danger;
+
   return (
-    <View
-      style={[
-        styles.summaryCard,
-        {
-          borderColor: `${accent}44`,
-          backgroundColor: `${accent}12`,
-        },
-      ]}
-    >
-      <DefinitionTermText
-        label={label}
-        style={[styles.summaryLabel, { color: accent }]}
-      />
+    <View style={styles.summaryCard}>
+      <DefinitionTermText label={label} style={styles.summaryLabel} />
       <Text style={styles.summaryValue}>{value}</Text>
-      {meta ? <Text style={styles.summaryMeta}>{meta}</Text> : null}
+      {meta ? (
+        <Text
+          style={styles.summaryMeta}
+          accessibilityLabel={
+            direction ? `${direction === "up" ? "Above" : "Below"} ${meta}` : meta
+          }
+        >
+          {direction ? (
+            <Text style={[styles.summaryDelta, { color: directionColor }]}>
+              {direction === "up" ? "▲ " : "▼ "}
+            </Text>
+          ) : null}
+          {meta}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -439,43 +460,42 @@ export default function PlaystyleSection({
           label="Base Rate"
           value={formatPercent(personalBaseRate)}
           meta={`Global ${formatPercent(globalBaseRate)}`}
-          accent={COLORS.cyan}
+          comparison={{ you: personalBaseRate, baseline: globalBaseRate, higherIsBetter: false }}
         />
         <SummaryCard
           label="Base Turns / Game"
           value={formatNumber(personalBaseTurns)}
           meta={`${personalSamples.length} tracked games`}
-          accent={accentColor}
         />
         <SummaryCard
           label="Prestige / Game"
           value={formatNumber(personalPrestige)}
           meta={`Global ${formatNumber(globalPrestige)}`}
-          accent={COLORS.blueGlow}
+          comparison={{ you: personalPrestige, baseline: globalPrestige, higherIsBetter: true }}
         />
         <SummaryCard
           label="Objective Prestige / Game"
           value={formatNumber(personalObjectives)}
           meta={`Global ${formatNumber(globalObjectives)}`}
-          accent={COLORS.gold}
+          comparison={{ you: personalObjectives, baseline: globalObjectives, higherIsBetter: true }}
         />
         <SummaryCard
           label="Assists Given / Game"
           value={formatNumber(personalAssistsGiven)}
           meta={`Global ${formatNumber(globalAssistsGiven)}`}
-          accent={COLORS.green}
+          comparison={{ you: personalAssistsGiven, baseline: globalAssistsGiven, higherIsBetter: false }}
         />
         <SummaryCard
           label="Assists Received / Game"
           value={formatNumber(personalAssistsReceived)}
           meta={`Global ${formatNumber(globalAssistsReceived)}`}
-          accent={COLORS.purple}
+          comparison={{ you: personalAssistsReceived, baseline: globalAssistsReceived, higherIsBetter: false }}
         />
         <SummaryCard
           label="Win Rate With Base"
           value={formatPercent(winRateWithBase)}
           meta={`Without base ${formatPercent(winRateWithoutBase)}`}
-          accent={COLORS.red}
+          comparison={{ you: winRateWithBase, baseline: winRateWithoutBase, higherIsBetter: true }}
         />
       </View>
 
@@ -522,12 +542,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(99, 102, 241, 0.18)",
+    borderColor: "rgba(168, 85, 247, 0.18)",
     gap: 10,
   },
   eyebrow: {
     color: COLORS.cyan,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 1,
@@ -535,7 +555,7 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.textPrimary,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   selectorSection: {
     gap: 10,
@@ -556,24 +576,32 @@ const styles = StyleSheet.create({
     width: "48.5%",
     borderRadius: 14,
     borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "rgba(255,255,255,0.035)",
     paddingHorizontal: 10,
     paddingVertical: 10,
     gap: 4,
   },
   summaryLabel: {
-    fontSize: 10,
-    fontWeight: "900",
+    color: COLORS.textMuted,
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   summaryValue: {
     color: COLORS.textPrimary,
-    fontSize: 18,
-    fontWeight: "900",
+    fontSize: 20,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
+  },
+  summaryDelta: {
+    fontSize: 11,
+    fontWeight: "800",
   },
   summaryMeta: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 15,
   },
   insightPanel: {
@@ -587,7 +615,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   insightList: {
     gap: 8,
@@ -607,7 +635,7 @@ const styles = StyleSheet.create({
   insightText: {
     flex: 1,
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   scopePanel: {
@@ -620,19 +648,19 @@ const styles = StyleSheet.create({
   },
   scopeEyebrow: {
     color: COLORS.cyan,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
   scopeTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   scopeSubtitle: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   correlationList: {
@@ -655,7 +683,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   correlationBadge: {
     borderRadius: 999,
@@ -664,19 +692,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   correlationBadgeText: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   correlationValue: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   correlationStory: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   chartList: {
@@ -692,12 +720,12 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.textPrimary,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   emptyText: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
 });

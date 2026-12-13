@@ -43,7 +43,7 @@ export default function ChartSetupHeroBar({
         <View style={styles.copy}>
           <Text style={styles.eyebrow}>Charts</Text>
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.takeaway} numberOfLines={1}>
+          <Text style={styles.takeaway} numberOfLines={2}>
             {takeaway}
           </Text>
         </View>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     color: CHART_COLORS.blue,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.7,
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   takeaway: {
     color: CHART_COLORS.sub,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   actions: {

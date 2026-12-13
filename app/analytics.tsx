@@ -228,12 +228,12 @@ export default function AnalyticsScreen() {
           : "Analytics Destinations";
   const analyticsSectionBody =
     recoveryState.kind === "no-players"
-      ? "Set up your roster first so the analytics surfaces have real commanders to work with."
+      ? "Add players to your roster to start tracking stats."
       : recoveryState.kind === "no-games"
         ? "Your roster is ready, but you need mission history before the analytics hub can populate."
         : error
           ? error
-          : "Syncing the analytics hub surface from the published Supabase payload.";
+          : "Loading the latest league numbers…";
 
   return (
     <PageShell preset="analytics"
@@ -244,14 +244,28 @@ export default function AnalyticsScreen() {
     >
       <View style={styles.commandRow}>
         <Pressable
-          style={styles.commandButton}
+          style={({ pressed }) => [styles.commandButton, pressed && { opacity: 0.8 }]}
           onPress={() => router.push(buildHomeRoute("hubs"))}
+          accessibilityRole="button"
         >
           <Text style={styles.commandButtonText}>Back to Hubs</Text>
         </Pressable>
       </View>
 
-      {analyticsSectionState === "ready" ? (
+      {analyticsSectionState === "error" ? (
+        <AnalyticsRecoveryCard
+          eyebrow="Directory"
+          title={analyticsSectionTitle}
+          body={freshness.sourceCaption(analyticsSectionBody)}
+          tone="danger"
+          primaryAction={freshness.retryAction}
+          secondaryAction={null}
+        />
+      ) : null}
+
+      {analyticsSectionState !== "empty" ? (
+        // The destinations are static links, so they stay usable while the
+        // directory payload loads or fails; each screen reports its own data.
         <View style={styles.grid}>
           {standardRows.map((row, rowIndex) => (
             <View key={`analytics-row-${rowIndex}`} style={styles.gridRow}>
@@ -271,8 +285,8 @@ export default function AnalyticsScreen() {
           ) : null}
         </View>
       ) : (
-        // Loading, error, and setup states replace the destinations rather than
-        // sitting above them, so the tiles stay the whole page once they load.
+        // Setup states (no players, no games) replace the destinations: there
+        // is nothing behind them yet.
         <AnalyticsRecoveryCard
           eyebrow="Directory"
           title={analyticsSectionTitle}
@@ -296,16 +310,15 @@ const styles = StyleSheet.create({
   },
   commandButton: {
     alignSelf: "flex-start",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: `${MOONRAKERS_PALETTE.accent}55`,
-    backgroundColor: MOONRAKERS_PALETTE.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: 44,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: MOONRAKERS_PALETTE.accent,
+    paddingHorizontal: 8,
   },
   commandButtonText: {
     color: MOONRAKERS_PALETTE.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.35,
   },
@@ -364,7 +377,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     flexShrink: 1,
-    color: "#FFFFFF",
+    color: MOONRAKERS_PALETTE.text,
     fontSize: 18,
     lineHeight: 24,
     fontWeight: "900",

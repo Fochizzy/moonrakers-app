@@ -31,7 +31,9 @@ import { useAnalyticsRecovery } from "@/utils/useAnalyticsRecovery";
 import { useAnalyticsPresentation } from "@/utils/useAnalyticsPresentation";
 import { formatDate } from "@/utils/formatters";
 import { COLORS } from "@/utils/colors";
+import { colors as themeColors } from "@/theme/colors";
 import { toNumberValue, toStringValue, toDisplayValue } from "@/utils/numbers";
+import { palette as themePalette } from '@/theme/colors';
 
 type StatsTab = "overview" | "players" | "playstyle" | "correlations" | "games";
 
@@ -109,42 +111,28 @@ function formatGeneratedAtValue(value: unknown) {
   return formatted === "Invalid Date" ? null : formatted;
 }
 
+/**
+ * The payload reports its refresh time as a "refresh-status" signal. That is
+ * metadata, not a finding, so it is lifted out of the ranked list and shown as
+ * a "Last refreshed …" caption instead of ranking as signal #1.
+ */
 function normalizeTopSignals(value: unknown, generatedAt: unknown) {
   const formattedGeneratedAt = formatGeneratedAtValue(generatedAt);
-  const topSignals = toArray(value).map((signal) => {
+  let refreshedAt = formattedGeneratedAt;
+  const signals = toArray(value).filter((signal) => {
     const signalKey = toStringValue(signal.key, "");
     if (signalKey !== "refresh-status" && signalKey !== "last-refreshed") {
-      return signal;
+      return true;
     }
 
-    return {
-      ...signal,
-      label: "Last refreshed",
-      value: formattedGeneratedAt ?? "Unavailable",
-    };
+    refreshedAt = refreshedAt ?? formatGeneratedAtValue(signal.value);
+    return false;
   });
 
-  if (!formattedGeneratedAt) {
-    return topSignals;
-  }
-
-  const hasRefreshSignal = topSignals.some((signal) => {
-    const signalKey = toStringValue(signal.key, "");
-    return signalKey === "refresh-status" || signalKey === "last-refreshed";
-  });
-
-  if (hasRefreshSignal) {
-    return topSignals;
-  }
-
-  return [
-    {
-      key: "last-refreshed",
-      label: "Last refreshed",
-      value: formattedGeneratedAt,
-    },
-    ...topSignals,
-  ];
+  return {
+    signals,
+    lastRefreshedLabel: refreshedAt ? `Last refreshed ${refreshedAt}` : null,
+  };
 }
 
 function isRateLikeMetric(metric: PayloadRecord) {
@@ -286,7 +274,10 @@ export default function StatsScreen() {
       !hiddenOverviewCardKeys.has(cardLabel)
     );
   });
-  const topSignals = normalizeTopSignals(overview.topSignals, payload?.generatedAt);
+  const { signals: topSignals, lastRefreshedLabel } = normalizeTopSignals(
+    overview.topSignals,
+    payload?.generatedAt,
+  );
   const halftimeProfile = toRecord(overview.halftimeProfile);
   const contractEfficiency = toRecord(payload?.contractEfficiency);
   const groupMeta = toRecord(payload?.groupMeta);
@@ -359,7 +350,7 @@ export default function StatsScreen() {
     return {
       playerId: selectedPlayerId,
       label: selectedPlayer?.label ?? "Selected player",
-      summary: "This Supabase payload does not yet expose a separate detail card for the selected player.",
+      summary: "No detail card for this player yet.",
       stats: {},
       synthetic: true,
     };
@@ -455,7 +446,7 @@ export default function StatsScreen() {
   const sharedRecoveryCards = useMemo(() => ({
     "no-players": {
       title: "No tracked players yet",
-      body: "Set up your roster first so the analytics surfaces have real commanders to work with.",
+      body: "Add players to your roster to start tracking stats.",
       primaryAction: {
         label: "Open roster",
         onPress: () => router.push(APP_ROUTES.roster),
@@ -465,7 +456,7 @@ export default function StatsScreen() {
         variant: "secondary" as const,
         onPress: () => router.push(APP_ROUTES.playerDirectory),
       },
-      tone: "warning" as const,
+      tone: "info" as const,
     },
     "no-games": {
       title: "No tracked games yet",
@@ -477,11 +468,11 @@ export default function StatsScreen() {
       secondaryAction: null as
         | { label: string; variant?: "secondary"; onPress: () => void }
         | null,
-      tone: "warning" as const,
+      tone: "info" as const,
     },
     "player-empty": {
       title: "No player-specific detail yet",
-      body: "League data exists, but the current player does not have a full detail payload on this screen yet.",
+      body: "League numbers are in, but this player doesn't have a detail card yet.",
       primaryAction: {
         label: "Choose another player",
         onPress: () => {
@@ -498,7 +489,7 @@ export default function StatsScreen() {
         onPress: () => router.push(buildChartsRoute()),
         variant: "secondary" as const,
       },
-      tone: "warning" as const,
+      tone: "info" as const,
     },
   }), [filteredPlayerOptions, playerOptions, selectedPlayerId, router]);
 
@@ -529,14 +520,14 @@ export default function StatsScreen() {
                 : "ready"
         }
         sourceCaption={freshness.sourceCaption(
-          "League totals, overview cards, and top signals now come from the published Supabase stats payload.",
+          "League-wide totals and the strongest patterns so far.",
         )}
         messageTitle={
           loading ? "Loading stats" : error ? "Stats unavailable" : recoveryProps?.title
         }
         messageBody={
           loading
-            ? "Pulling the latest Supabase-authored statistics payload."
+            ? "Loading the latest numbers…"
             : error
               ? error
               : recoveryProps?.body
@@ -561,6 +552,9 @@ export default function StatsScreen() {
 
         <View style={styles.signalSection}>
           <Text style={styles.compactSectionTitle}>Top Signals</Text>
+          {lastRefreshedLabel ? (
+            <Text style={styles.signalUpdated}>{lastRefreshedLabel}</Text>
+          ) : null}
           {topSignals.length > 0 ? (
             topSignals.map((signal, index) => (
               <View
@@ -580,7 +574,7 @@ export default function StatsScreen() {
             ))
           ) : (
             <Text style={styles.emptyInlineText}>
-              Supabase has not returned any top signals yet.
+              No standout patterns yet.
             </Text>
           )}
         </View>
@@ -589,7 +583,7 @@ export default function StatsScreen() {
           <MetricClusterSection
             title={overviewFormClosingTitle}
             cluster={overviewFormClosing}
-            emptyText="Supabase has not returned any form-and-closing metrics yet."
+            emptyText="No form-and-closing numbers yet."
             accent={COLORS.purple}
           />
         ) : null}
@@ -642,7 +636,7 @@ export default function StatsScreen() {
               <StatPill
                 label="Abandonment rate"
                 value={`${toDisplayValue(contractEfficiency.abandonmentRate)}%`}
-                accent={COLORS.gold}
+                accent={COLORS.signal}
               />
             </View>
           </View>
@@ -728,7 +722,7 @@ export default function StatsScreen() {
         : !playerOptions.length
           ? {
               title: "No player analytics yet",
-              body: "Supabase has not returned any player options for this account yet.",
+              body: "No players to show yet.",
               primaryAction: null,
               secondaryAction: null,
               tone: "warning" as const,
@@ -740,12 +734,12 @@ export default function StatsScreen() {
         <AnalyticsStateSection
           eyebrow="Players"
           title="Player analytics"
-          subtitle="Inspect the published player directory and detail cards authored by Supabase."
+          subtitle="Pick a player to see their detail card."
           actions={<DefinitionsJumpLink category="efficiency" />}
           helpCategory="efficiency"
           state={loading ? "loading" : error ? "error" : "empty"}
           sourceCaption={freshness.sourceCaption(
-            "Published player analytics from the shared Supabase stats payload.",
+            "Every player's numbers, side by side.",
           )}
           messageTitle={
             loading
@@ -756,7 +750,7 @@ export default function StatsScreen() {
           }
           messageBody={
             loading
-              ? "Refreshing player cards from the Supabase stats payload."
+              ? "Refreshing player numbers…"
               : error
                 ? error
                 : recoveryProps?.body
@@ -778,7 +772,7 @@ export default function StatsScreen() {
           helpCategory="efficiency"
           state="ready"
           sourceCaption={freshness.sourceCaption(
-            "This detail card follows the shared Focus Player selection so the same player read carries across the stats surface.",
+            "Shows the player picked in Focus Player above.",
           )}
         >
           {detailStats.length > 0 ? (
@@ -804,8 +798,8 @@ export default function StatsScreen() {
             cluster={pressureContext}
             emptyText={
               selectedPlayerDetailIsSynthetic
-                ? "This fallback player card does not include a real pressure-context payload yet."
-                : "Supabase has not returned any pressure-context metrics for this player yet."
+                ? "Pressure-context numbers aren't available for this player yet."
+                : "No pressure-context numbers for this player yet."
             }
             accent={COLORS.green}
           />
@@ -842,7 +836,7 @@ export default function StatsScreen() {
                 : "ready"
         }
         sourceCaption={freshness.sourceCaption(
-          "Playstyle spotlight is published from Supabase so stay-at-base tempo and style read stay consistent with the deeper player intel surfaces.",
+          "How each player scores: direct, assisted, or through objectives.",
         )}
         messageTitle={
           loading
@@ -853,7 +847,7 @@ export default function StatsScreen() {
         }
         messageBody={
           loading
-            ? "Fetching playstyle summaries from Supabase."
+            ? "Loading playstyles…"
             : error
               ? error
               : recoveryProps?.body
@@ -980,7 +974,7 @@ export default function StatsScreen() {
         }
         messageBody={
           loading
-            ? "Waiting for Supabase-authored correlation data."
+            ? "Loading correlations…"
             : error
               ? error
               : recoveryProps?.body
@@ -1027,7 +1021,7 @@ export default function StatsScreen() {
     return (
       <AnalyticsStateSection
         eyebrow="Games"
-        title="Supabase summary"
+        title="Summary"
         state={
           loading
             ? "loading"
@@ -1047,7 +1041,7 @@ export default function StatsScreen() {
         }
         messageBody={
           loading
-            ? "Requesting server-authored game analytics."
+            ? "Loading game numbers…"
             : error
               ? error
               : recoveryProps?.body
@@ -1112,6 +1106,7 @@ export default function StatsScreen() {
     <PageShell preset="analytics">
       <SectionCard
         eyebrow="Statistics"
+        title="League Stats"
         style={styles.headerCard}
         actions={
           <ActionButton
@@ -1125,7 +1120,6 @@ export default function StatsScreen() {
 
       <AnalyticsControlRail
         title="Browse Statistics"
-        subtitle="Move between the current server-authored slices without leaving the screen."
         tabs={statsTabs}
         activeTabKey={activeTab}
         onTabChange={(key) => setActiveTab(key as StatsTab)}
@@ -1172,6 +1166,12 @@ export default function StatsScreen() {
 }
 
 const styles = StyleSheet.create({
+  signalUpdated: {
+    color: themeColors.text.secondary,
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: -4,
+  },
   headerCard: {
     gap: 0,
     paddingHorizontal: 12,
@@ -1207,8 +1207,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   tabButtonText: {
-    color: "#AFC3E8",
-    fontSize: 10,
+    color: themePalette.slate[200],
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,
@@ -1244,7 +1244,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statPillLabel: {
-    fontSize: 8,
+    fontSize: 11,
     color: COLORS.textMuted,
     fontWeight: "700",
     textTransform: "uppercase",
@@ -1252,7 +1252,7 @@ const styles = StyleSheet.create({
   },
   statPillValue: {
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
     color: COLORS.textPrimary,
   },
   signalSection: {
@@ -1261,7 +1261,7 @@ const styles = StyleSheet.create({
   compactSectionTitle: {
     color: COLORS.textPrimary,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   signalCard: {
     flexDirection: "row",
@@ -1276,8 +1276,8 @@ const styles = StyleSheet.create({
   },
   signalRank: {
     color: COLORS.cyan,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     minWidth: 24,
   },
   signalBody: {
@@ -1286,19 +1286,19 @@ const styles = StyleSheet.create({
   },
   signalLabel: {
     color: COLORS.textPrimary,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   signalValue: {
-    fontSize: 10,
-    fontWeight: "900",
-    color: COLORS.gold,
+    fontSize: 12,
+    fontWeight: "800",
+    color: COLORS.signal,
     letterSpacing: 0.25,
   },
   signalDetail: {
     color: COLORS.textMuted,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   playersList: {
     gap: 8,
@@ -1348,31 +1348,31 @@ const styles = StyleSheet.create({
   },
   playerSearchResultMeta: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
   playerSearchResultAction: {
     color: COLORS.cyan,
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   emptyInlineText: {
     color: COLORS.textMuted,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   clusterLabel: {
     color: COLORS.textMuted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.45,
   },
   clusterSummary: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   sectionActions: {
@@ -1381,7 +1381,7 @@ const styles = StyleSheet.create({
   },
   playstyleLead: {
     color: COLORS.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   playstyleSpotlightCard: {
@@ -1401,8 +1401,8 @@ const styles = StyleSheet.create({
   },
   playstyleSpotlightEyebrow: {
     color: COLORS.green,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
@@ -1418,8 +1418,8 @@ const styles = StyleSheet.create({
   },
   playstyleSpotlightRankText: {
     color: COLORS.cyan,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.2,
   },
   playstyleSpotlightMetricRow: {
@@ -1436,13 +1436,13 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     fontSize: 16,
     lineHeight: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   playstyleSpotlightValue: {
     color: COLORS.cyan,
     fontSize: 24,
-    lineHeight: 28,
-    fontWeight: "900",
+    lineHeight: 32,
+    fontWeight: "800",
   },
   playstyleSupportGrid: {
     gap: 8,
@@ -1470,8 +1470,8 @@ const styles = StyleSheet.create({
   },
   playstyleSupportRankText: {
     color: COLORS.cyan,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   playstyleSupportBody: {
     flex: 1,
@@ -1484,9 +1484,9 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   playstyleSupportValue: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.25,
   },
   // Support Context Spotlight is a stacked card, distinct from the row-shaped
@@ -1502,24 +1502,24 @@ const styles = StyleSheet.create({
   },
   playstyleSupportEyebrow: {
     color: COLORS.cyan,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   playstyleSupportSpotlightLabel: {
     color: COLORS.textPrimary,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   playstyleSupportSpotlightValue: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   playstyleSupportSummary: {
     color: COLORS.textSecondary,
-    fontSize: 10,
+    fontSize: 12,
     lineHeight: 16,
   },
   metricSubsection: {
@@ -1528,8 +1528,8 @@ const styles = StyleSheet.create({
   },
   metricSubsectionTitle: {
     color: COLORS.textSecondary,
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.55,
     marginBottom: 2,

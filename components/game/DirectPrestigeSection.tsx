@@ -63,18 +63,18 @@ export default function DirectPrestigeSection({
           stayAtBaseSelected && styles.directPrestigeFrameMinimized,
           {
             backgroundColor: stayAtBaseSelected
-              ? withAlpha(UI.gold, 0.05)
+              ? withAlpha(UI.signal, 0.05)
               : headToHeadMissionActive
               ? withAlpha(UI.silver, 0.12)
               : withAlpha(currentAccent, 0.09),
             borderColor: stayAtBaseSelected
-              ? withAlpha(UI.gold, 0.44)
+              ? withAlpha(UI.signal, 0.44)
               : headToHeadMissionActive
               ? withAlpha(UI.silver, 0.5)
               : withAlpha(currentAccent, 0.38),
           },
           stayAtBaseSelected
-            ? glowStyle(withAlpha(UI.gold, 0.92), 0.12, 6, 4)
+            ? glowStyle(withAlpha(UI.signal, 0.92), 0.12, 6, 4)
             : headToHeadMissionActive
             ? glowStyle(withAlpha(UI.silver, 0.88), 0.16, 8, 5)
             : glowStyle(withAlpha(currentAccent, 0.95), 0.1, 6, 4),

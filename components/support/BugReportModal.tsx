@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   eyebrow: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.4,
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
   },
   body: {
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     backgroundColor: COLORS.bg,
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     padding: 12,
   },
   meta: {
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   error: {
     color: COLORS.danger,
-    fontSize: 13,
+    fontSize: 14,
   },
   actions: {
     flexDirection: 'row',
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   },
   buttonPrimaryText: {
     color: MOONRAKERS_PALETTE.onAccent,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   buttonGhost: {
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   },
   buttonGhostText: {
     color: COLORS.sub,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
   buttonDisabled: {

@@ -142,7 +142,7 @@ export function SparklineChartPanel({
                 name={primaryLabel}
                 stroke="var(--blue)"
                 strokeWidth={3}
-                dot={{ r: 3, fill: "var(--gold)" }}
+                dot={{ r: 3, fill: "var(--signal)" }}
                 type="monotone"
                 connectNulls
               />

@@ -70,6 +70,7 @@ import { resolveCurrentPortraitAppearance, resolvePlayerPortraitChoice } from "@
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { uiPolish } from "@/utils/uiPolish";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type StorePlayer = {
   id: string;
   name?: string;
@@ -177,35 +178,28 @@ function ProfileTabRailShell({
   activeTab,
   onTabChange,
   opponentLabel,
-  signalsLabel,
+  signalsLabel: _signalsLabel,
   onLayout,
   style,
 }: ProfileTabRailShellProps) {
   return (
     <View style={[styles.stickyProfileTabShell, style]} onLayout={onLayout}>
       <AnalyticsControlRail
-        title="Profile Tabs"
-        subtitle="Custom player breakdown"
+        title="Breakdown"
         tabs={PROFILE_TABS.map((tab) => ({ key: tab, label: tab }))}
         activeTabKey={activeTab}
         onTabChange={(key) => onTabChange(key as EloMetricTab)}
         style={styles.profileTabsRail}
       />
 
-      <View style={styles.profileSummaryCards}>
-        <View style={styles.profileSummaryCard}>
-          <Text style={styles.profileSummaryLabel}>View</Text>
-          <Text style={styles.profileSummaryValue}>{activeTab}</Text>
+      {opponentLabel && opponentLabel !== "All" ? (
+        <View style={styles.profileSummaryCards}>
+          <View style={styles.profileSummaryCard}>
+            <Text style={styles.profileSummaryLabel}>Opponent</Text>
+            <Text style={styles.profileSummaryValue}>{opponentLabel}</Text>
+          </View>
         </View>
-        <View style={styles.profileSummaryCard}>
-          <Text style={styles.profileSummaryLabel}>Opponent</Text>
-          <Text style={styles.profileSummaryValue}>{opponentLabel}</Text>
-        </View>
-        <View style={styles.profileSummaryCard}>
-          <Text style={styles.profileSummaryLabel}>Signals</Text>
-          <Text style={styles.profileSummaryValue}>{signalsLabel}</Text>
-        </View>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -889,14 +883,14 @@ export default function PlayerProfileDetailScreen() {
           title: toStringValue(effectiveProfileInsight.title, "Profile insight"),
           body: toStringValue(
             effectiveProfileInsight.body,
-            "No server-authored profile insight is available yet.",
+            "No profile insight yet. Finish a few more games to unlock one.",
           ),
         },
         activeInsight: {
           title: toStringValue(effectiveActiveInsight.title, `${activeTab} Insight`),
           body: toStringValue(
             effectiveActiveInsight.body,
-            "No server-authored insight is available yet.",
+            "No insight yet. Finish a few more games to unlock one.",
           ),
         },
       }),
@@ -916,11 +910,11 @@ export default function PlayerProfileDetailScreen() {
     ? "device-fallback"
     : freshness.sourceKind;
   const profileSourceLabel = usingLocalProfileFallback
-    ? "Device fallback"
+    ? "This device only"
     : freshness.sourceLabel;
   const profileReadyCaption = usingLocalProfileFallback
-    ? "Saved history on this device is filling in while the published Supabase profile is still empty."
-    : "Full profile analytics are now coming from the published Supabase contract.";
+    ? "Showing games saved on this device until the league profile is ready."
+    : "Career numbers across every finished league game.";
 
   if (!selectedPlayer) {
     return (
@@ -1042,6 +1036,9 @@ export default function PlayerProfileDetailScreen() {
           }}
         />
 
+        <View style={styles.metricGridHelpRow}>
+          <DefinitionsJumpLink label="What is ELO?" metric="elo_current" />
+        </View>
         <View style={styles.metricGridTop}>
           <View style={[styles.metricCardTop, { backgroundColor: COLORS.accentSoft }]}>
             <View style={styles.metricCardTopHeader}>
@@ -1056,16 +1053,17 @@ export default function PlayerProfileDetailScreen() {
                 <DefinitionTermText
                   label="Current ELO"
                   metric="elo_current"
+                  quiet
                   numberOfLines={1}
                   style={styles.metricLabel}
                 />
               </View>
-              <DefinitionsJumpLink label="Definition" metric="elo_current" />
+
             </View>
             <Text style={[styles.metricValue, { color: getEloColor(effectiveCurrentElo) }]}>
               {formatElo(effectiveCurrentElo)}
             </Text>
-            <Text style={styles.metricSub}>Live rating</Text>
+            <Text style={styles.metricSub}>Everyone starts at 0</Text>
           </View>
 
           <View style={[styles.metricCardTop, { backgroundColor: COLORS.blueSoft }]}>
@@ -1079,18 +1077,21 @@ export default function PlayerProfileDetailScreen() {
                   showInitialBadge={false}
                 />
                 <DefinitionTermText
-                  label="Peak"
+                  label="Peak ELO"
                   metric="elo_peak"
+                  quiet
                   numberOfLines={1}
                   style={styles.metricLabel}
                 />
               </View>
-              <DefinitionsJumpLink label="Definition" metric="elo_peak" />
+
             </View>
             <Text style={[styles.metricValue, { color: getEloColor(effectivePeakElo) }]}>
               {formatElo(effectivePeakElo)}
             </Text>
-            <Text style={styles.metricSub}>Best rating reached</Text>
+            <Text style={styles.metricSub}>
+              {effectivePeakElo > STARTING_ELO ? "Best reached" : "Not above start yet"}
+            </Text>
           </View>
 
           <View style={[styles.metricCardTop, { backgroundColor: COLORS.greenSoft }]}>
@@ -1106,17 +1107,18 @@ export default function PlayerProfileDetailScreen() {
                 <DefinitionTermText
                   label="Win Rate"
                   category="elo"
+                  quiet
                   numberOfLines={1}
                   style={styles.metricLabel}
                 />
               </View>
-              <DefinitionsJumpLink label="Definition" category="elo" />
+
             </View>
             <Text style={[styles.metricValue, { color: COLORS.green }]}>
               {`${Math.round(effectiveWinRate * 100)}%`}
             </Text>
             <Text style={styles.metricSub}>
-              {effectiveTotalWins} wins / {effectiveTotalGames} games
+              {effectiveTotalWins} of {effectiveTotalGames} games
             </Text>
           </View>
         </View>
@@ -1228,7 +1230,7 @@ export default function PlayerProfileDetailScreen() {
         ) : (
           <EmptyStateCard
             message="No profile analytics available yet."
-            hint="Finish or import more games to unlock server-authored stats for this player."
+            hint="Finish or import more games to unlock stats for this player."
           />
         )}
 
@@ -1237,7 +1239,7 @@ export default function PlayerProfileDetailScreen() {
         ) : (
           <EmptyStateCard
             message="No Moonrakers Intel available yet."
-            hint="This profile does not currently expose a published Moonrakers Intel payload."
+            hint="Intel appears after this player finishes a few more games."
           />
         )}
 
@@ -1336,7 +1338,7 @@ const styles = StyleSheet.create({
   },
   androidStickyProfileTabsOverlayShell: {
     marginBottom: 0,
-    shadowColor: "#020617",
+    shadowColor: themePalette.ink[950],
     shadowOpacity: 0.36,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 10 },
@@ -1361,14 +1363,14 @@ const styles = StyleSheet.create({
   },
   profileSummaryLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
   },
   profileSummaryValue: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   profileTitleRow: {
@@ -1390,7 +1392,7 @@ const styles = StyleSheet.create({
   centerTitle: {
     color: COLORS.text,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
     marginBottom: 8,
   },
   centerSub: {
@@ -1431,8 +1433,8 @@ const styles = StyleSheet.create({
   },
   headerMetaText: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   kicker: {
     color: COLORS.blue,
@@ -1444,9 +1446,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 22,
-    fontWeight: "900",
-    lineHeight: 24,
+    fontSize: 24,
+    fontWeight: "800",
+    lineHeight: 32,
   },
   playerSearchInput: {
     minHeight: 42,
@@ -1492,53 +1494,57 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.34)",
   },
   headerBadgeText: {
-    color: "#E8F1FF",
-    fontSize: 11,
+    color: themeColors.text.body,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
+  metricGridHelpRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    marginBottom: 4,
+  },
   metricGridTop: {
     flexDirection: "row",
-    gap: 4,
-    marginBottom: 6,
+    gap: 8,
+    marginBottom: 8,
   },
   metricCardTop: {
     flex: 1,
-    borderRadius: 12,
+    minWidth: 0,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "rgba(255,255,255,0.035)",
     paddingHorizontal: 8,
-    paddingVertical: 10,
-    minHeight: 76,
-    justifyContent: "center",
+    paddingVertical: 8,
+    gap: 4,
   },
   metricCardTopHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-    marginBottom: 4,
+    minWidth: 0,
   },
   metricCardTopHeaderMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-    flexShrink: 1,
+    gap: 3,
   },
   metricLabel: {
-    color: COLORS.sub,
-    fontSize: 10,
-    marginBottom: 4,
+    color: COLORS.textMuted,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 0.6,
+    textTransform: "uppercase",
   },
   metricValue: {
-    fontSize: 16,
-    fontWeight: "900",
-    lineHeight: 18,
+    fontSize: 24,
+    fontWeight: "800",
+    lineHeight: 29,
+    fontVariant: ["tabular-nums"],
   },
   metricSub: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
-    lineHeight: 12,
+    lineHeight: 16,
   },
   sectionCompact: {
     backgroundColor: COLORS.card,
@@ -1557,19 +1563,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   tabGrid: {
     gap: 8,
@@ -1595,13 +1601,13 @@ const styles = StyleSheet.create({
   },
   quickActionTitle: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   quickActionLabel: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   tabGridRowTwo: {
     flexDirection: "row",
@@ -1662,7 +1668,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabTextActive: {

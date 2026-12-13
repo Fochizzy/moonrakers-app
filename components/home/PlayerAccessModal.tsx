@@ -20,6 +20,7 @@ import {
 import { useNameAvailability } from "@/lib/cloud/useNameAvailability";
 import { matchesPlayerNameQuery } from "@/utils/playerDisplayName";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type PlayerAccessMode =
   | "existing-player"
   | "existing-guest"
@@ -67,6 +68,7 @@ export default function PlayerAccessModal({
   onCreateGuest,
   onVerify,
 }: Props) {
+  const [closeFocused, setCloseFocused] = useState(false);
   const [query, setQuery] = useState("");
   const [username, setUsername] = useState("");
   const [passcode, setPasscode] = useState("");
@@ -147,10 +149,16 @@ export default function PlayerAccessModal({
               <Text style={styles.title}>{title}</Text>
             </View>
             <Pressable
+              onPress={onClose}
+              onFocus={() => setCloseFocused(true)}
+              onBlur={() => setCloseFocused(false)}
               accessibilityRole="button"
               accessibilityLabel="Close"
-              onPress={onClose}
-              style={styles.closeButton}
+              style={({ pressed }) => [
+                styles.closeButton,
+                closeFocused && styles.closeButtonFocused,
+                pressed && styles.closeButtonPressed,
+              ]}
             >
               <Text style={styles.closeText}>×</Text>
             </Pressable>
@@ -162,7 +170,7 @@ export default function PlayerAccessModal({
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search usernames"
-                placeholderTextColor="#7D9BC4"
+                placeholderTextColor={themeColors.text.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
@@ -210,7 +218,7 @@ export default function PlayerAccessModal({
                 value={username}
                 onChangeText={setUsername}
                 placeholder="Username"
-                placeholderTextColor="#7D9BC4"
+                placeholderTextColor={themeColors.text.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
                 style={styles.input}
@@ -226,7 +234,7 @@ export default function PlayerAccessModal({
                 value={passcode}
                 onChangeText={setPasscode}
                 placeholder="Passcode (3–8 letters or numbers)"
-                placeholderTextColor="#7D9BC4"
+                placeholderTextColor={themeColors.text.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
                 secureTextEntry
@@ -236,7 +244,7 @@ export default function PlayerAccessModal({
                 value={confirmPasscode}
                 onChangeText={setConfirmPasscode}
                 placeholder="Confirm passcode"
-                placeholderTextColor="#7D9BC4"
+                placeholderTextColor={themeColors.text.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
                 secureTextEntry
@@ -305,7 +313,7 @@ export default function PlayerAccessModal({
                 value={passcode}
                 onChangeText={setPasscode}
                 placeholder="Passcode"
-                placeholderTextColor="#7D9BC4"
+                placeholderTextColor={themeColors.text.subtle}
                 autoCapitalize="none"
                 autoCorrect={false}
                 secureTextEntry
@@ -355,7 +363,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.3)",
-    backgroundColor: "#07111F",
+    backgroundColor: themePalette.ink[900],
     padding: 18,
   },
   header: {
@@ -365,30 +373,39 @@ const styles = StyleSheet.create({
   },
   headerCopy: { flex: 1, gap: 3 },
   eyebrow: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
-  title: { color: "#FFFFFF", fontSize: 22, fontWeight: "900" },
+  title: { color: themePalette.white, fontSize: 24, fontWeight: "800" },
   closeButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "rgba(255,255,255,0.08)",
   },
-  closeText: { color: "#D7E7FF", fontSize: 27, lineHeight: 29 },
+  closeButtonFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
+  closeButtonPressed: {
+    backgroundColor: "rgba(255,255,255,0.14)",
+  },
+  closeText: { color: themePalette.slate[100], fontSize: 30, lineHeight: 38 },
   input: {
     minHeight: 48,
     borderRadius: 15,
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.22)",
     backgroundColor: "rgba(9,20,38,0.98)",
-    color: "#FFFFFF",
-    fontSize: 15,
+    color: themePalette.white,
+    fontSize: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -408,14 +425,14 @@ const styles = StyleSheet.create({
   },
   candidatePressed: { backgroundColor: "rgba(96,165,250,0.14)" },
   candidateCopy: { flex: 1, gap: 3 },
-  candidateName: { color: "#F8FBFF", fontSize: 16, fontWeight: "900" },
-  candidateMeta: { color: "#9CB5D8", fontSize: 12, fontWeight: "700" },
-  candidateArrow: { color: "#93C5FD", fontSize: 28, fontWeight: "700" },
-  emptyText: { color: "#9CB5D8", textAlign: "center", paddingVertical: 24 },
+  candidateName: { color: themeColors.text.primary, fontSize: 16, fontWeight: "800" },
+  candidateMeta: { color: themePalette.slate[450], fontSize: 12, fontWeight: "700" },
+  candidateArrow: { color: themeColors.text.label, fontSize: 32, fontWeight: "700" },
+  emptyText: { color: themePalette.slate[450], textAlign: "center", paddingVertical: 24 },
   form: { gap: 12 },
-  helpText: { color: "#C6D8F6", fontSize: 13, lineHeight: 19 },
-  errorText: { color: "#FCA5A5", fontSize: 12, lineHeight: 18, fontWeight: "700" },
-  okText: { color: "#6EE7B7", fontSize: 12, lineHeight: 18, fontWeight: "700" },
+  helpText: { color: themePalette.slate[200], fontSize: 14, lineHeight: 19 },
+  errorText: { color: themePalette.red[300], fontSize: 12, lineHeight: 18, fontWeight: "700" },
+  okText: { color: themePalette.green[300], fontSize: 12, lineHeight: 18, fontWeight: "700" },
   handoffCard: {
     gap: 10,
     borderRadius: 16,
@@ -430,11 +447,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: 12,
   },
-  handoffLabel: { color: "#9CB5D8", fontSize: 12, fontWeight: "700" },
+  handoffLabel: { color: themePalette.slate[450], fontSize: 12, fontWeight: "700" },
   handoffValue: {
-    color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 20,
+    fontWeight: "800",
     letterSpacing: 1.4,
   },
 });

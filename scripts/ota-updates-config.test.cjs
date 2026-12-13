@@ -54,7 +54,7 @@ assert.match(
 
 assert.match(
   pkg.scripts?.["release:android"] ?? "",
-  /eas build[^\n]*--auto-submit-with-profile production[^\n]*--non-interactive/,
+  /eas build[^\n]*--profile production[^\n]*--auto-submit-with-profile (alpha|production)[^\n]*--non-interactive/,
   "expected the Android release command to submit its finished build without prompts",
 );
 

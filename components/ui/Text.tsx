@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useTheme } from '@/theme';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Variant =
   | 'title'
   | 'subtitle'
@@ -63,65 +64,66 @@ function themedStyles(theme: ReturnType<typeof useTheme>) {
     },
     body: {
       ...theme.text.body,
-      color: '#E2E8F0',
+      color: themeColors.text.body,
     },
     caption: {
       ...theme.text.caption,
-      color: '#94A3B8',
+      color: themeColors.text.secondary,
     },
     eyebrow: {
       fontSize: 11,
       lineHeight: 16,
       fontWeight: '800' as const,
-      color: '#93C5FD',
+      color: themeColors.text.label,
       letterSpacing: 0.8,
       textTransform: 'uppercase' as const,
     },
     sectionTitle: {
-      fontSize: 15,
+      fontSize: 16,
       lineHeight: 20,
       fontWeight: '800' as const,
-      color: '#F8FBFF',
+      color: themeColors.text.primary,
     },
     metricLabel: {
-      fontSize: 10,
+      fontSize: 11,
       lineHeight: 14,
       fontWeight: '800' as const,
-      color: '#8EA6C8',
+      color: themeColors.text.subtle,
       textTransform: 'uppercase' as const,
       letterSpacing: 0.35,
     },
     metricValue: {
-      fontSize: 15,
+      fontVariant: ['tabular-nums'],
+      fontSize: 16,
       lineHeight: 20,
-      fontWeight: '900' as const,
-      color: '#F8FBFF',
+      fontWeight: '800' as const,
+      color: themeColors.text.primary,
     },
     pageTitle: {
       fontSize: 24,
       lineHeight: 30,
-      fontWeight: '900' as const,
-      color: '#F8FBFF',
+      fontWeight: '800' as const,
+      color: themeColors.text.primary,
     },
     heroSubtitle: {
-      fontSize: 13,
+      fontSize: 14,
       lineHeight: 19,
       fontWeight: '600' as const,
-      color: '#C7D6F3',
+      color: themePalette.slate[200],
     },
     utilityLabel: {
       fontSize: 11,
       lineHeight: 14,
       fontWeight: '800' as const,
-      color: '#E2E8F0',
+      color: themeColors.text.body,
       letterSpacing: 0.2,
       textTransform: 'uppercase' as const,
     },
     button: {
-      fontSize: 13,
-      lineHeight: 16,
+      fontSize: 14,
+      lineHeight: 19,
       fontWeight: '800' as const,
-      color: '#F8FBFF',
+      color: themeColors.text.primary,
       letterSpacing: 0.2,
       textTransform: 'uppercase' as const,
     },

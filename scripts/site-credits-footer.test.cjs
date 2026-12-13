@@ -193,8 +193,8 @@ const creditsLinkText = home.match(
 assert.ok(creditsLinkText, "expected the Command page to style the credits link");
 assert.match(
   creditsLinkText[0],
-  /fontSize: 10,/,
-  "expected the credits link to stay at the smallest type size on the page",
+  /fontSize: 12,/,
+  "expected the credits link to stay at the 12pt floor, the smallest size on the page",
 );
 
 console.log("site-credits-footer.test.cjs passed");

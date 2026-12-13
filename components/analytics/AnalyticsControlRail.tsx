@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Pressable,
+  ScrollView,
   StyleProp,
   StyleSheet,
   View,
@@ -14,6 +15,7 @@ import PlayerSearchPicker, {
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { COLORS } from "@/utils/colors";
+import { palette as themePalette } from '@/theme/colors';
 
 export type AnalyticsControlRailTab = {
   key: string;
@@ -65,15 +67,13 @@ export default function AnalyticsControlRail({
   tabs = [],
   title,
 }: AnalyticsControlRailProps) {
+  const [focusedTab, setFocusedTab] = useState<string | null>(null);
+  const [hoveredTab, setHoveredTab] = useState<string | null>(null);
+
   return (
     <SectionCard title={title} subtitle={subtitle} actions={actions} style={style}>
       {tabs.length ? (
-        <View
-          style={[
-            styles.tabRail,
-            tabVariant === "stacked" && styles.tabRailStacked,
-          ]}
-        >
+        <TabRailContainer stacked={tabVariant === "stacked"}>
           {tabs.map((tab) => {
             const active = tab.key === activeTabKey;
             return (
@@ -82,17 +82,19 @@ export default function AnalyticsControlRail({
                 onPress={onTabChange ? () => onTabChange(tab.key) : undefined}
                 accessibilityRole="tab"
                 accessibilityLabel={tab.label}
-                accessibilityState={{ selected: tab.key === activeTabKey }}
+                accessibilityState={{ selected: active }}
+                aria-selected={active}
+                onFocus={() => setFocusedTab(tab.key)}
+                onBlur={() => setFocusedTab(null)}
+                onHoverIn={() => setHoveredTab(tab.key)}
+                onHoverOut={() => setHoveredTab(null)}
                 style={[
                   styles.tabButton,
                   tabVariant === "stacked" && styles.tabButtonStacked,
-                  tabVariant === "stacked" &&
-                    active &&
-                    styles.tabButtonStackedActive,
+                  (tab.key === focusedTab || tab.key === hoveredTab) && styles.tabButtonFocused,
                 ]}
               >
                 <Text
-                  numberOfLines={tabVariant === "stacked" ? 3 : 1}
                   style={[
                     styles.tabButtonText,
                     active && styles.tabButtonTextActive,
@@ -101,18 +103,16 @@ export default function AnalyticsControlRail({
                 >
                   {tab.shortLabel ?? tab.label}
                 </Text>
-                {tabVariant === "underline" ? (
-                  <View
-                    style={[
-                      styles.tabButtonUnderline,
-                      active && styles.tabButtonUnderlineActive,
-                    ]}
-                  />
-                ) : null}
+                <View
+                  style={[
+                    styles.tabButtonUnderline,
+                    active && styles.tabButtonUnderlineActive,
+                  ]}
+                />
               </Pressable>
             );
           })}
-        </View>
+        </TabRailContainer>
       ) : null}
 
       {search ? (
@@ -141,12 +141,39 @@ export default function AnalyticsControlRail({
   );
 }
 
+/**
+ * Underline tabs sit on one line and scroll sideways when they don't fit,
+ * instead of wrapping into an uneven 3 + 2 grid. Stacked tabs stay a column.
+ */
+function TabRailContainer({
+  children,
+  stacked,
+}: {
+  children: React.ReactNode;
+  stacked: boolean;
+}) {
+  if (stacked) {
+    return <View style={[styles.tabRail, styles.tabRailStacked]}>{children}</View>;
+  }
+
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.tabRail}
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   tabRail: {
+    flexGrow: 1,
     flexDirection: "row",
-    flexWrap: "wrap",
+    flexWrap: "nowrap",
     alignItems: "flex-end",
-    gap: 8,
+    gap: 4,
   },
   tabRailStacked: {
     flexDirection: "column",
@@ -156,44 +183,43 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     minWidth: 0,
+    maxWidth: 200,
     flexGrow: 1,
-    flexBasis: "30%",
+    flexBasis: "auto",
     alignItems: "center",
     justifyContent: "center",
+    minHeight: 44,
     paddingVertical: 4,
-    paddingHorizontal: 4,
+    paddingHorizontal: 10,
     gap: 6,
   },
   tabButtonStacked: {
     flexBasis: "auto",
     flexGrow: 0,
     alignSelf: "stretch",
+    maxWidth: "100%",
     alignItems: "flex-start",
     justifyContent: "center",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceAlt,
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 3,
   },
-  tabButtonStackedActive: {
-    borderColor: COLORS.cyan,
-    backgroundColor: COLORS.cardAlt,
+  tabButtonFocused: {
+    backgroundColor: COLORS.accentSoft,
   },
   tabButtonText: {
-    color: "#AFC3E8",
-    fontSize: 11,
+    color: themePalette.slate[200],
+    fontSize: 12,
+    lineHeight: 16,
     fontWeight: "800",
     textAlign: "center",
     letterSpacing: 0.15,
   },
   tabButtonTextStacked: {
     width: "100%",
-    fontSize: 13,
+    fontSize: 14,
     textAlign: "left",
-    lineHeight: 16,
+    lineHeight: 19,
     letterSpacing: 0.1,
   },
   tabButtonTextActive: {
@@ -203,10 +229,9 @@ const styles = StyleSheet.create({
     width: "100%",
     minWidth: 40,
     height: 2,
-    borderRadius: 999,
     backgroundColor: "transparent",
   },
   tabButtonUnderlineActive: {
-    backgroundColor: COLORS.cyan,
+    backgroundColor: COLORS.accent,
   },
 });

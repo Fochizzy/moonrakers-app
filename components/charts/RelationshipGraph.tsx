@@ -20,7 +20,6 @@ import {
   getPlayerColor as normalizePlayerChartColor,
   normalizeColor as normalizeChartColor,
 } from "@/utils/chartTheme";
-import { PLAYER_COLOR_ACCENTS } from "@/utils/playerColor";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 import {
   DEFAULT_MAX_ITEMS,
@@ -38,6 +37,7 @@ import {
   getSelectedEdgeStrokeWidth,
 } from "./relationshipGraph.utils";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = { id: string; name?: string; color?: string };
 type Relationships = Record<string, Record<string, number>>;
 type RelationshipEdge = {
@@ -120,16 +120,16 @@ const VIEW_OPTIONS: GraphMode[] = ["flow", "network"];
 
 const COLORS = CHART_COLORS;
 const NODE_PLATE_FILL = withChartAlpha(COLORS.bg, 0.82);
-const NODE_PLATE_STROKE = withChartAlpha("#F8FAFC", 0.14);
-const NODE_FILL_STROKE = withChartAlpha("#F8FAFC", 0.28);
+const NODE_PLATE_STROKE = withChartAlpha(themeColors.text.primary, 0.14);
+const NODE_FILL_STROKE = withChartAlpha(themeColors.text.primary, 0.28);
 const NODE_LABEL_OUTLINE = withChartAlpha(COLORS.bg, 0.96);
 const FALLBACK_PLAYER_COLORS = [
-  PLAYER_COLOR_ACCENTS.purple,
-  PLAYER_COLOR_ACCENTS.blue,
-  PLAYER_COLOR_ACCENTS.green,
-  "#F87171",
-  PLAYER_COLOR_ACCENTS.yellow,
-  PLAYER_COLOR_ACCENTS.orange,
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
+  themeColors.accent.error,
 ];
 const DUPLICATE_HUE_OFFSETS = [0, 28, -24, 54, -46, 76];
 const DUPLICATE_SATURATION_OFFSETS = [0, 0.06, 0.03, 0.08, 0.05, 0.1];
@@ -149,7 +149,7 @@ function normalizeColor(color?: string, index = 0): string {
   if (typeof color === "string" && color.trim()) {
     return normalizePlayerChartColor(color);
   }
-  return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? PLAYER_COLOR_ACCENTS.purple;
+  return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? themeColors.accent.primary;
 }
 
 function clampChannel(value: number) {
@@ -993,15 +993,15 @@ export default function RelationshipGraph({
                             width={edgeLabelWidth}
                             height={18}
                             rx={9}
-                            fill={withChartAlpha("#F8FAFC", active ? 0.9 : 0.74)}
+                            fill={withChartAlpha(themeColors.text.primary, active ? 0.9 : 0.74)}
                             stroke={withChartAlpha(edge.color, active ? 0.5 : 0.24)}
                             strokeWidth={0.9}
                           />
                           <SvgText
                             x={edgeLabelX}
                             y={edgeLabelY + 3}
-                            fontSize="8.5"
-                            fill="#0F172A"
+                            fontSize="11"
+                            fill={themePalette.ink[800]}
                             fontWeight="800"
                             textAnchor="middle"
                           >
@@ -1019,10 +1019,10 @@ export default function RelationshipGraph({
                 const isFocusDefault = !selectedNodeId && focusAccent === node.colorValue;
                 const glowAlpha = isSelected || isFocusDefault ? 0.16 : 0.08;
                 const plateStroke = isSelected
-                  ? withChartAlpha("#F8FAFC", 0.24)
+                  ? withChartAlpha(themeColors.text.primary, 0.24)
                   : NODE_PLATE_STROKE;
                 const fillStroke = isSelected
-                  ? withChartAlpha("#F8FAFC", 0.42)
+                  ? withChartAlpha(themeColors.text.primary, 0.42)
                   : NODE_FILL_STROKE;
 
                 return (
@@ -1063,7 +1063,7 @@ export default function RelationshipGraph({
                     <SvgText
                       x={safeNum(node.x)}
                       y={safeNum(node.y + node.radius + NODE_LABEL_OFFSET)}
-                      fontSize="10"
+                      fontSize="11"
                       fill={NODE_LABEL_OUTLINE}
                       stroke={NODE_LABEL_OUTLINE}
                       strokeWidth={3}
@@ -1075,8 +1075,8 @@ export default function RelationshipGraph({
                     <SvgText
                       x={safeNum(node.x)}
                       y={safeNum(node.y + node.radius + NODE_LABEL_OFFSET)}
-                      fontSize="10"
-                      fill="#F8FAFC"
+                      fontSize="11"
+                      fill={themeColors.text.primary}
                       fontWeight="700"
                       textAnchor="middle"
                     >
@@ -1143,7 +1143,7 @@ export default function RelationshipGraph({
 
 const styles = StyleSheet.create({
   wrap: { gap: 10 },
-  title: { color: COLORS.wrap, fontSize: 18, fontWeight: "900" },
+  title: { color: COLORS.wrap, fontSize: 20, fontWeight: "800" },
   subtitle: { color: COLORS.sub, fontSize: 12, fontWeight: "600" },
   panel: {
     borderRadius: 16,
@@ -1155,8 +1155,8 @@ const styles = StyleSheet.create({
   },
   readoutTitle: {
     color: COLORS.wrap,
-    fontWeight: "900",
-    fontSize: 13,
+    fontWeight: "800",
+    fontSize: 14,
   },
   insightGrid: {
     flexDirection: "row",
@@ -1179,27 +1179,27 @@ const styles = StyleSheet.create({
   },
   insightLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   insightValue: {
     color: COLORS.wrap,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   insightHelper: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  sectionTitle: { color: COLORS.wrap, fontWeight: "800", fontSize: 13 },
-  sectionSub: { color: COLORS.sub, fontSize: 11, fontWeight: "600" },
+  sectionTitle: { color: COLORS.wrap, fontWeight: "800", fontSize: 14 },
+  sectionSub: { color: COLORS.sub, fontSize: 12, fontWeight: "600" },
   optionRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   underlineButton: { gap: 4 },
   underlineText: { color: COLORS.sub, fontSize: 12, fontWeight: "700" },
@@ -1226,7 +1226,7 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 4,
   },
-  focusTitle: { color: COLORS.wrap, fontSize: 12, fontWeight: "900" },
-  focusBody: { color: COLORS.sub, fontSize: 11, fontWeight: "600" },
-  focusHint: { color: COLORS.sub, fontSize: 11, lineHeight: 16 },
+  focusTitle: { color: COLORS.wrap, fontSize: 12, fontWeight: "800" },
+  focusBody: { color: COLORS.sub, fontSize: 12, fontWeight: "600" },
+  focusHint: { color: COLORS.sub, fontSize: 12, lineHeight: 16 },
 });

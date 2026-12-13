@@ -24,6 +24,8 @@ type DefinitionTermTextProps = Omit<
   containerStyle?: StyleProp<ViewStyle>;
   label: string;
   metric?: string | null;
+  /** Keep the term tappable without link styling (titles, labels, values). */
+  quiet?: boolean;
   style?: StyleProp<TextStyle>;
 };
 
@@ -32,6 +34,7 @@ export default function DefinitionTermText({
   containerStyle,
   label,
   metric = null,
+  quiet = false,
   style,
   ...textProps
 }: DefinitionTermTextProps) {
@@ -72,7 +75,7 @@ export default function DefinitionTermText({
           containerStyle,
         ]}
       >
-        <Text {...textProps} style={[style, styles.linkText]}>
+        <Text {...textProps} style={[style, quiet ? null : styles.linkText]}>
           {label}
         </Text>
       </Pressable>
@@ -99,6 +102,6 @@ const styles = StyleSheet.create({
   },
   linkText: {
     textDecorationLine: "underline",
-    textDecorationColor: "rgba(103, 232, 249, 0.72)",
+    textDecorationColor: "rgba(147, 197, 253, 0.45)",
   },
 });

@@ -67,7 +67,7 @@ export default async function BetaAdminPage() {
           value={formatCount(rows.length)}
         />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           detail="Play Store link sent"
           label="Invited"
           value={formatCount(invited)}

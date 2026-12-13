@@ -62,8 +62,14 @@ assert.match(
 
 assert.match(
   correlationSource,
+  /title=["']What lines up with your wins["']/,
+  "expected the pairing correlations panel to describe its contents rather than repeat the Personal Correlations section title"
+);
+
+assert.doesNotMatch(
+  correlationSource,
   /title=["']Personal Correlations["']/,
-  "expected the pairing correlations panel title to be relabeled to Personal Correlations"
+  "expected the inner pairing panel not to repeat the Personal Correlations section title shown just above it"
 );
 
 assert.match(

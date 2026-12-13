@@ -16,6 +16,7 @@ import {
   type ValueMode,
 } from "./barChartModel";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type { ChartDatum, Player } from "./barChartModel";
 
 type Props = {
@@ -35,23 +36,23 @@ type Props = {
 };
 
 const COLORS = {
-  bg: "#081120",
+  bg: themeColors.background.primary,
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
-  blue: "#3B82F6",
+  blue: themePalette.sky[500],
   blueSoft: "rgba(59,130,246,0.18)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.16)",
-  red: "#EF4444",
+  red: themeColors.accent.error,
   redSoft: "rgba(239,68,68,0.16)",
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
-  gold: "#2DD4BF",
+  signal: themeColors.accent.signal,
 };
 
 function withAlpha(hex: string, alphaHex: string) {
@@ -357,7 +358,7 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.text,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   sectionCompact: {
     backgroundColor: COLORS.card,
@@ -376,20 +377,20 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   emptyTitle: {
     color: COLORS.text,
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   chartStage: {
     marginBottom: 6,
@@ -443,7 +444,7 @@ const styles = StyleSheet.create({
   },
   rankText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   rankTextSelected: {
@@ -462,24 +463,24 @@ const styles = StyleSheet.create({
   },
   leaderboardName: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     flexShrink: 1,
   },
   statusLeader: {
-    color: COLORS.gold,
-    fontSize: 10,
+    color: COLORS.signal,
+    fontSize: 12,
     fontWeight: "800",
   },
   leaderboardMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
   leaderboardValue: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   trackWrap: {
     marginTop: 8,

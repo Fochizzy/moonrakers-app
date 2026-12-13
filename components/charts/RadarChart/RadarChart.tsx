@@ -27,6 +27,7 @@ import {
   type RadarTraitKey,
 } from "./useRadarChartModel";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type RadarComparisonSeries = {
   key?: string;
   label: string;
@@ -64,25 +65,26 @@ type ReportSectionIdentity = {
   label: string;
 };
 
+const RADAR_LABEL_GUTTER = 28;
 const GRID_RATIOS = [0.25, 0.5, 0.75, 1] as const;
 const COMPARISON_SERIES_PRESETS = [
   {
-    stroke: "#94A3B8",
+    stroke: themeColors.text.secondary,
     fill: "rgba(148,163,184,0.08)",
     dashArray: "5 4",
   },
   {
-    stroke: "#38BDF8",
+    stroke: themePalette.cyan[400],
     fill: "rgba(56,189,248,0.08)",
     dashArray: "10 4",
   },
   {
-    stroke: "#F59E0B",
+    stroke: themeColors.accent.warning,
     fill: "rgba(245,158,11,0.08)",
     dashArray: "2 4",
   },
   {
-    stroke: "#34D399",
+    stroke: themePalette.green[400],
     fill: "rgba(52,211,153,0.08)",
     dashArray: "12 3 2 3",
   },
@@ -719,7 +721,12 @@ export default function RadarChart({
         </View>
 
         <View style={styles.chartShell}>
-          <Svg width={model.metrics.size} height={model.metrics.size}>
+          {/* Side gutters give the full trait names room outside the plot. */}
+          <Svg
+            width={model.metrics.size + RADAR_LABEL_GUTTER * 2}
+            height={model.metrics.size}
+            viewBox={`${-RADAR_LABEL_GUTTER} 0 ${model.metrics.size + RADAR_LABEL_GUTTER * 2} ${model.metrics.size}`}
+          >
             {GRID_RATIOS.map((ratio) => {
               const polygonPoints = buildGridPolygon(model.points, ratio, model.metrics.center);
               if (!polygonPoints) return null;
@@ -728,7 +735,7 @@ export default function RadarChart({
                   key={`grid-${ratio}`}
                   points={polygonPoints}
                   fill="none"
-                  stroke={withAlpha("#ffffff", ratio === 1 ? "20" : "10")}
+                  stroke={withAlpha(themePalette.white, ratio === 1 ? "20" : "10")}
                   strokeWidth={1}
                 />
               );
@@ -752,8 +759,8 @@ export default function RadarChart({
                   <SvgText
                     x={safeNum(labelX, model.metrics.center)}
                     y={safeNum(labelY, model.metrics.center)}
-                    fill={active ? "#F8FAFC" : "#94A3B8"}
-                    fontSize="10"
+                    fill={active ? themeColors.text.primary : themeColors.text.secondary}
+                    fontSize="11"
                     fontWeight={active ? "700" : "600"}
                     textAnchor={
                       Math.abs(labelX - model.metrics.center) < 8
@@ -763,7 +770,7 @@ export default function RadarChart({
                           : "start"
                     }
                   >
-                    {point.shortLabel}
+                    {point.label}
                   </SvgText>
                 </React.Fragment>
               );
@@ -793,7 +800,7 @@ export default function RadarChart({
                 <Path
                   d={model.primaryPath}
                   fill="rgba(139,92,246,0.22)"
-                  stroke="#8B5CF6"
+                  stroke={themeColors.accent.primary}
                   strokeWidth={2.5}
                 />
               </>
@@ -807,7 +814,7 @@ export default function RadarChart({
                   cy={safeNum(point.comparisonY, model.metrics.center)}
                   r={point.key === focused?.key ? 4 : 3}
                   fill={series.stroke}
-                  stroke="#F8FAFC"
+                  stroke={themeColors.text.primary}
                   strokeWidth={point.key === focused?.key ? 1.2 : 0.8}
                 />
               )),
@@ -831,8 +838,8 @@ export default function RadarChart({
                     cx={safeNum(point.valueX, model.metrics.center)}
                     cy={safeNum(point.valueY, model.metrics.center)}
                     r={active ? 5 : 3.5}
-                    fill="#8B5CF6"
-                    stroke="#F8FAFC"
+                    fill={themeColors.accent.primary}
+                    stroke={themeColors.text.primary}
                     strokeWidth={active ? 1.4 : 0.9}
                     onPress={() => setFocusedKey(point.key)}
                   />
@@ -1066,12 +1073,12 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   chartStage: {
     marginBottom: 6,
@@ -1088,13 +1095,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
@@ -1130,7 +1137,7 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: CHART_COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   legendBadge: {
@@ -1143,15 +1150,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   legendBadgeText: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   chartShell: {
     alignItems: "center",
   },
   stageFooter: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
   },
@@ -1219,7 +1226,7 @@ const styles = StyleSheet.create({
   },
   comparisonSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   traitGrid: {
@@ -1243,16 +1250,16 @@ const styles = StyleSheet.create({
   },
   traitLabel: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   traitStat: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   traitDelta: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   deepReportStack: {
@@ -1294,8 +1301,8 @@ const styles = StyleSheet.create({
   },
   reportSectionBadgeText: {
     color: CHART_COLORS.textStrong,
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   reportSectionHeaderCopy: {
     flex: 1,
@@ -1308,7 +1315,7 @@ const styles = StyleSheet.create({
   },
   reportSectionSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 17,
   },
   reportParagraphStack: {
@@ -1356,7 +1363,7 @@ const styles = StyleSheet.create({
   },
   definitionSubtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   definitionList: {
@@ -1388,7 +1395,7 @@ const styles = StyleSheet.create({
   },
   definitionBody: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

@@ -45,6 +45,7 @@ import {
   resolveAssignedCardArtIndexForProfile,
 } from "@/utils/profileAppearance";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 function normalizePlayerName(value: string) {
   return value.trim();
 }
@@ -598,10 +599,10 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   noteWarn: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
   },
   noteOk: {
-    color: "#6EE7B7",
+    color: themePalette.green[300],
   },
   previewCard: {
     gap: 4,
@@ -612,8 +613,8 @@ const styles = StyleSheet.create({
     borderColor: "rgba(103,232,249,0.34)",
   },
   previewTitle: {
-    color: "#F8FBFF",
-    fontSize: 17,
+    color: themeColors.text.primary,
+    fontSize: 16,
     fontWeight: "800",
   },
   pageContentFit: {
@@ -640,7 +641,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   message: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
   actions: {

@@ -42,6 +42,7 @@ import { normalizePreferredProfileColor } from "@/utils/profileAppearance";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PlayerLike = GameSetupTurnOrderPlayer;
 
 type GroupLike = {
@@ -107,7 +108,7 @@ function getAccentColor(color?: string, index = 0) {
 }
 
 function darkenHex(hex?: string, amount = 0.42) {
-  if (!hex || !hex.startsWith("#")) return "#0F172A";
+  if (!hex || !hex.startsWith("#")) return themePalette.ink[800];
   const clean = hex.replace("#", "");
   const full =
     clean.length === 3
@@ -162,13 +163,17 @@ function TurnOrderRow({
         <View
           style={[
             styles.rowCard,
+            // Neutral card with the player's color on a left rail, so four
+            // rows read as one list rather than four tinted panels.
             {
-              borderColor: isHighlighted ? accent : `${accent}4A`,
+              borderColor: isHighlighted ? accent : "rgba(255,255,255,0.08)",
+              borderLeftColor: accent,
+              borderLeftWidth: 4,
               backgroundColor: isActive
-                ? darkenHex(accent, 0.68)
+                ? darkenHex(accent, 0.78)
                 : isSelected
-                  ? darkenHex(accent, 0.74)
-                : darkenHex(accent, 0.8),
+                  ? darkenHex(accent, 0.84)
+                  : "rgba(12,18,34,0.92)",
               shadowColor: accent,
             },
           ]}
@@ -196,11 +201,7 @@ function TurnOrderRow({
               >
                 <Text style={[styles.firstChipText, { color: accent }]}>Selected</Text>
               </View>
-            ) : (
-              <View style={styles.tapSelectChip}>
-                <Text style={styles.tapSelectChipText}>Tap to select</Text>
-              </View>
-            )}
+            ) : null}
           </View>
 
           <View style={styles.rowBody}>
@@ -224,11 +225,11 @@ function TurnOrderRow({
                 {displayName}
               </Text>
 
-              <Text style={styles.rowMeta} numberOfLines={2}>
-                {isSelected
-                  ? "Change color from the top-right button."
-                  : "Tap to select. Hold to drag."}
-              </Text>
+              {isSelected || isFirstCaptain ? (
+                <Text style={styles.rowMeta} numberOfLines={2}>
+                  {isSelected ? "Change color from the top-right button." : "Takes the first turn."}
+                </Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -682,7 +683,7 @@ export default function GameSetup() {
             ]}
           />
           <View style={styles.launchCard}>
-            <ActivityIndicator size="small" color="#7DD3FC" />
+            <ActivityIndicator size="small" color={themePalette.sky[300]} />
           </View>
         </Animated.View>
       ) : null}
@@ -708,7 +709,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   sectionLabel: {
-    color: "#7DD3FC",
+    color: themePalette.sky[300],
   },
   summaryCard: {
     borderRadius: 24,
@@ -717,7 +718,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(8, 13, 34, 0.96)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.24)",
-    shadowColor: "#38BDF8",
+    shadowColor: themePalette.cyan[400],
     shadowOpacity: 0.12,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
@@ -733,7 +734,7 @@ const styles = StyleSheet.create({
   summaryHint: {
     flex: 1,
     textAlign: "right",
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -759,9 +760,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   startingBadgeText: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   startingAvatarWrap: {
     width: 56,
@@ -778,25 +779,25 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   startingName: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "900",
+    color: themePalette.white,
+    fontSize: 20,
+    fontWeight: "800",
   },
   startingMeta: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
     fontWeight: "700",
   },
   summaryEmptyText: {
-    color: "#CBD5E1",
-    fontSize: 13,
+    color: themePalette.slate[300],
+    fontSize: 14,
     fontWeight: "700",
   },
   summaryTextBlock: {
     gap: 6,
   },
   summaryTextLabel: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
   },
   nameStripBlock: {
     gap: 10,
@@ -810,7 +811,7 @@ const styles = StyleSheet.create({
   nameStripHint: {
     flex: 1,
     textAlign: "right",
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
   },
@@ -840,20 +841,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   nameChipBadgeText: {
-    color: "#E2E8F0",
-    fontSize: 11,
-    fontWeight: "900",
+    color: themeColors.text.body,
+    fontSize: 12,
+    fontWeight: "800",
   },
   nameChipBadgeTextActive: {
-    color: "#020617",
+    color: themePalette.ink[950],
   },
   nameChipText: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   nameChipMeta: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -869,7 +870,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(8, 13, 34, 0.96)",
     borderWidth: 1,
     borderColor: "rgba(56,189,248,0.22)",
-    shadowColor: "#38BDF8",
+    shadowColor: themePalette.cyan[400],
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 0 },
@@ -888,7 +889,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   listHint: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     fontWeight: "700",
     lineHeight: 18,
@@ -898,8 +899,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   inlineOrderSummary: {
-    color: "#E2E8F0",
-    fontSize: 13,
+    color: themeColors.text.body,
+    fontSize: 14,
     lineHeight: 19,
     fontWeight: "800",
   },
@@ -956,12 +957,12 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.72)",
   },
   rowOrderPillText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "900",
+    color: themePalette.white,
+    fontSize: 12,
+    fontWeight: "800",
   },
   firstCaptainLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.6,
     textTransform: "uppercase",
@@ -988,16 +989,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rowName: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
     textAlign: "left",
   },
   rowMeta: {
-    color: "#CBD5E1",
-    fontSize: 10,
+    color: themePalette.slate[300],
+    fontSize: 12,
     fontWeight: "700",
-    lineHeight: 14,
+    lineHeight: 16,
     textAlign: "left",
   },
   firstChip: {
@@ -1010,14 +1011,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   firstChipText: {
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.6,
   },
   dragHandleText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.4,
     textAlign: "center",
     textTransform: "uppercase",
@@ -1056,30 +1057,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   colorOverlayEyebrow: {
-    color: "#7DD3FC",
+    color: themePalette.sky[300],
   },
   colorOverlayName: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   colorOverlayCloseButton: {
     alignSelf: "flex-start",
-  },
-  tapSelectChip: {
-    minWidth: 76,
-    borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tapSelectChipText: {
-    fontSize: 9,
-    fontWeight: "900",
-    letterSpacing: 0.6,
-    color: "#94A3B8",
   },
   orderChipRail: {
     gap: 6,
@@ -1095,12 +1081,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   orderChipNum: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   orderChipName: {
-    color: "#F8FAFC",
-    fontSize: 11,
+    color: themeColors.text.primary,
+    fontSize: 12,
     fontWeight: "800",
     maxWidth: 72,
   },
@@ -1129,13 +1115,13 @@ const styles = StyleSheet.create({
     borderColor: "rgba(125,211,252,0.24)",
   },
   launchTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   launchSubtitle: {
-    color: "#BAE6FD",
-    fontSize: 13,
+    color: themePalette.sky[200],
+    fontSize: 14,
     fontWeight: "800",
     textAlign: "center",
   },

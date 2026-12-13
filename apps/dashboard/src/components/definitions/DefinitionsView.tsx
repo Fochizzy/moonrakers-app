@@ -147,7 +147,7 @@ export function DefinitionsView({
                     <span className="statline__label">Related</span>
                     {item.related.map((related) => (
                       <Link
-                        className="chip"
+                        className="def__related-link"
                         href={`/definitions?metric=${encodeURIComponent(
                           related.key,
                         )}&category=${encodeURIComponent(related.category)}`}

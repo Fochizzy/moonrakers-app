@@ -1,4 +1,4 @@
-// utils/playerColor.ts
+import { palette } from "@/theme/colors";
 
 export const PLAYER_COLOR_NAMES = [
   "green",
@@ -11,11 +11,11 @@ export const PLAYER_COLOR_NAMES = [
 export type PlayerColorName = (typeof PLAYER_COLOR_NAMES)[number];
 
 export const PLAYER_COLOR_ACCENTS = {
-  green: "#93B241",
-  purple: "#D283C4",
-  blue: "#00C5FF",
-  orange: "#FE8E3E",
-  yellow: "#FFC800",
+  green: palette.player.green.accent,
+  purple: palette.player.purple.accent,
+  blue: palette.player.blue.accent,
+  orange: palette.player.orange.accent,
+  yellow: palette.player.yellow.accent,
 } as const satisfies Record<PlayerColorName, string>;
 
 const LEGACY_COLOR_MAP: Record<string, PlayerColorName> = {

@@ -4,6 +4,7 @@ import { COLORS } from '@/utils/colors';
 import { toNumber } from '@/utils/numbers';
 import { isPlayableTurnMetaType } from '@/utils/headToHeadMission';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type Player = {
   id: string;
   name: string;
@@ -57,13 +58,13 @@ export const UI = {
   cardMuted: MOONRAKERS_PALETTE.background,
   line: COLORS.border,
   lineStrong: 'rgba(255,255,255,0.14)',
-  text: '#ffffff',
+  text: themePalette.white,
   textMuted: 'rgba(255,255,255,0.68)',
   textFaint: 'rgba(255,255,255,0.44)',
   success: COLORS.success,
   failure: COLORS.danger,
-  gold: '#2dd4bf',
-  silver: '#c0c0c0',
+  signal: themeColors.accent.signal,
+  silver: themePalette.metal.silver,
   pressedScale: 0.97,
 } as const;
 

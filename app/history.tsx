@@ -50,6 +50,7 @@ import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
 import ScalePressable from '@/components/ui/ScalePressable';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = {
   id: string;
   name: string;
@@ -227,11 +228,14 @@ function HistoryTab({
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.historyTab} onPress={onPress}>
+    <Pressable
+      style={styles.historyTab}
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      aria-selected={active}
+    >
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.82}
         style={[styles.historyTabText, active && styles.historyTabTextActive]}
       >
         {label}
@@ -485,7 +489,7 @@ export default function HistoryScreen() {
     if (!normalizedGameId || !isHistoryUuid(normalizedGameId)) {
       Alert.alert(
         'Delete unavailable',
-        'Only Supabase-saved games can be deleted from History now.'
+        'Only games saved to your account can be deleted.'
       );
       return;
     }
@@ -500,7 +504,7 @@ export default function HistoryScreen() {
     if (!normalizedHostProfileId) {
       Alert.alert(
         'Delete unavailable',
-        'This game is missing its cloud owner, so it cannot be deleted from Supabase here.'
+        'This game has no saved owner, so it can\'t be deleted here.'
       );
       return;
     }
@@ -508,7 +512,7 @@ export default function HistoryScreen() {
     if (normalizedHostProfileId !== signedInProfileId) {
       Alert.alert(
         'Delete unavailable',
-        'Only the host who saved this game can delete it from Supabase.'
+        'Only the host who saved this game can delete it.'
       );
       return;
     }
@@ -709,7 +713,7 @@ export default function HistoryScreen() {
           </View>
 
           <Text style={styles.archiveControlLabel}>Filter</Text>
-          <View style={styles.historyTabRail}>
+          <View style={styles.historyTabRail} accessibilityRole="tablist" accessibilityLabel="Games to show">
           <HistoryTab
             label="All"
             active={historyFilter === 'all'}
@@ -734,10 +738,15 @@ export default function HistoryScreen() {
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.underlineSelectorRow}
+              accessibilityRole="tablist"
+              accessibilityLabel="Group"
             >
               <Pressable
                 style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                 onPress={() => setSelectedGroupName('all')}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: selectedGroupName === 'all' }}
+                aria-selected={selectedGroupName === 'all'}
               >
                 <Text
                   style={[
@@ -762,6 +771,9 @@ export default function HistoryScreen() {
                     key={groupName}
                     style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                     onPress={() => setSelectedGroupName(groupName)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    aria-selected={active}
                   >
                     <Text style={[styles.underlineTabText, active && styles.underlineTabTextActive]}>
                       {groupName}
@@ -777,7 +789,7 @@ export default function HistoryScreen() {
 
         <View style={styles.archiveControlGroup}>
           <Text style={styles.archiveControlLabel}>Sort By</Text>
-          <View style={styles.historyTabRail}>
+          <View style={styles.historyTabRail} accessibilityRole="tablist" accessibilityLabel="Sort games">
           <HistoryTab
             label="Newest"
             active={historySort === 'newest'}
@@ -794,7 +806,7 @@ export default function HistoryScreen() {
             onPress={() => setHistorySort('winner')}
           />
           <HistoryTab
-            label="Most Rounds"
+            label="Longest"
             active={historySort === 'rounds'}
             onPress={() => setHistorySort('rounds')}
           />
@@ -868,7 +880,7 @@ export default function HistoryScreen() {
                           <View style={styles.gameInfoWrap}>
                             <Text style={styles.leaderboardName}>{winnerName}</Text>
                             <Text style={styles.leaderboardMeta}>
-                              {rounds} round{rounds === 1 ? '' : 's'}
+                              Won · {rounds} round{rounds === 1 ? '' : 's'}
                               {game.groupName ? `   ${game.groupName}` : ''}
                             </Text>
                             <Text style={styles.gameDateText}>{formatDate(game.createdAt)}</Text>
@@ -880,7 +892,7 @@ export default function HistoryScreen() {
                             ) : null}
                             {roundDetailUnavailable ? (
                               <Text style={styles.importedGameNote}>
-                                Imported game — no round-by-round detail
+                                Imported · no round-by-round detail
                               </Text>
                             ) : null}
                           </View>
@@ -990,7 +1002,7 @@ const styles = StyleSheet.create({
   },
   archiveControlLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   searchWrap: {
@@ -1021,7 +1033,7 @@ const styles = StyleSheet.create({
   },
   searchClearText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
   },
   inputFocused: {
@@ -1043,14 +1055,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   historyTabText: {
+    flexShrink: 1,
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '800',
     textAlign: 'center',
     letterSpacing: 0.15,
   },
   historyTabTextActive: {
-    color: '#EAF2FF',
+    color: themeColors.text.body,
   },
   historyTabUnderline: {
     width: '100%',
@@ -1074,7 +1087,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   underlineTabTextActive: {
@@ -1094,7 +1107,7 @@ const styles = StyleSheet.create({
   },
   groupFilterLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 6,
   },
@@ -1116,12 +1129,12 @@ const styles = StyleSheet.create({
   },
   metricValueCompact: {
     fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 16,
+    fontWeight: '800',
+    lineHeight: 19,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   historyList: {
     gap: 6,
@@ -1142,8 +1155,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(251,113,133,0.30)',
   },
   swipeDeleteText: {
-    color: '#FECDD3',
-    fontWeight: '900',
+    color: themePalette.red[200],
+    fontWeight: '800',
     fontSize: 12,
   },
   leaderboardRow: {
@@ -1187,27 +1200,27 @@ const styles = StyleSheet.create({
   rankText: {
     color: COLORS.text,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   rankTextSelected: {
     color: COLORS.accent,
   },
   leaderboardName: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     marginBottom: 1,
   },
   leaderboardMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   gameInfoWrap: {
     flex: 1,
   },
   gameDateText: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
   gameEndBadge: {
@@ -1219,8 +1232,9 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   importedGameNote: {
-    color: '#FDE68A',
-    fontSize: 10,
+    // Informational, not a warning: most of the archive predates round logs.
+    color: themeColors.text.subtle,
+    fontSize: 12,
     fontWeight: '700',
     marginTop: 3,
   },
@@ -1232,8 +1246,8 @@ const styles = StyleSheet.create({
   },
   chevronText: {
     color: COLORS.sub,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
   },
   chevronTextActive: {
     color: COLORS.accent,
@@ -1260,7 +1274,7 @@ const styles = StyleSheet.create({
   },
   cardSummary: {
     color: COLORS.muted,
-    fontSize: 11,
+    fontSize: 12,
     marginBottom: 8,
   },
 });

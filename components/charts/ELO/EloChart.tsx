@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.text,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
     color: CHART_COLORS.sub,
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: CHART_COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
 });

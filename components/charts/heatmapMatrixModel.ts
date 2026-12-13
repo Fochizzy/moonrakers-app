@@ -12,6 +12,7 @@ import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import type { HeatmapMode, MatrixCell, MatrixRow, MatrixSummary } from "./heatmapUtils";
 
+import { colors as themeColors } from '@/theme/colors';
 // Rows built by this screen always carry a summary; the optionality on
 // MatrixRow exists for server-resolved grid rows.
 export type SummarizedMatrixRow = MatrixRow & { summary: MatrixSummary };
@@ -324,7 +325,7 @@ function buildAbsentCell(round: number): MatrixCell {
     fill: "rgba(255,255,255,0.03)",
     intensity: 0,
     text: "—",
-    textColor: "#64748B",
+    textColor: themeColors.text.muted,
     absent: true,
   };
 }
@@ -395,10 +396,10 @@ export function buildMatrixRow(
       text: formatDisplayValue(displayValue, mode, metricKey),
       textColor:
         mode === "rank"
-          ? "#E2E8F0"
+          ? themeColors.text.body
           : Math.abs(displayValue) > 6
-            ? "#F8FAFC"
-            : "#E2E8F0",
+            ? themeColors.text.primary
+            : themeColors.text.body,
     };
   });
 

@@ -12,6 +12,7 @@ import Svg, { Circle, Defs, LinearGradient as SvgLinearGradient, Stop } from 're
 import { LinearGradient } from 'expo-linear-gradient';
 import { chartColors, withAlpha } from '@/utils/chartTheme';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -65,9 +66,9 @@ function Starfield({
       <Svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">
         <Defs>
           <SvgLinearGradient id="nebula" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor={withAlpha('#ffffff', active ? 0.1 : 0.05)} />
+            <Stop offset="0%" stopColor={withAlpha(themePalette.white, active ? 0.1 : 0.05)} />
             <Stop offset="45%" stopColor={withAlpha(glowColor, active ? 0.18 : 0.1)} />
-            <Stop offset="100%" stopColor={withAlpha(chartColors.blue ?? '#3b82f6', active ? 0.12 : 0.06)} />
+            <Stop offset="100%" stopColor={withAlpha(chartColors.blue ?? themePalette.sky[500], active ? 0.12 : 0.06)} />
           </SvgLinearGradient>
         </Defs>
 
@@ -82,7 +83,7 @@ function Starfield({
           cx="66"
           cy="78"
           r="24"
-          fill={withAlpha(chartColors.blue ?? '#60a5fa', active ? 0.1 : 0.05)}
+          fill={withAlpha(chartColors.blue ?? themeColors.accent.secondary, active ? 0.1 : 0.05)}
         />
 
         {stars.map((star) => (
@@ -91,7 +92,7 @@ function Starfield({
             cx={star.x}
             cy={star.y}
             r={active ? star.r * 1.08 : star.r}
-            fill={withAlpha('#ffffff', Math.min(0.95, star.o + (active ? 0.08 : 0)))}
+            fill={withAlpha(themePalette.white, Math.min(0.95, star.o + (active ? 0.08 : 0)))}
           />
         ))}
       </Svg>
@@ -165,9 +166,9 @@ function AnimatedCard({
             <LinearGradient
               pointerEvents="none"
               colors={[
-                withAlpha('#0b1020', 0.98),
-                withAlpha('#0a0f1c', 0.94),
-                withAlpha('#060913', 0.98),
+                withAlpha(themePalette.ink[900], 0.98),
+                withAlpha(themePalette.void.soft, 0.94),
+                withAlpha(themePalette.ink[950], 0.98),
               ]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -190,9 +191,9 @@ function AnimatedCard({
               <LinearGradient
                 pointerEvents="none"
                 colors={[
-                  withAlpha('#ffffff', active ? 0.08 : 0.04),
+                  withAlpha(themePalette.white, active ? 0.08 : 0.04),
                   withAlpha(glowColor, active ? 0.14 : 0.06),
-                  withAlpha('#000000', 0.16),
+                  withAlpha(themePalette.black, 0.16),
                 ]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
@@ -204,7 +205,7 @@ function AnimatedCard({
                 style={[
                   styles.ring,
                   {
-                    borderColor: withAlpha('#ffffff', active ? 0.12 : 0.06),
+                    borderColor: withAlpha(themePalette.white, active ? 0.12 : 0.06),
                   },
                 ]}
               />
@@ -213,7 +214,7 @@ function AnimatedCard({
                 pointerEvents="none"
                 style={[
                   styles.topEdge,
-                  { backgroundColor: withAlpha('#ffffff', active ? 0.16 : 0.08) },
+                  { backgroundColor: withAlpha(themePalette.white, active ? 0.16 : 0.08) },
                 ]}
               />
 
@@ -250,7 +251,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    backgroundColor: withAlpha('#09111f', 0.88),
+    backgroundColor: withAlpha(themePalette.ink[900], 0.88),
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
     minHeight: 72,

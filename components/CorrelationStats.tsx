@@ -15,6 +15,7 @@ import {
   getTopSynergyPairs,
 } from '@/utils/advancedStats';
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type UnknownRecord = Record<string, unknown>;
 
 function asRecord(value: unknown): UnknownRecord {
@@ -246,7 +247,7 @@ function getStrengthMeta(value: number) {
   if (abs >= 0.72) {
     return {
       label: 'Critical',
-      color: '#22c55e',
+      color: themeColors.accent.success,
       glow: 'rgba(34,197,94,0.26)',
       track: 'rgba(34,197,94,0.90)',
     };
@@ -255,7 +256,7 @@ function getStrengthMeta(value: number) {
   if (abs >= 0.5) {
     return {
       label: 'Strong',
-      color: '#38bdf8',
+      color: themePalette.cyan[400],
       glow: 'rgba(56,189,248,0.24)',
       track: 'rgba(56,189,248,0.88)',
     };
@@ -264,7 +265,7 @@ function getStrengthMeta(value: number) {
   if (abs >= 0.28) {
     return {
       label: 'Moderate',
-      color: '#a855f7',
+      color: themeColors.accent.primary,
       glow: 'rgba(168,85,247,0.22)',
       track: 'rgba(168,85,247,0.86)',
     };
@@ -272,7 +273,7 @@ function getStrengthMeta(value: number) {
 
   return {
     label: 'Weak',
-    color: '#94a3b8',
+    color: themeColors.text.secondary,
     glow: 'rgba(148,163,184,0.16)',
     track: 'rgba(148,163,184,0.72)',
   };
@@ -280,23 +281,23 @@ function getStrengthMeta(value: number) {
 
 const NO_DATA_META = {
   label: 'No data',
-  color: '#94a3b8',
+  color: themeColors.text.secondary,
   glow: 'rgba(148,163,184,0.10)',
   track: 'rgba(148,163,184,0.45)',
 };
 
-const NO_DATA_DIRECTION = { label: 'Not enough data', color: '#94a3b8' };
+const NO_DATA_DIRECTION = { label: 'Not enough data', color: themeColors.text.secondary };
 
 function getDirectionMeta(value: number) {
   if (value > 0.08) {
-    return { label: 'Positive', color: '#67e8f9' };
+    return { label: 'Positive', color: themePalette.cyan[300] };
   }
 
   if (value < -0.08) {
-    return { label: 'Negative', color: '#fb7185' };
+    return { label: 'Negative', color: themePalette.red[400] };
   }
 
-  return { label: 'Neutral', color: '#cbd5e1' };
+  return { label: 'Neutral', color: themePalette.slate[300] };
 }
 
 function getBarFillStyle(value: number, color: string): ViewStyle {
@@ -321,7 +322,7 @@ function getBarFillStyle(value: number, color: string): ViewStyle {
   return {
     alignSelf: 'center' as const,
     width: '12%' as `${number}%`,
-    backgroundColor: withAlpha('#cbd5e1', 0.55),
+    backgroundColor: withAlpha(themePalette.slate[300], 0.55),
   };
 }
 
@@ -340,7 +341,7 @@ function SummaryStat({
         pointerEvents="none"
         style={[styles.summaryGlow, { backgroundColor: withAlpha(accent, 0.14) }]}
       />
-      <Text style={[styles.summaryValue, { color: '#ffffff' }]}>{value}</Text>
+      <Text style={[styles.summaryValue, { color: themePalette.white }]}>{value}</Text>
       <Text style={styles.summaryLabel}>{label}</Text>
       <View style={[styles.summaryAccent, { backgroundColor: accent }]} />
     </View>
@@ -471,12 +472,12 @@ function SynergyCard({
 }) {
   const accent =
     rank === 0
-      ? '#facc15'
+      ? themePalette.yellow[400]
       : rank === 1
-        ? '#67e8f9'
+        ? themePalette.cyan[300]
         : rank === 2
-          ? '#c084fc'
-          : '#94a3b8';
+          ? themePalette.violet[300]
+          : themeColors.text.secondary;
 
   return (
     <View style={[styles.synergyCard, { borderColor: withAlpha(accent, 0.24) }]}>
@@ -660,17 +661,17 @@ export default function CorrelationStats({
             <SummaryStat
               value={correlations.length}
               label="Relationship Signals"
-              accent={chartColors?.purple ?? '#a855f7'}
+              accent={chartColors?.purple ?? themeColors.accent.primary}
             />
             <SummaryStat
               value={globalMetaCorrelations.length}
               label="Meta Factors"
-              accent={chartColors?.blue ?? '#3b82f6'}
+              accent={chartColors?.blue ?? themePalette.sky[500]}
             />
             <SummaryStat
               value={synergyPairs.length}
               label="Synergy Pairs"
-              accent="#67e8f9"
+              accent={themePalette.cyan[300]}
             />
           </View>
         </>
@@ -678,8 +679,8 @@ export default function CorrelationStats({
 
       {(view === 'all' || view === 'pairing') && (
         <InsightsSectionPanel
-          eyebrow="RELATIONSHIP DATA"
-          title="Personal Correlations"
+          eyebrow="Your signals"
+          title="What lines up with your wins"
           meta={`${correlations.length} metrics`}
         >
           {showOverviewChrome ? (
@@ -694,8 +695,7 @@ export default function CorrelationStats({
               <Text style={styles.emptyTitle}>No personal signals yet</Text>
               {showOverviewChrome ? (
                 <Text style={styles.emptySubtitle}>
-                  Supabase has not returned any personal correlation signals for this
-                  view yet.
+                  These appear after a few finished games.
                 </Text>
               ) : null}
             </View>
@@ -723,8 +723,8 @@ export default function CorrelationStats({
 
       {(view === 'all' || view === 'macro') && (
         <InsightsSectionPanel
-          eyebrow="GLOBAL META"
-          title="Macro Correlations"
+          eyebrow="League-wide"
+          title="What lines up with winning"
           meta={`${globalMetaCorrelations.length} factors`}
         >
           {globalMetaCorrelations.length === 0 ? (
@@ -732,8 +732,7 @@ export default function CorrelationStats({
               <Text style={styles.emptyTitle}>No macro signals yet</Text>
               {showOverviewChrome ? (
                 <Text style={styles.emptySubtitle}>
-                  Supabase has not returned any macro correlation signals for this
-                  view yet.
+                  These appear after a few finished league games.
                 </Text>
               ) : null}
             </View>
@@ -760,8 +759,8 @@ export default function CorrelationStats({
 
       {(view === 'all' || view === 'synergy') && (
         <InsightsSectionPanel
-          eyebrow="ALLIANCE MATRIX"
-          title="Top Synergy Pairs"
+          eyebrow="Pairs"
+          title="Who plays well together"
           meta={synergyPairs.length === 0 ? 'No data' : `${synergyPairs.length} pairs`}
         >
           {synergyPairs.length === 0 ? (
@@ -801,10 +800,10 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: 28,
     gap: 18,
-    backgroundColor: '#040812',
+    backgroundColor: themePalette.ink[950],
     borderWidth: 1,
     borderColor: 'rgba(96,165,250,0.18)',
-    shadowColor: '#8b5cf6',
+    shadowColor: themeColors.accent.primary,
     shadowOpacity: 0.28,
     shadowRadius: 28,
     shadowOffset: { width: 0, height: 12 },
@@ -899,19 +898,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   heroEyebrow: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '800',
     letterSpacing: 2,
-    color: '#67e8f9',
+    color: themePalette.cyan[300],
   },
   heroTitle: {
-    fontSize: 31,
-    fontWeight: '900',
-    color: '#f8fbff',
+    fontSize: 32,
+    fontWeight: '800',
+    color: themeColors.text.primary,
     letterSpacing: 0.3,
   },
   heroSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     color: 'rgba(226,232,240,0.78)',
     maxWidth: 580,
@@ -941,7 +940,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: 24,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   summaryLabel: {
     fontSize: 11,
@@ -957,7 +956,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   sectionDescription: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     color: 'rgba(148,163,184,0.88)',
   },
@@ -1015,10 +1014,10 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
-    color: '#f8fafc',
+    color: themeColors.text.primary,
   },
   metricLabelContainerCompact: {
     alignSelf: 'stretch',
@@ -1048,8 +1047,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   metricBadgeText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 11,
+    fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.85,
   },
@@ -1075,23 +1074,23 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   metricPrimaryLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     color: 'rgba(148,163,184,0.82)',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   metricValue: {
-    fontSize: 21,
-    fontWeight: '900',
-    color: '#ffffff',
+    fontSize: 20,
+    fontWeight: '800',
+    color: themePalette.white,
   },
   metricValueCompact: {
-    fontSize: 18,
+    fontSize: 20,
   },
   metricDirection: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -1123,7 +1122,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   metricFooterText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: 'rgba(148,163,184,0.82)',
   },
@@ -1158,17 +1157,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   synergyRankText: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   synergyContent: {
     flex: 1,
     gap: 7,
   },
   synergyNames: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#f8fafc',
+    color: themeColors.text.primary,
   },
   synergyMetaRow: {
     flexDirection: 'row',
@@ -1178,14 +1177,14 @@ const styles = StyleSheet.create({
   },
   synergyMetaLabel: {
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     color: 'rgba(148,163,184,0.84)',
   },
   synergyScore: {
-    fontSize: 17,
-    fontWeight: '900',
+    fontSize: 16,
+    fontWeight: '800',
   },
   synergyScoreTrack: {
     height: 8,
@@ -1208,12 +1207,12 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   emptyTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#f8fafc',
+    color: themeColors.text.primary,
   },
   emptySubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
     color: 'rgba(148,163,184,0.84)',
   },

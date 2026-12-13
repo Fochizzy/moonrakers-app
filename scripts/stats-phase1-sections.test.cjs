@@ -48,7 +48,7 @@ assert.match(
 
 assert.match(
   statsSource,
-  /const supportContextHighlight = [\s\S]*pressureContext[\s\S]*highlightKey[\s\S]*metrics/,
+  /const supportContextHighlight = [\s\S]*?pressureContext\.highlightKey[\s\S]*?pressureContextMetrics\.find/,
   "expected the playstyle tab to reuse the highlighted pressure-context metric for support spotlight copy",
 );
 

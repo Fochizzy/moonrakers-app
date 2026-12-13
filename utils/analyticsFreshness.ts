@@ -29,16 +29,15 @@ export function buildAnalyticsFreshnessPresentation({
   retryLabel = null,
   showSourceBadgeWhenReady = true,
   sourceLabel = null,
-  staleEntityLabel,
+  // Kept in the input type for callers; stale copy no longer names the payload.
+  staleEntityLabel: _staleEntityLabel,
   staleLabel = null,
   staleMessage,
 }: BuildAnalyticsFreshnessPresentationInput): AnalyticsFreshnessPresentation {
   const hasRecoveredServerData = isStale || lastSuccessAt !== null;
   const normalizedError = String(error ?? "").trim() || null;
   const normalizedStaleMessage = String(staleMessage ?? "").trim() || null;
-  const normalizedStaleEntityLabel =
-    String(staleEntityLabel ?? "").trim() || "analytics payload";
-  const stalePrefix = `Showing the last successful Supabase ${normalizedStaleEntityLabel}.`;
+  const stalePrefix = "Showing the last numbers that loaded.";
 
   const nextSourceKind: AnalyticsSourceKind | null = isStale
     ? "server-stale"
@@ -50,7 +49,7 @@ export function buildAnalyticsFreshnessPresentation({
 
   const nextSourceLabel =
     nextSourceKind === "server-stale"
-      ? String(staleLabel ?? "").trim() || "Stale server data"
+      ? String(staleLabel ?? "").trim() || "Out of date"
       : nextSourceKind === "server"
         ? String(sourceLabel ?? "").trim() || "Server data"
         : null;

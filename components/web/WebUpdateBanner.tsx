@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Text from "@/components/ui/Text";
+import { palette } from "@/theme/colors";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { useWebUpdateWatcher } from "@/lib/web/useWebUpdateWatcher";
 
@@ -83,7 +84,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${MOONRAKERS_PALETTE.accent}47`,
     backgroundColor: MOONRAKERS_PALETTE.surface,
-    shadowColor: "#000000",
+    shadowColor: palette.black,
     shadowOpacity: 0.45,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },

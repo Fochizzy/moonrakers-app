@@ -11,6 +11,7 @@ import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerCo
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { buildScatterPoints } from "./efficiencyFailureScatterPoints";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = { id: string; name?: string; color?: string };
 type SnapshotPoint = {
   round?: number;
@@ -31,8 +32,8 @@ type Props = {
 const COLORS = {
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
   border: "rgba(255,255,255,0.08)",
 };
 
@@ -44,7 +45,7 @@ function getColor(color?: string, index = 0) {
   if (normalized) {
     return getPlayerAccentColor(resolveStoredPlayerColor(normalized, index));
   }
-  const fallback = ["#A855F7", "#3B82F6", "#22C55E", "#3B82F6", "#EF4444"];
+  const fallback = [themeColors.accent.primary, themePalette.sky[500], themeColors.accent.success, themePalette.sky[500], themeColors.accent.error];
   return fallback[index % fallback.length];
 }
 
@@ -211,7 +212,7 @@ export default function EfficiencyFailureScatter({
               x={chartMetrics.padLeft}
               y={chartMetrics.height - 8}
               fill={COLORS.sub}
-              fontSize="10"
+              fontSize="11"
             >
               0
             </SvgText>
@@ -219,7 +220,7 @@ export default function EfficiencyFailureScatter({
               x={chartMetrics.width - chartMetrics.padRight}
               y={chartMetrics.height - 8}
               fill={COLORS.sub}
-              fontSize="10"
+              fontSize="11"
               textAnchor="end"
             >
               {compact(maxX)}
@@ -228,7 +229,7 @@ export default function EfficiencyFailureScatter({
               x={Math.max(10, chartMetrics.padLeft - 8)}
               y={chartMetrics.padTop + 4}
               fill={COLORS.sub}
-              fontSize="10"
+              fontSize="11"
               textAnchor="end"
             >
               {compact(maxY)}
@@ -252,7 +253,7 @@ export default function EfficiencyFailureScatter({
                     x={labelPlacement.x}
                     y={labelPlacement.y}
                     fill={COLORS.text}
-                    fontSize="10"
+                    fontSize="11"
                     textAnchor={labelPlacement.textAnchor}
                   >
                     {point.name}
@@ -314,7 +315,7 @@ const styles = StyleSheet.create({
   },
   chartSub: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   emptyTitle: {
@@ -343,18 +344,18 @@ const styles = StyleSheet.create({
   },
   proofLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   proofValue: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   takeaway: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 });

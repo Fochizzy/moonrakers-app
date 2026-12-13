@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 
+import { palette as themePalette } from '@/theme/colors';
 export function SelectionShimmer({
   visible,
   borderRadius = 16,
@@ -63,7 +64,7 @@ const styles = StyleSheet.create({
     bottom: -30,
     width: 72,
     backgroundColor: "rgba(255,255,255,0.1)",
-    shadowColor: "#FFFFFF",
+    shadowColor: themePalette.white,
     shadowOpacity: 0.45,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 0 },

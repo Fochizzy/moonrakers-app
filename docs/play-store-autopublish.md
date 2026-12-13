@@ -1,9 +1,18 @@
 # Play Store autopublish (Google service account key)
 
 `npm run release:android` already ends in
-`eas build … --auto-submit-with-profile production --non-interactive`, so the
+`eas build … --auto-submit-with-profile alpha --non-interactive`, so the
 only missing piece for hands-off publishing is a **Google Play service account
-JSON key**. It has to be created inside your own Google account — nobody else
+JSON key**.
+
+> **Why alpha, not production (Dec 2026).** The app has no Production access on
+> Google Play yet: personal developer accounts need 12 testers opted in to a
+> closed test for 14 unbroken days before Google unlocks it. Until then every
+> production submission fails with "Precondition check failed", so releases go
+> to the Closed testing (alpha) track. Once Production access is granted, switch
+> the script back to `--auto-submit-with-profile production`. The key is also
+> stored on EAS (Credentials → Android → com.fochizzy.moonrakers), so
+> submissions work without the local `credentials/` file. It has to be created inside your own Google account — nobody else
 can mint it for you — but it is a five-minute, one-time job.
 
 Facts you need while clicking through:
@@ -61,8 +70,12 @@ gcloud iam service-accounts keys create credentials/play-service-account.json --
 - Cloud project `<CLOUD_PROJECT_ID>` (number `<CLOUD_PROJECT_NUMBER>`), `androidpublisher.googleapis.com` enabled
 - Service account **`eas-submit@<CLOUD_PROJECT_ID>.iam.gserviceaccount.com`**
 - Key written to `%USERPROFILE%\.secrets\moonrakers-play-service-account.json`
-  (canonical copy, outside every git repo) and copied to
-  `credentials/play-service-account.json`, which `eas.json` points at
+  (canonical copy, outside every git repo)
+- Same key uploaded to EAS (Credentials → Android → com.fochizzy.moonrakers →
+  Google Service Account Key for Play Store Submissions, Dec 2026). The submit
+  profiles in `eas.json` carry no `serviceAccountKeyPath`, so every
+  `eas submit` uses the EAS-stored key from any machine. `scripts/play/play.mjs`
+  still reads a local copy at `credentials/play-service-account.json`
 - Invited under Play **Users and permissions**, scoped to Moonraker's Analytics
   only, with view app information + all three release permissions (production,
   testing tracks, manage tester lists)

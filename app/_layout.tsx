@@ -441,9 +441,7 @@ const styles = StyleSheet.create({
   },
   baseBg: {
     ...StyleSheet.absoluteFill,
-    // On a wide browser window this shows in the gutters beside the app
-    // column, so web matches the first paint in public/index.html.
-    backgroundColor: IS_WEB ? MOONRAKERS_PALETTE.deep : "#02030A",
+    backgroundColor: MOONRAKERS_PALETTE.deep,
   },
   starField: {
     ...StyleSheet.absoluteFill,
@@ -451,7 +449,7 @@ const styles = StyleSheet.create({
   },
   star: {
     position: "absolute",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: MOONRAKERS_PALETTE.text,
   },
   nebulaAlloy: {
     position: "absolute",
@@ -549,12 +547,12 @@ const styles = StyleSheet.create({
   overlayTitle: {
     color: MOONRAKERS_PALETTE.text,
     fontSize: 20,
-    fontWeight: "900",
+    fontWeight: "800",
     textAlign: "center",
   },
   overlayMessage: {
     color: MOONRAKERS_PALETTE.secondaryText,
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 22,
     textAlign: "center",
   },
@@ -572,6 +570,6 @@ const styles = StyleSheet.create({
   overlayButtonText: {
     color: MOONRAKERS_PALETTE.onAccent,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
 });

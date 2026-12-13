@@ -102,7 +102,7 @@ assertStatementsMatch(
     /Personal focus: Fochizzy\./i,
     /9 finished games are in sample\./i,
     /2 personal signals, 2 partner trends\./i,
-    /Top read: With Cyrus vs win rate at \+0\.71\./i,
+    /Strongest: With Cyrus vs win rate, strong positive link \(\+0\.71\)\./i,
   ],
   "expected personal summaries to mention the focus player, sample size, counts, and strongest partner read"
 );
@@ -135,9 +135,9 @@ assertStatementsMatch(
   macroStatements,
   [
     /Reading tablewide win patterns\./i,
-    /2 macro factors live; top read: Contracts \/ Failures Ratio vs Win Rate at \+0\.51\./i,
+    /2 macro factors tracked; strongest: Contracts \/ Failures Ratio vs Win Rate, strong positive link \(\+0\.51\)\./i,
     /7 finished games are in sample\./i,
-    /No published turn-order interpretation yet\./i,
+    /No turn-order read yet\./i,
   ],
   "expected macro summaries to describe the sample, factor count, strongest macro read, and missing turn-order state"
 );
@@ -184,7 +184,7 @@ assertStatementsMatch(
   macroTurnOrderStatements,
   [
     /Reading tablewide win patterns\./i,
-    /2 macro factors live; top read: Contracts \/ Failures Ratio vs Win Rate at \+0\.51\./i,
+    /2 macro factors tracked; strongest: Contracts \/ Failures Ratio vs Win Rate, strong positive link \(\+0\.51\)\./i,
     /Seat-to-win correlation across 7 finished games\. Influence: \+0\.31\./i,
     /Best seat: Seat 4 at 75% in 4 starts; lowest: Seat 1 at 20% in 5 starts\./i,
   ],
@@ -227,7 +227,7 @@ assertStatementsMatch(
   macroSameSeatStatements,
   [
     /Reading tablewide win patterns\./i,
-    /1 macro factor live; top read: Turn Order vs Win Rate at \+0\.12\./i,
+    /1 macro factor tracked; strongest: Turn Order vs Win Rate, weak positive link \(\+0\.12\)\./i,
     /Seat-to-win correlation across 6 finished games\. Influence: \+0\.12\./i,
     /Turn-order split is flat so far: Seat 2 at 50% in 4 starts\./i,
   ],

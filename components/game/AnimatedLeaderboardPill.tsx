@@ -69,6 +69,10 @@ export default function AnimatedLeaderboardPill({
       }}
     >
       <View
+        accessible
+        accessibilityLabel={`${entry.name}${isActive ? ', current turn' : ''}: ${entry.totalPrestige}${
+          targetPrestige !== null ? ` of ${targetPrestige}` : ''
+        } prestige, ${conceded ? 'conceded' : `score ${entry.score}`}`}
         style={[
           styles.playerPill,
           {
@@ -104,22 +108,16 @@ export default function AnimatedLeaderboardPill({
           </Text>
 
           <View style={styles.playerPillMetrics}>
-            <View style={styles.metricChip}>
+            <Text style={styles.metricChip}>
+              <Text style={styles.metricValueText}>{entry.totalPrestige}</Text>
               <Text style={styles.metricChipText}>
-                P: {entry.totalPrestige}
-                {targetPrestige !== null ? `/${targetPrestige}` : ''}
+                {targetPrestige !== null ? `/${targetPrestige}` : ''} prestige
               </Text>
-            </View>
-            {conceded ? (
-              <View style={styles.metricChip}>
-                <Text style={styles.metricChipText}>Conceded</Text>
-              </View>
-            ) : (
-              <View style={styles.metricChip}>
-                <Text style={styles.metricChipText}>S: {entry.score}</Text>
-              </View>
-            )}
+            </Text>
           </View>
+          <Text style={styles.metricChipText}>
+            {conceded ? 'Conceded' : `Score ${entry.score}`}
+          </Text>
         </View>
       </View>
     </Animated.View>

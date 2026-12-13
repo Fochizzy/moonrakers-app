@@ -81,7 +81,7 @@ run("Non-game TypeScript surfaces use the current option and color contracts", (
   );
   assert.match(
     cardSource,
-    /muted:\s*raw\.subtext/,
+    /muted:\s*(?:safeString\(\s*)?raw\??\.subtext/,
     "Expected ColorPlayerCard to use the current subtext color contract"
   );
 });

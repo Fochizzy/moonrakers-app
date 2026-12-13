@@ -238,12 +238,12 @@ const styles = StyleSheet.create({
   title: {
     color: CHART_COLORS.textStrong,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   subtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   scaleRow: {
     flexDirection: "row",
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
   },
   scaleCenter: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
     flex: 1,
@@ -296,13 +296,13 @@ const styles = StyleSheet.create({
   },
   playerName: {
     color: CHART_COLORS.textStrong,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   playerMeta: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   bandShell: {
     height: 22,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   },
   flagText: {
     color: CHART_COLORS.green,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.35,
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: CHART_COLORS.textStrong,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
   },
   emptyText: {

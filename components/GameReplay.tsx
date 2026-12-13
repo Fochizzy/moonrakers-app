@@ -8,9 +8,9 @@ import {
   groupReplayAssistLedgerByHelper,
 } from '@/utils/replayAssists';
 import { getKnownPlayerAccent } from '@/utils/playerColor';
-import { withAlpha } from '@/utils/gameScreenTheme';
 import ChartShell from './charts/ChartShell';
 
+import { alpha, colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ReplayPlayer = {
   id: string;
   name: string;
@@ -45,16 +45,16 @@ type PlayerCardTheme = {
 };
 
 const ui = {
-  bg: '#020617',
-  panel: '#081120',
-  panelAlt: '#0b1728',
-  panelRaised: '#0f1c31',
+  bg: themePalette.ink[950],
+  panel: themeColors.background.primary,
+  panelAlt: themePalette.ink[850],
+  panelRaised: themePalette.ink[750],
   border: 'rgba(148, 163, 184, 0.14)',
   borderStrong: 'rgba(148, 163, 184, 0.26)',
-  text: '#f8fafc',
-  muted: '#94a3b8',
-  soft: '#cbd5e1',
-  success: '#22c55e',
+  text: themeColors.text.primary,
+  muted: themeColors.text.secondary,
+  soft: themePalette.slate[300],
+  success: themeColors.accent.success,
   star: 'rgba(255,255,255,0.9)',
   starSoft: 'rgba(255,255,255,0.35)',
   nebulaBlue: 'rgba(59, 130, 246, 0.14)',
@@ -71,12 +71,13 @@ function getTotalPrestige(s?: SnapshotEntry) {
 
 function getPlayerTheme(color?: string): PlayerCardTheme {
   const crewAccent = getKnownPlayerAccent(color);
-  const accent = crewAccent ?? '#94a3b8';
+  const accent = crewAccent ?? themeColors.text.secondary;
+  const tintAccent = crewAccent ?? themePalette.slate[400];
   return {
     accent,
-    tint: withAlpha(accent, 0.12),
-    border: withAlpha(accent, crewAccent ? 0.28 : 0.22),
-    glow: withAlpha(accent, crewAccent ? 0.18 : 0.16),
+    tint: alpha(tintAccent, 0.12),
+    border: alpha(tintAccent, crewAccent ? 0.28 : 0.22),
+    glow: alpha(tintAccent, crewAccent ? 0.18 : 0.16),
   };
 }
 
@@ -115,12 +116,19 @@ function NavButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <Pressable
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       style={({ pressed }) => [
         styles.navButton,
+        focused && styles.navButtonFocused,
         disabled && styles.navButtonDisabled,
         pressed && !disabled && styles.navButtonPressed,
       ]}
@@ -314,6 +322,11 @@ export default function GameReplay({
         </View>
       </AnimatedCard>
 
+      <View style={styles.navCenter}>
+        <Text style={styles.navCenterLabel}>Timeline Control</Text>
+        <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
+      </View>
+
       <View style={styles.navRow}>
         <NavButton label="⏮ Start" onPress={() => setStep(0)} disabled={!canGoPrev} />
         <NavButton
@@ -321,12 +334,6 @@ export default function GameReplay({
           onPress={() => setStep((s) => Math.max(0, s - 1))}
           disabled={!canGoPrev}
         />
-
-        <View style={styles.navCenter}>
-          <Text style={styles.navCenterLabel}>Timeline Control</Text>
-          <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
-        </View>
-
         <NavButton
           label="Next →"
           onPress={() => setStep((s) => Math.min(timeline.length - 1, s + 1))}
@@ -576,12 +583,12 @@ const styles = StyleSheet.create({
   heroTitle: {
     color: ui.text,
     fontSize: 24,
-    lineHeight: 28,
-    fontWeight: '900',
+    lineHeight: 32,
+    fontWeight: '800',
   },
   heroSubtitle: {
     color: ui.soft,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     marginTop: 4,
   },
@@ -598,7 +605,7 @@ const styles = StyleSheet.create({
   },
   leaderChipLabel: {
     color: ui.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
@@ -606,7 +613,7 @@ const styles = StyleSheet.create({
   },
   leaderChipValue: {
     color: ui.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
 
@@ -622,7 +629,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#60a5fa',
+    backgroundColor: themeColors.accent.secondary,
   },
   progressLabels: {
     flexDirection: 'row',
@@ -630,7 +637,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     color: ui.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
@@ -659,8 +666,8 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     color: ui.text,
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
 
   navRow: {
@@ -669,19 +676,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navCenter: {
-    flex: 1,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: ui.border,
-    backgroundColor: ui.panelAlt,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 2,
   },
   navCenterLabel: {
     color: ui.muted,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
@@ -689,14 +689,15 @@ const styles = StyleSheet.create({
   },
   navCenterValue: {
     color: ui.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
 
   navButton: {
-    minWidth: 84,
+    flex: 1,
+    minWidth: 0,
     minHeight: 52,
-    paddingHorizontal: 12,
+    paddingHorizontal: 3,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: ui.borderStrong,
@@ -704,16 +705,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  navButtonFocused: {
+    outlineColor: ui.muted,
+    outlineStyle: 'solid',
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
   navButtonPressed: {
     transform: [{ scale: 0.98 }],
   },
   navButtonDisabled: {
-    opacity: 0.42,
+    opacity: 0.62,
   },
   navButtonText: {
     color: ui.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
+    textAlign: 'center',
   },
   navButtonTextDisabled: {
     color: ui.muted,
@@ -768,7 +776,7 @@ const styles = StyleSheet.create({
   playerName: {
     color: ui.text,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   playerSubtext: {
     color: ui.muted,
@@ -804,13 +812,13 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     color: ui.muted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 5,
   },
   metricValue: {
-    fontSize: 18,
-    fontWeight: '900',
+    fontSize: 20,
+    fontWeight: '800',
   },
 
   deltaRow: {
@@ -828,13 +836,13 @@ const styles = StyleSheet.create({
   },
   deltaLabel: {
     color: ui.muted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     marginBottom: 5,
   },
   deltaValue: {
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 
   assistCard: {
@@ -856,7 +864,7 @@ const styles = StyleSheet.create({
   assistCardTitle: {
     color: ui.text,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '800',
     textTransform: 'uppercase',
     letterSpacing: 0.7,
   },
@@ -873,7 +881,7 @@ const styles = StyleSheet.create({
   assistCountChipText: {
     color: ui.soft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   assistEmptyText: {
     color: ui.muted,
@@ -906,12 +914,12 @@ const styles = StyleSheet.create({
   },
   assistLedgerName: {
     color: ui.text,
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
   assistLedgerMeta: {
     color: ui.muted,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
     marginTop: 2,
   },
@@ -922,8 +930,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   assistLedgerValue: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '800',
   },
 
   playerAssistSection: {
@@ -947,7 +955,7 @@ const styles = StyleSheet.create({
   },
   playerAssistTotal: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
   playerAssistPartners: {
     flexDirection: 'row',
@@ -974,7 +982,7 @@ const styles = StyleSheet.create({
   },
   playerAssistPillValue: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '800',
   },
 
   signalSection: {
@@ -1017,12 +1025,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     color: ui.text,
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '800',
     marginBottom: 8,
   },
   emptyBody: {
     color: ui.soft,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 20,
     maxWidth: 340,
   },

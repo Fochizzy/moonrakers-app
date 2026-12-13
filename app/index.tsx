@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   Alert,
   Animated,
   Easing,
+  LayoutAnimation,
   Platform,
   Pressable,
   ScrollView,
@@ -90,6 +92,7 @@ import {
   tabLabel,
 } from "@/components/home/homeUtils";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export default function HomeScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ initialTab?: string }>();
@@ -133,6 +136,13 @@ export default function HomeScreen() {
   });
   const [tab, setTab] = useState<Tab>(normalizeHomeTab(params.initialTab));
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  // The report control rests as a small icon so it doesn't compete with the
+  // page; tapping it reveals the full button, which opens the form.
+  const [bugReportExpanded, setBugReportExpanded] = useState(false);
+  const toggleBugReport = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setBugReportExpanded((value) => !value);
+  };
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [playerSearch, setPlayerSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -1129,7 +1139,7 @@ export default function HomeScreen() {
                       value={playerSearch}
                       onChangeText={setPlayerSearch}
                       placeholder="Search players"
-                      placeholderTextColor="#7D9BC4"
+                      placeholderTextColor={themeColors.text.subtle}
                       style={styles.commandSearchInput}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -1150,7 +1160,9 @@ export default function HomeScreen() {
                       {canTogglePlayerPreview ? (
                         <Pressable
                           onPress={() => setShowAllPlayers((current) => !current)}
-                          style={styles.commandPlayerToggleButton}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: showAllPlayers }}
+                          style={({ pressed }) => [styles.commandPlayerToggleButton, pressed && styles.playerMenuPressed]}
                         >
                           <Text style={styles.commandPlayerToggleText}>
                             {showAllPlayers ? "Show Less" : "Show All"}
@@ -1268,13 +1280,45 @@ export default function HomeScreen() {
         {/* Sits under every tab: a bug is worth reporting from wherever the
             player noticed it, not only from one screen. */}
         <View style={styles.bugReportFooter}>
-          <ActionButton
-            title="Report a bug"
-            subtitle="Tell Izzy what went wrong"
-            variant="ghost"
-            onPress={() => setBugReportOpen(true)}
-            accessibilityHint="Opens a form to describe a problem with the app"
-          />
+          {bugReportExpanded ? (
+            <View style={styles.bugReportExpandedRow}>
+              <ActionButton
+                title="Report a bug"
+                subtitle="Tell Izzy what went wrong"
+                variant="ghost"
+                onPress={() => setBugReportOpen(true)}
+                accessibilityHint="Opens a form to describe a problem with the app"
+                style={styles.bugReportExpandedButton}
+              />
+              <Pressable
+                accessibilityLabel="Hide bug report"
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={toggleBugReport}
+                style={({ pressed }) => [
+                  styles.bugReportIconButton,
+                  pressed && styles.bugReportIconButtonPressed,
+                ]}
+              >
+                <Ionicons name="close" size={18} color={themeColors.text.secondary} />
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityHint="Shows the Report a bug button"
+              accessibilityLabel="Report a bug"
+              accessibilityRole="button"
+              hitSlop={6}
+              onPress={toggleBugReport}
+              style={({ pressed }) => [
+                styles.bugReportIconButton,
+                styles.bugReportIconCollapsed,
+                pressed && styles.bugReportIconButtonPressed,
+              ]}
+            >
+              <Ionicons name="bug-outline" size={18} color={themeColors.text.secondary} />
+            </Pressable>
+          )}
 
           {/* Deliberately the smallest thing on the page: the credit belongs
               here, but not at the size of a control. The tap opens the same
@@ -1348,9 +1392,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   playerAddedNoticeText: {
-    color: "#A7F3D0",
-    fontSize: 13,
-    fontWeight: "900",
+    color: themePalette.teal[200],
+    fontSize: 14,
+    fontWeight: "800",
   },
   gameRosterList: {
     gap: 8,
@@ -1383,26 +1427,26 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(96,165,250,0.18)",
   },
   gameRosterNumberText: {
-    color: "#BFDBFE",
-    fontSize: 11,
-    fontWeight: "900",
+    color: themePalette.sky[200],
+    fontSize: 12,
+    fontWeight: "800",
   },
   gameRosterName: {
     flex: 1,
-    color: "#F8FBFF",
-    fontSize: 15,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 16,
+    fontWeight: "800",
   },
   gameRosterHost: {
-    color: "#67E8F9",
-    fontSize: 10,
-    fontWeight: "900",
+    color: themePalette.cyan[300],
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.6,
   },
   gameRosterRemove: {
-    color: "#FCA5A5",
-    fontSize: 10,
-    fontWeight: "900",
+    color: themePalette.red[300],
+    fontSize: 12,
+    fontWeight: "800",
     letterSpacing: 0.5,
   },
   homeShellContent: {
@@ -1418,7 +1462,8 @@ const styles = StyleSheet.create({
   },
   homeTabControl: {
     marginTop: 2,
-    alignSelf: "center",
+    alignSelf: "stretch",
+    marginHorizontal: 12,
   },
   webHomeTabControl: {
     width: "100%",
@@ -1453,7 +1498,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.18)",
   },
   emptyPanelText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "700",
   },
@@ -1481,8 +1526,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   commandPlayerHint: {
-    color: "#7D9BC4",
-    fontSize: 11,
+    color: themeColors.text.subtle,
+    fontSize: 12,
     fontWeight: "600",
   },
   commandPlayerMetaRow: {
@@ -1493,22 +1538,24 @@ const styles = StyleSheet.create({
   },
   commandPlayerMetaText: {
     flex: 1,
-    color: "#A9C1E7",
-    fontSize: 11,
+    color: themePalette.sky[300],
+    fontSize: 12,
     fontWeight: "700",
   },
   commandPlayerToggleButton: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(96,165,250,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.24)",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: themePalette.sky[300],
+  },
+  playerMenuPressed: {
+    opacity: 0.72,
   },
   commandPlayerToggleText: {
-    color: "#BFE4FF",
+    color: themePalette.sky[200],
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.3,
     textTransform: "uppercase",
   },
@@ -1535,8 +1582,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.2)",
     backgroundColor: "rgba(9,14,28,0.96)",
-    color: "#FFFFFF",
-    fontSize: 15,
+    color: themePalette.white,
+    fontSize: 16,
     fontWeight: "700",
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -1556,6 +1603,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
     gap: 6,
   },
+  bugReportExpandedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  bugReportExpandedButton: {
+    flex: 1,
+  },
+  bugReportIconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: themeColors.border.strong,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bugReportIconCollapsed: {
+    alignSelf: "center",
+  },
+  bugReportIconButtonPressed: {
+    opacity: 0.7,
+  },
   creditsLink: {
     alignSelf: "center",
     paddingVertical: 4,
@@ -1566,7 +1637,7 @@ const styles = StyleSheet.create({
   },
   creditsLinkText: {
     color: "rgba(148,163,184,0.72)",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "600",
     letterSpacing: 0.2,
     textDecorationLine: "underline",

@@ -130,7 +130,7 @@ function toneStyles(
     case "danger":
       return { bg: COLORS.dangerSoft, value: COLORS.danger };
     case "amber":
-      return { bg: "rgba(45,212,191,0.16)", value: COLORS.gold };
+      return { bg: "rgba(45,212,191,0.16)", value: COLORS.signal };
     default:
       return { bg: COLORS.whiteSoft, value: COLORS.text };
   }
@@ -515,7 +515,7 @@ export default function EloScreen() {
     if (!payload?.insights || typeof payload.insights !== "object") {
       return {
         title: `${activeTab} Insight`,
-        body: "No server-authored insight is available yet.",
+        body: "No insight yet. Finish a few more games to unlock one.",
       };
     }
 
@@ -533,7 +533,7 @@ export default function EloScreen() {
         const rawBody =
           typeof insight?.body === "string" && insight.body.trim()
             ? insight.body.trim()
-            : "No server-authored insight is available yet.";
+            : "No insight yet. Finish a few more games to unlock one.";
 
         return activeTab === "Momentum"
           ? replaceRecentFormSummaryInText(rawBody, selectedSummary.recentForm)
@@ -660,7 +660,7 @@ export default function EloScreen() {
     (typeof asRecord(payload?.emptyState).description === "string" &&
     String(asRecord(payload?.emptyState).description).trim()
       ? String(asRecord(payload?.emptyState).description).trim()
-      : "No server-authored ELO data is available yet.");
+      : "No ELO ratings yet. Finish a game to start the ladder.");
   const {
     recoveryState,
     sectionState: baseSectionState,
@@ -689,9 +689,9 @@ export default function EloScreen() {
           : "No ELO data yet";
   const emptyStateBody =
     recoveryState.kind === "no-players"
-      ? "Set up your roster first so the published ELO payload has real players to rank."
+      ? "Add players to your roster so there is someone to rank."
       : recoveryState.kind === "no-games"
-        ? "Track a few games before expecting the shared ELO payload to populate."
+        ? "Ratings appear after your first finished game."
         : error
           ? error
           : emptyStateDescription;
@@ -899,10 +899,10 @@ export default function EloScreen() {
         sourceKind={freshness.sourceKind}
         sourceLabel={freshness.sourceLabel}
         sourceCaption={freshness.sourceCaption(
-          "This focus view uses the published Supabase ELO payload, so its top signals stay aligned with the shared leaderboard.",
+          "Where this player stands and what's moving their rating.",
         )}
         messageTitle={emptyStateTitle}
-        messageBody={loading ? "Loading server-authored ELO metrics." : emptyStateBody}
+        messageBody={loading ? "Loading ELO numbers…" : emptyStateBody}
         primaryAction={freshness.retryAction}
         tone={error ? "danger" : sharedSectionState === "ready" ? "info" : "warning"}
       >
@@ -1022,12 +1022,12 @@ export default function EloScreen() {
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
-            "This leaderboard uses the same published ELO source as the home leaderboard tab.",
+            "Ranked by ELO rating. Everyone starts at 0.",
           )}
           messageTitle={emptyQuarterBoard ? "No games this quarter yet" : emptyStateTitle}
           messageBody={
             loading
-              ? "Loading server-authored leaderboard."
+              ? "Loading leaderboard…"
               : emptyQuarterBoard
                 ? "Quarterly ELO starts at 0 each quarter. Finish a game to put players on this board."
                 : emptyStateBody
@@ -1040,6 +1040,7 @@ export default function EloScreen() {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.periodRow}
+            accessibilityRole="tablist"
           >
             {periods.map((period) => {
               const active = activePeriodKey === period.key;
@@ -1047,8 +1048,9 @@ export default function EloScreen() {
                 <Pressable
                   key={period.key}
                   onPress={() => setLeaderboardPeriodKey(period.key)}
-                  accessibilityRole="button"
+                  accessibilityRole="tab"
                   accessibilityState={{ selected: active }}
+                  aria-selected={active}
                   style={({ pressed }) => [
                     styles.periodChip,
                     active && styles.periodChipActive,
@@ -1143,10 +1145,10 @@ export default function EloScreen() {
         sourceKind={freshness.sourceKind}
         sourceLabel={freshness.sourceLabel}
         sourceCaption={freshness.sourceCaption(
-          `Published ${activeTab.toLowerCase()} metrics from the shared ELO payload.`,
+          `${activeTab} numbers for every ranked player.`,
         )}
         messageTitle={emptyStateTitle}
-        messageBody={loading ? "Loading server-authored section metrics." : emptyStateBody}
+        messageBody={loading ? "Loading section numbers…" : emptyStateBody}
         primaryAction={freshness.retryAction}
         tone={error ? "danger" : sharedSectionState === "ready" ? "info" : "warning"}
       >
@@ -1230,7 +1232,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabTextActive: {
@@ -1303,19 +1305,19 @@ const styles = StyleSheet.create({
   featuredSignalLabel: {
     color: COLORS.sub,
     fontSize: 12,
-    lineHeight: 14,
+    lineHeight: 16,
     marginBottom: 6,
   },
   featuredSignalValue: {
-    fontSize: 28,
-    fontWeight: "900",
-    lineHeight: 30,
+    fontSize: 32,
+    fontWeight: "800",
+    lineHeight: 43,
     marginBottom: 6,
   },
   featuredSignalSub: {
     color: COLORS.muted,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   secondarySignalColumn: {
     width: "46%",
@@ -1336,15 +1338,14 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   periodChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    minHeight: 44,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
   },
   periodChipActive: {
-    borderColor: COLORS.accent,
-    backgroundColor: COLORS.accentSoft,
+    borderBottomColor: COLORS.accent,
   },
   periodChipText: {
     fontSize: 12,
@@ -1399,26 +1400,26 @@ const styles = StyleSheet.create({
   rankText: {
     color: COLORS.text,
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   rankTextSelected: {
     color: COLORS.accent,
   },
   leaderboardName: {
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
     marginBottom: 1,
   },
   leaderboardElo: {
     color: COLORS.text,
     fontSize: 20,
-    fontWeight: "900",
-    lineHeight: 22,
+    fontWeight: "800",
+    lineHeight: 27,
   },
   leaderboardMeta: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
   },
   metricGridDense: {
     flexDirection: "row",
@@ -1435,20 +1436,20 @@ const styles = StyleSheet.create({
   },
   metricLabelCompact: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
     marginBottom: 4,
   },
   metricValueCompact: {
     fontSize: 14,
-    fontWeight: "900",
-    lineHeight: 16,
+    fontWeight: "800",
+    lineHeight: 19,
   },
   metricSubCompact: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 4,
-    lineHeight: 12,
+    lineHeight: 16,
   },
   insightChip: {
     color: COLORS.blue,
@@ -1457,12 +1458,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "800",
   },
   insightText: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 15,
   },
 });

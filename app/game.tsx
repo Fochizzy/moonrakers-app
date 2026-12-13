@@ -51,7 +51,6 @@ import {
 } from '@/engine/concessions';
 import {
   getPlayerAccentColor,
-  getPlayerBackgroundColor,
 } from '@/utils/turnTheme';
 import { APP_ROUTES, buildHomeRoute } from '@/utils/appRoutes';
 import {
@@ -172,6 +171,7 @@ export default function Game() {
     completeFinishedDraft,
   } = useSyncedGameDraft();
 
+  const [commandFocused, setCommandFocused] = useState(false);
   const [assistsCollapsed, setAssistsCollapsed] = useState(false);
   const [objectivesCollapsed, setObjectivesCollapsed] = useState(false);
   const [showPreviousRounds, setShowPreviousRounds] = useState(false);
@@ -311,7 +311,8 @@ export default function Game() {
   const currentAccent = getPlayerAccentColor(currentColor);
   const currentDark = mixWithBlack(currentAccent, 0.8);
   const currentDarker = mixWithBlack(currentAccent, 0.88);
-  const appBackground = getPlayerBackgroundColor(currentColor);
+  // Keep the table in the box palette and reserve player color for turn cues.
+  const appBackground = UI.black;
   const hasOutcomeSelection = contractChoice === 1 || failureChoice === 1;
   const canSubmitTurn = useMemo(() => {
     if (!activeGame || !currentPlayer) return false;
@@ -1314,8 +1315,8 @@ export default function Game() {
           styles.pageWash,
           {
             backgroundColor: stayAtBaseSelected
-              ? withAlpha(UI.gold, 0.025)
-              : makePlayerWash(currentAccent, 0.05),
+              ? withAlpha(UI.signal, 0.025)
+              : makePlayerWash(currentAccent, 0.02),
           },
         ]}
       />
@@ -1333,7 +1334,8 @@ export default function Game() {
           style={[
             styles.heroCard,
             {
-              borderColor: editingRoundId ? withAlpha(UI.gold, 0.28) : withAlpha(currentAccent, 0.24),
+              borderColor: editingRoundId ? withAlpha(UI.signal, 0.28) : withAlpha(currentAccent, 0.24),
+              borderTopColor: editingRoundId ? UI.signal : currentAccent,
               backgroundColor: UI.panelElevated,
             },
           ]}
@@ -1380,8 +1382,11 @@ export default function Game() {
             </View>
 
             <Pressable
-              style={styles.commandButton}
+              style={[styles.commandButton, commandFocused && styles.controlFocused]}
               disabled={isFinishingGame}
+              accessibilityRole="button"
+              onFocus={() => setCommandFocused(true)}
+              onBlur={() => setCommandFocused(false)}
               onPress={() => {
                 if (!finishPendingRef.current) router.push(buildHomeRoute());
               }}

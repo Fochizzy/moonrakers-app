@@ -24,6 +24,7 @@ import {
   getRelatedDefinitionKeys,
 } from "@/utils/definitionCatalog";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const SORTED_DEFINITION_GROUPS = [...DEFINITION_GROUPS].sort((left, right) =>
   left.title.localeCompare(right.title, undefined, {
     numeric: true,
@@ -233,7 +234,7 @@ export default function DefinitionsScreen() {
             value={query}
             onChangeText={setQuery}
             placeholder="Search metrics or jump to a category"
-            placeholderTextColor="#7D96B9"
+            placeholderTextColor={themePalette.slate[550]}
             style={styles.searchInput}
           />
 
@@ -269,7 +270,7 @@ export default function DefinitionsScreen() {
               )
             }
           >
-            <SectionCard title={group.title} subtitle={group.subtitle}>
+            <SectionCard plainTitle title={group.title} subtitle={group.subtitle}>
               <View
                 style={styles.definitionList}
                 onLayout={(event) =>
@@ -419,8 +420,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   commandButtonText: {
-    color: "#E8F1FF",
-    fontSize: 11,
+    color: themeColors.text.body,
+    fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.2,
   },
@@ -430,10 +431,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     backgroundColor: "rgba(255,255,255,0.04)",
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "700",
   },
   categoryTabRail: {
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sourceContextLabel: {
-    color: "#9FB6D8",
+    color: themePalette.slate[450],
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
@@ -465,8 +466,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   sourceContextChipText: {
-    color: "#E8F1FF",
-    fontSize: 11,
+    color: themeColors.text.body,
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
   },
@@ -478,7 +479,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   categoryTabText: {
-    color: "#AFC3E8",
+    color: themePalette.slate[200],
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
@@ -486,7 +487,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   categoryTabTextActive: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
   categoryTabUnderline: {
     width: "100%",
@@ -496,7 +497,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   categoryTabUnderlineActive: {
-    backgroundColor: "#67E8F9",
+    backgroundColor: themePalette.cyan[300],
   },
   definitionList: {
     gap: 10,
@@ -514,12 +515,12 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.30)",
   },
   definitionTitle: {
-    color: "#F8FBFF",
-    fontSize: 15,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 16,
+    fontWeight: "800",
   },
   definitionBody: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 12,
     lineHeight: 18,
     fontWeight: "600",
@@ -529,8 +530,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   relatedTermsLabel: {
-    color: "#9FB6D8",
-    fontSize: 10,
+    color: themePalette.slate[450],
+    fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
@@ -565,12 +566,12 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   relatedTermChipText: {
-    color: "#DFF7FF",
-    fontSize: 11,
+    color: themePalette.slate[100],
+    fontSize: 12,
     fontWeight: "800",
     textAlign: "center",
   },
   relatedTermChipTextCurrent: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
 });

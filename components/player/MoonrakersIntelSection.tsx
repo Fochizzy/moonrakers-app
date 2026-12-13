@@ -6,25 +6,28 @@ import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import type { MoonrakersIntelProfile } from "@/utils/playerProfileMoonrakers";
 import { buildDefinitionsRoute } from "@/utils/appRoutes";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const COLORS = {
   panel: "rgba(10,20,40,0.92)",
   panelAlt: "rgba(15,23,42,0.94)",
   border: "rgba(255,255,255,0.08)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.16)",
-  blue: "#60A5FA",
+  blue: themeColors.accent.secondary,
   blueSoft: "rgba(96,165,250,0.14)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.14)",
-  gold: "#2DD4BF",
-  goldSoft: "rgba(45,212,191,0.14)",
-  red: "#F87171",
+  signal: themeColors.accent.signal,
+  signalSoft: "rgba(45,212,191,0.14)",
+  warning: themeColors.accent.warning,
+  warningSoft: "rgba(245,158,11,0.14)",
+  red: themePalette.red[400],
   redSoft: "rgba(248,113,113,0.14)",
 };
 
-type Tone = "accent" | "blue" | "green" | "gold" | "red" | "default";
+type Tone = "accent" | "blue" | "green" | "signal" | "warning" | "red" | "default";
 
 function getToneStyles(tone: Tone) {
   switch (tone) {
@@ -34,8 +37,10 @@ function getToneStyles(tone: Tone) {
       return { borderColor: `${COLORS.blue}55`, backgroundColor: COLORS.blueSoft, valueColor: COLORS.blue };
     case "green":
       return { borderColor: `${COLORS.green}55`, backgroundColor: COLORS.greenSoft, valueColor: COLORS.green };
-    case "gold":
-      return { borderColor: `${COLORS.gold}55`, backgroundColor: COLORS.goldSoft, valueColor: COLORS.gold };
+    case "signal":
+      return { borderColor: `${COLORS.signal}55`, backgroundColor: COLORS.signalSoft, valueColor: COLORS.signal };
+    case "warning":
+      return { borderColor: `${COLORS.warning}55`, backgroundColor: COLORS.warningSoft, valueColor: COLORS.warning };
     case "red":
       return { borderColor: `${COLORS.red}55`, backgroundColor: COLORS.redSoft, valueColor: COLORS.red };
     default:
@@ -46,6 +51,8 @@ function getToneStyles(tone: Tone) {
       };
   }
 }
+
+const MEANINGFUL_TONES = new Set<Tone>(["green", "warning", "red"]);
 
 function MetricCard({
   label,
@@ -62,25 +69,29 @@ function MetricCard({
   onPress?: (() => void) | null;
   ctaLabel?: string;
 }) {
-  const toneStyles = getToneStyles(tone);
+  // Tiles share one neutral surface; color is reserved for values that carry
+  // meaning (good / caution / bad), not used to tell tiles apart.
+  const valueColor = MEANINGFUL_TONES.has(tone)
+    ? getToneStyles(tone).valueColor
+    : COLORS.text;
   const Wrapper = onPress ? Pressable : View;
 
   return (
     <Wrapper
       onPress={onPress ?? undefined}
-      style={[
-        styles.metricCard,
-        {
-          borderColor: toneStyles.borderColor,
-          backgroundColor: toneStyles.backgroundColor,
-        },
-      ]}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityHint={onPress && ctaLabel ? `Opens the ${label} ${ctaLabel.toLowerCase()}` : undefined}
+      style={styles.metricCard}
     >
       <View style={styles.metricHeader}>
         <Text style={styles.metricLabel}>{label}</Text>
-        {ctaLabel ? <Text style={styles.metricCta}>{ctaLabel}</Text> : null}
+        {ctaLabel ? (
+          <View style={styles.metricCtaBadge}>
+            <Text style={styles.metricCta}>?</Text>
+          </View>
+        ) : null}
       </View>
-      <Text style={[styles.metricValue, { color: toneStyles.valueColor }]}>{value}</Text>
+      <Text style={[styles.metricValue, { color: valueColor }]}>{value}</Text>
       <DefinitionRichText text={sub} style={styles.metricSub} />
     </Wrapper>
   );
@@ -211,13 +222,13 @@ export default function MoonrakersIntelSection({
           label="Objective Prestige / Game"
           value={profile.playstyle.objectivePointsPerGameLabel}
           sub="Bonus objective pace"
-          tone="gold"
+          tone="signal"
         />
         <MetricCard
           label="Base Turns / Game"
           value={profile.playstyle.baseTurnsPerGameLabel}
           sub="Stay-at-base tempo"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseTurnsPerGame")}
           ctaLabel="Definition"
         />
@@ -225,7 +236,7 @@ export default function MoonrakersIntelSection({
           label="Base Rate"
           value={profile.playstyle.baseRateLabel}
           sub="Share of playable turns"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseRate")}
           ctaLabel="Definition"
         />
@@ -324,7 +335,7 @@ export default function MoonrakersIntelSection({
           label="Base Rate"
           value={profile.baseDiscipline.baseRateLabel}
           sub="Average stay-at-base share"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseRate")}
           ctaLabel="Definition"
         />
@@ -332,7 +343,7 @@ export default function MoonrakersIntelSection({
           label="Base Turns / Game"
           value={profile.baseDiscipline.baseTurnsPerGameLabel}
           sub="Average base turns"
-          tone="green"
+          tone="default"
           onPress={() => openDefinition("baseTurnsPerGame")}
           ctaLabel="Definition"
         />
@@ -367,13 +378,13 @@ export default function MoonrakersIntelSection({
           label="Objective Prestige / Game"
           value={profile.objectiveProfile.objectivePointsPerGameLabel}
           sub="Average objective output"
-          tone="gold"
+          tone="signal"
         />
         <MetricCard
           label="Games With Objectives"
           value={profile.objectiveProfile.gamesWithObjectivesLabel}
           sub="Games scoring any objective prestige"
-          tone="gold"
+          tone="signal"
         />
         <MetricCard
           label="Win Rate With Objectives"
@@ -397,7 +408,7 @@ export default function MoonrakersIntelSection({
           label="High Objective Games"
           value={profile.objectiveProfile.highObjectiveGamesLabel}
           sub="Games with 2+ objective prestige"
-          tone="gold"
+          tone="signal"
         />
       </SectionBlock>
 
@@ -475,7 +486,7 @@ export default function MoonrakersIntelSection({
             label="Assist Gap to Leader"
             value={profile.assistContext.assistGapToLeaderLabel}
             sub={`Avg gap to current leader | ${profile.assistContext.timedAssistEventsLabel}`}
-            tone="gold"
+            tone="signal"
             onPress={() => openDefinition("assistGapToLeader")}
             ctaLabel="Definition"
           />
@@ -561,12 +572,12 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: "800",
   },
   subtitle: {
     color: COLORS.sub,
-    fontSize: 13,
+    fontSize: 14,
   },
   subsection: {
     gap: 10,
@@ -593,6 +604,8 @@ const styles = StyleSheet.create({
     minHeight: 96,
     borderRadius: 16,
     borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: "rgba(255,255,255,0.035)",
     padding: 12,
     gap: 6,
   },
@@ -610,16 +623,25 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     flexShrink: 1,
   },
+  metricCtaBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   metricCta: {
-    color: COLORS.blue,
-    fontSize: 10,
-    fontWeight: "800",
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
+    color: COLORS.sub,
+    fontSize: 12,
+    lineHeight: 14,
+    fontWeight: "700",
   },
   metricValue: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   metricSub: {
     color: COLORS.sub,
@@ -636,13 +658,13 @@ const styles = StyleSheet.create({
   },
   statusBadgeTitle: {
     color: COLORS.sub,
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: "700",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   statusBadgeValue: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   emptyCard: {
@@ -660,7 +682,7 @@ const styles = StyleSheet.create({
   },
   emptyBody: {
     color: COLORS.sub,
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 18,
   },
 });

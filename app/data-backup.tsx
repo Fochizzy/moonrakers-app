@@ -25,6 +25,7 @@ import { commitFeedback, warningFeedback } from "@/utils/haptics";
 import { buildHomeRoute } from "@/utils/appRoutes";
 import { coerceUuid } from "@/lib/ids/uuid";
 
+import { palette as themePalette } from '@/theme/colors';
 type BusyAction = "backup" | "players" | "import" | null;
 
 type ErrorDigest = {
@@ -376,7 +377,7 @@ export default function DataBackupScreen() {
 const styles = StyleSheet.create({
   body: {
     color: "rgba(226,238,255,0.78)",
-    fontSize: 13,
+    fontSize: 14,
     lineHeight: 19,
   },
   actions: {
@@ -384,8 +385,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   result: {
-    color: "#7DD3FC",
-    fontSize: 13,
+    color: themePalette.sky[300],
+    fontSize: 14,
     fontWeight: "600",
   },
   footer: {
@@ -398,16 +399,16 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   digestMessage: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "700",
   },
   digestMeta: {
     color: "rgba(226,232,240,0.6)",
-    fontSize: 11,
+    fontSize: 12,
   },
   digestEmpty: {
-    color: "#86EFAC",
+    color: themePalette.green[300],
     fontSize: 12,
     fontWeight: "600",
   },

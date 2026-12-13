@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   },
   sub: {
     color: CHART_COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "right",
     flexShrink: 1,

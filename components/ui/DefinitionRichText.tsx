@@ -20,14 +20,34 @@ import {
 type DefinitionRichTextProps = Omit<React.ComponentProps<typeof Text>, "children"> & {
   text: string;
   style?: StyleProp<TextStyle>;
+  /**
+   * How glossary terms look. `inline` (default for running copy) adds a soft
+   * underline; `quiet` (default for titles, labels and values) keeps terms
+   * tappable but visually plain, so headings and stat rows don't turn into a
+   * wall of links.
+   */
+  linkAppearance?: "inline" | "quiet";
 };
+
+type TextVariant = NonNullable<React.ComponentProps<typeof Text>["variant"]>;
+
+const INLINE_LINK_VARIANTS = new Set<TextVariant>([
+  "body",
+  "caption",
+  "subtitle",
+  "heroSubtitle",
+]);
 
 export default function DefinitionRichText({
   style,
   text,
   variant = "body",
+  linkAppearance,
   ...textProps
 }: DefinitionRichTextProps) {
+  const appearance =
+    linkAppearance ?? (INLINE_LINK_VARIANTS.has(variant) ? "inline" : "quiet");
+  const termStyle = appearance === "inline" ? styles.linkText : styles.quietLinkText;
   const router = useRouter();
   const pathname = usePathname();
   const [previewTarget, setPreviewTarget] = useState<{
@@ -50,7 +70,8 @@ export default function DefinitionRichText({
           containerStyle={styles.fullTermContainer}
           label={segment.text}
           metric={segment.metric ?? null}
-          style={[style, styles.linkText]}
+          quiet={appearance === "quiet"}
+          style={[style, termStyle]}
           variant={variant}
         />
       );
@@ -90,7 +111,7 @@ export default function DefinitionRichText({
                   }),
                 )
               }
-              style={[style, styles.linkText]}
+              style={[style, termStyle]}
             >
               {segment.text}
             </Text>
@@ -116,8 +137,10 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   linkText: {
-    color: "#7DD3FC",
     textDecorationLine: "underline",
-    textDecorationColor: "rgba(125, 211, 252, 0.72)",
+    textDecorationColor: "rgba(147, 197, 253, 0.45)",
+  },
+  quietLinkText: {
+    textDecorationLine: "none",
   },
 });

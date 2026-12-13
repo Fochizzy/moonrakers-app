@@ -48,9 +48,9 @@ const styles = StyleSheet.create({
   },
   label: {
     color: CHART_COLORS.textStrong,
-    fontSize: 9,
-    lineHeight: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "800",
     letterSpacing: 0.35,
   },
 });

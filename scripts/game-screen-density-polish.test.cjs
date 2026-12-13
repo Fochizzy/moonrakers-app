@@ -5,32 +5,38 @@ const source = readGameScreenSource();
 
 assert.match(
   source,
-  /prestigeStepperButton:\s*\{[\s\S]*width:\s*38,[\s\S]*height:\s*38,/,
-  "expected the Direct Prestige stepper buttons to shrink a bit so the hero scoring block carries less visual weight",
+  /prestigeStepperButton:\s*\{[\s\S]*width:\s*48,[\s\S]*height:\s*48,/,
+  "expected the Direct Prestige stepper buttons to meet the 48pt touch target used at the table",
 );
 
 assert.match(
   source,
-  /prestigeCenterWrap:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*44,/,
-  "expected the Direct Prestige value container to get slightly smaller for a more conservative first card",
+  /prestigeCenterWrap:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*48,/,
+  "expected the Direct Prestige value container to line up with the 48pt steppers",
 );
 
 assert.match(
   source,
-  /prestigeValueBox:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*44,/,
-  "expected the Direct Prestige value pill to match the reduced compact size",
+  /prestigeValueBox:\s*\{[\s\S]*width:\s*96,[\s\S]*height:\s*48,/,
+  "expected the Direct Prestige value pill to match the stepper height",
 );
 
 assert.match(
   source,
-  /contractButton:\s*\{[^}]*flex:\s*1,[^}]*minHeight:\s*42,/,
-  "expected contract result buttons to keep equal widths and a compact minimum height",
+  /contractButton:\s*\{[^}]*flex:\s*1,[^}]*minHeight:\s*48,/,
+  "expected both text-only contract buttons to have equal widths and a 48pt touch target",
 );
 
 assert.match(
   source,
-  /contractLabel:\s*\{[\s\S]*fontSize:\s*10,/,
-  "expected the contract labels to use the more compact text size",
+  /contractLabel:\s*\{[\s\S]*fontSize:\s*14,/,
+  "expected the contract labels to stay readable across the table (14pt, on the type scale)",
+);
+
+assert.match(
+  source,
+  /assistChoice:\s*\{[^}]*minHeight:\s*44,[^}]*borderBottomWidth:\s*2,[^}]*borderBottomColor:\s*'transparent'/,
+  "expected assist choices to use selection underlines with an unfilled inactive state",
 );
 
 for (const label of ["Contract Succeeded", "Contract Failed"]) {

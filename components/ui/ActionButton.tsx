@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   GestureResponderEvent,
   Pressable,
@@ -11,6 +11,7 @@ import Text from "@/components/ui/Text";
 import { useTheme } from "@/theme";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ActionButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 type ActionButtonProps = {
@@ -57,7 +58,7 @@ function getTone(variant: ActionButtonVariant) {
         backgroundColor: "rgba(239,68,68,0.24)",
         borderColor: "rgba(248,113,113,0.36)",
         pressedBackgroundColor: "rgba(239,68,68,0.32)",
-        titleColor: "#FECACA",
+        titleColor: themePalette.red[200],
         subtitleColor: "rgba(254,202,202,0.82)",
       } satisfies ActionTone;
     case "primary":
@@ -72,6 +73,16 @@ function getTone(variant: ActionButtonVariant) {
   }
 }
 
+// Disabled buttons drop their variant color entirely, so a button that
+// cannot be pressed never looks like a dimmed version of one that can.
+const DISABLED_TONE: ActionTone = {
+  backgroundColor: "rgba(255,255,255,0.035)",
+  borderColor: "rgba(148,163,184,0.16)",
+  pressedBackgroundColor: "rgba(255,255,255,0.035)",
+  titleColor: themeColors.text.secondary,
+  subtitleColor: themeColors.text.muted,
+};
+
 export default function ActionButton({
   accessibilityHint,
   accessibilityLabel,
@@ -84,12 +95,16 @@ export default function ActionButton({
   variant = "primary",
 }: ActionButtonProps) {
   const theme = useTheme();
-  const tone = getTone(variant);
+  const tone = disabled ? DISABLED_TONE : getTone(variant);
+  const underlined = !icon && (variant === "secondary" || variant === "ghost");
+  const [focused, setFocused] = useState(false);
 
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       accessibilityRole="button"
       // Title and subtitle are separate Text nodes; joining them gives a
       // screen reader the whole button in one announcement.
@@ -98,15 +113,27 @@ export default function ActionButton({
       accessibilityState={{ disabled: Boolean(disabled) }}
       style={({ pressed }) => [
         styles.base,
-        {
-          borderRadius: theme.shape.radius.button,
-          backgroundColor: pressed && !disabled
-            ? tone.pressedBackgroundColor
-            : tone.backgroundColor,
-          borderColor: tone.borderColor,
-          opacity: disabled ? 0.55 : 1,
-        },
+        underlined
+          ? {
+              borderWidth: 0,
+              borderBottomWidth: 2,
+              borderBottomColor: pressed ? tone.titleColor : tone.borderColor,
+              opacity: pressed && !disabled ? 0.8 : 1,
+            }
+          : {
+              borderRadius: theme.shape.radius.button,
+              backgroundColor: pressed && !disabled
+                ? tone.pressedBackgroundColor
+                : tone.backgroundColor,
+              borderColor: tone.borderColor,
+            },
         style,
+        focused && !disabled && {
+          outlineWidth: 2,
+          outlineColor: theme.colors.accent.primary,
+          outlineStyle: "solid",
+          outlineOffset: -2,
+        },
       ]}
     >
       <View style={styles.content}>
@@ -153,7 +180,7 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   subtitle: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
     textAlign: "center",
     backgroundColor: "transparent",

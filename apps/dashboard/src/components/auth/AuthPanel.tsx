@@ -144,7 +144,7 @@ export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
 
       <div
         className="segmented auth-panel__modes"
-        role="tablist"
+        role="group"
         aria-label="Authentication mode"
       >
         <button

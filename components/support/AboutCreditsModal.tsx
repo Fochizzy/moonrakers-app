@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   eyebrow: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.4,
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.textPrimary,
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
   },
@@ -155,22 +155,22 @@ const styles = StyleSheet.create({
   },
   linkChipText: {
     color: COLORS.textPrimary,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   linkChipIdleText: {
     color: COLORS.sub,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   linkChipNote: {
     color: COLORS.muted,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
   },
   error: {
     color: COLORS.danger,
-    fontSize: 13,
+    fontSize: 14,
   },
   disclaimer: {
     color: COLORS.muted,
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
   },
   closeText: {
     color: COLORS.sub,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
   },
 });

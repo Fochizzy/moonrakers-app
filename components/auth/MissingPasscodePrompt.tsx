@@ -12,6 +12,7 @@ import ActionButton from "@/components/ui/ActionButton";
 import Text from "@/components/ui/Text";
 import { isValidPlayerPasscode } from "@/lib/cloud/playerAccess";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Props = {
   visible: boolean;
   username: string;
@@ -67,7 +68,7 @@ export default function MissingPasscodePrompt({
             value={passcode}
             onChangeText={setPasscode}
             placeholder="Passcode (3–8 letters or numbers)"
-            placeholderTextColor="#7D9BC4"
+            placeholderTextColor={themeColors.text.subtle}
             autoCapitalize="none"
             autoCorrect={false}
             secureTextEntry
@@ -77,7 +78,7 @@ export default function MissingPasscodePrompt({
             value={confirmPasscode}
             onChangeText={setConfirmPasscode}
             placeholder="Confirm passcode"
-            placeholderTextColor="#7D9BC4"
+            placeholderTextColor={themeColors.text.subtle}
             autoCapitalize="none"
             autoCorrect={false}
             secureTextEntry
@@ -127,44 +128,44 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(96,165,250,0.32)",
-    backgroundColor: "#07111F",
+    backgroundColor: themePalette.ink[900],
     padding: 20,
   },
   eyebrow: {
-    color: "#67E8F9",
+    color: themePalette.cyan[300],
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     letterSpacing: 0.8,
     textTransform: "uppercase",
   },
   title: {
-    color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "900",
+    color: themePalette.white,
+    fontSize: 24,
+    fontWeight: "800",
   },
   helpText: {
-    color: "#C6D8F6",
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
   },
   input: {
-    backgroundColor: "#081426",
+    backgroundColor: themePalette.ink[850],
     borderRadius: 16,
     borderWidth: 1,
     borderColor: "rgba(67,117,183,0.24)",
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 16,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   errorText: {
-    color: "#FCA5A5",
+    color: themePalette.red[300],
     fontSize: 12,
     fontWeight: "700",
   },
   footerText: {
-    color: "#7D9BC4",
-    fontSize: 11,
+    color: themeColors.text.subtle,
+    fontSize: 12,
     lineHeight: 17,
     textAlign: "center",
   },

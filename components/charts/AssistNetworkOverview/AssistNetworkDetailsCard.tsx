@@ -4,9 +4,10 @@ import { StyleSheet, View } from "react-native";
 import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import Text from "@/components/ui/Text";
 
+import { colors as themeColors } from '@/theme/colors';
 const COLORS = {
-  text: "#E2E8F0",
-  sub: "#94A3B8",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
 };
@@ -82,18 +83,18 @@ const styles = StyleSheet.create({
   },
   label: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
   },
   value: {
     color: COLORS.text,
-    fontSize: 13,
-    fontWeight: "900",
+    fontSize: 14,
+    fontWeight: "800",
   },
   helper: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

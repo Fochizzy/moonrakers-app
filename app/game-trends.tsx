@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -25,6 +25,7 @@ import { getGameTurnCount, getTotalPrestigeFromTotals } from "@/utils/gameTotals
 import { toNumber } from "@/utils/numbers";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type Player = {
   id: string;
   name: string;
@@ -98,8 +99,20 @@ function NavButton({
   label: string;
   onPress: () => void;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
-    <Pressable onPress={onPress} style={styles.navButton}>
+    <Pressable
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.navButton,
+        focused && styles.navButtonFocused,
+        pressed && styles.navButtonPressed,
+      ]}
+    >
       <Text style={styles.navButtonText}>{label}</Text>
     </Pressable>
   );
@@ -624,8 +637,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   heroNote: {
-    color: "#BBD2F6",
-    fontSize: 11,
+    color: themePalette.sky[200],
+    fontSize: 12,
     lineHeight: 17,
   },
   navGrid: {
@@ -634,16 +647,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navButton: {
-    minWidth: "48%",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: "rgba(18,31,52,0.92)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.20)",
+    flexBasis: "48%",
+    minHeight: 44,
+    paddingHorizontal: 8,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: themeColors.accent.secondary,
+  },
+  navButtonFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
+  navButtonPressed: {
+    opacity: 0.72,
   },
   navButtonText: {
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -657,7 +678,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rowTitle: {
-    color: "#FFFFFF",
+    color: themePalette.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -675,14 +696,14 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   metricLabel: {
-    color: "#E2E8F0",
-    fontSize: 13,
+    color: themeColors.text.body,
+    fontSize: 14,
     fontWeight: "700",
   },
   metricValue: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 16,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   inlineStats: {
     flexDirection: "row",
@@ -698,8 +719,8 @@ const styles = StyleSheet.create({
     borderColor: "rgba(96,165,250,0.14)",
   },
   miniTagText: {
-    color: "#CBD5E1",
-    fontSize: 11,
+    color: themePalette.slate[300],
+    fontSize: 12,
     fontWeight: "700",
   },
   miniTagRow: {
@@ -718,8 +739,8 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
   },
   statPillLabel: {
-    fontSize: 10,
-    color: "#8EA6C8",
+    fontSize: 11,
+    color: themeColors.text.subtle,
     marginBottom: 2,
     textTransform: "uppercase",
     letterSpacing: 0.35,
@@ -727,27 +748,27 @@ const styles = StyleSheet.create({
   statPillValue: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#F8FAFC",
+    color: themeColors.text.primary,
   },
   noteText: {
-    color: "#CBD5E1",
+    color: themePalette.slate[300],
     fontSize: 12,
     lineHeight: 18,
   },
   predictionBadge: {
-    fontSize: 10,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
     paddingHorizontal: 8,
     paddingVertical: 5,
     borderRadius: 999,
     overflow: "hidden",
   },
   predictionBadgeCorrect: {
-    color: "#DCFCE7",
+    color: themePalette.green[100],
     backgroundColor: "rgba(34,197,94,0.18)",
   },
   predictionBadgeMiss: {
-    color: "#99F6E4",
+    color: themePalette.teal[200],
     backgroundColor: "rgba(59,130,246,0.18)",
   },
   playerCard: {
@@ -760,7 +781,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   openText: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 12,
     fontWeight: "800",
   },
@@ -770,7 +791,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   emptyText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
     fontSize: 12,
     lineHeight: 18,
   },

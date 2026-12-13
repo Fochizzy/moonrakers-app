@@ -156,26 +156,20 @@ assert.match(
 
 assert.match(
   gameSource,
-  /P:\s*\{entry\.totalPrestige\}/,
-  "expected the compact leaderboard pill to show P: in the metrics row",
+  /<Text style=\{styles\.metricValueText\}>\{entry\.totalPrestige\}<\/Text>[\s\S]*?prestige/,
+  "expected the leaderboard pill to lead with the prestige number and name the unit",
 );
 
 assert.match(
   gameSource,
-  /S:\s*\{entry\.score\}/,
-  "expected the compact leaderboard pill to show S: in the metrics row",
+  /`Score \$\{entry\.score\}`/,
+  "expected the leaderboard pill to spell out Score instead of the cryptic S:",
 );
 
 assert.doesNotMatch(
   gameSource,
-  /Points \{entry\.totalPrestige\}/,
-  "expected the compact leaderboard pill to stop rendering the full Points label",
-);
-
-assert.doesNotMatch(
-  gameSource,
-  /Score \{entry\.score\}/,
-  "expected the compact leaderboard pill to stop rendering the full Score label",
+  /[PS]:\s*\{entry\./,
+  "expected the leaderboard pill to drop the P:/S: abbreviations",
 );
 
 assert.doesNotMatch(

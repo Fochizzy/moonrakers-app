@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import ActionButton from '@/components/ui/ActionButton';
 import Text from '@/components/ui/Text';
 
+import { palette as themePalette } from '@/theme/colors';
 export type ConcessionsSheetPlayer = {
   id: string;
   name: string;
@@ -135,33 +136,33 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(248, 113, 113, 0.32)',
-    backgroundColor: '#07111F',
+    backgroundColor: themePalette.ink[900],
   },
   content: {
     gap: 12,
     padding: 20,
   },
   eyebrow: {
-    color: '#FCA5A5',
+    color: themePalette.red[300],
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '900',
+    color: themePalette.white,
+    fontSize: 24,
+    fontWeight: '800',
   },
   helpText: {
-    color: '#C6D8F6',
+    color: themePalette.slate[200],
     fontSize: 14,
     lineHeight: 20,
   },
   sectionLabel: {
-    color: '#67E8F9',
+    color: themePalette.cyan[300],
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '800',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     marginTop: 4,
@@ -179,16 +180,16 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(148, 163, 184, 0.24)',
-    backgroundColor: '#0B1628',
+    backgroundColor: themePalette.ink[850],
   },
   playerName: {
     flex: 1,
-    color: '#FFFFFF',
+    color: themePalette.white,
     fontSize: 16,
     fontWeight: '800',
   },
   playerPrestige: {
-    color: '#CBD5E1',
+    color: themePalette.slate[300],
     fontSize: 14,
     fontWeight: '800',
   },

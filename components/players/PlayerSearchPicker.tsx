@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -67,6 +67,7 @@ export default function PlayerSearchPicker({
   showResultsOnlyWhenQuery = false,
   variant = "list",
 }: PlayerSearchPickerProps) {
+  const [focusedRailId, setFocusedRailId] = useState<string | null>(null);
   const shouldRenderResults = !showResultsOnlyWhenQuery || query.trim().length > 0;
   const {
     autoCorrect = false,
@@ -117,10 +118,12 @@ export default function PlayerSearchPicker({
                     accessibilityRole="button"
                     accessibilityLabel={[item.label, item.badge].filter(Boolean).join(", ")}
                     accessibilityState={{ selected: active }}
-                    style={[
+                    onFocus={() => setFocusedRailId(item.id)}
+                    onBlur={() => setFocusedRailId(null)}
+                    style={({ pressed }) => [
                       styles.railItem,
-                      item.kind === "action" && styles.railItemAction,
-                      active && styles.railItemActive,
+                      focusedRailId === item.id && styles.railItemFocused,
+                      pressed && styles.railItemPressed,
                     ]}
                     onPress={() => onSelect(item.id)}
                   >
@@ -231,7 +234,7 @@ const styles = StyleSheet.create({
   },
   helperText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
   inputRow: {
@@ -255,18 +258,17 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   clearButton: {
-    minHeight: 42,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surfaceAlt,
+    minHeight: 44,
+    minWidth: 44,
+    borderBottomWidth: 2,
+    borderBottomColor: COLORS.accent,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
   },
   clearButtonText: {
     color: COLORS.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   rail: {
@@ -280,23 +282,25 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   railItem: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: COLORS.whiteSoft,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    minHeight: 44,
+    minWidth: 44,
+    maxWidth: 188,
+    paddingHorizontal: 8,
+    justifyContent: "center",
   },
-  railItemAction: {
-    backgroundColor: COLORS.card,
-    borderColor: COLORS.cyan,
+  railItemFocused: {
+    outlineColor: COLORS.textSecondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
-  railItemActive: {
-    borderColor: COLORS.accent,
+  railItemPressed: {
+    opacity: 0.72,
   },
   railLabel: {
+    flexShrink: 1,
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   railLabelAction: {
@@ -320,8 +324,8 @@ const styles = StyleSheet.create({
   },
   railBadgeText: {
     color: COLORS.accent,
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
   },
@@ -371,7 +375,7 @@ const styles = StyleSheet.create({
   listLabel: {
     flexShrink: 1,
     color: COLORS.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "800",
   },
   listBadge: {
@@ -389,8 +393,8 @@ const styles = StyleSheet.create({
   },
   listBadgeText: {
     color: COLORS.accent,
-    fontSize: 9,
-    fontWeight: "900",
+    fontSize: 11,
+    fontWeight: "800",
     letterSpacing: 0.2,
     textTransform: "uppercase",
   },
@@ -399,16 +403,16 @@ const styles = StyleSheet.create({
   },
   listMeta: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
   listAction: {
     color: COLORS.accent,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
 });

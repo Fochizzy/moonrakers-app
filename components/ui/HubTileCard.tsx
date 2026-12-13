@@ -1,3 +1,4 @@
+import { palette as themePalette } from "@/theme/colors";
 import React, { useState } from "react";
 import { Link, type Href } from "expo-router";
 import { Pressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions, type ImageSourcePropType } from "react-native";
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
   cardHorizontalGraphic: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     gap: 18,
   },
   content: {
@@ -181,6 +182,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "auto",
     minWidth: 0,
+    alignItems: "flex-start",
     justifyContent: "center",
   },
   copy: {
@@ -206,7 +208,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   descriptionLarge: {
-    fontSize: 15,
+    fontSize: 16,
     lineHeight: 21,
   },
   textLeft: {
@@ -227,8 +229,8 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   badgeText: {
-    color: "#D7E7FF",
-    fontSize: 11,
+    color: themePalette.slate[100],
+    fontSize: 12,
     fontWeight: "800",
   },
 });

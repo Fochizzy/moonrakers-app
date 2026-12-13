@@ -13,19 +13,20 @@ import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
 import { getPlayerColor as normalizePlayerColor } from "@/utils/chartTheme";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const COLORS = {
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  text: "#E2E8F0",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
+  text: themeColors.text.body,
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
   accentSoft: "rgba(168,85,247,0.18)",
-  blue: "#3B82F6",
+  blue: themePalette.sky[500],
   blueSoft: "rgba(59,130,246,0.18)",
-  green: "#22C55E",
+  green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.16)",
-  red: "#EF4444",
+  red: themeColors.accent.error,
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
 };
@@ -148,15 +149,13 @@ function getPlayerColor(color?: string, index = 0): string {
   }
 
   const fallback = [
-    COLORS.accent,
-    COLORS.blue,
-    COLORS.green,
-    COLORS.blue,
-    COLORS.red,
-    "#14B8A6",
-    "#E879F9",
-    "#F97316",
-  ];
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
+  themeColors.accent.error,
+];
 
   return fallback[index % fallback.length] ?? COLORS.accent;
 }
@@ -933,19 +932,19 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "800",
     flexShrink: 1,
   },
   sectionSub: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     textAlign: "right",
     flexShrink: 1,
   },
   emptyText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
   },
   underlineScroll: {
     paddingRight: 12,
@@ -963,7 +962,7 @@ const styles = StyleSheet.create({
   },
   underlineTabText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "700",
   },
   underlineTabLine: {
@@ -994,18 +993,18 @@ const styles = StyleSheet.create({
   },
   metricLabelCompact: {
     color: COLORS.sub,
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 12,
+    lineHeight: 16,
     marginBottom: 4,
   },
   metricValueCompact: {
     color: COLORS.text,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   summarySentence: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
     marginBottom: 6,
   },
@@ -1018,7 +1017,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     color: COLORS.sub,
-    fontSize: 11,
+    fontSize: 12,
     lineHeight: 16,
   },
 
@@ -1048,12 +1047,12 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     color: COLORS.text,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "800",
   },
   rowSubLabel: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     marginTop: 2,
   },
 
@@ -1094,12 +1093,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   rowValue: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
   stageFooter: {
     color: COLORS.sub,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
   },
 });

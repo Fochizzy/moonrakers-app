@@ -70,7 +70,7 @@ export function PlayerDirectoryView({
         <MetricCard label="Players" value={players.length} />
         <MetricCard label="Groups" value={groups.length} />
         <MetricCard
-          accent="var(--gold)"
+          accent="var(--signal)"
           label="Rated players"
           value={players.filter((player) => player.gamesPlayed > 0).length}
         />

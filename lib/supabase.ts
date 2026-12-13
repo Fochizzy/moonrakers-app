@@ -132,6 +132,25 @@ export function readSupabaseEnv(
   return { url, publishableKey };
 }
 
+export const NETWORK_FAILURE_MESSAGE =
+  "Can't reach the Moonrakers server right now. Check your connection, then pull to refresh.";
+
+const NETWORK_FAILURE_PATTERNS = [
+  "Failed to fetch",
+  "Network request failed",
+  "NetworkError when attempting to fetch",
+  "Load failed",
+  "ERR_INTERNET_DISCONNECTED",
+];
+
+function isNetworkFailureMessage(message: string) {
+  return NETWORK_FAILURE_PATTERNS.some((pattern) => message.includes(pattern));
+}
+
+function looksLikeStackTrace(text: string) {
+  return /\n\s+at\s/.test(text) || /\bat .+:\d+:\d+\)?/.test(text);
+}
+
 export function formatSupabaseConfigError(error: unknown) {
   let message = "";
   const analyticsRpcNames = [
@@ -153,9 +172,20 @@ export function formatSupabaseConfigError(error: unknown) {
       typeof record.details === "string" ? record.details.trim() : "";
     const hint = typeof record.hint === "string" ? record.hint.trim() : "";
 
-    message = [objectMessage, details, hint].filter(Boolean).join(" ");
+    // supabase-js puts a JavaScript stack trace in `details` when the request
+    // never reached the server. A stack is for the console, not the screen.
+    const readableDetails = looksLikeStackTrace(details) ? "" : details;
+    message = [objectMessage, readableDetails, hint].filter(Boolean).join(" ");
   } else {
     message = String(error ?? "").trim();
+  }
+
+  if (isNetworkFailureMessage(message)) {
+    return NETWORK_FAILURE_MESSAGE;
+  }
+
+  if (looksLikeStackTrace(message)) {
+    message = message.split("\n")[0]?.trim() ?? "";
   }
 
   if (

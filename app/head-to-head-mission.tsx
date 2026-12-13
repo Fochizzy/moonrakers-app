@@ -22,16 +22,17 @@ import {
   sanitizeHeadToHeadSelection,
 } from "@/utils/headToHeadMission";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const UI = {
-  background: "#071016",
+  background: themePalette.void.muted,
   card: "rgba(9, 14, 24, 0.94)",
   border: "rgba(45, 212, 191, 0.28)",
   borderStrong: "rgba(45, 212, 191, 0.58)",
-  text: "#ffffff",
+  text: themePalette.white,
   textMuted: "rgba(255,255,255,0.68)",
-  accent: "#2dd4bf",
+  accent: themeColors.accent.signal,
   accentSoft: "rgba(45, 212, 191, 0.14)",
-  danger: "#ef4444",
+  danger: themeColors.accent.error,
 } as const;
 
 const EMPTY_CURRENT_STATE = {
@@ -307,8 +308,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: UI.text,
-    fontSize: 28,
-    fontWeight: "900",
+    fontSize: 32,
+    fontWeight: "800",
   },
   subtitle: {
     color: UI.textMuted,
@@ -361,7 +362,7 @@ const styles = StyleSheet.create({
   },
   playerOptionText: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   playerOptionTextDisabled: {
@@ -384,7 +385,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     color: UI.text,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
   },
   clearAction: {
@@ -398,8 +399,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   clearActionText: {
-    color: "#fecaca",
-    fontSize: 15,
+    color: themePalette.red[200],
+    fontSize: 16,
     fontWeight: "700",
   },
   primaryAction: {

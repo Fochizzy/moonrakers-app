@@ -1,4 +1,4 @@
-// turnTheme.ts
+import { MOONRAKERS_PALETTE, palette } from "@/theme/colors";
 
 import {
   PLAYER_COLOR_ACCENTS,
@@ -116,12 +116,12 @@ function buildPlayerColorSet(
 }
 
 export const PLAYER_COLORS: Record<PlayerColorName, PlayerColorSet> = Object.freeze({
-  green: buildPlayerColorSet('green', PLAYER_COLOR_ACCENTS.green),
-  purple: buildPlayerColorSet('purple', PLAYER_COLOR_ACCENTS.purple),
-  blue: buildPlayerColorSet('blue', PLAYER_COLOR_ACCENTS.blue),
-  orange: buildPlayerColorSet('orange', PLAYER_COLOR_ACCENTS.orange),
-  yellow: buildPlayerColorSet('yellow', PLAYER_COLOR_ACCENTS.yellow),
-  default: buildPlayerColorSet('default', '#94a3b8', '#081120'),
+  green: buildPlayerColorSet('green', PLAYER_COLOR_ACCENTS.green, palette.player.green.background),
+  purple: buildPlayerColorSet('purple', PLAYER_COLOR_ACCENTS.purple, palette.player.purple.background),
+  blue: buildPlayerColorSet('blue', PLAYER_COLOR_ACCENTS.blue, palette.player.blue.background),
+  orange: buildPlayerColorSet('orange', PLAYER_COLOR_ACCENTS.orange, palette.player.orange.background),
+  yellow: buildPlayerColorSet('yellow', PLAYER_COLOR_ACCENTS.yellow, palette.player.yellow.background),
+  default: buildPlayerColorSet('default', palette.slate[400], MOONRAKERS_PALETTE.background),
 });
 
 export function parsePlayerColor(color?: string | null): PlayerColorName {

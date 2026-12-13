@@ -2,6 +2,7 @@ import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
 import { getKnownPlayerAccent } from "@/utils/playerColor";
 import { STARTING_ELO } from "@/utils/ratingDisplay";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export const ELO_CHART_MODE_OPTIONS = [
   { key: "elo", label: "ELO" },
   { key: "eloDelta", label: "Delta" },
@@ -67,12 +68,12 @@ export type EloChartState = {
 };
 
 const FALLBACK_COLORS = [
-  "#A855F7",
-  "#3B82F6",
-  "#22C55E",
-  "#F97316",
-  "#14B8A6",
-  "#EF4444",
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
+  themeColors.accent.error,
 ];
 const DEFAULT_ELO = STARTING_ELO;
 const DEFAULT_K = 32;
@@ -113,7 +114,7 @@ function getEloValue(value: EloSnapshotValue): number {
 function getColorValue(color: unknown, index: number): string {
   const safe = String(color ?? "").trim();
   if (safe) return getKnownPlayerAccent(safe) ?? safe;
-  return FALLBACK_COLORS[index % FALLBACK_COLORS.length] ?? "#A855F7";
+  return FALLBACK_COLORS[index % FALLBACK_COLORS.length] ?? themeColors.accent.primary;
 }
 
 function average(values: number[]) {

@@ -25,6 +25,7 @@ import { COLORS } from "@/utils/colors";
 import { buildPlayerCardEloMap, resolvePlayerCardElo } from "@/utils/playerCardElo";
 import { toNumber } from "@/utils/numbers";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type PlayerLike = {
   id: string;
   name: string;
@@ -160,7 +161,7 @@ function derivePlayerCardStats(player: PlayerLike, games: unknown[]) {
         : "Rising fleet commander",
     subtitle:
       totalGames > 0
-        ? `${totalGames} games logged across saved and new results`
+        ? `${totalPrestige} total prestige`
         : "No logged games yet",
   };
 }
@@ -293,7 +294,7 @@ export default function PlayerCardsScreen() {
       <HeroCard
         eyebrow="Fleet Roster"
         title="Player Cards"
-        subtitle="Search players, switch the focused commander, and jump into a full profile from the same surface."
+        subtitle="Find a player to see their card, then open their full profile."
         size="compact"
         variant="stat"
         actions={
@@ -309,10 +310,6 @@ export default function PlayerCardsScreen() {
           <MetricPill
             label="Focused Rank"
             value={focusedPlayer?.rank ? `#${focusedPlayer.rank}` : "None"}
-          />
-          <MetricPill
-            label="Mode"
-            value={normalizedQuery ? "Searching" : "Roster"}
           />
         </View>
       </HeroCard>
@@ -387,7 +384,7 @@ export default function PlayerCardsScreen() {
 
       <SectionCard
         title="Current Card"
-        subtitle="The selected commander card uses the same fallback ELO source across player-card surfaces."
+        subtitle="The card for the player you picked above."
         actions={<DefinitionsJumpLink label="Definition" category="elo" />}
       >
         {focusedPlayer ? (
@@ -513,16 +510,16 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   currentPlayerEyebrow: {
-    color: "#93C5FD",
+    color: themeColors.text.label,
     fontSize: 11,
     fontWeight: "800",
     textTransform: "uppercase",
     letterSpacing: 0.4,
   },
   currentPlayerName: {
-    color: "#F8FBFF",
-    fontSize: 18,
-    fontWeight: "900",
+    color: themeColors.text.primary,
+    fontSize: 20,
+    fontWeight: "800",
   },
   currentPlayerBadge: {
     borderRadius: 999,
@@ -533,9 +530,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(147,197,253,0.26)",
   },
   currentPlayerBadgeText: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   searchHint: {
     color: COLORS.sub,
@@ -577,26 +574,26 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   searchResultName: {
-    color: "#E5EEF9",
+    color: themeColors.text.body,
     fontSize: 14,
-    fontWeight: "900",
+    fontWeight: "800",
   },
   searchResultNameActive: {
-    color: "#F8FBFF",
+    color: themeColors.text.primary,
   },
   searchResultMeta: {
-    color: "#9FB3D9",
-    fontSize: 11,
+    color: themePalette.slate[450],
+    fontSize: 12,
     fontWeight: "700",
   },
   searchResultAction: {
-    color: "#C7D6F3",
+    color: themePalette.slate[200],
     fontSize: 11,
-    fontWeight: "900",
+    fontWeight: "800",
     textTransform: "uppercase",
   },
   searchResultActionActive: {
-    color: "#BFDBFE",
+    color: themePalette.sky[200],
   },
   searchEmpty: {
     borderRadius: 14,
@@ -615,8 +612,8 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: COLORS.text,
-    fontSize: 15,
-    fontWeight: "900",
+    fontSize: 16,
+    fontWeight: "800",
   },
   emptyText: {
     color: COLORS.muted,

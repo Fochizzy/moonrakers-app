@@ -28,6 +28,7 @@ import { useAnalyticsRecovery } from "@/utils/useAnalyticsRecovery";
 import { getInitials, n, normalizeId, normalizeName, sortLabel } from "./homeUtils";
 import type { EnrichedPlayer, SortMetric } from "./homeTypes";
 
+import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 function LeaderboardSkeleton() {
   return (
     <>
@@ -63,6 +64,7 @@ export function HomeLeaderboardTab({
   const authProfile = useStore((state) => state.authProfile);
   const [sortBy, setSortBy] = useState<SortMetric>("elo");
   const [periodKey, setPeriodKey] = useState<string>(ALL_TIME_PERIOD_KEY);
+  const [focusedOption, setFocusedOption] = useState<string | null>(null);
   const leaderboardQuery = useLiveAnalyticsQuery({
     enabled: Boolean(profileId),
     queryKey: `home-leaderboard:${profileId || "anon"}:${sortBy}`,
@@ -178,7 +180,11 @@ export function HomeLeaderboardTab({
         contentContainerStyle={styles.inlineLeaderboardContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.toggleRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.toggleRow}
+        >
           {(
             ["elo", "wins", "games", "score", "prestige", "efficiency", "avgPrestige"] as SortMetric[]
           ).map((metric) => {
@@ -187,7 +193,15 @@ export function HomeLeaderboardTab({
               <Pressable
                 key={metric}
                 onPress={() => setSortBy(metric)}
-                style={({ pressed }) => [styles.toggle, pressed && styles.pressScaleSm]}
+                onFocus={() => setFocusedOption(`sort:${metric}`)}
+                onBlur={() => setFocusedOption(null)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.toggle,
+                  focusedOption === `sort:${metric}` && styles.toggleFocused,
+                  pressed && styles.pressScaleSm,
+                ]}
               >
                 <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
                   {sortLabel(metric)}
@@ -196,7 +210,7 @@ export function HomeLeaderboardTab({
               </Pressable>
             );
           })}
-        </View>
+        </ScrollView>
 
         <ScrollView
           horizontal
@@ -209,17 +223,20 @@ export function HomeLeaderboardTab({
               <Pressable
                 key={period.key}
                 onPress={() => setPeriodKey(period.key)}
-                accessibilityRole="button"
+                onFocus={() => setFocusedOption(`period:${period.key}`)}
+                onBlur={() => setFocusedOption(null)}
+                accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
-                  styles.periodChip,
-                  active && styles.periodChipActive,
+                  styles.toggle,
+                  focusedOption === `period:${period.key}` && styles.toggleFocused,
                   pressed && styles.pressScaleSm,
                 ]}
               >
-                <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>
+                <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
                   {period.label}
                 </Text>
+                <View style={[styles.toggleLine, active && styles.toggleLineActive]} />
               </Pressable>
             );
           })}
@@ -232,7 +249,7 @@ export function HomeLeaderboardTab({
           sourceKind={freshness.sourceKind}
           sourceLabel={freshness.sourceLabel}
           sourceCaption={freshness.sourceCaption(
-            "This leaderboard uses the same published ELO feed as the dedicated analytics surfaces.",
+            "Ranked by ELO rating. Everyone starts at 0.",
           )}
           messageTitle={emptyQuarter ? "No games this quarter yet" : leaderboardMessageTitle}
           messageBody={
@@ -258,38 +275,43 @@ export function HomeLeaderboardTab({
                   <PlayerCardIcon player={player} size={34} borderRadius={8} />
 
                   <View style={styles.lbPlayerInfo}>
-                    <Text style={styles.lbName}>{player.name}</Text>
-                    <DefinitionRichText
-                      text={`${player.wins} Wins | ${player.gamesPlayed} Games Played | Efficiency ${(player.efficiency * 100).toFixed(0)}%`}
-                      style={styles.lbSub}
-                    />
+                    <View style={styles.lbNameRow}>
+                      <Text style={index === 0 ? styles.metaRankTop : styles.metaRank}>
+                        #{index + 1}
+                      </Text>
+                      <Text style={styles.lbName} numberOfLines={1}>
+                        {player.name}
+                      </Text>
+                    </View>
+                    <Text style={styles.lbSub} numberOfLines={1}>
+                      {`${player.wins} wins · ${player.gamesPlayed} games · ${(player.efficiency * 100).toFixed(0)}% efficiency`}
+                    </Text>
                   </View>
 
                   <RankBadge rating={player.elo} size="sm" />
                 </View>
 
                 <View style={styles.metaRow}>
-                  <Text style={index === 0 ? styles.metaRankTop : styles.metaRank}>
-                    #{index + 1}
-                  </Text>
-                  {typeof player.peakElo === "number" ? (
-                    <DefinitionRichText
-                      text={`Peak ${formatElo(player.peakElo)}`}
-                      style={styles.metaElo}
-                    />
-                  ) : null}
-                  <DefinitionRichText
-                    text={`Score ${Math.round(player.score)}`}
-                    style={styles.metaScore}
-                  />
-                  <DefinitionRichText
-                    text={`Total Prestige ${Math.round(player.prestige)}`}
-                    style={styles.metaPrestige}
-                  />
-                  <DefinitionRichText
-                    text={`Prestige / Game ${player.avgPrestige.toFixed(1)}`}
-                    style={styles.metaAvg}
-                  />
+                  {[
+                    typeof player.peakElo === "number"
+                      ? { key: "peak", label: "Peak", value: formatElo(player.peakElo) }
+                      : null,
+                    { key: "score", label: "Score", value: String(Math.round(player.score)) },
+                    { key: "prestige", label: "Total Prestige", value: String(Math.round(player.prestige)) },
+                    { key: "avg", label: "Prestige / Game", value: player.avgPrestige.toFixed(1) },
+                  ]
+                    .filter((stat): stat is { key: string; label: string; value: string } => stat !== null)
+                    .map((stat) => (
+                      <View key={stat.key} style={styles.metaStat}>
+                        <DefinitionRichText
+                          text={stat.label}
+                          linkAppearance="quiet"
+                          numberOfLines={1}
+                          style={styles.metaLabel}
+                        />
+                        <Text style={styles.metaValue}>{stat.value}</Text>
+                      </View>
+                    ))}
                 </View>
               </Pressable>
             ))
@@ -312,48 +334,39 @@ const styles = StyleSheet.create({
   },
   periodRow: {
     flexDirection: "row",
-    gap: 8,
-    paddingVertical: 2,
-  },
-  periodChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  periodChipActive: {
-    borderColor: "rgba(99,102,241,0.6)",
-    backgroundColor: "rgba(99,102,241,0.18)",
-  },
-  periodChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#94A3B8",
-  },
-  periodChipTextActive: {
-    color: "#FFFFFF",
+    gap: 14,
+    paddingHorizontal: 4,
   },
   toggleRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
+    flexWrap: "nowrap",
+    paddingHorizontal: 4,
     alignItems: "flex-end",
     columnGap: 14,
     rowGap: 8,
     marginBottom: 2,
   },
   toggle: {
-    paddingBottom: 2,
+    minHeight: 44,
+    minWidth: 44,
+    maxWidth: 144,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  toggleFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   toggleText: {
-    color: "#94A3B8",
+    color: themeColors.text.secondary,
+    textAlign: "center",
     fontWeight: "800",
-    fontSize: 11,
+    fontSize: 12,
   },
   toggleTextActive: {
-    color: "#A855F7",
+    color: themeColors.accent.primary,
   },
   toggleLine: {
     marginTop: 4,
@@ -364,78 +377,86 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   toggleLineActive: {
-    backgroundColor: "#A855F7",
+    backgroundColor: themeColors.accent.primary,
   },
   lbCard: {
-    padding: 12,
+    padding: 14,
     borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "rgba(255,255,255,0.04)",
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.18)",
-    gap: 7,
+    borderColor: "rgba(255,255,255,0.08)",
+    gap: 12,
   },
   lbCardPressed: {
-    backgroundColor: "rgba(96,165,250,0.10)",
-    borderColor: "rgba(96,165,250,0.38)",
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderColor: "rgba(147,197,253,0.30)",
   },
   playerRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
   },
   lbPlayerInfo: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
+  },
+  lbNameRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
   },
   lbName: {
-    color: "#FFFFFF",
+    flexShrink: 1,
+    color: themePalette.white,
     fontSize: 16,
-    fontWeight: "900",
-    letterSpacing: 0.5,
+    lineHeight: 20,
+    fontWeight: "800",
   },
   lbSub: {
-    color: "#93C5FD",
-    fontSize: 11,
-    fontWeight: "700",
-    marginTop: 1,
+    color: themeColors.text.secondary,
+    fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
   },
   metaRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    alignItems: "center",
+    gap: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)",
+  },
+  metaStat: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  metaLabel: {
+    color: themeColors.text.muted,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  metaValue: {
+    color: themeColors.text.primary,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
   metaRank: {
-    color: "#E5E7EB",
-    fontSize: 10,
-    fontWeight: "900",
+    color: themeColors.text.secondary,
+    fontSize: 14,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   metaRankTop: {
-    color: "#5EEAD4",
-    textShadowColor: "#5EEAD4",
-    textShadowRadius: 6,
-    fontSize: 10,
-    fontWeight: "900",
-  },
-  metaElo: {
-    color: "#60A5FA",
-    fontSize: 10,
-    fontWeight: "900",
-  },
-  metaScore: {
-    color: "#FFFFFF",
-    fontSize: 10,
-    fontWeight: "900",
-  },
-  metaPrestige: {
-    color: "#C084FC",
-    fontSize: 10,
-    fontWeight: "900",
-  },
-  metaAvg: {
-    color: "#93C5FD",
-    fontSize: 10,
-    fontWeight: "900",
+    color: themeColors.accent.primary,
+    fontSize: 14,
+    fontWeight: "800",
+    fontVariant: ["tabular-nums"],
   },
   skeletonCard: {
     opacity: 0.55,

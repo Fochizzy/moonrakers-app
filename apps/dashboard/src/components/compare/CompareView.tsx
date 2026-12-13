@@ -177,7 +177,7 @@ export function CompareView({ controls, dataset, setup }: CompareViewProps) {
               value={formatDecimal(focusAverage, 1)}
             />
             <MetricCard
-              accent="var(--gold)"
+              accent="var(--signal)"
               detail={`Average ${metricLabel.toLowerCase()} per shared game.`}
               label={`${rivalName} average`}
               value={formatDecimal(rivalAverage, 1)}

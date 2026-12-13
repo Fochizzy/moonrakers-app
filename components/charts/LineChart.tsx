@@ -42,6 +42,7 @@ import {
   type LineMode,
 } from "@/components/charts/lineChartModel";
 
+import { palette as themePalette } from '@/theme/colors';
 export type { LineMode };
 
 type ChartDatum = {
@@ -443,11 +444,11 @@ function LineChart({
                       />
                       <Stop
                         offset="70%"
-                        stopColor={withChartAlpha("#FFFFFF", 0.015)}
+                        stopColor={withChartAlpha(themePalette.white, 0.015)}
                       />
                       <Stop
                         offset="100%"
-                        stopColor={withChartAlpha("#FFFFFF", 0)}
+                        stopColor={withChartAlpha(themePalette.white, 0)}
                       />
                     </LinearGradient>
 
@@ -492,7 +493,7 @@ function LineChart({
                           x2={chartWidth - PAD_R}
                           y2={y}
                           stroke={withChartAlpha(
-                            "#FFFFFF",
+                            themePalette.white,
                             index === tickValues.length - 1 ? 0.12 : 0.06
                           )}
                           strokeWidth={1}
@@ -501,8 +502,8 @@ function LineChart({
                         <SvgText
                           x={PAD_L - 8}
                           y={y + 4}
-                          fill={withChartAlpha("#FFFFFF", 0.46)}
-                          fontSize="10"
+                          fill={withChartAlpha(themePalette.white, 0.46)}
+                          fontSize="11"
                           fontWeight="700"
                           textAnchor="end"
                         >
@@ -540,8 +541,8 @@ function LineChart({
                         key={`label-${index}`}
                         x={getX(index, Math.max(data.length, 1), innerWidth)}
                         y={CHART_HEIGHT - 12}
-                        fill={withChartAlpha("#FFFFFF", active ? 0.8 : 0.42)}
-                        fontSize="10"
+                        fill={withChartAlpha(themePalette.white, active ? 0.8 : 0.42)}
+                        fontSize="11"
                         fontWeight={active ? "800" : "600"}
                         textAnchor="middle"
                       >
@@ -609,7 +610,7 @@ function LineChart({
                                 cy={point.y}
                                 r={selected ? (isFocused ? 5.2 : 4.4) : 2.8}
                                 fill={row.color}
-                                stroke={withChartAlpha("#FFFFFF", selected ? 0.95 : 0.45)}
+                                stroke={withChartAlpha(themePalette.white, selected ? 0.95 : 0.45)}
                                 strokeWidth={selected ? 1.5 : 0.9}
                                 opacity={selected ? 1 : isFocused ? 0.96 : 0.72}
                               />
@@ -764,14 +765,14 @@ const styles = StyleSheet.create({
 
   title: {
     color: CHART_COLORS.textStrong,
-    fontWeight: "900",
+    fontWeight: "800",
     fontSize: 16,
   },
 
   subtitle: {
     color: CHART_COLORS.sub,
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
 
   emptyCard: {
@@ -785,7 +786,7 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     color: CHART_COLORS.textStrong,
-    fontWeight: "900",
+    fontWeight: "800",
   },
 
   emptySubtitle: {
@@ -860,14 +861,14 @@ const styles = StyleSheet.create({
   },
 
   legendName: {
-    color: "#E5E7EB",
-    fontSize: 11,
+    color: themePalette.slate[100],
+    fontSize: 12,
     fontWeight: "800",
     flexShrink: 1,
   },
 
   legendValue: {
-    fontSize: 11,
-    fontWeight: "900",
+    fontSize: 12,
+    fontWeight: "800",
   },
 });
