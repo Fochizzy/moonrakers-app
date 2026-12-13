@@ -65,6 +65,7 @@ type ReportSectionIdentity = {
   label: string;
 };
 
+const RADAR_LABEL_GUTTER = 28;
 const GRID_RATIOS = [0.25, 0.5, 0.75, 1] as const;
 const COMPARISON_SERIES_PRESETS = [
   {
@@ -720,7 +721,12 @@ export default function RadarChart({
         </View>
 
         <View style={styles.chartShell}>
-          <Svg width={model.metrics.size} height={model.metrics.size}>
+          {/* Side gutters give the full trait names room outside the plot. */}
+          <Svg
+            width={model.metrics.size + RADAR_LABEL_GUTTER * 2}
+            height={model.metrics.size}
+            viewBox={`${-RADAR_LABEL_GUTTER} 0 ${model.metrics.size + RADAR_LABEL_GUTTER * 2} ${model.metrics.size}`}
+          >
             {GRID_RATIOS.map((ratio) => {
               const polygonPoints = buildGridPolygon(model.points, ratio, model.metrics.center);
               if (!polygonPoints) return null;
@@ -764,7 +770,7 @@ export default function RadarChart({
                           : "start"
                     }
                   >
-                    {point.shortLabel}
+                    {point.label}
                   </SvgText>
                 </React.Fragment>
               );
