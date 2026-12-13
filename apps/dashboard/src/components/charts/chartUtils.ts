@@ -1,4 +1,4 @@
-import { getPlayerBaseColor } from "../../../../../utils/colors";
+import { CHART_COLOR_ORDER, getPlayerBaseColor } from "../../../../../utils/colors";
 
 export function asRecord(value: unknown) {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -37,11 +37,7 @@ export function toNumber(value: unknown) {
 }
 
 export const PLAYER_FALLBACK_COLORS = [
-  "#3B82F6",
-  "#14B8A6",
-  "#A855F7",
-  "#F59E0B",
-  "#22C55E",
+  ...CHART_COLOR_ORDER.map((name) => getPlayerBaseColor(name)),
   "#EF4444",
 ];
 

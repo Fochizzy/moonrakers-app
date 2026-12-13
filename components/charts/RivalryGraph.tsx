@@ -149,15 +149,13 @@ function getPlayerColor(color?: string, index = 0): string {
   }
 
   const fallback = [
-    COLORS.accent,
-    COLORS.blue,
-    COLORS.green,
-    COLORS.blue,
-    COLORS.red,
-    themeColors.accent.signal,
-    "#E879F9",
-    "#F97316",
-  ];
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
+  themeColors.accent.error,
+];
 
   return fallback[index % fallback.length] ?? COLORS.accent;
 }

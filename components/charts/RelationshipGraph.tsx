@@ -121,12 +121,12 @@ const NODE_PLATE_STROKE = withChartAlpha(themeColors.text.primary, 0.14);
 const NODE_FILL_STROKE = withChartAlpha(themeColors.text.primary, 0.28);
 const NODE_LABEL_OUTLINE = withChartAlpha(COLORS.bg, 0.96);
 const FALLBACK_PLAYER_COLORS = [
-  themeColors.accent.primary,
-  themePalette.sky[500],
-  themeColors.accent.success,
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
   themeColors.accent.error,
-  themeColors.accent.signal,
-  "#F97316",
 ];
 const DUPLICATE_HUE_OFFSETS = [0, 28, -24, 54, -46, 76];
 const DUPLICATE_SATURATION_OFFSETS = [0, 0.06, 0.03, 0.08, 0.05, 0.1];

@@ -9,7 +9,7 @@ import {
 } from '@/utils/replayAssists';
 import ChartShell from './charts/ChartShell';
 
-import { colors as themeColors, palette as themePalette } from '@/theme/colors';
+import { alpha, colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ReplayPlayer = {
   id: string;
   name: string;
@@ -68,53 +68,35 @@ function getTotalPrestige(s?: SnapshotEntry) {
   return (s.directPrestige ?? 0) + (s.assistPrestigeReceived ?? 0);
 }
 
+const REPLAY_PLAYER_ALIASES: Record<string, keyof typeof themePalette.player> = {
+  green: 'green',
+  purple: 'purple',
+  violet: 'purple',
+  blue: 'blue',
+  orange: 'orange',
+  yellow: 'yellow',
+  gold: 'yellow',
+};
+
 function getPlayerTheme(color?: string): PlayerCardTheme {
-  switch ((color ?? '').trim().toLowerCase()) {
-    case 'green':
-      return {
-        accent: themeColors.accent.success,
-        tint: 'rgba(34, 197, 94, 0.12)',
-        border: 'rgba(34, 197, 94, 0.28)',
-        glow: 'rgba(34, 197, 94, 0.18)',
-      };
-    case 'purple':
-    case 'violet':
-      return {
-        accent: themeColors.accent.primary,
-        tint: 'rgba(168, 85, 247, 0.12)',
-        border: 'rgba(168, 85, 247, 0.28)',
-        glow: 'rgba(168, 85, 247, 0.18)',
-      };
-    case 'blue':
-      return {
-        accent: themePalette.sky[500],
-        tint: 'rgba(59, 130, 246, 0.12)',
-        border: 'rgba(59, 130, 246, 0.28)',
-        glow: 'rgba(59, 130, 246, 0.18)',
-      };
-    case 'orange':
-      return {
-        accent: '#f97316',
-        tint: 'rgba(249, 115, 22, 0.12)',
-        border: 'rgba(249, 115, 22, 0.28)',
-        glow: 'rgba(249, 115, 22, 0.18)',
-      };
-    case 'yellow':
-    case 'gold':
-      return {
-        accent: '#eab308',
-        tint: 'rgba(234, 179, 8, 0.12)',
-        border: 'rgba(234, 179, 8, 0.28)',
-        glow: 'rgba(234, 179, 8, 0.18)',
-      };
-    default:
-      return {
-        accent: themeColors.text.secondary,
-        tint: 'rgba(148, 163, 184, 0.12)',
-        border: 'rgba(148, 163, 184, 0.22)',
-        glow: 'rgba(148, 163, 184, 0.16)',
-      };
+  const key = REPLAY_PLAYER_ALIASES[(color ?? '').trim().toLowerCase()];
+
+  if (!key) {
+    return {
+      accent: themeColors.text.secondary,
+      tint: alpha(themePalette.slate[400], 0.12),
+      border: alpha(themePalette.slate[400], 0.22),
+      glow: alpha(themePalette.slate[400], 0.16),
+    };
   }
+
+  const accent = themePalette.player[key].accent;
+  return {
+    accent,
+    tint: alpha(accent, 0.12),
+    border: alpha(accent, 0.28),
+    glow: alpha(accent, 0.18),
+  };
 }
 
 function formatDelta(value: number) {

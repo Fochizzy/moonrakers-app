@@ -4,11 +4,11 @@ import { assignDistinctAccents, playerAccent } from "./playerColor";
 
 describe("playerAccent", () => {
   it("maps the color words the participant rows actually store to the app palette", () => {
-    expect(playerAccent("purple")).toBe("#A855F7");
-    expect(playerAccent("blue")).toBe("#3B82F6");
-    expect(playerAccent("green")).toBe("#22C55E");
-    expect(playerAccent("yellow")).toBe("#EAB308");
-    expect(playerAccent("orange")).toBe("#F97316");
+    expect(playerAccent("purple")).toBe("#D082D7");
+    expect(playerAccent("blue")).toBe("#40ACC9");
+    expect(playerAccent("green")).toBe("#96C260");
+    expect(playerAccent("yellow")).toBe("#ECC58A");
+    expect(playerAccent("orange")).toBe("#F28413");
   });
 
   it("never returns a bare CSS color word", () => {
@@ -30,9 +30,9 @@ describe("playerAccent", () => {
       { id: "c-jonah", color: "green" },
     ]);
 
-    expect(accents["a-cyrus"]).toBe("#3B82F6");
-    expect(accents["c-jonah"]).toBe("#22C55E");
-    expect(accents["b-glen"]).not.toBe("#3B82F6");
+    expect(accents["a-cyrus"]).toBe("#40ACC9");
+    expect(accents["c-jonah"]).toBe("#96C260");
+    expect(accents["b-glen"]).not.toBe("#40ACC9");
     expect(new Set(Object.values(accents)).size).toBe(3);
   });
 
@@ -62,7 +62,7 @@ describe("playerAccent", () => {
       { id: "p2", color: null },
     ]);
 
-    expect(accents.p1).toBe("#A855F7");
+    expect(accents.p1).toBe("#D082D7");
     expect(accents.p2).toMatch(/^#[0-9A-Fa-f]{6}$/);
     expect(accents.p2).not.toBe(accents.p1);
   });
@@ -71,6 +71,6 @@ describe("playerAccent", () => {
     expect(playerAccent(null)).toBe("var(--accent)");
     expect(playerAccent("", "var(--blue)")).toBe("var(--blue)");
     // An unrecognized word is still a stored color, so it takes the app default.
-    expect(playerAccent("chartreuse")).toBe("#3B82F6");
+    expect(playerAccent("chartreuse")).toBe("#40ACC9");
   });
 });

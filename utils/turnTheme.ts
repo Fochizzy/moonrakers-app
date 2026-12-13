@@ -1,5 +1,18 @@
 // turnTheme.ts
 
+import { palette as themePalette } from '@/theme/colors';
+
+const playerPalette = themePalette.player;
+
+function hexToRgbTuple(hex: string): readonly [number, number, number] {
+  const value = hex.replace('#', '');
+  return [
+    Number.parseInt(value.slice(0, 2), 16),
+    Number.parseInt(value.slice(2, 4), 16),
+    Number.parseInt(value.slice(4, 6), 16),
+  ];
+}
+
 export type PlayerColorName =
   | 'green'
   | 'purple'
@@ -54,33 +67,33 @@ const MUTED_TEXT_ALPHA = 0.78;
 const BASE_PLAYER_COLORS = {
   green: {
     key: 'green',
-    accent: '#96c260',
-    background: '#151b0d',
-    rgb: [150, 194, 96],
+    accent: playerPalette.green.accent,
+    background: playerPalette.green.background,
+    rgb: hexToRgbTuple(playerPalette.green.accent),
   },
   purple: {
     key: 'purple',
-    accent: '#d082d7',
-    background: '#1d121e',
-    rgb: [208, 130, 215],
+    accent: playerPalette.purple.accent,
+    background: playerPalette.purple.background,
+    rgb: hexToRgbTuple(playerPalette.purple.accent),
   },
   blue: {
     key: 'blue',
-    accent: '#40acc9',
-    background: '#09181c',
-    rgb: [64, 172, 201],
+    accent: playerPalette.blue.accent,
+    background: playerPalette.blue.background,
+    rgb: hexToRgbTuple(playerPalette.blue.accent),
   },
   orange: {
     key: 'orange',
-    accent: '#f28413',
-    background: '#221203',
-    rgb: [242, 132, 19],
+    accent: playerPalette.orange.accent,
+    background: playerPalette.orange.background,
+    rgb: hexToRgbTuple(playerPalette.orange.accent),
   },
   yellow: {
     key: 'yellow',
-    accent: '#ecc58a',
-    background: '#211c13',
-    rgb: [236, 197, 138],
+    accent: playerPalette.yellow.accent,
+    background: playerPalette.yellow.background,
+    rgb: hexToRgbTuple(playerPalette.yellow.accent),
   },
   default: {
     key: 'default',

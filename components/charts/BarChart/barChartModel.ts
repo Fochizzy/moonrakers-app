@@ -78,15 +78,13 @@ function normalizeColor(color?: string, index = 0): string {
   }
 
   const fallback = [
-    themeColors.accent.primary,
-    themePalette.sky[500],
-    themeColors.accent.success,
-    themePalette.sky[500],
-    themeColors.accent.error,
-    themeColors.accent.signal,
-    "#E879F9",
-    "#F97316",
-  ];
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
+  themeColors.accent.error,
+];
 
   return fallback[index % fallback.length] ?? themeColors.accent.primary;
 }

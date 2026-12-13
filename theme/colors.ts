@@ -84,6 +84,20 @@ export const palette = {
     500: '#EF4444',
   },
 
+  /**
+   * Player colors — the single source for every surface that paints a player
+   * (game screen, history rails, charts, cards, dashboard). Tuned to the
+   * physical game's pieces and kept apart from the violet/sky UI accents so a
+   * player never reads as a button.
+   */
+  player: {
+    green: { accent: '#96C260', background: '#151B0D', light: '#212F2D', border: '#455C3D', text: '#ECF4E2', subtext: '#C5DDA8' },
+    purple: { accent: '#D082D7', background: '#1D121E', light: '#2B2540', border: '#5E426F', text: '#F7E8F8', subtext: '#E5BAE9' },
+    blue: { accent: '#40ACC9', background: '#09181C', light: '#132B3E', border: '#215369', text: '#DDF0F5', subtext: '#96D1E1' },
+    orange: { accent: '#F28413', background: '#221203', light: '#302520', border: '#6C421C', text: '#FDE9D5', subtext: '#F8BB7D' },
+    yellow: { accent: '#ECC58A', background: '#211C13', light: '#2F2F33', border: '#695E4E', text: '#FCF5EA', subtext: '#F5DFBF' },
+  },
+
   metal: {
     bronze: '#C08457',
     silver: '#C0C7D1',

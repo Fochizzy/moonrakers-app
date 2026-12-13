@@ -67,11 +67,11 @@ export type EloChartState = {
 };
 
 const FALLBACK_COLORS = [
-  themeColors.accent.primary,
-  themePalette.sky[500],
-  themeColors.accent.success,
-  "#F97316",
-  themeColors.accent.signal,
+  themePalette.player.green.accent,
+  themePalette.player.purple.accent,
+  themePalette.player.blue.accent,
+  themePalette.player.orange.accent,
+  themePalette.player.yellow.accent,
   themeColors.accent.error,
 ];
 const DEFAULT_ELO = STARTING_ELO;

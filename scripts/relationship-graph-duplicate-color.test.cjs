@@ -116,7 +116,7 @@ const resolved = resolveDistinctGraphPlayers([
 ]);
 
 assert.equal(resolved.length, 3);
-assert.equal(resolved[0].color?.toLowerCase(), "#0ea5e9");
+assert.equal(resolved[0].color?.toLowerCase(), "#40acc9");
 assert.notEqual(
   resolved[1].color?.toLowerCase(),
   resolved[0].color?.toLowerCase(),
