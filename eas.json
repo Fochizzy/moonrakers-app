@@ -36,6 +36,12 @@
         "serviceAccountKeyPath": "./credentials/play-service-account.json"
       }
     },
+    "alpha": {
+      "android": {
+        "track": "alpha",
+        "serviceAccountKeyPath": "./credentials/play-service-account.json"
+      }
+    },
     "production": {
       "android": {
         "track": "production",
