@@ -1,3 +1,5 @@
+import { colors as themeColors, palette } from '@/theme/colors';
+
 export type PlayerColorName =
   | 'green'
   | 'purple'
@@ -105,49 +107,54 @@ export function getChartColor(index: number): string {
   return PLAYER_COLOR_MAP[key]?.base ?? PLAYER_COLOR_MAP.blue.base;
 }
 
+/** Legacy aliases. Prefer `colors` from '@/theme' in new code. */
 export const APP_COLORS = {
-  background: '#0B1020',
-  card: '#162033',
+  background: themeColors.background.primary,
+  card: palette.ink[750],
   cardBorder: '#253247',
   overlay: 'rgba(0,0,0,0.16)',
 
-  textPrimary: '#F8FAFC',
-  textSecondary: '#CBD5E1',
-  textMuted: '#94A3B8',
+  textPrimary: themeColors.text.primary,
+  textSecondary: palette.slate[300],
+  textMuted: themeColors.text.secondary,
 };
 
+/** Legacy aliases. Prefer `colors` from '@/theme' in new code. */
 export const COLORS = {
-  bg: "#081120",
-  bgDeep: "#040814",
+  bg: themeColors.background.primary,
+  bgDeep: themeColors.background.deep,
   card: "rgba(12,18,38,0.92)",
   cardAlt: "rgba(16,24,48,0.95)",
-  surface: "#0A1428",
-  surfaceAlt: "#0F172A",
+  surface: palette.ink[850],
+  surfaceAlt: palette.ink[800],
   surfaceGlass: "#0B1323",
-  text: "#E2E8F0",
-  textPrimary: "#F8FBFF",
-  textSecondary: "#C7D6F3",
+  text: themeColors.text.body,
+  textPrimary: themeColors.text.primary,
+  textSecondary: palette.slate[200],
   textMuted: "#8EA6C8",
-  sub: "#94A3B8",
-  muted: "#64748B",
-  accent: "#A855F7",
-  accentSoft: "rgba(168,85,247,0.18)",
-  purple: "#A855F7",
-  blue: "#3B82F6",
+  sub: themeColors.text.secondary,
+  muted: themeColors.text.muted,
+  accent: themeColors.accent.primary,
+  accentSoft: themeColors.accent.primarySoft,
+  purple: palette.violet[500],
+  blue: palette.sky[500],
   blueSoft: "rgba(59,130,246,0.18)",
-  blueGlow: "#60A5FA",
-  green: "#22C55E",
-  greenSoft: "rgba(34,197,94,0.16)",
-  success: "#22C55E",
-  red: "#EF4444",
-  redSoft: "rgba(239,68,68,0.16)",
-  danger: "#EF4444",
-  dangerSoft: "rgba(239,68,68,0.16)",
-  gold: "#2DD4BF",
-  cyan: "#67E8F9",
+  blueGlow: palette.sky[400],
+  green: palette.green[500],
+  greenSoft: themeColors.accent.successSoft,
+  success: themeColors.accent.success,
+  red: palette.red[500],
+  redSoft: themeColors.accent.errorSoft,
+  danger: themeColors.accent.error,
+  dangerSoft: themeColors.accent.errorSoft,
+  warning: themeColors.accent.warning,
+  warningSoft: themeColors.accent.warningSoft,
+  signal: themeColors.accent.signal,
+  signalSoft: themeColors.accent.signalSoft,
+  cyan: palette.cyan[300],
   border: "rgba(255,255,255,0.08)",
   borderSoft: "rgba(148,163,184,0.18)",
-  borderStrong: "rgba(139,92,246,0.36)",
+  borderStrong: themeColors.border.brand,
   whiteSoft: "rgba(255,255,255,0.06)",
   input: "rgba(255,255,255,0.045)",
 } as const;

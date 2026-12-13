@@ -457,7 +457,7 @@ export default function PlaystyleSection({
           label="Objective Prestige / Game"
           value={formatNumber(personalObjectives)}
           meta={`Global ${formatNumber(globalObjectives)}`}
-          accent={COLORS.gold}
+          accent={COLORS.signal}
         />
         <SummaryCard
           label="Assists Given / Game"
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 10,
     borderWidth: 1,
-    borderColor: "rgba(99, 102, 241, 0.18)",
+    borderColor: "rgba(168, 85, 247, 0.18)",
     gap: 10,
   },
   eyebrow: {

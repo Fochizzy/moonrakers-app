@@ -18,13 +18,15 @@ const COLORS = {
   blueSoft: "rgba(96,165,250,0.14)",
   green: "#22C55E",
   greenSoft: "rgba(34,197,94,0.14)",
-  gold: "#2DD4BF",
-  goldSoft: "rgba(45,212,191,0.14)",
+  signal: "#2DD4BF",
+  signalSoft: "rgba(45,212,191,0.14)",
+  warning: "#F59E0B",
+  warningSoft: "rgba(245,158,11,0.14)",
   red: "#F87171",
   redSoft: "rgba(248,113,113,0.14)",
 };
 
-type Tone = "accent" | "blue" | "green" | "gold" | "red" | "default";
+type Tone = "accent" | "blue" | "green" | "signal" | "warning" | "red" | "default";
 
 function getToneStyles(tone: Tone) {
   switch (tone) {
@@ -34,8 +36,10 @@ function getToneStyles(tone: Tone) {
       return { borderColor: `${COLORS.blue}55`, backgroundColor: COLORS.blueSoft, valueColor: COLORS.blue };
     case "green":
       return { borderColor: `${COLORS.green}55`, backgroundColor: COLORS.greenSoft, valueColor: COLORS.green };
-    case "gold":
-      return { borderColor: `${COLORS.gold}55`, backgroundColor: COLORS.goldSoft, valueColor: COLORS.gold };
+    case "signal":
+      return { borderColor: `${COLORS.signal}55`, backgroundColor: COLORS.signalSoft, valueColor: COLORS.signal };
+    case "warning":
+      return { borderColor: `${COLORS.warning}55`, backgroundColor: COLORS.warningSoft, valueColor: COLORS.warning };
     case "red":
       return { borderColor: `${COLORS.red}55`, backgroundColor: COLORS.redSoft, valueColor: COLORS.red };
     default:
@@ -211,7 +215,7 @@ export default function MoonrakersIntelSection({
           label="Objective Prestige / Game"
           value={profile.playstyle.objectivePointsPerGameLabel}
           sub="Bonus objective pace"
-          tone="gold"
+          tone="signal"
         />
         <MetricCard
           label="Base Turns / Game"
@@ -367,13 +371,13 @@ export default function MoonrakersIntelSection({
           label="Objective Prestige / Game"
           value={profile.objectiveProfile.objectivePointsPerGameLabel}
           sub="Average objective output"
-          tone="gold"
+          tone="signal"
         />
         <MetricCard
           label="Games With Objectives"
           value={profile.objectiveProfile.gamesWithObjectivesLabel}
           sub="Games scoring any objective prestige"
-          tone="gold"
+          tone="signal"
         />
         <MetricCard
           label="Win Rate With Objectives"
@@ -397,7 +401,7 @@ export default function MoonrakersIntelSection({
           label="High Objective Games"
           value={profile.objectiveProfile.highObjectiveGamesLabel}
           sub="Games with 2+ objective prestige"
-          tone="gold"
+          tone="signal"
         />
       </SectionBlock>
 
@@ -475,7 +479,7 @@ export default function MoonrakersIntelSection({
             label="Assist Gap to Leader"
             value={profile.assistContext.assistGapToLeaderLabel}
             sub={`Avg gap to current leader | ${profile.assistContext.timedAssistEventsLabel}`}
-            tone="gold"
+            tone="signal"
             onPress={() => openDefinition("assistGapToLeader")}
             ctaLabel="Definition"
           />

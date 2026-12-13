@@ -465,7 +465,7 @@ export default function StatsScreen() {
         variant: "secondary" as const,
         onPress: () => router.push(APP_ROUTES.playerDirectory),
       },
-      tone: "warning" as const,
+      tone: "info" as const,
     },
     "no-games": {
       title: "No tracked games yet",
@@ -477,7 +477,7 @@ export default function StatsScreen() {
       secondaryAction: null as
         | { label: string; variant?: "secondary"; onPress: () => void }
         | null,
-      tone: "warning" as const,
+      tone: "info" as const,
     },
     "player-empty": {
       title: "No player-specific detail yet",
@@ -498,7 +498,7 @@ export default function StatsScreen() {
         onPress: () => router.push(buildChartsRoute()),
         variant: "secondary" as const,
       },
-      tone: "warning" as const,
+      tone: "info" as const,
     },
   }), [filteredPlayerOptions, playerOptions, selectedPlayerId, router]);
 
@@ -642,7 +642,7 @@ export default function StatsScreen() {
               <StatPill
                 label="Abandonment rate"
                 value={`${toDisplayValue(contractEfficiency.abandonmentRate)}%`}
-                accent={COLORS.gold}
+                accent={COLORS.signal}
               />
             </View>
           </View>
@@ -1292,7 +1292,7 @@ const styles = StyleSheet.create({
   signalValue: {
     fontSize: 10,
     fontWeight: "900",
-    color: COLORS.gold,
+    color: COLORS.signal,
     letterSpacing: 0.25,
   },
   signalDetail: {
@@ -1484,7 +1484,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   playstyleSupportValue: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 14,
     fontWeight: "900",
     letterSpacing: 0.25,
@@ -1513,7 +1513,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
   },
   playstyleSupportSpotlightValue: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 12,
     fontWeight: "900",
   },

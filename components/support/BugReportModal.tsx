@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   eyebrow: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.4,

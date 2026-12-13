@@ -20,9 +20,9 @@ function resolveTone(tone: AnalyticsRecoveryTone) {
   switch (tone) {
     case "warning":
       return {
-        borderColor: "rgba(45, 212, 191, 0.30)",
-        backgroundColor: "rgba(4, 47, 46, 0.92)",
-        eyebrowColor: "#99F6E4",
+        borderColor: "rgba(245, 158, 11, 0.34)",
+        backgroundColor: "rgba(42, 28, 6, 0.92)",
+        eyebrowColor: "#FCD34D",
       };
     case "danger":
       return {

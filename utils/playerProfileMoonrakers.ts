@@ -88,7 +88,7 @@ export type MoonrakersAssistContextSummary = {
   assistPrestigeGainedLabel: string | null;
   assistPrestigePerAssistLabel: string | null;
   importHealthLabel: "Exact assist timing" | "Partial assist inference" | "No assist context";
-  importHealthTone: "green" | "gold" | "red";
+  importHealthTone: "green" | "warning" | "red";
   importHealthSubLabel: string;
   assistEventsLabel: string;
   timedAssistEventsLabel: string;
@@ -213,7 +213,7 @@ function getAssistImportHealthSummary({
   if (timedAssistCount > 0) {
     return {
       importHealthLabel: "Partial assist inference" as const,
-      importHealthTone: "gold" as const,
+      importHealthTone: "warning" as const,
       importHealthSubLabel: `${formatCountLabel(timedAssistCount, "timed assist")} plus ${formatCountLabel(
         Math.max(totalAssistCount - timedAssistCount, 0),
         "inferred assist",
@@ -223,7 +223,7 @@ function getAssistImportHealthSummary({
 
   return {
     importHealthLabel: "Partial assist inference" as const,
-    importHealthTone: "gold" as const,
+    importHealthTone: "warning" as const,
     importHealthSubLabel: `${formatCountLabel(totalAssistCount, "inferred assist")} reconstructed from saved totals.`,
   };
 }

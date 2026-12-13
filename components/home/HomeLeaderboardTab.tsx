@@ -317,8 +317,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   periodChipActive: {
-    borderColor: "rgba(99,102,241,0.6)",
-    backgroundColor: "rgba(99,102,241,0.18)",
+    borderColor: "rgba(168,85,247,0.6)",
+    backgroundColor: "rgba(168,85,247,0.18)",
   },
   periodChipText: {
     fontSize: 12,

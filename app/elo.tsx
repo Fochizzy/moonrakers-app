@@ -121,7 +121,7 @@ function toneStyles(
     case "danger":
       return { bg: COLORS.dangerSoft, value: COLORS.danger };
     case "amber":
-      return { bg: "rgba(45,212,191,0.16)", value: COLORS.gold };
+      return { bg: "rgba(45,212,191,0.16)", value: COLORS.signal };
     default:
       return { bg: COLORS.whiteSoft, value: COLORS.text };
   }

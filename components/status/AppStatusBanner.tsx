@@ -25,9 +25,9 @@ const TONE_STYLES = {
     eyebrowColor: "#86efac",
   },
   warning: {
-    borderColor: "rgba(45,212,191,0.35)",
-    backgroundColor: "rgba(8,56,52,0.92)",
-    eyebrowColor: "#99f6e4",
+    borderColor: "rgba(245,158,11,0.38)",
+    backgroundColor: "rgba(42,28,6,0.92)",
+    eyebrowColor: "#fcd34d",
   },
   danger: {
     borderColor: "rgba(248,113,113,0.35)",

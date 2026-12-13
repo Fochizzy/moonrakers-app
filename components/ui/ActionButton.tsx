@@ -62,9 +62,9 @@ function getTone(variant: ActionButtonVariant) {
     case "primary":
     default:
       return {
-        backgroundColor: "rgba(99,102,241,0.34)",
-        borderColor: "rgba(129,140,248,0.42)",
-        pressedBackgroundColor: "rgba(99,102,241,0.42)",
+        backgroundColor: "rgba(168,85,247,0.34)",
+        borderColor: "rgba(192,132,252,0.5)",
+        pressedBackgroundColor: "rgba(168,85,247,0.42)",
         titleColor: "#F8FBFF",
         subtitleColor: "rgba(232,240,255,0.86)",
       } satisfies ActionTone;

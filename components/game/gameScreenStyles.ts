@@ -201,7 +201,7 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: '#000000',
     borderWidth: 1.5,
-    borderColor: withAlpha(UI.gold, 0.52),
+    borderColor: withAlpha(UI.signal, 0.52),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -324,13 +324,13 @@ export const styles = StyleSheet.create({
     minHeight: 46,
     borderRadius: 8,
     borderWidth: 1.5,
-    borderColor: withAlpha(UI.gold, 0.72),
+    borderColor: withAlpha(UI.signal, 0.72),
     backgroundColor: '#000000',
     alignItems: 'center',
     justifyContent: 'center',
   },
   baseModeTextElite: {
-    color: UI.gold,
+    color: UI.signal,
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -650,14 +650,14 @@ noneChip: {
   },
   baseAction: {
     backgroundColor: '#0a0a0a',
-    borderColor: withAlpha(UI.gold, 0.36),
+    borderColor: withAlpha(UI.signal, 0.36),
   },
   baseActionActive: {
     backgroundColor: '#000000',
-    borderColor: withAlpha(UI.gold, 0.68),
+    borderColor: withAlpha(UI.signal, 0.68),
   },
   baseActionText: {
-    color: UI.gold,
+    color: UI.signal,
   },
   endTurnAction: {
     backgroundColor: withAlpha(UI.success, 0.08),

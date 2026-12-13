@@ -1303,7 +1303,7 @@ export default function Game() {
           styles.pageWash,
           {
             backgroundColor: stayAtBaseSelected
-              ? withAlpha(UI.gold, 0.025)
+              ? withAlpha(UI.signal, 0.025)
               : makePlayerWash(currentAccent, 0.05),
           },
         ]}
@@ -1322,7 +1322,7 @@ export default function Game() {
           style={[
             styles.heroCard,
             {
-              borderColor: editingRoundId ? withAlpha(UI.gold, 0.28) : withAlpha(currentAccent, 0.24),
+              borderColor: editingRoundId ? withAlpha(UI.signal, 0.28) : withAlpha(currentAccent, 0.24),
               backgroundColor: UI.panelElevated,
             },
           ]}

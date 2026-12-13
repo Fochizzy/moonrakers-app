@@ -1,63 +1,130 @@
-const palette = {
-  gray: {
-    950: '#0B0B0F',
-    900: '#111827',
-    800: '#1E293B',
+/**
+ * The single source of color for the mobile app.
+ *
+ * `palette` holds raw values; `colors` maps them to meaning. Screens should
+ * reach for `colors` (semantic) first and `palette` only for one-off chart or
+ * art needs. `utils/colors.ts` (COLORS, APP_COLORS) and the game screen's `UI`
+ * object are derived from here so legacy call sites stay in step.
+ *
+ * Brand: violet primary, sky-blue secondary — the same pair the marketing art
+ * and the web dashboard (`--accent`, `--blue`) use.
+ */
+export const palette = {
+  ink: {
+    950: '#040814',
+    900: '#081120',
+    850: '#0A1428',
+    800: '#0F172A',
+    750: '#162033',
+    700: '#1E293B',
+    600: '#243047',
+  },
+
+  slate: {
+    50: '#F8FBFF',
+    100: '#E2E8F0',
+    200: '#C7D6F3',
+    300: '#CBD5E1',
     400: '#94A3B8',
-    50: '#FFFFFF',
+    500: '#7D8CA3',
+    600: '#64748B',
   },
 
-  indigo: {
-    500: '#6366F1',
+  white: '#FFFFFF',
+  black: '#000000',
+
+  violet: {
+    200: '#D8B4FE',
+    300: '#C084FC',
+    500: '#A855F7',
+    600: '#9333EA',
   },
 
-  green: {
-    500: '#22C55E',
+  sky: {
+    200: '#BFDBFE',
+    300: '#93C5FD',
+    400: '#60A5FA',
+    500: '#3B82F6',
   },
 
-  yellow: {
+  teal: {
+    300: '#5EEAD4',
     400: '#2DD4BF',
   },
 
+  cyan: {
+    300: '#67E8F9',
+  },
+
+  green: {
+    400: '#4ADE80',
+    500: '#22C55E',
+  },
+
+  amber: {
+    300: '#FCD34D',
+    500: '#F59E0B',
+  },
+
   red: {
+    300: '#FCA5A5',
+    400: '#F87171',
     500: '#EF4444',
   },
 
-  rank: {
-    bronze: '#0F766E',
-    silver: '#C0C0C0',
-    gold: '#5EEAD4',
+  metal: {
+    bronze: '#C08457',
+    silver: '#C0C7D1',
+    gold: '#E6B84F',
     platinum: '#E5E4E2',
-    diamond: '#0DCAF0',
+    diamond: '#7DD3FC',
   },
 } as const;
 
+/** `#RRGGBB` + alpha → `rgba(...)`. For building translucent tokens. */
+export function alpha(hex: string, opacity: number): string {
+  const value = hex.replace('#', '');
+  const r = parseInt(value.slice(0, 2), 16);
+  const g = parseInt(value.slice(2, 4), 16);
+  const b = parseInt(value.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${opacity})`;
+}
+
 export const colors = {
   background: {
-    primary: palette.gray[950],
-    secondary: palette.gray[900],
-    tertiary: palette.gray[800],
+    primary: palette.ink[900],
+    deep: palette.ink[950],
+    secondary: palette.ink[800],
+    tertiary: palette.ink[700],
   },
 
   text: {
-    primary: palette.gray[50],
-    secondary: palette.gray[400],
-    muted: palette.gray[400],
-    brand: palette.indigo[500],
+    /** Headings, numbers, primary labels. */
+    primary: palette.slate[50],
+    /** Body copy. */
+    body: palette.slate[100],
+    /** Supporting copy, metadata. */
+    secondary: palette.slate[400],
+    /** Hints, placeholders, disabled — one step dimmer than secondary. */
+    muted: palette.slate[600],
+    /** Eyebrows and small labels on dark surfaces. */
+    label: palette.sky[300],
+    brand: palette.violet[500],
+    onBrand: palette.white,
   },
 
   border: {
     subtle: 'rgba(255,255,255,0.06)',
-    strong: 'rgba(255,255,255,0.12)',
     tile: 'rgba(255,255,255,0.08)',
-    brand: 'rgba(99,102,241,0.28)',
+    strong: 'rgba(255,255,255,0.12)',
     emphasis: 'rgba(255,255,255,0.18)',
+    brand: alpha(palette.violet[500], 0.36),
   },
 
   surface: {
-    card: palette.gray[800],
-    elevated: '#243047',
-    hero: '#162033',
+    card: palette.ink[700],
+    elevated: palette.ink[600],
+    hero: palette.ink[750],
     glass: 'rgba(30,41,59,0.86)',
     tile: 'rgba(255,255,255,0.05)',
     overlay: 'rgba(11,16,32,0.28)',
@@ -65,20 +132,31 @@ export const colors = {
   },
 
   accent: {
-    primary: palette.indigo[500],
+    /** Brand primary: main actions, selection, focus. */
+    primary: palette.violet[500],
+    primarySoft: alpha(palette.violet[500], 0.18),
+    /** Brand secondary: comparison, links, secondary actions. */
+    secondary: palette.sky[400],
+    secondarySoft: alpha(palette.sky[400], 0.18),
+    /** Neutral highlight for "special" states (stay at base, edits, top marks). */
+    signal: palette.teal[400],
+    signalSoft: alpha(palette.teal[400], 0.14),
     success: palette.green[500],
-    warning: palette.yellow[400],
+    successSoft: alpha(palette.green[500], 0.16),
+    warning: palette.amber[500],
+    warningSoft: alpha(palette.amber[500], 0.16),
     error: palette.red[500],
-    info: '#60A5FA',
+    errorSoft: alpha(palette.red[500], 0.16),
+    info: palette.sky[400],
   },
 
   interaction: {
     pressed: 'rgba(255,255,255,0.05)',
     hover: 'rgba(255,255,255,0.08)',
-    selected: 'rgba(99,102,241,0.18)',
+    selected: alpha(palette.violet[500], 0.18),
   },
 
-  rank: palette.rank,
+  rank: palette.metal,
 } as const;
 
 export type Colors = typeof colors;

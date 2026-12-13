@@ -92,7 +92,7 @@ const PRESET_CONFIGS: Record<ScreenBackgroundPreset, BackgroundPresetConfig> = {
   command: {
     base: "#061321",
     overlay: "rgba(6,19,33,0.74)",
-    glowA: "rgba(129,140,248,0.12)",
+    glowA: "rgba(192,132,252,0.12)",
     glowB: "rgba(96,165,250,0.08)",
     artSource: BACKGROUND_ALT,
     artVariant: "fill",

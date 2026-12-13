@@ -35,7 +35,7 @@ const ANALYTICS_CARD_TONES: Record<
   charts: {
     accent: "#A78BFA",
     border: "rgba(167,139,250,0.32)",
-    glow: "rgba(129,140,248,0.14)",
+    glow: "rgba(192,132,252,0.14)",
     fill: "rgba(28,26,58,0.9)",
     panel: "rgba(25,24,49,0.54)",
   },

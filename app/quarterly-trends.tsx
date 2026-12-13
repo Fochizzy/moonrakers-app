@@ -371,8 +371,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   chipActive: {
-    borderColor: "rgba(99,102,241,0.6)",
-    backgroundColor: "rgba(99,102,241,0.18)",
+    borderColor: "rgba(168,85,247,0.6)",
+    backgroundColor: "rgba(168,85,247,0.18)",
   },
   chipText: {
     fontSize: 12,
@@ -487,8 +487,8 @@ const styles = StyleSheet.create({
     borderColor: "transparent",
   },
   historyRowActive: {
-    borderColor: "rgba(99,102,241,0.45)",
-    backgroundColor: "rgba(99,102,241,0.08)",
+    borderColor: "rgba(168,85,247,0.45)",
+    backgroundColor: "rgba(168,85,247,0.08)",
   },
   historyTop: {
     flexDirection: "row",
@@ -515,14 +515,14 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: "rgba(99,102,241,0.35)",
+    backgroundColor: "rgba(168,85,247,0.35)",
   },
   barWins: {
     position: "absolute",
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: "#818CF8",
+    backgroundColor: "#C084FC",
   },
   historyMeta: {
     color: "rgba(226,232,240,0.62)",

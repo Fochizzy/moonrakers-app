@@ -51,7 +51,7 @@ const COLORS = {
   redSoft: "rgba(239,68,68,0.16)",
   border: "rgba(255,255,255,0.08)",
   whiteSoft: "rgba(255,255,255,0.06)",
-  gold: "#2DD4BF",
+  signal: "#2DD4BF",
 };
 
 function withAlpha(hex: string, alphaHex: string) {
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   statusLeader: {
-    color: COLORS.gold,
+    color: COLORS.signal,
     fontSize: 10,
     fontWeight: "800",
   },

@@ -162,7 +162,7 @@ function PreviewElo({
       <Path d={buildPath(leadSeries)} stroke={stroke} strokeWidth={2.4} fill="none" />
       <Path
         d={buildPath(chaseSeries)}
-        stroke={withChartAlpha(CHART_COLORS.warning, 0.86)}
+        stroke={withChartAlpha(CHART_COLORS.signal, 0.86)}
         strokeWidth={2}
         fill="none"
       />
@@ -402,7 +402,7 @@ function PreviewComposition({
     { width: width * 0.28, fill: withChartAlpha(stroke, 0.84) },
     { width: width * 0.18, fill: withChartAlpha(CHART_COLORS.blue, 0.84) },
     { width: width * 0.22, fill: withChartAlpha(CHART_COLORS.green, 0.84) },
-    { width: width * 0.14, fill: withChartAlpha(CHART_COLORS.warning, 0.84) },
+    { width: width * 0.14, fill: withChartAlpha(CHART_COLORS.signal, 0.84) },
   ];
   let offset = 10;
 

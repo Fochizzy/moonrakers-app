@@ -17,7 +17,7 @@ assert.match(
 
 assert.match(
   source,
-  /styles\.directPrestigeFrame,[\s\S]*backgroundColor:\s*stayAtBaseSelected\s*\?\s*withAlpha\(UI\.gold,\s*0\.05\)\s*:\s*headToHeadMissionActive\s*\?\s*withAlpha\(UI\.silver,\s*0\.12\)\s*:\s*withAlpha\(currentAccent,\s*0\.09\),[\s\S]*borderColor:\s*stayAtBaseSelected\s*\?\s*withAlpha\(UI\.gold,\s*0\.44\)\s*:\s*headToHeadMissionActive\s*\?\s*withAlpha\(UI\.silver,\s*0\.5\)\s*:\s*withAlpha\(currentAccent,\s*0\.38\),[\s\S]*stayAtBaseSelected\s*\?\s*glowStyle\(withAlpha\(UI\.gold,\s*0\.92\),\s*0\.12,\s*6,\s*4\)\s*:\s*headToHeadMissionActive\s*\?\s*glowStyle\(withAlpha\(UI\.silver,\s*0\.88\),\s*0\.16,\s*8,\s*5\)\s*:\s*glowStyle\(withAlpha\(currentAccent,\s*0\.95\),\s*0\.1,\s*6,\s*4\)/s,
+  /styles\.directPrestigeFrame,[\s\S]*backgroundColor:\s*stayAtBaseSelected\s*\?\s*withAlpha\(UI\.signal,\s*0\.05\)\s*:\s*headToHeadMissionActive\s*\?\s*withAlpha\(UI\.silver,\s*0\.12\)\s*:\s*withAlpha\(currentAccent,\s*0\.09\),[\s\S]*borderColor:\s*stayAtBaseSelected\s*\?\s*withAlpha\(UI\.signal,\s*0\.44\)\s*:\s*headToHeadMissionActive\s*\?\s*withAlpha\(UI\.silver,\s*0\.5\)\s*:\s*withAlpha\(currentAccent,\s*0\.38\),[\s\S]*stayAtBaseSelected\s*\?\s*glowStyle\(withAlpha\(UI\.signal,\s*0\.92\),\s*0\.12,\s*6,\s*4\)\s*:\s*headToHeadMissionActive\s*\?\s*glowStyle\(withAlpha\(UI\.silver,\s*0\.88\),\s*0\.16,\s*8,\s*5\)\s*:\s*glowStyle\(withAlpha\(currentAccent,\s*0\.95\),\s*0\.1,\s*6,\s*4\)/s,
   "expected the inner Direct Prestige frame to fill the section with the same silver head-to-head treatment",
 );
 
