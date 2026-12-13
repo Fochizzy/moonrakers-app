@@ -648,7 +648,7 @@ export function PlayerCard({
 
               <Text
                 style={[styles.subtitle, { color: palette.muted }]}
-                numberOfLines={1}
+                numberOfLines={2}
               >
                 {subtitle}
               </Text>
@@ -663,7 +663,7 @@ export function PlayerCard({
                 ]}
               >
                 <View style={[styles.featuredDot, { backgroundColor: accent }]} />
-                <Text style={styles.featuredStatText} numberOfLines={1}>
+                <Text style={styles.featuredStatText} numberOfLines={2}>
                   {featuredStats}
                 </Text>
               </View>

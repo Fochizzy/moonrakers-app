@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
   cardHorizontalGraphic: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "flex-start",
     gap: 18,
   },
   iconFrame: {
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   contentHorizontalGraphic: {
     flex: 1,
     width: "auto",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "center",
   },
   contentHorizontalGraphicLarge: {
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   copyHorizontalGraphic: {
     flex: 1,
     width: "100%",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "center",
   },
   copyHorizontalGraphicLarge: {
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   titleHorizontalGraphic: {
-    textAlign: "center",
+    textAlign: "left",
   },
   titleLarge: {
     fontSize: 20,
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   descriptionHorizontalGraphic: {
-    textAlign: "center",
+    textAlign: "left",
   },
   descriptionLarge: {
     fontSize: 16,

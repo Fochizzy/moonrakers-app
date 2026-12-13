@@ -9,12 +9,15 @@ import {
 } from "react-native";
 import { useTheme } from "@/theme";
 import DefinitionRichText from "@/components/ui/DefinitionRichText";
+import Text from "@/components/ui/Text";
 
 type SectionCardProps = {
   actions?: React.ReactNode;
   children?: React.ReactNode;
   eyebrow?: string;
   icon?: ImageSourcePropType;
+  /** Render the title as plain text instead of linking definition terms. */
+  plainTitle?: boolean;
   style?: StyleProp<ViewStyle>;
   subtitle?: string;
   title?: string;
@@ -25,6 +28,7 @@ export default function SectionCard({
   children,
   eyebrow,
   icon,
+  plainTitle = false,
   style,
   subtitle,
   title,
@@ -64,7 +68,9 @@ export default function SectionCard({
                 {eyebrow ? (
                   <DefinitionRichText text={eyebrow} variant="eyebrow" />
                 ) : null}
-                {title ? (
+                {title && plainTitle ? (
+                  <Text variant="sectionTitle">{title}</Text>
+                ) : title ? (
                   <DefinitionRichText text={title} variant="sectionTitle" />
                 ) : null}
                 {subtitle ? (

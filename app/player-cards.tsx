@@ -160,7 +160,7 @@ function derivePlayerCardStats(player: PlayerLike, games: unknown[]) {
         : "Rising fleet commander",
     subtitle:
       totalGames > 0
-        ? `${totalGames} games logged across saved and new results`
+        ? `${totalGames} games logged`
         : "No logged games yet",
   };
 }

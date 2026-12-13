@@ -264,7 +264,7 @@ export default function DefinitionsScreen() {
               )
             }
           >
-            <SectionCard title={group.title} subtitle={group.subtitle}>
+            <SectionCard plainTitle title={group.title} subtitle={group.subtitle}>
               <View
                 style={styles.definitionList}
                 onLayout={(event) =>
