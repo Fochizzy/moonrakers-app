@@ -72,6 +72,16 @@ function getTone(variant: ActionButtonVariant) {
   }
 }
 
+// Disabled buttons drop their variant color entirely, so a button that
+// cannot be pressed never looks like a dimmed version of one that can.
+const DISABLED_TONE: ActionTone = {
+  backgroundColor: "rgba(255,255,255,0.035)",
+  borderColor: "rgba(148,163,184,0.16)",
+  pressedBackgroundColor: "rgba(255,255,255,0.035)",
+  titleColor: themeColors.text.secondary,
+  subtitleColor: themeColors.text.muted,
+};
+
 export default function ActionButton({
   accessibilityHint,
   accessibilityLabel,
@@ -84,7 +94,7 @@ export default function ActionButton({
   variant = "primary",
 }: ActionButtonProps) {
   const theme = useTheme();
-  const tone = getTone(variant);
+  const tone = disabled ? DISABLED_TONE : getTone(variant);
 
   return (
     <Pressable
@@ -104,7 +114,6 @@ export default function ActionButton({
             ? tone.pressedBackgroundColor
             : tone.backgroundColor,
           borderColor: tone.borderColor,
-          opacity: disabled ? 0.55 : 1,
         },
         style,
       ]}

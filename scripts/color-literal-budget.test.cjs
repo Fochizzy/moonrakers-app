@@ -8,7 +8,7 @@ const path = require("node:path");
 const projectRoot = path.resolve(__dirname, "..");
 const allowlist = require(path.join(projectRoot, "theme", "colorLiteralAllowlist.cjs"));
 
-const BUDGET = 192;
+const BUDGET = 191;
 const MAX_FILES = 62;
 const HEX = /["'`]#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})["'`]/g;
 
