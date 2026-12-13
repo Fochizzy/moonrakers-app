@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 
-import { navigatorLock, processLock } from "@supabase/supabase-js";
+import { processLock } from "@supabase/supabase-js";
 
 import { createSupabaseClient } from "../lib/supabase.ts";
 
-// Which auth lock the client gets. In a browser it must be supabase-js's own
-// navigator.locks default, shared by every tab, so two open tabs cannot race
-// to spend one refresh token; elsewhere it stays processLock.
+// Which auth lock the client gets. In a browser it must be no lock at all:
+// supabase-js 2.107+ then coordinates refreshes across tabs itself (lockless
+// path with a commit guard), so two open tabs cannot race to spend one refresh
+// token. Elsewhere it stays processLock.
 
 type AuthInternals = {
   lock: unknown;
@@ -54,7 +55,7 @@ try {
   });
   const browserAuth = await authOf("https://browser.supabase.co");
   assert.notEqual(browserAuth.lock, processLock, "a browser must not use processLock");
-  assert.equal(browserAuth.lock, navigatorLock, "a browser uses the cross-tab navigator.locks lock");
+  assert.equal(browserAuth.lock, null, "a browser leaves the lock unset and gets supabase-js's lockless cross-tab coordination");
 } finally {
   delete globals.window;
   delete globals.document;

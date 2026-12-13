@@ -35,10 +35,13 @@ function isBrowserRuntime() {
   return typeof window !== "undefined" && typeof document !== "undefined";
 }
 
-// Left unset, supabase-js uses a navigator.locks lock in a browser that every
-// tab shares, so two open tabs cannot both spend the same refresh token (the
-// loser would be signed out). processLock only serializes one JS runtime,
-// which is all React Native, Node and a browser without Web Locks have.
+// Left unset in a browser, supabase-js (2.107+) coordinates refreshes without a
+// lock: one refresh at a time per tab, and a commit guard that drops a rotated
+// session if another tab replaced it first, so two open tabs cannot both spend
+// the same refresh token. Passing a lock opts back into the deprecated mutex
+// path (see @supabase/auth-js migrations/lockless-coordination.md).
+// processLock is kept where there is no Web Locks API: React Native, Node and
+// older browsers, which this code has always given it.
 function usesBrowserAuthLock() {
   return (
     isBrowserRuntime() &&

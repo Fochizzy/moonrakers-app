@@ -1,5 +1,5 @@
 import { getKnownPlayerAccent } from './playerColor.ts';
-import { MOONRAKERS_PALETTE } from '../theme/moonrakersPalette.ts';
+import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
 
 const NAMED_COLOR_MAP: Record<string, string> = {
   red: '#ef4444',

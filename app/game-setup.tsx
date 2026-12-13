@@ -404,7 +404,7 @@ export default function GameSetup() {
 
   const handleTargetChange = useCallback((next: number) => {
     targetTouchedRef.current = true;
-    void Haptics.selectionAsync().catch(() => undefined);
+    selectionFeedback();
     setTargetPrestige(next);
   }, []);
 

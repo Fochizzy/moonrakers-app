@@ -14,6 +14,7 @@ import {
   type QuarterlyTrendsScreenPayload,
 } from "@/lib/cloud/analytics/getQuarterlyTrendsScreen";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { useAuthSession } from "@/store/useStore";
 import { buildHomeRoute } from "@/utils/appRoutes";
 import { toNumber } from "@/utils/numbers";
@@ -348,9 +349,7 @@ export default function QuarterlyTrendsScreen() {
         <ActionButton
           title="Back"
           variant="ghost"
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace(buildHomeRoute("hubs"))
-          }
+          onPress={() => goBackOrReplace(router, buildHomeRoute("hubs"))}
         />
       </View>
     </PageShell>

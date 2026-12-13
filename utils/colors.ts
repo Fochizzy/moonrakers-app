@@ -4,7 +4,7 @@ import {
   type PlayerColorName,
 } from './playerColor.ts';
 import { darken, lighten } from './turnTheme.ts';
-import { MOONRAKERS_PALETTE } from '../theme/moonrakersPalette.ts';
+import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
 
 export type { PlayerColorName } from './playerColor.ts';
 
