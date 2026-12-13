@@ -22,8 +22,8 @@ assert.match(
 
 assert.match(
   source,
-  /<HistoryTab[\s\S]*label="Newest"[\s\S]*<HistoryTab[\s\S]*label="Oldest"[\s\S]*<HistoryTab[\s\S]*label="Winner"[\s\S]*<HistoryTab[\s\S]*label="Most Rounds"/,
-  "expected the history sort rail to use underline HistoryTab controls for Newest, Oldest, Winner, and Most Rounds"
+  /<HistoryTab[\s\S]*label="Newest"[\s\S]*<HistoryTab[\s\S]*label="Oldest"[\s\S]*<HistoryTab[\s\S]*label="Winner"[\s\S]*<HistoryTab[\s\S]*label="Longest"/,
+  "expected the history sort rail to use underline HistoryTab controls for Newest, Oldest, Winner, and Longest (most rounds)"
 );
 
 assert.doesNotMatch(

@@ -442,7 +442,7 @@ function ChartCard({
             >
               {chart.title}
             </Text>
-            <Text style={styles.chartCardHook} numberOfLines={2}>
+            <Text style={styles.chartCardHook} numberOfLines={3}>
               {chart.hook}
             </Text>
           </View>

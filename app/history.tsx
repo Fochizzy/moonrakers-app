@@ -762,7 +762,7 @@ export default function HistoryScreen() {
             onPress={() => setHistorySort('winner')}
           />
           <HistoryTab
-            label="Most Rounds"
+            label="Longest"
             active={historySort === 'rounds'}
             onPress={() => setHistorySort('rounds')}
           />
@@ -836,7 +836,7 @@ export default function HistoryScreen() {
                           <View style={styles.gameInfoWrap}>
                             <Text style={styles.leaderboardName}>{winnerName}</Text>
                             <Text style={styles.leaderboardMeta}>
-                              {rounds} round{rounds === 1 ? '' : 's'}
+                              Won · {rounds} round{rounds === 1 ? '' : 's'}
                               {game.groupName ? `   ${game.groupName}` : ''}
                             </Text>
                             <Text style={styles.gameDateText}>{formatDate(game.createdAt)}</Text>
@@ -848,7 +848,7 @@ export default function HistoryScreen() {
                             ) : null}
                             {roundDetailUnavailable ? (
                               <Text style={styles.importedGameNote}>
-                                Imported game — no round-by-round detail
+                                Imported · no round-by-round detail
                               </Text>
                             ) : null}
                           </View>
@@ -1187,7 +1187,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   importedGameNote: {
-    color: '#FDE68A',
+    // Informational, not a warning: most of the archive predates round logs.
+    color: themeColors.text.subtle,
     fontSize: 12,
     fontWeight: '700',
     marginTop: 3,

@@ -43,7 +43,7 @@ export default function ChartSetupHeroBar({
         <View style={styles.copy}>
           <Text style={styles.eyebrow}>Charts</Text>
           <Text style={styles.title}>{title}</Text>
-          <Text style={styles.takeaway} numberOfLines={1}>
+          <Text style={styles.takeaway} numberOfLines={2}>
             {takeaway}
           </Text>
         </View>
