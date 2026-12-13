@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import {
   Alert,
   Animated,
   Easing,
+  LayoutAnimation,
   Platform,
   Pressable,
   ScrollView,
@@ -134,6 +136,13 @@ export default function HomeScreen() {
   });
   const [tab, setTab] = useState<Tab>(normalizeHomeTab(params.initialTab));
   const [bugReportOpen, setBugReportOpen] = useState(false);
+  // The report control rests as a small icon so it doesn't compete with the
+  // page; tapping it reveals the full button, which opens the form.
+  const [bugReportExpanded, setBugReportExpanded] = useState(false);
+  const toggleBugReport = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setBugReportExpanded((value) => !value);
+  };
   const [creditsOpen, setCreditsOpen] = useState(false);
   const [playerSearch, setPlayerSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -1283,13 +1292,45 @@ export default function HomeScreen() {
         {/* Sits under every tab: a bug is worth reporting from wherever the
             player noticed it, not only from one screen. */}
         <View style={styles.bugReportFooter}>
-          <ActionButton
-            title="Report a bug"
-            subtitle="Tell Izzy what went wrong"
-            variant="ghost"
-            onPress={() => setBugReportOpen(true)}
-            accessibilityHint="Opens a form to describe a problem with the app"
-          />
+          {bugReportExpanded ? (
+            <View style={styles.bugReportExpandedRow}>
+              <ActionButton
+                title="Report a bug"
+                subtitle="Tell Izzy what went wrong"
+                variant="ghost"
+                onPress={() => setBugReportOpen(true)}
+                accessibilityHint="Opens a form to describe a problem with the app"
+                style={styles.bugReportExpandedButton}
+              />
+              <Pressable
+                accessibilityLabel="Hide bug report"
+                accessibilityRole="button"
+                hitSlop={6}
+                onPress={toggleBugReport}
+                style={({ pressed }) => [
+                  styles.bugReportIconButton,
+                  pressed && styles.bugReportIconButtonPressed,
+                ]}
+              >
+                <Ionicons name="close" size={18} color={themeColors.text.secondary} />
+              </Pressable>
+            </View>
+          ) : (
+            <Pressable
+              accessibilityHint="Shows the Report a bug button"
+              accessibilityLabel="Report a bug"
+              accessibilityRole="button"
+              hitSlop={6}
+              onPress={toggleBugReport}
+              style={({ pressed }) => [
+                styles.bugReportIconButton,
+                styles.bugReportIconCollapsed,
+                pressed && styles.bugReportIconButtonPressed,
+              ]}
+            >
+              <Ionicons name="bug-outline" size={18} color={themeColors.text.secondary} />
+            </Pressable>
+          )}
 
           {/* Deliberately the smallest thing on the page: the credit belongs
               here, but not at the size of a control. The tap opens the same
@@ -1560,6 +1601,30 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingHorizontal: 2,
     gap: 6,
+  },
+  bugReportExpandedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  bugReportExpandedButton: {
+    flex: 1,
+  },
+  bugReportIconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: themeColors.border.strong,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bugReportIconCollapsed: {
+    alignSelf: "center",
+  },
+  bugReportIconButtonPressed: {
+    opacity: 0.7,
   },
   creditsLink: {
     alignSelf: "center",
