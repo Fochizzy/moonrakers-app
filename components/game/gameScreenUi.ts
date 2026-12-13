@@ -1,4 +1,5 @@
 import type { CurrentTurnStats } from '@/engine/gameEngine';
+import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
 import { COLORS } from '@/utils/colors';
 import { toNumber } from '@/utils/numbers';
 import { isPlayableTurnMetaType } from '@/utils/headToHeadMission';
@@ -49,12 +50,12 @@ export const initialCurrentState: CurrentTurnStats = {
 };
 
 export const UI = {
-  black: themePalette.void.base,
-  panelBlack: themePalette.void.panel,
-  panelElevated: themePalette.void.elevated,
-  card: themePalette.void.card,
-  cardSoft: themePalette.void.soft,
-  cardMuted: themePalette.void.muted,
+  black: MOONRAKERS_PALETTE.deep,
+  panelBlack: MOONRAKERS_PALETTE.background,
+  panelElevated: MOONRAKERS_PALETTE.raised,
+  card: MOONRAKERS_PALETTE.surface,
+  cardSoft: MOONRAKERS_PALETTE.background,
+  cardMuted: MOONRAKERS_PALETTE.background,
   line: COLORS.border,
   lineStrong: 'rgba(255,255,255,0.14)',
   text: themePalette.white,

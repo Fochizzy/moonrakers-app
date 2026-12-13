@@ -22,63 +22,43 @@ function run(name, fn) {
   }
 }
 
-run("HubTileCard large mode stays readable on fit-screen hubs", () => {
+run("HubTileCard balances large artwork and readable horizontal copy", () => {
   const source = read("components/ui/HubTileCard.tsx");
 
   expectMatch(
     source,
-    /resolvedLayout === "graphic-horizontal" && isLarge\s*\?\s*styles\.contentHorizontalGraphicLarge/,
-    "large horizontal content override"
+    /isHorizontal && styles\.contentHorizontalGraphic/,
+    "horizontal content can shrink beside the artwork"
   );
   expectMatch(
     source,
-    /resolvedLayout === "graphic-horizontal" && isLarge\s*\?\s*styles\.copyHorizontalGraphicLarge/,
-    "large horizontal copy override"
+    /contentHorizontalGraphic:\s*\{[^}]*minWidth:\s*0,/,
+    "horizontal content can wrap to available width"
   );
   expectMatch(
     source,
-    /resolvedLayout === "graphic-horizontal" && isLarge\s*\?\s*styles\.titleHorizontalGraphicLarge/,
-    "large horizontal title override"
+    /isHorizontal && styles\.textLeft/,
+    "horizontal titles align beside the artwork"
   );
   expectMatch(
     source,
-    /resolvedLayout === "graphic-horizontal" && isLarge\s*\?\s*styles\.descriptionHorizontalGraphicLarge/,
-    "large horizontal description override"
+    /\(isTextOnly \|\| isHorizontal\) && styles\.textLeft/,
+    "horizontal descriptions align with the title"
   );
   expectMatch(
     source,
-    /iconFrameLarge:\s*{[\s\S]*?width:\s*110,[\s\S]*?height:\s*110,/,
-    "reduced large square art frame"
+    /textLeft:\s*\{[^}]*textAlign:\s*"left",/,
+    "left-aligned copy"
   );
   expectMatch(
     source,
-    /iconLarge:\s*{[\s\S]*?width:\s*78,[\s\S]*?height:\s*78,/,
-    "reduced large square art size"
+    /compact\s*\?\s*\(isHorizontal \? 54 : 58\)/,
+    "short viewports use the compact artwork face"
   );
   expectMatch(
     source,
-    /iconFrameHorizontalGraphicLarge:\s*{[\s\S]*?width:\s*92,[\s\S]*?height:\s*92,/,
-    "balanced large horizontal art frame"
-  );
-  expectMatch(
-    source,
-    /iconHorizontalGraphicLarge:\s*{[\s\S]*?width:\s*68,[\s\S]*?height:\s*68,/,
-    "balanced large horizontal art size"
-  );
-  expectMatch(
-    source,
-    /contentHorizontalGraphicLarge:\s*{[\s\S]*?alignItems:\s*"flex-start",/,
-    "large horizontal content left alignment"
-  );
-  expectMatch(
-    source,
-    /titleHorizontalGraphicLarge:\s*{[\s\S]*?textAlign:\s*"left",/,
-    "large horizontal title left alignment"
-  );
-  expectMatch(
-    source,
-    /descriptionHorizontalGraphicLarge:\s*{[\s\S]*?textAlign:\s*"left",/,
-    "large horizontal description left alignment"
+    /compact && styles\.cardCompact/,
+    "short viewports reduce tile padding along with artwork size"
   );
 });
 

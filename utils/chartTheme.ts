@@ -1,20 +1,21 @@
-import { palette as themePalette } from '@/theme/colors';
+import { getKnownPlayerAccent } from './playerColor.ts';
+import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
 
 const NAMED_COLOR_MAP: Record<string, string> = {
   red: '#ef4444',
-  blue: themePalette.player.blue.accent,
-  green: themePalette.player.green.accent,
-  yellow: themePalette.player.yellow.accent,
-  purple: themePalette.player.purple.accent,
-  orange: themePalette.player.orange.accent,
+  blue: '#3b82f6',
+  green: '#22c55e',
+  yellow: '#eab308',
+  purple: '#a855f7',
+  orange: '#f97316',
   pink: '#ec4899',
-  cyan: themePalette.player.blue.accent,
+  cyan: '#06b6d4',
   teal: '#14b8a6',
-  indigo: themePalette.player.purple.accent,
-  violet: themePalette.player.purple.accent,
-  lime: themePalette.player.green.accent,
+  indigo: '#6366f1',
+  violet: '#8b5cf6',
+  lime: '#84cc16',
   emerald: '#10b981',
-  sky: themePalette.player.blue.accent,
+  sky: '#0ea5e9',
   slate: '#64748b',
   gray: '#6b7280',
   grey: '#6b7280',
@@ -23,20 +24,20 @@ const NAMED_COLOR_MAP: Record<string, string> = {
 };
 
 export const chartColors = {
-  bg: '#08111f',
-  panelBg: 'rgba(15, 23, 42, 0.9)',
-  panelBgStrong: 'rgba(10, 16, 35, 0.94)',
-  surfaceBg: 'rgba(15, 23, 42, 0.9)',
+  bg: MOONRAKERS_PALETTE.background,
+  panelBg: MOONRAKERS_PALETTE.surface,
+  panelBgStrong: MOONRAKERS_PALETTE.deep,
+  surfaceBg: MOONRAKERS_PALETTE.surface,
   track: 'rgba(255,255,255,0.08)',
   grid: 'rgba(255,255,255,0.10)',
   border: 'rgba(255,255,255,0.12)',
   borderStrong: 'rgba(255,255,255,0.18)',
-  borderBright: 'rgba(125, 235, 255, 0.40)',
-  text: '#ffffff',
-  textStrong: '#F8FBFF',
-  subtext: '#cbd5e1',
-  muted: '#94a3b8',
-  primary: '#8b5cf6',
+  borderBright: `${MOONRAKERS_PALETTE.accent}66`,
+  text: MOONRAKERS_PALETTE.text,
+  textStrong: MOONRAKERS_PALETTE.text,
+  subtext: MOONRAKERS_PALETTE.secondaryText,
+  muted: MOONRAKERS_PALETTE.mutedText,
+  primary: MOONRAKERS_PALETTE.accent,
   purple: '#8b5cf6',
   cyan: '#06b6d4',
   green: '#22c55e',
@@ -86,7 +87,7 @@ export function normalizeColor(input?: string | null): string {
 }
 
 export function getPlayerColor(color?: string | null): string {
-  return normalizeColor(color);
+  return getKnownPlayerAccent(color) ?? normalizeColor(color);
 }
 
 export function withAlpha(color: string | undefined | null, alpha: number): string {

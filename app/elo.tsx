@@ -15,6 +15,7 @@ import {
   usePlayers,
 } from "@/store/useStore";
 import AnalyticsStateSection from "@/components/analytics/AnalyticsStateSection";
+import PlayerCardIcon from "@/components/player/PlayerCardIcon";
 import ActionButton from "@/components/ui/ActionButton";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
 import DefinitionTermText from "@/components/ui/DefinitionTermText";
@@ -51,6 +52,7 @@ import {
   formatPercentFromDecimal,
 } from "@/utils/formatters";
 import { toNumber } from "@/utils/numbers";
+import { resolveCurrentPortraitAppearance } from "@/utils/playerPortraitCatalog";
 import { normalizeId } from "@/utils/strings";
 import { resolvePreferredChartPlayerId } from "@/utils/charts";
 import {
@@ -62,7 +64,7 @@ import {
 } from "@/utils/ratingDisplay";
 
 type EloMetricTab = VisibleEloMetricTab;
-type StorePlayer = { id: string; name?: string; color?: string };
+type StorePlayer = { id: string; name?: string; color?: string; assignedCardArtIndex?: number | null };
 
 const DEFAULT_ELO = STARTING_ELO;
 
@@ -106,6 +108,13 @@ function asRecord(value: unknown): UnknownRecord {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as UnknownRecord)
     : {};
+}
+
+function readPortraitAppearance(record: UnknownRecord) {
+  return {
+    color: typeof record.color === "string" ? record.color.trim() : undefined,
+    assignedCardArtIndex: typeof record.assignedCardArtIndex === "number" ? record.assignedCardArtIndex : null,
+  };
 }
 
 function toneStyles(
@@ -180,7 +189,7 @@ export default function EloScreen() {
           name:
             String(entry.name ?? entry.label ?? entry.displayName ?? "")
               .trim() || "Unknown",
-          color: String(entry.color ?? "").trim() || undefined,
+          ...readPortraitAppearance(entry),
         };
       })
       .filter((player) => Boolean(player.id));
@@ -195,7 +204,7 @@ export default function EloScreen() {
           name:
             String(player.name ?? player.label ?? player.displayName ?? "")
               .trim() || "Unknown",
-          color: String(player.color ?? "").trim() || undefined,
+          ...readPortraitAppearance(player),
         };
       })
       .filter((player) => Boolean(player.id));
@@ -215,6 +224,7 @@ export default function EloScreen() {
           name:
             String(row.name ?? row.label ?? row.displayName ?? "").trim() ||
             "Unknown",
+          ...readPortraitAppearance(row),
           currentElo: eloOr(row.currentElo, DEFAULT_ELO),
           peakElo: eloOr(row.peakElo, eloOr(row.currentElo, DEFAULT_ELO)),
           confidence: toNumber(row.confidence),
@@ -257,6 +267,10 @@ export default function EloScreen() {
 
     return Array.from(mergedPlayers.values());
   }, [rawPlayerOptions, storePlayerOptions]);
+  const savedPortraits = useMemo(
+    () => new Map(storePlayerOptions.map((player) => [player.id, player])),
+    [storePlayerOptions],
+  );
   const sortedPlayers = useMemo<StorePlayer[]>(() => {
     const leaderboardRankByPlayerId = new Map(
       rawLeaderboardRows.map((row, index) => [
@@ -575,6 +589,7 @@ export default function EloScreen() {
         rank: 0,
         playerId,
         name: serverRow?.name ?? player.name ?? "Unknown",
+        ...resolveCurrentPortraitAppearance(player, serverRow),
         currentElo: serverRow?.currentElo ?? DEFAULT_ELO,
         peakElo: serverRow?.peakElo ?? serverRow?.currentElo ?? DEFAULT_ELO,
         confidence: serverRow?.confidence ?? 0,
@@ -607,6 +622,7 @@ export default function EloScreen() {
           rank: toNumber(row.rank) || index + 1,
           playerId,
           name: String(row.name ?? "").trim() || "Unknown",
+          ...readPortraitAppearance(row),
           currentElo: eloOr(row.currentElo, DEFAULT_ELO),
           peakElo: eloOr(row.peakElo, eloOr(row.currentElo, DEFAULT_ELO)),
           confidence: toNumber(row.confidence),
@@ -1078,8 +1094,24 @@ export default function EloScreen() {
                       </Text>
                     </View>
 
-                    <View>
-                      <Text style={styles.leaderboardName}>{row.name}</Text>
+                    <PlayerCardIcon
+                      player={{
+                        id: row.playerId,
+                        name: row.name,
+                        ...resolveCurrentPortraitAppearance(
+                          resolveCurrentPortraitAppearance(row, savedPortraits.get(row.playerId)),
+                          authProfile && row.playerId === profileId
+                            ? { color: authProfile.favorite_color, assignedCardArtIndex: authProfile.assigned_card_art_index }
+                            : null,
+                        ),
+                      }}
+                      size={28}
+                      height={34}
+                      borderRadius={7}
+                      showInitialBadge={false}
+                    />
+                    <View style={styles.leaderboardIdentity}>
+                      <Text numberOfLines={2} style={styles.leaderboardName}>{row.name}</Text>
                       <Text style={styles.leaderboardMeta}>
                         Peak {formatElo(row.peakElo)}   Conf{" "}
                         {formatPercentFromDecimal(row.confidence)}
@@ -1348,6 +1380,10 @@ const styles = StyleSheet.create({
   },
   leaderboardRight: {
     alignItems: "flex-end",
+  },
+  leaderboardIdentity: {
+    flex: 1,
+    minWidth: 0,
   },
   rankBadge: {
     width: 28,

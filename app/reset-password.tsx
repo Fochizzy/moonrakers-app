@@ -232,7 +232,7 @@ export default function ResetPasswordScreen() {
                 }
                 icon={
                   checkingSession || submitting ? (
-                    <ActivityIndicator color={theme.colors.text.primary} size="small" />
+                    <ActivityIndicator color={theme.colors.text.onAccent} size="small" />
                   ) : undefined
                 }
               />

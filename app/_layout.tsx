@@ -18,6 +18,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import MissingPasscodePrompt from "@/components/auth/MissingPasscodePrompt";
 import RootErrorBoundary from "@/components/status/RootErrorBoundary";
 import Text from "@/components/ui/Text";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { installErrorReporting } from "@/lib/telemetry/errorReporting";
 import {
   hasAuthCallbackPayload,
@@ -33,7 +34,6 @@ import { ThemeProvider, useTheme } from "@/theme";
 import { APP_ROUTES } from "@/utils/appRoutes";
 import { mergeRegisteredProfilesIntoPlayers } from "@/utils/registeredProfilePlayer";
 
-import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 const STAR_POSITIONS = [
@@ -107,8 +107,8 @@ function AppBackground() {
     <>
       <View style={styles.baseBg} pointerEvents="none" />
       <StarField />
-      <View style={styles.nebulaPurple} pointerEvents="none" />
-      <View style={styles.nebulaBlue} pointerEvents="none" />
+      <View style={styles.nebulaAlloy} pointerEvents="none" />
+      <View style={styles.nebulaAccent} pointerEvents="none" />
       <View style={styles.topGlow} pointerEvents="none" />
       <View style={styles.sideGlow} pointerEvents="none" />
       <View style={styles.bottomGlow} pointerEvents="none" />
@@ -131,7 +131,7 @@ function LoadingOverlay({
   return (
     <View style={styles.overlayBackdrop}>
       <View style={styles.overlayCard}>
-        <ActivityIndicator color={themeColors.accent.secondary} size="large" />
+        <ActivityIndicator color={MOONRAKERS_PALETTE.accent} size="large" />
         <Text style={styles.overlayTitle}>Loading account</Text>
         <Text style={styles.overlayMessage}>{message}</Text>
         {showAction ? (
@@ -363,7 +363,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: themePalette.void.base,
+    backgroundColor: MOONRAKERS_PALETTE.deep,
   },
   appShell: {
     flex: 1,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   },
   baseBg: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: themePalette.void.base,
+    backgroundColor: MOONRAKERS_PALETTE.deep,
   },
   starField: {
     ...StyleSheet.absoluteFill,
@@ -380,26 +380,26 @@ const styles = StyleSheet.create({
   },
   star: {
     position: "absolute",
-    backgroundColor: themePalette.white,
+    backgroundColor: MOONRAKERS_PALETTE.text,
   },
-  nebulaPurple: {
+  nebulaAlloy: {
     position: "absolute",
     top: SCREEN_HEIGHT * 0.12,
     left: SCREEN_WIDTH * 0.08,
     width: 280,
     height: 280,
     borderRadius: 180,
-    backgroundColor: "rgba(168, 85, 247, 0.13)",
+    backgroundColor: `${MOONRAKERS_PALETTE.alloy}14`,
     transform: [{ scaleX: 1.08 }, { rotate: "8deg" }],
   },
-  nebulaBlue: {
+  nebulaAccent: {
     position: "absolute",
     top: SCREEN_HEIGHT * 0.48,
     right: -40,
     width: 240,
     height: 240,
     borderRadius: 160,
-    backgroundColor: "rgba(0, 191, 255, 0.10)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}1A`,
     transform: [{ scaleX: 1.18 }, { rotate: "-12deg" }],
   },
   topGlow: {
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     right: -60,
     height: 320,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 191, 255, 0.18)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}2E`,
     transform: [{ scaleX: 1.3 }, { rotate: "2deg" }],
   },
   sideGlow: {
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 999,
-    backgroundColor: "rgba(168, 85, 247, 0.22)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}20`,
   },
   bottomGlow: {
     position: "absolute",
@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
     right: -40,
     height: 280,
     borderRadius: 999,
-    backgroundColor: "rgba(168, 85, 247, 0.16)",
+    backgroundColor: `${MOONRAKERS_PALETTE.alloy}14`,
   },
   orbitRing: {
     position: "absolute",
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
     height: 500,
     borderRadius: 250,
     borderWidth: 1,
-    borderColor: "rgba(0,191,255,0.16)",
+    borderColor: `${MOONRAKERS_PALETTE.accent}29`,
     top: SCREEN_HEIGHT * 0.2,
     left: -150,
     transform: [{ rotate: "25deg" }],
@@ -447,7 +447,7 @@ const styles = StyleSheet.create({
     height: 340,
     borderRadius: 170,
     borderWidth: 1,
-    borderColor: "rgba(192,132,252,0.14)",
+    borderColor: `${MOONRAKERS_PALETTE.alloy}24`,
     bottom: SCREEN_HEIGHT * 0.08,
     right: -90,
     transform: [{ rotate: "-18deg" }],
@@ -461,28 +461,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
-    backgroundColor: "rgba(2, 4, 12, 0.72)",
+    backgroundColor: `${MOONRAKERS_PALETTE.deep}B8`,
   },
   overlayCard: {
     width: "100%",
     maxWidth: 360,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.28)",
-    backgroundColor: "rgba(6,10,22,0.96)",
+    borderColor: `${MOONRAKERS_PALETTE.accent}47`,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
     paddingHorizontal: 22,
     paddingVertical: 24,
     alignItems: "center",
     gap: 12,
   },
   overlayTitle: {
-    color: themePalette.white,
+    color: MOONRAKERS_PALETTE.text,
     fontSize: 20,
     fontWeight: "800",
     textAlign: "center",
   },
   overlayMessage: {
-    color: themePalette.slate[100],
+    color: MOONRAKERS_PALETTE.secondaryText,
     fontSize: 16,
     lineHeight: 22,
     textAlign: "center",
@@ -494,12 +494,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(168,85,247,0.28)",
+    backgroundColor: MOONRAKERS_PALETTE.accent,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.34)",
+    borderColor: MOONRAKERS_PALETTE.accent,
   },
   overlayButtonText: {
-    color: themeColors.text.primary,
+    color: MOONRAKERS_PALETTE.onAccent,
     fontSize: 16,
     fontWeight: "800",
   },

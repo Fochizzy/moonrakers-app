@@ -169,19 +169,13 @@ export default function DirectPrestigeSection({
                 accessibilityState={{ selected: successSelected }}
                 style={[
                   styles.contractButton,
-                  successSelected
-                    ? styles.contractButtonExpanded
-                    : failureSelected
-                    ? styles.contractButtonMinimized
-                    : styles.contractButtonExpanded,
                   {
                     borderColor: successSelected ? withAlpha(UI.success, 0.46) : UI.lineStrong,
                     backgroundColor: successSelected ? withAlpha(UI.success, 0.08) : UI.cardMuted,
                   },
                 ]}
               >
-                <Text style={[styles.contractIcon, { color: UI.success }]}>✓</Text>
-                {!failureSelected ? <Text style={styles.contractLabel}>Contract Succeeded</Text> : null}
+                <Text style={styles.contractLabel}>Contract Succeeded</Text>
               </ScaleButton>
 
               <ScaleButton
@@ -190,19 +184,13 @@ export default function DirectPrestigeSection({
                 accessibilityState={{ selected: failureSelected }}
                 style={[
                   styles.contractButton,
-                  failureSelected
-                    ? styles.contractButtonExpanded
-                    : successSelected
-                    ? styles.contractButtonMinimized
-                    : styles.contractButtonExpanded,
                   {
                     borderColor: failureSelected ? withAlpha(UI.failure, 0.46) : UI.lineStrong,
                     backgroundColor: failureSelected ? withAlpha(UI.failure, 0.08) : UI.cardMuted,
                   },
                 ]}
               >
-                <Text style={[styles.contractIcon, { color: UI.failure }]}>✕</Text>
-                {!successSelected ? <Text style={styles.contractLabel}>Contract Failed</Text> : null}
+                <Text style={styles.contractLabel}>Contract Failed</Text>
               </ScaleButton>
             </View>
 

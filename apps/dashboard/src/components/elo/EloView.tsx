@@ -1,5 +1,6 @@
 import type { EloScreenPayload } from "@moonrakers/analytics-contract";
 
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -228,7 +229,17 @@ export function EloView({ payload }: { payload: EloScreenPayload }) {
                 {payload.leaderboardRows.map((row) => (
                   <tr key={row.playerId}>
                     <td className="is-muted">{row.rank}</td>
-                    <td className="col-text is-strong">{row.name}</td>
+                    <td className="col-text is-strong">
+                      <span className="player-name-row">
+                        <PlayerAvatar size={30} player={{
+                          id: row.playerId,
+                          name: row.name,
+                          color: row.color,
+                          assignedCardArtIndex: row.assignedCardArtIndex,
+                        }} />
+                        <span>{row.name}</span>
+                      </span>
+                    </td>
                     <td>{formatRating(row.currentElo)}</td>
                     <td className="is-muted">{formatRating(row.peakElo)}</td>
                     <td>{formatRecord(row.wins, row.losses)}</td>

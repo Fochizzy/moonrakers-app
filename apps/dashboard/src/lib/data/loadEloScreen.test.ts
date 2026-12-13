@@ -44,6 +44,27 @@ describe("loadEloScreen", () => {
     getEloScreenMock.mockResolvedValue({ leaderboardRows: [] });
   });
 
+  it("uses the saved portrait on both the all-time and quarterly leaderboard", async () => {
+    const row = { playerId: "player-id", color: "orange", assignedCardArtIndex: 25, currentElo: 120 };
+    getEloScreenMock.mockResolvedValue({
+      leaderboardRows: [row],
+      quarterlyLeaderboards: [{ key: "2026-Q4", rows: [row] }],
+    });
+    const fetchPortraits = vi.fn().mockResolvedValue({
+      data: [{ id: "player-id", favorite_color: "blue", assigned_card_art_index: 0 }],
+    });
+    requireDashboardAccessMock.mockResolvedValue({
+      supabase: { from: () => ({ select: () => ({ in: fetchPortraits }) }) },
+      userId: "viewer-profile-id",
+    });
+
+    const payload = await loadEloScreen();
+    const expected = { ...row, color: "blue", assignedCardArtIndex: 0 };
+    expect(payload.leaderboardRows).toEqual([expected]);
+    expect(payload.quarterlyLeaderboards?.[0].rows).toEqual([expected]);
+    expect(fetchPortraits).toHaveBeenCalledWith("id", ["player-id"]);
+  });
+
   it("always reads as the authenticated profile and passes the focus separately", async () => {
     await loadEloScreen({
       focusPlayerId: "focused-player-id",

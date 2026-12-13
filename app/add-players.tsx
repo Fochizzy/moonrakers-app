@@ -922,7 +922,7 @@ export default function AddPlayersScreen() {
     <PageShell preset="quiet" density="compact" scroll={false}>
       <HeroCard
         eyebrow="Players & Groups"
-        title="Roster Command"
+        title="Account & Groups"
         subtitle="Customize your player card and save tables for game setup."
         size="compact"
         variant="stat"

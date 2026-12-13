@@ -113,10 +113,11 @@ const resolved = resolveDistinctGraphPlayers([
   { id: "glen", name: "GregMTG", color: "sky" },
   { id: "cyrus", name: "Cyrus", color: "sky" },
   { id: "fochiz", name: "Fochiz", color: "#A855F7" },
+  { id: "custom", name: "Custom", color: "#b71a87" },
 ]);
 
-assert.equal(resolved.length, 3);
-assert.equal(resolved[0].color?.toLowerCase(), "#40acc9");
+assert.equal(resolved.length, 4);
+assert.equal(resolved[0].color?.toLowerCase(), "#00c5ff");
 assert.notEqual(
   resolved[1].color?.toLowerCase(),
   resolved[0].color?.toLowerCase(),
@@ -124,8 +125,9 @@ assert.notEqual(
 );
 assert.equal(
   resolved[2].color?.toLowerCase(),
-  "#a855f7",
-  "expected unique player colors to stay unchanged",
+  "#d283c4",
+  "expected the legacy purple color to resolve to its crew accent",
 );
+assert.equal(resolved[3].color?.toLowerCase(), "#b71a87");
 
 console.log("relationship-graph-duplicate-color.test.cjs passed");

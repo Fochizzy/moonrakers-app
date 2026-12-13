@@ -21,6 +21,7 @@ import {
   type GameEndReason,
 } from "@/engine/concessions";
 import { COLORS } from "@/utils/colors";
+import { getKnownPlayerAccent } from "@/utils/playerColor";
 import { formatDate } from "@/utils/formatters";
 import { buildGameTrendsRoute } from "@/utils/appRoutes";
 import {
@@ -129,11 +130,10 @@ function getPlayerColor(
   allPlayers: Player[],
 ): string {
   if (!playerId) return COLORS.accent;
-  const fromGame = gamePlayers?.find((player) => player.id === playerId)?.color;
-  if (fromGame) return fromGame;
-  const fromStore = allPlayers.find((player) => player.id === playerId)?.color;
-  if (fromStore) return fromStore;
-  return COLORS.accent;
+  const storedColor =
+    gamePlayers?.find((player) => player.id === playerId)?.color?.trim() ||
+    allPlayers.find((player) => player.id === playerId)?.color?.trim();
+  return getKnownPlayerAccent(storedColor) ?? (storedColor || COLORS.accent);
 }
 
 function buildReplayRows(game?: StoredGame) {

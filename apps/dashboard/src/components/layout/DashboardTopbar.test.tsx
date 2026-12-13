@@ -24,6 +24,38 @@ vi.mock("@/app/auth/actions", () => ({
 }));
 
 describe("DashboardTopbar", () => {
+  it.each(["blue", "#3b82f6"])("renders the assigned photo and accent for %s", (favoriteColor) => {
+    const { container } = render(
+      <DashboardTopbar
+        assignedCardArtIndex={0}
+        favoriteColor={favoriteColor}
+        playerOptions={[]}
+        profileName="Iris"
+        signedInPlayerId="iris"
+      />,
+    );
+
+    const avatar = container.querySelector<HTMLElement>(".topbar__identity .player-avatar");
+    expect(avatar?.style.borderColor).toBe("rgb(0, 197, 255)");
+    expect(avatar?.querySelector("img")?.src).toContain("ada-massa");
+  });
+
+  it("uses initials and a stored custom accent when no photo matches", () => {
+    const { container } = render(
+      <DashboardTopbar
+        favoriteColor="#abcdef"
+        playerOptions={[]}
+        profileName="Iris"
+        signedInPlayerId="iris"
+      />,
+    );
+
+    const avatar = container.querySelector<HTMLElement>(".topbar__identity .player-avatar");
+    expect(avatar?.style.borderColor).toBe("rgb(171, 205, 239)");
+    expect(avatar?.querySelector("img")).toBeNull();
+    expect(avatar).toHaveTextContent("IR");
+  });
+
   it("keeps a newly selected focus player visible while the chart route changes", async () => {
     const user = userEvent.setup();
     pushMock.mockReset();

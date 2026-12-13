@@ -150,19 +150,19 @@ assert.match(
 
 assert.match(
   analyticsSource,
-  /Open roster[\s\S]*Profiles/s,
+  /PROFILE_MANAGEMENT_CARD\.title[\s\S]*Player Directory/s,
   "expected the analytics hub recovery actions to cover the no-players state",
 );
 
 assert.match(
   analyticsSource,
-  /Open roster[\s\S]*APP_ROUTES\.roster/s,
+  /PROFILE_MANAGEMENT_CARD\.title[\s\S]*APP_ROUTES\.roster/s,
   "expected the analytics hub no-players primary action to open the roster route",
 );
 
 assert.match(
   analyticsSource,
-  /Profiles[\s\S]*APP_ROUTES\.playerDirectory/s,
+  /Player Directory[\s\S]*APP_ROUTES\.playerDirectory/s,
   "expected the analytics hub no-players secondary action to open the player directory route",
 );
 

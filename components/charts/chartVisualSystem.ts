@@ -1,4 +1,6 @@
 import { chartColors, withAlpha } from "@/utils/chartTheme";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
+import { PLAYER_COLOR_ACCENTS } from "@/utils/playerColor";
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export type ChartTone =
@@ -25,20 +27,20 @@ export type ChartStagePreset = {
 };
 
 export const CHART_COLORS = {
-  bg: themeColors.background.primary,
-  card: "rgba(12,18,38,0.92)",
-  cardAlt: "rgba(16,24,48,0.95)",
-  panel: "rgba(16,24,48,0.95)",
+  bg: chartColors.bg,
+  card: chartColors.panelBg,
+  cardAlt: MOONRAKERS_PALETTE.raised,
+  panel: chartColors.surfaceBg,
   panelStrong: chartColors.panelBgStrong,
-  text: themeColors.text.body,
-  textStrong: themeColors.text.primary,
+  text: chartColors.text,
+  textStrong: chartColors.textStrong,
   wrap: themeColors.text.body,
   sub: themeColors.text.secondary,
-  muted: themeColors.text.muted,
-  accent: themeColors.accent.primary,
-  accentSoft: "rgba(168,85,247,0.18)",
-  blue: themePalette.sky[500],
-  blueSoft: "rgba(59,130,246,0.18)",
+  muted: chartColors.muted,
+  accent: chartColors.primary,
+  accentSoft: withAlpha(chartColors.primary, 0.18),
+  blue: PLAYER_COLOR_ACCENTS.blue,
+  blueSoft: withAlpha(PLAYER_COLOR_ACCENTS.blue, 0.18),
   green: themeColors.accent.success,
   greenSoft: "rgba(34,197,94,0.16)",
   danger: themePalette.red[400],
@@ -69,7 +71,7 @@ export const CHART_STAGE_PRESETS: Record<ChartStageTone, ChartStagePreset> = {
   standard: {
     shellFill: CHART_COLORS.cardAlt,
     shellBorder: CHART_COLORS.border,
-    plotFill: "rgba(10,18,38,0.9)",
+    plotFill: withAlpha(chartColors.panelBgStrong, 0.9),
     plotBorder: withAlpha(themePalette.white, 0.06),
     beamFill: withAlpha(CHART_COLORS.accent, 0.16),
     beamStroke: withAlpha(CHART_COLORS.accent, 0.32),
@@ -81,7 +83,7 @@ export const CHART_STAGE_PRESETS: Record<ChartStageTone, ChartStagePreset> = {
   comparison: {
     shellFill: CHART_COLORS.cardAlt,
     shellBorder: CHART_COLORS.borderStrong,
-    plotFill: "rgba(8,16,34,0.94)",
+    plotFill: withAlpha(chartColors.panelBgStrong, 0.94),
     plotBorder: withAlpha(themePalette.white, 0.08),
     beamFill: withAlpha(CHART_COLORS.blue, 0.16),
     beamStroke: withAlpha(CHART_COLORS.blue, 0.32),
@@ -93,7 +95,7 @@ export const CHART_STAGE_PRESETS: Record<ChartStageTone, ChartStagePreset> = {
   compact: {
     shellFill: CHART_COLORS.card,
     shellBorder: CHART_COLORS.border,
-    plotFill: "rgba(10,18,34,0.88)",
+    plotFill: withAlpha(chartColors.panelBgStrong, 0.88),
     plotBorder: withAlpha(themePalette.white, 0.04),
     beamFill: withAlpha(CHART_COLORS.accent, 0.12),
     beamStroke: withAlpha(CHART_COLORS.accent, 0.24),

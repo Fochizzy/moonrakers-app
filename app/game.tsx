@@ -297,14 +297,11 @@ export default function Game() {
     router,
   });
 
-  const currentAccent = getPlayerAccentColor(
-    currentPlayer?.color ?? getFallbackPlayerColor(0)
-  );
+  const currentColor = currentPlayer?.color ?? getFallbackPlayerColor(0);
+  const currentAccent = getPlayerAccentColor(currentColor);
   const currentDark = mixWithBlack(currentAccent, 0.8);
   const currentDarker = mixWithBlack(currentAccent, 0.88);
-  // The page stays neutral; the active player's color lives on the hero card,
-  // the leaderboard rail and selected controls, so it identifies whose turn it
-  // is without washing every surface in that hue.
+  // Keep the table in the box palette and reserve player color for turn cues.
   const appBackground = UI.black;
   const hasOutcomeSelection = contractChoice === 1 || failureChoice === 1;
   const canSubmitTurn = useMemo(() => {
@@ -1286,6 +1283,9 @@ export default function Game() {
 
   const latestConcession = concessions[concessions.length - 1] ?? null;
   const tiedLeaders = (tiedLeaderIds ?? []).map((id) => ({ id, name: nameOf(id) }));
+  const roundDetails = [elapsedLabel, targetPrestige === null ? null : `to ${targetPrestige}`]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <View style={[styles.screen, { backgroundColor: appBackground }]}>
@@ -1342,9 +1342,8 @@ export default function Game() {
             >
               <Text style={styles.roundBadgeText}>
                 Round {editingDisplayRoundNumber ?? displayRounds.length + 1}
-                {elapsedLabel ? ` · ${elapsedLabel}` : ''}
-                {targetPrestige !== null ? ` · to ${targetPrestige}` : ''}
               </Text>
+              {roundDetails ? <Text style={styles.roundBadgeDetails}>{roundDetails}</Text> : null}
             </View>
 
             <View style={styles.heroHeaderCopy}>
@@ -1357,12 +1356,12 @@ export default function Game() {
                   styles.nameBadge,
                   {
                     backgroundColor: currentDark,
-                    borderColor: withAlpha(currentAccent, 0.34),
+                    borderColor: withAlpha(currentAccent, 0.62),
                   },
                 ]}
               >
                 <Text
-                  style={styles.nameBadgeText}
+                  style={[styles.nameBadgeText, { color: currentAccent }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.75}
@@ -1517,6 +1516,7 @@ export default function Game() {
 
         <ActionsSection
           bottomInset={insets.bottom}
+          currentAccent={currentAccent}
           editingRoundId={editingRoundId}
           canSubmitTurn={canSubmitTurn && !isFinishingGame}
           canEditPreviousTurn={!!latestDisplayRound && !isFinishingGame}

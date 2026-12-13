@@ -12,7 +12,7 @@ import ChartStage from "@/components/charts/ChartStage";
 import Text from "@/components/ui/Text";
 import { getMetricOrFallback } from "@/utils/metricMap";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 import { buildCompareChartModel } from "./compareChartModel";
 
@@ -56,7 +56,7 @@ const EMPTY_SUBTITLE =
 function normalizeColor(color?: string | null, index = 0) {
   const raw = String(color ?? "").trim();
   if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
-    return raw;
+    return getKnownPlayerAccent(raw) ?? raw;
   }
 
   if (raw) {

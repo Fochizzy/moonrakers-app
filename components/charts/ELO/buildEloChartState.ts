@@ -1,4 +1,5 @@
 import { getTotalPrestigeFromTotals } from "@/utils/gameTotals";
+import { getKnownPlayerAccent } from "@/utils/playerColor";
 import { STARTING_ELO } from "@/utils/ratingDisplay";
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
@@ -112,7 +113,7 @@ function getEloValue(value: EloSnapshotValue): number {
 
 function getColorValue(color: unknown, index: number): string {
   const safe = String(color ?? "").trim();
-  if (safe) return safe;
+  if (safe) return getKnownPlayerAccent(safe) ?? safe;
   return FALLBACK_COLORS[index % FALLBACK_COLORS.length] ?? themeColors.accent.primary;
 }
 

@@ -1,33 +1,40 @@
-/**
- * The single source of color for the mobile app.
- *
- * `palette` holds raw values; `colors` maps them to meaning. Screens should
- * reach for `colors` (semantic) first and `palette` only for one-off chart or
- * art needs. `utils/colors.ts` (COLORS, APP_COLORS) and the game screen's `UI`
- * object are derived from here so legacy call sites stay in step.
- *
- * Brand: violet primary, sky-blue secondary — the same pair the marketing art
- * and the web dashboard (`--accent`, `--blue`) use.
- */
+/** Shared colors for the app and dashboard. Use semantic colors in screens. */
+// The front of the box sets the surface colors, and its side panel sets the highlights.
+export const MOONRAKERS_PALETTE = {
+  deep: "#1A1731",
+  background: "#252241",
+  surface: "#2E2C4F",
+  raised: "#3B375C",
+  steel: "#605B83",
+  highlight: "#7B79AB",
+  alloy: "#B9B2A3",
+  accent: "#D0CAEF",
+  accentPressed: "#B5AED9",
+  onAccent: "#101821",
+  text: "#F2F5F7",
+  secondaryText: "#DDD8EC",
+  mutedText: "#BBB4D1",
+} as const;
+
 export const palette = {
   ink: {
-    950: '#040814',
-    900: '#081120',
-    850: '#0A1428',
-    800: '#0F172A',
-    750: '#162033',
-    700: '#1E293B',
-    600: '#243047',
+    950: MOONRAKERS_PALETTE.deep,
+    900: MOONRAKERS_PALETTE.background,
+    850: '#292646',
+    800: '#2C294C',
+    750: MOONRAKERS_PALETTE.surface,
+    700: '#343153',
+    600: MOONRAKERS_PALETTE.raised,
   },
 
   /** Near-black surfaces for the live game screen, darker than `ink`. */
   void: {
-    base: '#05070B',
-    panel: '#090C12',
-    muted: '#0B1018',
-    elevated: '#0C1018',
-    soft: '#0C121B',
-    card: '#101722',
+    base: MOONRAKERS_PALETTE.deep,
+    panel: MOONRAKERS_PALETTE.background,
+    muted: MOONRAKERS_PALETTE.background,
+    elevated: MOONRAKERS_PALETTE.raised,
+    soft: MOONRAKERS_PALETTE.background,
+    card: MOONRAKERS_PALETTE.surface,
   },
 
   slate: {
@@ -110,11 +117,11 @@ export const palette = {
    * player never reads as a button.
    */
   player: {
-    green: { accent: '#96C260', background: '#151B0D', light: '#212F2D', border: '#455C3D', text: '#ECF4E2', subtext: '#C5DDA8' },
-    purple: { accent: '#D082D7', background: '#1D121E', light: '#2B2540', border: '#5E426F', text: '#F7E8F8', subtext: '#E5BAE9' },
-    blue: { accent: '#40ACC9', background: '#09181C', light: '#132B3E', border: '#215369', text: '#DDF0F5', subtext: '#96D1E1' },
-    orange: { accent: '#F28413', background: '#221203', light: '#302520', border: '#6C421C', text: '#FDE9D5', subtext: '#F8BB7D' },
-    yellow: { accent: '#ECC58A', background: '#211C13', light: '#2F2F33', border: '#695E4E', text: '#FCF5EA', subtext: '#F5DFBF' },
+    green: { accent: '#93B241', background: '#151B0D', light: '#212F2D', border: '#455C3D', text: '#ECF4E2', subtext: '#C5DDA8' },
+    purple: { accent: '#D283C4', background: '#1D121E', light: '#2B2540', border: '#5E426F', text: '#F7E8F8', subtext: '#E5BAE9' },
+    blue: { accent: '#00C5FF', background: '#09181C', light: '#132B3E', border: '#215369', text: '#DDF0F5', subtext: '#96D1E1' },
+    orange: { accent: '#FE8E3E', background: '#221203', light: '#302520', border: '#6C421C', text: '#FDE9D5', subtext: '#F8BB7D' },
+    yellow: { accent: '#FFC800', background: '#211C13', light: '#2F2F33', border: '#695E4E', text: '#FCF5EA', subtext: '#F5DFBF' },
   },
 
   metal: {
@@ -145,19 +152,20 @@ export const colors = {
 
   text: {
     /** Headings, numbers, primary labels. */
-    primary: palette.slate[50],
+    primary: MOONRAKERS_PALETTE.text,
     /** Body copy. */
-    body: palette.slate[100],
+    body: MOONRAKERS_PALETTE.secondaryText,
     /** Supporting copy, metadata. */
-    secondary: palette.slate[400],
+    secondary: MOONRAKERS_PALETTE.mutedText,
     /** Blue-gray metadata on dark cards (axis labels, captions). */
-    subtle: palette.slate[450],
+    subtle: MOONRAKERS_PALETTE.mutedText,
     /** Hints, placeholders, disabled — one step dimmer than secondary. */
-    muted: palette.slate[550],
+    muted: MOONRAKERS_PALETTE.mutedText,
     /** Eyebrows and small labels on dark surfaces. */
     label: palette.sky[300],
-    brand: palette.violet[500],
-    onBrand: palette.white,
+    brand: MOONRAKERS_PALETTE.accent,
+    onBrand: MOONRAKERS_PALETTE.onAccent,
+    onAccent: MOONRAKERS_PALETTE.onAccent,
   },
 
   border: {
@@ -165,23 +173,23 @@ export const colors = {
     tile: 'rgba(255,255,255,0.08)',
     strong: 'rgba(255,255,255,0.12)',
     emphasis: 'rgba(255,255,255,0.18)',
-    brand: alpha(palette.violet[500], 0.36),
+    brand: alpha(MOONRAKERS_PALETTE.accent, 0.36),
   },
 
   surface: {
-    card: palette.ink[700],
+    card: MOONRAKERS_PALETTE.surface,
     elevated: palette.ink[600],
     hero: palette.ink[750],
-    glass: 'rgba(30,41,59,0.86)',
+    glass: alpha(MOONRAKERS_PALETTE.raised, 0.86),
     tile: 'rgba(255,255,255,0.05)',
-    overlay: 'rgba(11,16,32,0.28)',
+    overlay: alpha(MOONRAKERS_PALETTE.deep, 0.28),
     alloy: 'rgba(255,255,255,0.04)',
   },
 
   accent: {
     /** Brand primary: main actions, selection, focus. */
-    primary: palette.violet[500],
-    primarySoft: alpha(palette.violet[500], 0.18),
+    primary: MOONRAKERS_PALETTE.accent,
+    primarySoft: alpha(MOONRAKERS_PALETTE.accent, 0.18),
     /** Brand secondary: comparison, links, secondary actions. */
     secondary: palette.sky[400],
     secondarySoft: alpha(palette.sky[400], 0.18),
@@ -200,7 +208,7 @@ export const colors = {
   interaction: {
     pressed: 'rgba(255,255,255,0.05)',
     hover: 'rgba(255,255,255,0.08)',
-    selected: alpha(palette.violet[500], 0.18),
+    selected: alpha(MOONRAKERS_PALETTE.accent, 0.18),
   },
 
   rank: palette.metal,

@@ -1,175 +1,159 @@
-import React, { useMemo } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import React, { useMemo, useState } from "react";
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Link, useRouter, type Href } from "expo-router";
 
 import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard";
-import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
+import ArtworkButtonIcon from "@/components/ui/ArtworkButtonIcon";
 import PageShell from "@/components/ui/PageShell";
 import Text from "@/components/ui/Text";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { getAnalyticsHome } from "@/lib/cloud/analytics/getAnalyticsHome";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import { useStore } from "@/store/useStore";
-import { getAnalyticsHubCards } from "@/utils/appHubs";
-import { APP_ROUTES, buildHomeRoute } from "@/utils/appRoutes";
+import { getAnalyticsHubCards, PROFILE_MANAGEMENT_CARD } from "@/utils/appHubs";
+import {
+  APP_ROUTES,
+  buildDefinitionsRoute,
+  buildHomeRoute,
+  resolveDefinitionSourceLabel,
+} from "@/utils/appRoutes";
 import { resolveAnalyticsRecoveryState } from "@/utils/analyticsRecoveryState";
-import { APP_ICONS } from "@/utils/iconAccess";
+import type { AppIconKey } from "@/utils/iconAccess";
+import { PLAYER_COLOR_ACCENTS } from "@/utils/playerColor";
 import { useAnalyticsPresentation } from "@/utils/useAnalyticsPresentation";
 
-import { colors as themeColors, palette as themePalette } from '@/theme/colors';
-const ANALYTICS_CARD_TONES: Record<
-  string,
-  {
-    accent: string;
-    border: string;
-    glow: string;
-    fill: string;
-    panel: string;
-  }
-> = {
-  compare: {
-    accent: themePalette.sky[300],
-    border: "rgba(125,211,252,0.32)",
-    glow: "rgba(125,211,252,0.14)",
-    fill: "rgba(14,39,58,0.9)",
-    panel: "rgba(10,29,43,0.54)",
-  },
-  charts: {
-    accent: themePalette.violet[300],
-    border: "rgba(167,139,250,0.32)",
-    glow: "rgba(192,132,252,0.14)",
-    fill: "rgba(28,26,58,0.9)",
-    panel: "rgba(25,24,49,0.54)",
-  },
-  stats: {
-    accent: themePalette.violet[300],
-    border: "rgba(192,132,252,0.32)",
-    glow: "rgba(168,85,247,0.14)",
-    fill: "rgba(40,26,63,0.9)",
-    panel: "rgba(34,20,56,0.54)",
-  },
-  elo: {
-    accent: themePalette.green[400],
-    border: "rgba(52,211,153,0.34)",
-    glow: "rgba(16,185,129,0.15)",
-    fill: "rgba(20,54,52,0.9)",
-    panel: "rgba(15,48,44,0.54)",
-  },
-  insights: {
-    accent: themePalette.pink[400],
-    border: "rgba(244,114,182,0.34)",
-    glow: "rgba(236,72,153,0.14)",
-    fill: "rgba(63,24,48,0.9)",
-    panel: "rgba(56,20,44,0.54)",
-  },
+const ANALYTICS_CARD_ACCENTS: Record<string, string> = {
+  compare: PLAYER_COLOR_ACCENTS.green,
+  charts: PLAYER_COLOR_ACCENTS.purple,
+  stats: PLAYER_COLOR_ACCENTS.yellow,
+  elo: PLAYER_COLOR_ACCENTS.blue,
+  "quarterly-trends": PLAYER_COLOR_ACCENTS.orange,
+  insights: MOONRAKERS_PALETTE.accent,
 };
-
-const ANALYTICS_CARD_SURFACE = "rgba(16,24,44,0.88)";
 
 const ANALYTICS_GLOSSARY_TARGETS = {
   compare: { category: "correlations" as const, label: "What is Compare?" },
-  charts: { category: "scoring" as const, label: "What are Charts?" },
-  stats: { category: "scoring" as const, label: "What are Stats?" },
+  charts: { category: "scoring" as const, label: "Chart glossary" },
+  stats: { category: "scoring" as const, label: "Stats glossary" },
   elo: { category: "elo" as const, label: "What is ELO?" },
-  insights: { category: "correlations" as const, label: "What are Insights?" },
+  insights: { category: "correlations" as const, label: "Insights glossary" },
 } as const;
 
-function CroppedHubIcon({
-  iconKey,
+type AnalyticsGlossaryTarget = (typeof ANALYTICS_GLOSSARY_TARGETS)[keyof typeof ANALYTICS_GLOSSARY_TARGETS];
+
+function AnalyticsLink({
   accent,
+  children,
+  href,
+  iconKey,
+  label,
+  style,
 }: {
-  iconKey: ReturnType<typeof getAnalyticsHubCards>[number]["iconKey"];
   accent: string;
+  children: React.ReactNode;
+  href: Href;
+  iconKey?: AppIconKey | null;
+  label: string;
+  style: StyleProp<ViewStyle>;
 }) {
-  if (!iconKey) {
-    return null;
-  }
+  const [focused, setFocused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
 
   return (
-    <View style={[styles.iconShell, { borderColor: `${accent}44` }]}>
-      <View style={styles.iconPreviewFrame}>
-        <Image source={APP_ICONS[iconKey]} resizeMode="contain" style={styles.iconImage} />
-      </View>
+    <Link href={href} asChild push>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={label}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        style={StyleSheet.flatten([
+          style,
+          hovered && styles.linkHovered,
+          pressed && styles.linkPressed,
+          focused && { borderColor: accent },
+        ])}
+      >
+        {iconKey ? (
+          <ArtworkButtonIcon
+            iconKey={iconKey}
+            size={74}
+            accent={accent}
+            highlighted={hovered || focused}
+            pressed={pressed}
+          />
+        ) : null}
+        {children}
+      </Pressable>
+    </Link>
+  );
+}
+
+function AnalyticsDefinitionsJumpLink({
+  target,
+  accent,
+}: {
+  target: AnalyticsGlossaryTarget;
+  accent: string;
+}) {
+  return (
+    <View style={[styles.cardGlossary, { borderTopColor: `${accent}38` }]}>
+      <AnalyticsLink
+        accent={accent}
+        href={buildDefinitionsRoute({
+          category: target.category,
+          sourceLabel: resolveDefinitionSourceLabel(APP_ROUTES.analytics),
+        })}
+        label={target.label}
+        style={styles.cardGlossaryLink}
+      >
+        <Text style={styles.cardGlossaryText}>{target.label}</Text>
+      </AnalyticsLink>
     </View>
   );
 }
 
 function AnalyticsCard({
-  accent,
   card,
   fullWidth = false,
-  onPress,
 }: {
-  accent: string;
   card: ReturnType<typeof getAnalyticsHubCards>[number];
   fullWidth?: boolean;
-  onPress: () => void;
 }) {
+  const accent = ANALYTICS_CARD_ACCENTS[card.key] ?? MOONRAKERS_PALETTE.accent;
   const glossaryTarget =
     ANALYTICS_GLOSSARY_TARGETS[
       card.key as keyof typeof ANALYTICS_GLOSSARY_TARGETS
     ] ?? null;
 
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.card,
-        fullWidth ? styles.cardWide : styles.cardStandard,
-        {
-          // Every destination shares one surface so color does not imply a
-          // category; the accent only frames the icon art.
-          borderColor: themeColors.border.tile,
-          backgroundColor: ANALYTICS_CARD_SURFACE,
-          shadowColor: accent,
-        },
-        pressed && styles.cardPressed,
-      ]}
-    >
-      {fullWidth ? (
-        <View style={styles.cardWideRow}>
-          <CroppedHubIcon iconKey={card.iconKey} accent={accent} />
-
-          <View style={styles.cardWideContent}>
-            <View style={styles.cardWideTitleWrap}>
-              <Text style={[styles.cardTitle, styles.cardTitleWide]}>{card.title}</Text>
-              <Text style={[styles.cardDescription, styles.cardTitleWide]} numberOfLines={2}>
-                {card.description}
-              </Text>
-              {glossaryTarget ? (
-                <DefinitionsJumpLink
-                  category={glossaryTarget.category}
-                  label={glossaryTarget.label}
-                  style={styles.cardWideGlossaryLink}
-                  textStyle={[styles.cardGlossaryText, styles.cardGlossaryTextCentered]}
-                />
-              ) : null}
-            </View>
-          </View>
+    <View style={[styles.card, { borderColor: `${accent}55`, borderTopColor: `${accent}83` }]}>
+      <AnalyticsLink
+        accent={accent}
+        href={card.route}
+        iconKey={card.iconKey}
+        label={card.title}
+        style={[
+          styles.cardLink,
+          fullWidth && styles.cardLinkWide,
+          glossaryTarget && styles.cardLinkWithGlossary,
+        ]}
+      >
+        <View style={[styles.cardTitleRow, fullWidth && styles.cardTitleRowWide]}>
+          <Text style={styles.cardTitle}>{card.title}</Text>
+          <Text accessible={false} style={[styles.cardChevron, { color: accent }]}>
+            ›
+          </Text>
         </View>
-      ) : (
-        <>
-          <View style={styles.cardHeader}>
-            <CroppedHubIcon iconKey={card.iconKey} accent={accent} />
-          </View>
-
-          <View style={styles.cardBody}>
-            <View style={styles.cardBodyCopy}>
-              <Text style={styles.cardTitle}>{card.title}</Text>
-              <Text style={styles.cardDescription} numberOfLines={2}>
-                {card.description}
-              </Text>
-              {glossaryTarget ? (
-                <DefinitionsJumpLink
-                  category={glossaryTarget.category}
-                  label={glossaryTarget.label}
-                  textStyle={styles.cardGlossaryText}
-                />
-              ) : null}
-            </View>
-          </View>
-        </>
-      )}
-    </Pressable>
+      </AnalyticsLink>
+      {glossaryTarget ? (
+        <AnalyticsDefinitionsJumpLink target={glossaryTarget} accent={accent} />
+      ) : null}
+    </View>
   );
 }
 
@@ -196,13 +180,13 @@ export default function AnalyticsScreen() {
     showSourceBadgeWhenReady: false,
     staleEntityLabel: "analytics directory payload",
   });
-  // Two per row, so the destinations split the page height instead of sitting at
-  // a fixed card height with dead space underneath. An odd card out spans the
-  // last row rather than leaving a hole beside it.
-  const gridRows = useMemo(() => {
+  const insightsCard = cards.find((card) => card.key === "insights") ?? null;
+  // Keep the comparison tiles paired and give unpaired destinations a full row.
+  const standardRows = useMemo(() => {
+    const standardCards = cards.filter((card) => card.key !== "insights");
     const rows: typeof cards[] = [];
-    for (let index = 0; index < cards.length; index += 2) {
-      rows.push(cards.slice(index, index + 2));
+    for (let index = 0; index < standardCards.length; index += 2) {
+      rows.push(standardCards.slice(index, index + 2));
     }
     return rows;
   }, [cards]);
@@ -224,14 +208,14 @@ export default function AnalyticsScreen() {
   }, [loading, error, recoveryState.kind]);
   const analyticsPrimaryAction = useMemo(() => {
     if (recoveryState.kind === "no-players")
-      return { label: "Open roster", onPress: () => router.push(APP_ROUTES.roster) };
+      return { label: PROFILE_MANAGEMENT_CARD.title, onPress: () => router.push(APP_ROUTES.roster) };
     if (recoveryState.kind === "no-games")
       return { label: "Start tracked game", onPress: () => router.push(buildHomeRoute("game")) };
     return null;
   }, [recoveryState.kind, router]);
   const analyticsSecondaryAction = useMemo(() => {
     if (recoveryState.kind === "no-players")
-      return { label: "Profiles", variant: "secondary" as const, onPress: () => router.push(APP_ROUTES.playerDirectory) };
+      return { label: "Player Directory", variant: "secondary" as const, onPress: () => router.push(APP_ROUTES.playerDirectory) };
     return null;
   }, [recoveryState.kind, router]);
   const analyticsSectionTitle =
@@ -252,13 +236,18 @@ export default function AnalyticsScreen() {
           : "Loading the latest league numbers…";
 
   return (
-    <PageShell preset="analytics" density="compact" viewport="fit" contentContainerStyle={styles.pageContent}>
+    <PageShell preset="analytics"
+      density="compact"
+      viewport="scroll"
+      showsVerticalScrollIndicator
+      contentContainerStyle={styles.pageContent}
+    >
       <View style={styles.commandRow}>
         <Pressable
           style={styles.commandButton}
-          onPress={() => router.push(buildHomeRoute())}
+          onPress={() => router.push(buildHomeRoute("hubs"))}
         >
-          <Text style={styles.commandButtonText}>Command</Text>
+          <Text style={styles.commandButtonText}>Back to Hubs</Text>
         </Pressable>
       </View>
 
@@ -277,24 +266,22 @@ export default function AnalyticsScreen() {
         // The destinations are static links, so they stay usable while the
         // directory payload loads or fails; each screen reports its own data.
         <View style={styles.grid}>
-          {gridRows.map((row, rowIndex) => (
+          {standardRows.map((row, rowIndex) => (
             <View key={`analytics-row-${rowIndex}`} style={styles.gridRow}>
-              {row.map((card) => {
-                const tone = ANALYTICS_CARD_TONES[card.key] ?? ANALYTICS_CARD_TONES.charts;
-                if (!tone) return null;
-
-                return (
-                  <AnalyticsCard
-                    key={card.key}
-                    accent={tone.accent}
-                    card={card}
-                    fullWidth={row.length === 1}
-                    onPress={() => router.push(card.route)}
-                  />
-                );
-              })}
+              {row.map((card) => (
+                <AnalyticsCard key={card.key} card={card} fullWidth={row.length === 1} />
+              ))}
             </View>
           ))}
+
+          {insightsCard ? (
+            <View style={styles.gridRow}>
+              <AnalyticsCard
+                card={insightsCard}
+                fullWidth
+              />
+            </View>
+          ) : null}
         </View>
       ) : (
         // Setup states (no players, no games) replace the destinations: there
@@ -314,9 +301,7 @@ export default function AnalyticsScreen() {
 
 const styles = StyleSheet.create({
   pageContent: {
-    flex: 1,
     gap: 10,
-    paddingBottom: 8,
   },
   commandRow: {
     flexDirection: "row",
@@ -326,127 +311,99 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(117, 211, 252, 0.28)",
-    backgroundColor: "rgba(8, 18, 32, 0.84)",
+    borderColor: `${MOONRAKERS_PALETTE.accent}55`,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   commandButtonText: {
-    color: themePalette.slate[100],
+    color: MOONRAKERS_PALETTE.accent,
     fontSize: 12,
     fontWeight: "800",
     letterSpacing: 0.35,
   },
   grid: {
-    flex: 1,
     gap: 8,
   },
   gridRow: {
-    flex: 1,
     flexDirection: "row",
     gap: 8,
   },
   card: {
-    borderWidth: 1,
-    borderRadius: 22,
-    padding: 12,
-    gap: 8,
-    overflow: "hidden",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.08,
-    shadowRadius: 14,
-    elevation: 3,
-  },
-  cardStandard: {
-    flex: 1,
-    minHeight: 0,
-  },
-  cardWide: {
-    flex: 1,
-    minHeight: 0,
-  },
-  cardPressed: {
-    transform: [{ scale: 0.985 }],
-  },
-  cardWideRow: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 12,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  cardWideContent: {
     flex: 1,
     minWidth: 0,
-    justifyContent: "flex-end",
-    position: "relative",
-    paddingRight: 8,
-  },
-  iconShell: {
-    width: 116,
-    height: 96,
-    borderRadius: 28,
     borderWidth: 1,
-    padding: 6,
-    backgroundColor: "rgba(255,255,255,0.03)",
-    alignItems: "center",
+    borderBottomWidth: 4,
+    borderBottomColor: MOONRAKERS_PALETTE.deep,
+    borderRadius: 22,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
+  },
+  cardLink: {
+    flexGrow: 1,
+    alignItems: "flex-start",
     justifyContent: "center",
+    gap: 8,
+    padding: 12,
+    borderWidth: 2,
+    borderRadius: 21,
+    borderColor: "transparent",
   },
-  iconPreviewFrame: {
-    width: 84,
-    height: 84,
+  cardLinkWide: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: 32,
-    backgroundColor: "rgba(255,255,255,0.03)",
+    gap: 14,
   },
-  iconImage: {
-    width: 72,
-    height: 72,
+  cardLinkWithGlossary: {
+    borderBottomLeftRadius: 3,
+    borderBottomRightRadius: 3,
   },
-  cardBody: {
-    flex: 1,
-    minHeight: 52,
-    justifyContent: "flex-end",
+  linkHovered: {
+    backgroundColor: "rgba(255,255,255,0.07)",
+    borderColor: "rgba(255,255,255,0.22)",
   },
-  cardBodyCopy: {
-    gap: 4,
+  linkPressed: {
+    backgroundColor: "rgba(0,0,0,0.19)",
+    transform: [{ translateY: 2 }, { scale: 0.99 }],
   },
-  cardGlossaryText: {
-    color: themeColors.text.label,
-    fontSize: 12,
-  },
-  cardGlossaryTextCentered: {
-    textAlign: "center",
-  },
-  cardWideTitleWrap: {
-    flex: 1,
-    minHeight: 52,
-    justifyContent: "flex-end",
+  cardTitleRow: {
+    alignSelf: "stretch",
+    flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    justifyContent: "space-between",
+    gap: 6,
   },
-  cardWideGlossaryLink: {
-    alignSelf: "center",
+  cardTitleRowWide: {
+    flex: 1,
   },
   cardTitle: {
-    color: themePalette.white,
-    fontSize: 20,
-    fontWeight: "800",
+    flexShrink: 1,
+    color: MOONRAKERS_PALETTE.text,
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: "900",
   },
-  cardDescription: {
-    color: themeColors.text.secondary,
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: "600",
+  cardChevron: {
+    fontSize: 24,
+    lineHeight: 24,
   },
-  cardTitleWide: {
-    textAlign: "center",
+  cardGlossary: {
+    borderTopWidth: 1,
+  },
+  cardGlossaryLink: {
+    alignSelf: "stretch",
+    justifyContent: "center",
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderWidth: 2,
+    borderColor: "transparent",
+    borderBottomLeftRadius: 21,
+    borderBottomRightRadius: 21,
+  },
+  cardGlossaryText: {
+    color: MOONRAKERS_PALETTE.accent,
+    fontSize: 13,
+    lineHeight: 18,
+    textDecorationLine: "underline",
   },
 });

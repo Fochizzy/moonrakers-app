@@ -22,7 +22,12 @@ const PRIMITIVES = [
   },
   {
     file: ["components", "ui", "HubTileCard.tsx"],
-    patterns: [/accessibilityRole="link"/, /accessibilityLabel=\{\[title, description, badge\]/],
+    patterns: [
+      /<Link href=\{href\} push asChild>/,
+      /accessibilityRole="link"/,
+      /accessibilityLabel=\{\[title, description, badge\]/,
+      /focused && styles\.cardFocused/,
+    ],
   },
   {
     file: ["components", "ui", "DefinitionsJumpLink.tsx"],

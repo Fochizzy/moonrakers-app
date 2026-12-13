@@ -1,23 +1,16 @@
+import { recognizePlayerColor } from "./playerColor.ts";
+
 export type CardColor = "blue" | "green" | "purple" | "orange" | "yellow";
 
 export const SHEET_COLUMNS = 5;
 export const SHEET_ROWS = 6;
 
 export function normalizeCardColor(color?: string): CardColor | null {
-  switch ((color ?? "").toLowerCase()) {
-    case "blue":
-    case "green":
-    case "purple":
-    case "orange":
-    case "yellow":
-      return (color ?? "").toLowerCase() as CardColor;
-    default:
-      return null;
-  }
+  return recognizePlayerColor(color) ?? null;
 }
 
 export function getColorColumn(color?: string): number {
-  switch ((color ?? "").toLowerCase()) {
+  switch (normalizeCardColor(color)) {
     case "blue":
       return 0;
     case "green":

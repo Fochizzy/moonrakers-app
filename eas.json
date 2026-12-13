@@ -37,7 +37,8 @@
     },
     "alpha": {
       "android": {
-        "track": "alpha"
+        "track": "alpha",
+        "releaseStatus": "completed"
       }
     },
     "production": {

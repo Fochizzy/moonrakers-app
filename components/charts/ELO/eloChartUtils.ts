@@ -1,3 +1,4 @@
+import { getKnownPlayerAccent } from '@/utils/playerColor';
 import { chartColors } from '@/utils/chartTheme';
 
 import { colors as themeColors } from '@/theme/colors';
@@ -144,7 +145,7 @@ export function getPlayerColor(
       typeof playerOrColor.color === 'string' &&
       playerOrColor.color.trim().length
     ) {
-      return playerOrColor.color;
+      return getKnownPlayerAccent(playerOrColor.color) ?? playerOrColor.color;
     }
     return fallbackChartColorFromId(String(playerOrColor.id ?? 'player'));
   }
@@ -157,11 +158,15 @@ export function getPlayerColor(
     directString.startsWith('rgb') ||
     directString.startsWith('hsl')
   ) {
-    return directString;
+    return getKnownPlayerAccent(directString) ?? directString;
   }
 
   const matchedPlayer = players?.find((player) => player.id === directString);
-  if (matchedPlayer?.color?.trim()) return matchedPlayer.color;
+  if (matchedPlayer?.color?.trim()) {
+    return getKnownPlayerAccent(matchedPlayer.color) ?? matchedPlayer.color;
+  }
+  const namedAccent = getKnownPlayerAccent(directString);
+  if (namedAccent) return namedAccent;
 
   return fallbackChartColorFromId(directString);
 }

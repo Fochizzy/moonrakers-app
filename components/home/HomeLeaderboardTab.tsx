@@ -17,6 +17,7 @@ import { formatSupabaseConfigError } from "@/lib/supabase";
 import { useStore } from "@/store/useStore";
 import { buildAnalyticsFreshnessPresentation } from "@/utils/analyticsFreshness";
 import { buildPlayerProfileRoute } from "@/utils/appRoutes";
+import { resolveCurrentPortraitAppearance } from "@/utils/playerPortraitCatalog";
 import {
   ALL_TIME_PERIOD_KEY,
   STARTING_ELO,
@@ -60,6 +61,7 @@ export function HomeLeaderboardTab({
   const router = useRouter();
   const players = useStore((state) => (Array.isArray(state?.players) ? state.players : []));
   const games = useStore((state) => (Array.isArray(state?.games) ? state.games : []));
+  const authProfile = useStore((state) => state.authProfile);
   const [sortBy, setSortBy] = useState<SortMetric>("elo");
   const [periodKey, setPeriodKey] = useState<string>(ALL_TIME_PERIOD_KEY);
   const leaderboardQuery = useLiveAnalyticsQuery({
@@ -115,30 +117,34 @@ export function HomeLeaderboardTab({
     const source = quarter ? quarter.rows : payload?.leaderboardRows;
     // Older payload rows carried `id` instead of `playerId`; keep reading both.
     const rows: Array<EloLeaderboardRow & { id?: string }> = Array.isArray(source) ? source : [];
+    const roster = new Map(players.map((player) => [normalizeId(player.id), player]));
 
     // Players with no rated games only carry the starting rating; keep them off the board.
     return rows
       .filter((row) => n(row?.gamesPlayed) > 0)
-      .map((row) => ({
-      id: normalizeId(row?.playerId ?? row?.id),
-      name: normalizeName(row?.name) || "Unknown",
-      color: normalizeName(row?.color) || undefined,
-      initials: getInitials(normalizeName(row?.name) || "Unknown"),
-      assignedCardArtIndex:
-        typeof row?.assignedCardArtIndex === "number" &&
-        Number.isFinite(row.assignedCardArtIndex)
-          ? row.assignedCardArtIndex
-          : null,
-      elo: Number.isFinite(Number(row?.currentElo)) ? n(row?.currentElo) : STARTING_ELO,
-      peakElo: Number.isFinite(Number(row?.peakElo)) ? n(row?.peakElo) : undefined,
-      wins: n(row?.wins),
-      gamesPlayed: n(row?.gamesPlayed),
-      score: n(row?.score),
-      prestige: n(row?.prestige),
-      efficiency: n(row?.efficiency),
-      avgPrestige: n(row?.avgPrestige),
-    }));
-  }, [activePeriodKey, leaderboardQuery.payload]);
+      .map((row) => {
+        const id = normalizeId(row.playerId ?? row.id);
+        const name = normalizeName(row.name) || "Unknown";
+        const signedInAppearance = authProfile && id === normalizeId(authProfile.id)
+          ? { color: authProfile.favorite_color, assignedCardArtIndex: authProfile.assigned_card_art_index }
+          : null;
+        const appearance = resolveCurrentPortraitAppearance(row, roster.get(id));
+        return {
+          id,
+          name,
+          ...resolveCurrentPortraitAppearance(appearance, signedInAppearance),
+          initials: getInitials(name),
+          elo: Number.isFinite(Number(row.currentElo)) ? n(row.currentElo) : STARTING_ELO,
+          peakElo: Number.isFinite(Number(row.peakElo)) ? n(row.peakElo) : undefined,
+          wins: n(row.wins),
+          gamesPlayed: n(row.gamesPlayed),
+          score: n(row.score),
+          prestige: n(row.prestige),
+          efficiency: n(row.efficiency),
+          avgPrestige: n(row.avgPrestige),
+        };
+      });
+  }, [activePeriodKey, authProfile, leaderboardQuery.payload, players]);
   const {
     recoveryState,
     messageTitle: leaderboardMessageTitle,

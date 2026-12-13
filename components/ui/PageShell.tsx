@@ -12,6 +12,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useTheme } from "@/theme";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import ScreenBackground, {
   type ScreenBackgroundPreset,
 } from "@/components/ui/ScreenBackground";
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 220,
-    backgroundColor: "rgba(96,165,250,0.05)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}0D`,
   },
   shellMidGlow: {
     position: "absolute",
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     right: 30,
     height: 240,
     borderRadius: 999,
-    backgroundColor: "rgba(168,85,247,0.04)",
+    backgroundColor: `${MOONRAKERS_PALETTE.alloy}0A`,
   },
   scrollGrow: {
     flexGrow: 1,

@@ -213,7 +213,12 @@ export default function AssistSection({
                           { backgroundColor: withAlpha(accent, assistOn ? 1 : 0.72) },
                         ]}
                       />
-                      <Text style={[styles.playerRowTitle, !assistOn && styles.playerRowTitleQuiet]}>
+                      <Text
+                        style={[
+                          styles.playerRowTitle,
+                          assistOn ? { color: accent } : styles.playerRowTitleQuiet,
+                        ]}
+                      >
                         {player.name}
                       </Text>
                       <Text style={styles.chevron}>{rowCollapsed ? '▾' : '▴'}</Text>
@@ -242,7 +247,7 @@ export default function AssistSection({
                             },
                           ]}
                         >
-                          <Text style={styles.choiceChipText}>Yes</Text>
+                          <Text style={[styles.choiceChipText, assistOn && { color: accent }]}>Yes</Text>
                         </ScaleButton>
 
                         {assistOn ? (

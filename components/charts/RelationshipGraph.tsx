@@ -16,7 +16,10 @@ import ChartStage from "@/components/charts/ChartStage";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
 import buildAssistNetworkLayout from "@/components/charts/AssistNetworkOverview/buildAssistNetworkLayout";
-import { normalizeColor as normalizeChartColor } from "@/utils/chartTheme";
+import {
+  getPlayerColor as normalizePlayerChartColor,
+  normalizeColor as normalizeChartColor,
+} from "@/utils/chartTheme";
 import { CHART_COLORS, withChartAlpha } from "./chartVisualSystem";
 import {
   DEFAULT_MAX_ITEMS,
@@ -144,7 +147,7 @@ function toNumber(value: unknown): number {
 
 function normalizeColor(color?: string, index = 0): string {
   if (typeof color === "string" && color.trim()) {
-    return normalizeChartColor(color);
+    return normalizePlayerChartColor(color);
   }
   return FALLBACK_PLAYER_COLORS[index % FALLBACK_PLAYER_COLORS.length] ?? themeColors.accent.primary;
 }
@@ -583,7 +586,7 @@ function buildDeterministicAssistLayout(
           ? safeNum(cy + Math.sin(angle) * orbitY, cy)
           : safeNum(flowY, cy),
       radius: 14 + (safeNum(node.value) / valueMax) * 18,
-      colorValue: normalizeColor(player?.color, index),
+      colorValue: player?.color ?? normalizeColor(undefined, index),
       dominanceColor: getDominanceColor(supportBalance),
       dominanceLabel: getDominanceLabel(supportBalance),
       supportBalance,
@@ -785,7 +788,7 @@ export default function RelationshipGraph({
     : "Tap a node to inspect how much it gives, receives, and dominates the current network.";
   const focusAccent = selectedNode
     ? selectedNode.colorValue
-    : normalizeColor(insight.hub?.player.color ?? undefined, 0);
+    : insight.hub?.player.color ?? normalizeColor(undefined, 0);
 
   return (
     <View style={styles.wrap}>
