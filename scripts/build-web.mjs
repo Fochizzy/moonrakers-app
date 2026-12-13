@@ -38,8 +38,19 @@ function readAttribute(tag, name) {
   return match ? (match[1] ?? match[2] ?? match[3]) : null;
 }
 
-function stripHtmlComments(html) {
-  return html.replace(/<!--[\s\S]*?-->/g, "");
+/**
+ * The opening `<tagName ...>` tags outside HTML comments, in document order.
+ * Comments and tags are matched in one left-to-right pass, as a browser's
+ * tokenizer reads them: a tag inside a comment is consumed by the comment
+ * match, and a comment left unclosed runs to the end of the document.
+ * Nothing is stripped out of the HTML, so no leftover text can reassemble a
+ * tag.
+ */
+function findTagsOutsideComments(html, tagName) {
+  const pattern = new RegExp(`<!--[\\s\\S]*?(?:-->|$)|<${tagName}\\b[^>]*>`, "gi");
+  return [...html.matchAll(pattern)]
+    .map(([match]) => match)
+    .filter((match) => !match.startsWith("<!--"));
 }
 
 /**
@@ -49,7 +60,7 @@ function stripHtmlComments(html) {
  */
 export function findEntryScriptPath(html) {
   const entries = [];
-  for (const [tag] of stripHtmlComments(html).matchAll(/<script\b[^>]*>/gi)) {
+  for (const tag of findTagsOutsideComments(html, "script")) {
     const src = readAttribute(tag, "src");
     if (!src) continue;
     const pathname = toUrlPath(src);
@@ -72,7 +83,7 @@ export function findEntryScriptPath(html) {
  */
 export function findLinkedFiles(html) {
   const files = [];
-  for (const [tag] of stripHtmlComments(html).matchAll(/<link\b[^>]*>/gi)) {
+  for (const tag of findTagsOutsideComments(html, "link")) {
     const rel = (readAttribute(tag, "rel") ?? "").toLowerCase().split(/\s+/);
     const href = readAttribute(tag, "href");
     if (!href || /^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//")) {

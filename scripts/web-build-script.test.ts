@@ -67,6 +67,16 @@ assert.throws(
   "a commented-out script is not loaded",
 );
 assert.throws(
+  () => findEntryScriptPath("<!-- left open <script src=\"/_expo/static/js/web/entry-abc.js\"></script>"),
+  /found 0/,
+  "an unclosed comment runs to the end of the document",
+);
+assert.equal(
+  findEntryScriptPath(`<!-- <script src="/_expo/static/js/web/entry-old.js"> --><SCRIPT SRC="${ENTRY}"></SCRIPT>`),
+  ENTRY,
+  "a script after a comment counts, whatever the tag's case",
+);
+assert.throws(
   () =>
     findEntryScriptPath(
       `<script src="${ENTRY}"></script><script src="/_expo/static/js/web/entry-0123.js"></script>`,

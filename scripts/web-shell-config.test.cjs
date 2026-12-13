@@ -66,9 +66,11 @@ function pngInfo(file) {
   };
 }
 
-const inlineScripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(
-  (match) => match[1],
-);
+// Any casing, attributes on the opening tag and whitespace before the closing
+// tag's ">" all still count, so a reformatted template can't hide a script.
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)]
+  .filter((match) => !/\ssrc\s*=/i.test(match[1]))
+  .map((match) => match[2]);
 assert.equal(inlineScripts.length, 2, "expected the iOS zoom guard and the load-failure retry");
 const [zoomGuardScript, retryScript] = inlineScripts;
 
