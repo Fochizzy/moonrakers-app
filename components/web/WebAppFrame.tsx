@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, type ReactNode } from "react";
 import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { scrollFromGutter } from "@/lib/web/gutterWheel";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
 // The screens are designed for a phone. In a wide browser window they sit in a
 // centered, phone-width column over the full-bleed starfield; a phone-sized
@@ -65,7 +66,7 @@ const styles = StyleSheet.create({
   framed: {
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: "rgba(148,163,184,0.14)",
+    borderColor: `${MOONRAKERS_PALETTE.alloy}24`,
     overflow: "hidden",
   },
 });

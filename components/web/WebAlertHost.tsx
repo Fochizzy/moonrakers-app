@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Text from "@/components/ui/Text";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import {
   ALERT_BUTTON_GAP,
   alertButtonLabel,
@@ -30,14 +31,14 @@ import {
 
 const BUTTON_TONES = {
   default: {
-    backgroundColor: "rgba(168,85,247,0.28)",
-    borderColor: "rgba(96,165,250,0.34)",
-    color: "#F8FBFF",
+    backgroundColor: MOONRAKERS_PALETTE.accent,
+    borderColor: MOONRAKERS_PALETTE.accent,
+    color: MOONRAKERS_PALETTE.onAccent,
   },
   cancel: {
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderColor: "rgba(148,163,184,0.28)",
-    color: "#DCE8FF",
+    backgroundColor: MOONRAKERS_PALETTE.raised,
+    borderColor: `${MOONRAKERS_PALETTE.alloy}45`,
+    color: MOONRAKERS_PALETTE.secondaryText,
   },
   destructive: {
     backgroundColor: "rgba(239,68,68,0.2)",
@@ -198,7 +199,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(2, 4, 12, 0.72)",
+    backgroundColor: `${MOONRAKERS_PALETTE.deep}B8`,
   },
   card: {
     width: "100%",
@@ -206,8 +207,8 @@ const styles = StyleSheet.create({
     maxHeight: "100%",
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.28)",
-    backgroundColor: "rgba(6,10,22,0.98)",
+    borderColor: `${MOONRAKERS_PALETTE.accent}47`,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
     padding: CARD_PADDING,
     gap: 12,
   },
@@ -219,12 +220,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   title: {
-    color: "#FFFFFF",
+    color: MOONRAKERS_PALETTE.text,
     fontSize: 19,
     fontWeight: "900",
   },
   message: {
-    color: "#DCE8FF",
+    color: MOONRAKERS_PALETTE.secondaryText,
     fontSize: 15,
     lineHeight: 22,
   },

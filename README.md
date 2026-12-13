@@ -63,6 +63,6 @@ Copy `.env.example` to `.env` and provide the documented Supabase values for loc
 
 ## Deployment
 
-The authenticated dashboard is deployed at [moonrakersapp.org](https://www.moonrakersapp.org). The Android application is built and distributed through EAS and Google Play. The Expo web app is configured for `app.moonrakersapp.org` on Cloudflare Workers. The [web setup guide](docs/web-app.md) covers the first deployment and automatic updates from `master`.
+The authenticated dashboard is deployed at [moonrakersapp.org](https://www.moonrakersapp.org). The Android application is built and distributed through EAS and Google Play. The Expo web app is configured for `app.moonrakersapp.org` on Cloudflare Workers. The [web setup guide](docs/web-app.md) covers the first deployment and automatic updates from `master`. Until the Cloudflare secrets it describes are added, deploy by hand with `npm run web:deploy`.
 
 This is an independently built, fan-made companion and is not affiliated with the publisher of Moonrakers.

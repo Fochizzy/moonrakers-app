@@ -43,7 +43,7 @@ jobs:
         if: env.HAS_CLOUDFLARE_TOKEN != 'true'
         run: echo "::notice title=Web deploy skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy the web app, then run deploy-web by hand."
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         with:
           ref: ${{ env.WEB_BUILD_COMMIT }}
@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
 
       # Same Node as verify.
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
         with:
           node-version: 24

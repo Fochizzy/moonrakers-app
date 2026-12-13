@@ -81,8 +81,8 @@ module.exports = {
       favicon: './public/icons/icon-512.png',
       lang: 'en',
       // Expo pastes these two into <meta> tags without escaping them, so they
-      // must not contain double quotes or angle brackets.
-      themeColor: '#02030A',
+      // must not contain double quotes or angle brackets. MOONRAKERS_PALETTE.deep.
+      themeColor: '#1A1731',
       description:
         'Track games of Moonrakers turn by turn and explore your group’s stats, with the same account and data as the Android app.'
     },

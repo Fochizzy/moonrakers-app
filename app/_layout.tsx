@@ -441,7 +441,9 @@ const styles = StyleSheet.create({
   },
   baseBg: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: "#02030A",
+    // On a wide browser window this shows in the gutters beside the app
+    // column, so web matches the first paint in public/index.html.
+    backgroundColor: IS_WEB ? MOONRAKERS_PALETTE.deep : "#02030A",
   },
   starField: {
     ...StyleSheet.absoluteFill,

@@ -3,6 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Text from "@/components/ui/Text";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { useWebUpdateWatcher } from "@/lib/web/useWebUpdateWatcher";
 
 // "A new version is ready" toast for the browser build. Mounted by the root
@@ -80,8 +81,8 @@ const styles = StyleSheet.create({
     paddingRight: 6,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.34)",
-    backgroundColor: "rgba(6,10,22,0.96)",
+    borderColor: `${MOONRAKERS_PALETTE.accent}47`,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
     shadowColor: "#000000",
     shadowOpacity: 0.45,
     shadowRadius: 18,
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
-    color: "#F8FBFF",
+    color: MOONRAKERS_PALETTE.text,
     fontSize: 15,
     fontWeight: "800",
     lineHeight: 20,
@@ -101,13 +102,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.34)",
-    backgroundColor: "rgba(168,85,247,0.28)",
+    borderColor: MOONRAKERS_PALETTE.accent,
+    backgroundColor: MOONRAKERS_PALETTE.accent,
     alignItems: "center",
     justifyContent: "center",
   },
   updateText: {
-    color: "#F8FBFF",
+    color: MOONRAKERS_PALETTE.onAccent,
     fontSize: 15,
     fontWeight: "900",
   },
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dismissText: {
-    color: "#DCE8FF",
+    color: MOONRAKERS_PALETTE.secondaryText,
     fontSize: 24,
     lineHeight: 26,
     fontWeight: "600",

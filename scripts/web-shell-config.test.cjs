@@ -287,7 +287,12 @@ function loadRetryScript({ splashMounted = true } = {}) {
 
   assert.equal(appConfig.web.output, "single", "Cloudflare's SPA fallback serves one index.html");
   assert.equal(appConfig.web.lang, "en");
-  assert.equal(appConfig.web.themeColor, "#02030A");
+  const paletteDeep = read("theme", "moonrakersPalette.ts").match(/deep:\s*"(#[0-9A-Fa-f]{6})"/)?.[1];
+  assert.equal(
+    appConfig.web.themeColor,
+    paletteDeep,
+    "expected the browser chrome and first paint to use the palette's deepest surface",
+  );
   assert.equal(typeof appConfig.web.description, "string");
   assert.ok(appConfig.web.description.length > 0);
   assert.doesNotMatch(
