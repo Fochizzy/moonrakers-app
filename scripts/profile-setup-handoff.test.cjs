@@ -28,7 +28,7 @@ run("Finish-profile flow routes into Add Players with a lightweight card-selecti
 
   expectIncludes(
     registerSource,
-    'viewport={needsProfileOnly ? "scroll" : "fit"}',
+    'viewport={needsProfileOnly || Platform.OS === "web" ? "scroll" : "fit"}',
     "scroll-safe finish profile shell"
   );
   expectIncludes(

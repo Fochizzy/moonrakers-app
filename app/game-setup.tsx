@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import * as Haptics from "expo-haptics";
 import DraggableFlatList, {
   ScaleDecorator,
   type RenderItemParams,
@@ -38,6 +37,7 @@ import {
 } from "@/utils/gameSetupTurnOrder";
 import type { CardColor } from "@/utils/cardAssignment";
 import ProfileAppearancePicker from "@/components/player/ProfileAppearancePicker";
+import { commitFeedbackAsync, selectionFeedback } from "@/utils/haptics";
 import { normalizePreferredProfileColor } from "@/utils/profileAppearance";
 import { resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
@@ -405,7 +405,7 @@ export default function GameSetup() {
 
   const handleTargetChange = useCallback((next: number) => {
     targetTouchedRef.current = true;
-    void Haptics.selectionAsync().catch(() => undefined);
+    selectionFeedback();
     setTargetPrestige(next);
   }, []);
 
@@ -426,11 +426,7 @@ export default function GameSetup() {
   const playStartAnimation = useCallback(async () => {
     setIsStarting(true);
 
-    try {
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch {
-      // Haptics are best-effort; some devices have no engine.
-    }
+    await commitFeedbackAsync();
 
     Animated.parallel([
       Animated.timing(overlayOpacity, {
@@ -472,7 +468,7 @@ export default function GameSetup() {
   }, [contentOpacity, contentScale, overlayGlow, overlayOpacity]);
 
   const handleDragEnd = useCallback(({ data }: { data: PlayerLike[] }) => {
-    Haptics.selectionAsync().catch(() => {});
+    selectionFeedback();
     setTurnOrder(data);
     if (!gameDraft) {
       return;
@@ -487,17 +483,17 @@ export default function GameSetup() {
   }, [gameDraft, replaceDraft]);
 
   const handleDragBegin = useCallback(() => {
-    Haptics.selectionAsync().catch(() => {});
+    selectionFeedback();
   }, []);
 
   const handleSelectPlayer = useCallback((playerId: string) => {
-    Haptics.selectionAsync().catch(() => {});
+    selectionFeedback();
     setSelectedPlayerId(playerId);
   }, []);
 
   const openColorPicker = useCallback(() => {
     if (!selectedPlayer || isStarting) return;
-    Haptics.selectionAsync().catch(() => {});
+    selectionFeedback();
     setIsColorPickerOpen(true);
   }, [isStarting, selectedPlayer]);
 
@@ -522,7 +518,7 @@ export default function GameSetup() {
         })
       );
     }
-    Haptics.selectionAsync().catch(() => {});
+    selectionFeedback();
     setIsColorPickerOpen(false);
   }, [gameDraft, replaceDraft, selectedPlayerId, turnOrder]);
 

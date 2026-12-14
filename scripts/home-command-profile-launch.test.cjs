@@ -8,24 +8,32 @@ function read(relPath) {
   return fs.readFileSync(path.join(projectRoot, relPath), "utf8");
 }
 
-const screenSource = read(path.join("app", "index.tsx"));
+const homeSource = read(path.join("app", "index.tsx"));
+const playersSource = read(path.join("app", "players.tsx"));
+const hubsSource = read(path.join("utils", "appHubs.ts"));
 
 assert.match(
-  screenSource,
-  /const\s+signedInPlayerId\s*=\s*useMemo\(/,
-  "expected app/index.tsx to derive the signed-in player id before opening the player hub route",
+  hubsSource,
+  /key:\s*"players"[^}]*title:\s*"Players"[^}]*route:\s*APP_ROUTES\.players/,
+  "Players goes to the hub, which contains the directory and cards",
 );
 
 assert.match(
-  screenSource,
-  /const\s+focusPlayer\s*=\s*rankedPlayers\.find\(\(player\)\s*=>\s*player\.id\s*===\s*signedInPlayerId\)\s*\?\?\s*selectedPlayers\[0\]\s*\?\?\s*rankedPlayers\[0\];/s,
-  "expected app/index.tsx to prefer the logged-in player before falling back to selected or ranked players",
+  homeSource,
+  /<HubTileCard[\s\S]*?href=\{card\.route\}/,
+  "Hub buttons use their named destinations regardless of crew selection",
 );
 
 assert.match(
-  screenSource,
-  /router\.push\(buildPlayerProfileRoute\(focusPlayer\.id\)\);/,
-  "expected app/index.tsx to open the resolved focusPlayer profile route",
+  playersSource,
+  /signedInPlayerId \? \([\s\S]*title="My Profile"[\s\S]*buildPlayerProfileRoute\(signedInPlayerId\)/,
+  "My Profile opens the signed-in player's profile",
+);
+
+assert.match(
+  playersSource,
+  /artwork=\{card\.key === "cards" \? playerArtwork : undefined\}/,
+  "Only Player Cards uses the signed-in player's saved portrait",
 );
 
 console.log("home-command-profile-launch.test.cjs passed");

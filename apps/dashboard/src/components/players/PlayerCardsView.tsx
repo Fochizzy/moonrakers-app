@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { PlayerAvatar } from "@/components/players/PlayerAvatar";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
@@ -96,18 +97,21 @@ export function PlayerCardsView({
 
       <DashboardPanel padding="normal" tone="success">
         <div className="panel-head">
-          <div className="panel-head__text">
-            <p className="eyebrow" style={{ margin: 0 }}>
-              Rank #{focusedPlayer.rank}
-            </p>
-            <h2 className="panel-title" style={{ fontSize: "var(--t-lg)" }}>
-              {focusedPlayer.name}
-            </h2>
-            <p className="panel-copy">
-              {focusedPlayer.gamesPlayed > 0
-                ? `${focusedPlayer.wins} wins · ${winRate(focusedPlayer)}% win rate across ${focusedPlayer.gamesPlayed} games`
-                : "No logged games yet"}
-            </p>
+          <div className="player-name-row">
+            <PlayerAvatar eager player={focusedPlayer} size={60} />
+            <div className="panel-head__text">
+              <p className="eyebrow" style={{ margin: 0 }}>
+                Rank #{focusedPlayer.rank}
+              </p>
+              <h2 className="panel-title" style={{ fontSize: "var(--t-lg)" }}>
+                {focusedPlayer.name}
+              </h2>
+              <p className="panel-copy">
+                {focusedPlayer.gamesPlayed > 0
+                  ? `${focusedPlayer.wins} wins · ${winRate(focusedPlayer)}% win rate across ${focusedPlayer.gamesPlayed} games`
+                  : "No logged games yet"}
+              </p>
+            </div>
           </div>
           <Link
             className="btn btn--primary"
@@ -174,12 +178,15 @@ export function PlayerCardsView({
                   <span
                     style={{
                       display: "flex",
-                      alignItems: "baseline",
+                      alignItems: "center",
                       justifyContent: "space-between",
                       gap: "0.5rem",
                     }}
                   >
-                    <span className="tile__title">{player.name}</span>
+                    <span className="player-name-row">
+                      <PlayerAvatar player={player} />
+                      <span className="tile__title">{player.name}</span>
+                    </span>
                     <span className="tile__meta">#{player.rank}</span>
                   </span>
 

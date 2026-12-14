@@ -7,6 +7,7 @@ import {
   buildReplayAssistLedger,
   groupReplayAssistLedgerByHelper,
 } from '@/utils/replayAssists';
+import { getKnownPlayerAccent } from '@/utils/playerColor';
 import ChartShell from './charts/ChartShell';
 
 import { alpha, colors as themeColors, palette as themePalette } from '@/theme/colors';
@@ -68,34 +69,15 @@ function getTotalPrestige(s?: SnapshotEntry) {
   return (s.directPrestige ?? 0) + (s.assistPrestigeReceived ?? 0);
 }
 
-const REPLAY_PLAYER_ALIASES: Record<string, keyof typeof themePalette.player> = {
-  green: 'green',
-  purple: 'purple',
-  violet: 'purple',
-  blue: 'blue',
-  orange: 'orange',
-  yellow: 'yellow',
-  gold: 'yellow',
-};
-
 function getPlayerTheme(color?: string): PlayerCardTheme {
-  const key = REPLAY_PLAYER_ALIASES[(color ?? '').trim().toLowerCase()];
-
-  if (!key) {
-    return {
-      accent: themeColors.text.secondary,
-      tint: alpha(themePalette.slate[400], 0.12),
-      border: alpha(themePalette.slate[400], 0.22),
-      glow: alpha(themePalette.slate[400], 0.16),
-    };
-  }
-
-  const accent = themePalette.player[key].accent;
+  const crewAccent = getKnownPlayerAccent(color);
+  const accent = crewAccent ?? themeColors.text.secondary;
+  const tintAccent = crewAccent ?? themePalette.slate[400];
   return {
     accent,
-    tint: alpha(accent, 0.12),
-    border: alpha(accent, 0.28),
-    glow: alpha(accent, 0.18),
+    tint: alpha(tintAccent, 0.12),
+    border: alpha(tintAccent, crewAccent ? 0.28 : 0.22),
+    glow: alpha(tintAccent, crewAccent ? 0.18 : 0.16),
   };
 }
 
@@ -134,12 +116,19 @@ function NavButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <Pressable
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       style={({ pressed }) => [
         styles.navButton,
+        focused && styles.navButtonFocused,
         disabled && styles.navButtonDisabled,
         pressed && !disabled && styles.navButtonPressed,
       ]}
@@ -333,6 +322,11 @@ export default function GameReplay({
         </View>
       </AnimatedCard>
 
+      <View style={styles.navCenter}>
+        <Text style={styles.navCenterLabel}>Timeline Control</Text>
+        <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
+      </View>
+
       <View style={styles.navRow}>
         <NavButton label="⏮ Start" onPress={() => setStep(0)} disabled={!canGoPrev} />
         <NavButton
@@ -340,12 +334,6 @@ export default function GameReplay({
           onPress={() => setStep((s) => Math.max(0, s - 1))}
           disabled={!canGoPrev}
         />
-
-        <View style={styles.navCenter}>
-          <Text style={styles.navCenterLabel}>Timeline Control</Text>
-          <Text style={styles.navCenterValue}>Viewing Round {current.round}</Text>
-        </View>
-
         <NavButton
           label="Next →"
           onPress={() => setStep((s) => Math.min(timeline.length - 1, s + 1))}
@@ -688,15 +676,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navCenter: {
-    flex: 1,
-    minHeight: 52,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: ui.border,
-    backgroundColor: ui.panelAlt,
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 2,
   },
   navCenterLabel: {
     color: ui.muted,
@@ -713,9 +694,10 @@ const styles = StyleSheet.create({
   },
 
   navButton: {
-    minWidth: 84,
+    flex: 1,
+    minWidth: 0,
     minHeight: 52,
-    paddingHorizontal: 12,
+    paddingHorizontal: 3,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: ui.borderStrong,
@@ -723,16 +705,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  navButtonFocused: {
+    outlineColor: ui.muted,
+    outlineStyle: 'solid',
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
   navButtonPressed: {
     transform: [{ scale: 0.98 }],
   },
   navButtonDisabled: {
-    opacity: 0.42,
+    opacity: 0.62,
   },
   navButtonText: {
     color: ui.text,
     fontSize: 14,
     fontWeight: '800',
+    textAlign: 'center',
   },
   navButtonTextDisabled: {
     color: ui.muted,

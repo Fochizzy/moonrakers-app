@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Text from '@/components/ui/Text';
 
@@ -17,12 +17,27 @@ const ITEMS: { key: FocusKey; label: string; sub: string }[] = [
 ];
 
 export default function CompareFocusBar({ activeKey, onSelect }: Props) {
+  const [focusedKey, setFocusedKey] = useState<FocusKey | null>(null);
+
   return (
     <View style={styles.grid}>
       {ITEMS.map((item) => {
         const active = item.key === activeKey;
         return (
-          <Pressable key={item.key} onPress={() => onSelect(item.key)} style={[styles.card, active && styles.cardActive]}>
+          <Pressable
+            key={item.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            aria-selected={active}
+            onPress={() => onSelect(item.key)}
+            onFocus={() => setFocusedKey(item.key)}
+            onBlur={() => setFocusedKey(null)}
+            style={({ pressed }) => [
+              styles.card,
+              active && styles.cardActive,
+              (focusedKey === item.key || pressed) && styles.cardFocused,
+            ]}
+          >
             <Text style={[styles.label, active && styles.labelActive]}>{item.label}</Text>
             <Text style={[styles.sub, active && styles.subActive]}>{item.sub}</Text>
           </Pressable>
@@ -41,22 +56,17 @@ const styles = StyleSheet.create({
   card: {
     width: '48.5%',
     minHeight: 48,
-    borderRadius: 10,
     paddingVertical: 8,
     paddingHorizontal: 10,
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.18)',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
     justifyContent: 'center',
   },
   cardActive: {
-    backgroundColor: 'rgba(86, 120, 255, 0.22)',
-    borderColor: 'rgba(125, 235, 255, 0.58)',
-    shadowColor: themePalette.cyan[300],
-    shadowOpacity: 0.18,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 2,
+    borderBottomColor: themeColors.accent.primary,
+  },
+  cardFocused: {
+    backgroundColor: themeColors.accent.primarySoft,
   },
   label: {
     color: themeColors.text.body,

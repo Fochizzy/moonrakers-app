@@ -7,7 +7,7 @@ import {
   buildEfficiencyFailureScatterLayout,
   resolveEfficiencyFailureScatterLabelPlacement,
 } from "@/components/charts/efficiencyFailureScatterLayout";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 import { buildScatterPoints } from "./efficiencyFailureScatterPoints";
 
@@ -39,7 +39,9 @@ const COLORS = {
 
 function getColor(color?: string, index = 0) {
   const normalized = typeof color === "string" ? color.trim() : "";
-  if (/^#|^rgb|^hsl/i.test(normalized)) return normalized;
+  if (/^#|^rgb|^hsl/i.test(normalized)) {
+    return getKnownPlayerAccent(normalized) ?? normalized;
+  }
   if (normalized) {
     return getPlayerAccentColor(resolveStoredPlayerColor(normalized, index));
   }

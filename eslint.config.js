@@ -150,6 +150,8 @@ module.exports = [
       '.expo/**',
       'dist/**',
       'dist-web/**',
+      // Wrangler's generated workers from wrangler dev / web:preview.
+      '.wrangler/**',
       'build/**',
       '.worktrees/**',
       '.claude/**',

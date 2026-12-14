@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
@@ -12,6 +12,7 @@ import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { useResolvedGame } from "@/lib/cloud/useResolvedGame";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import {
   buildHomeRoute,
   buildHistoryRoute,
@@ -98,8 +99,20 @@ function NavButton({
   label: string;
   onPress: () => void;
 }) {
+  const [focused, setFocused] = useState(false);
+
   return (
-    <Pressable onPress={onPress} style={styles.navButton}>
+    <Pressable
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      accessibilityRole="button"
+      style={({ pressed }) => [
+        styles.navButton,
+        focused && styles.navButtonFocused,
+        pressed && styles.navButtonPressed,
+      ]}
+    >
       <Text style={styles.navButtonText}>{label}</Text>
     </Pressable>
   );
@@ -329,10 +342,17 @@ export default function GameTrendsScreen() {
           variant="stat"
           actions={
             <View style={styles.heroActions}>
+              {/* Trends opens from the game's summary, so Back lands there
+                  when a refresh or an opened link left no history. */}
               <ActionButton
                 title="Back"
                 variant="secondary"
-                onPress={() => router.back()}
+                onPress={() =>
+                  goBackOrReplace(
+                    router,
+                    gameId ? buildSummaryRoute(gameId) : buildHistoryRoute(),
+                  )
+                }
                 style={styles.heroAction}
               />
               <ActionButton
@@ -627,13 +647,21 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   navButton: {
-    minWidth: "48%",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: "rgba(18,31,52,0.92)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.20)",
+    flexBasis: "48%",
+    minHeight: 44,
+    paddingHorizontal: 8,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: themeColors.accent.secondary,
+  },
+  navButtonFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
+  },
+  navButtonPressed: {
+    opacity: 0.72,
   },
   navButtonText: {
     color: themeColors.text.primary,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import {
   Image,
@@ -54,6 +54,7 @@ export default function LoginScreen() {
   const [rememberMe, setRememberMe] = useState(false);
   const [activeAction, setActiveAction] = useState<ActiveAction>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const passwordInputRef = useRef<TextInput>(null);
 
   const normalizedEmail = email.trim();
   const busy = activeAction !== null;
@@ -62,6 +63,7 @@ export default function LoginScreen() {
 
   useEffect(() => {
     let active = true;
+    let keptSession = false;
 
     async function ensureLoggedOutForLoginScreen() {
       try {
@@ -82,11 +84,21 @@ export default function LoginScreen() {
           return;
         }
 
+        // On the web /login is an ordinary URL, so a signed-in player can land
+        // here from a bookmark, a second tab or a restored tab. signOut()
+        // defaults to the global scope and would revoke every device's session,
+        // the Android app's included, so send them home instead.
+        if (Platform.OS === "web") {
+          keptSession = true;
+          router.replace(buildHomeRoute());
+          return;
+        }
+
         await supabase.auth.signOut();
       } catch {
         // Best effort. The root auth listener will reconcile any remaining state.
       } finally {
-        if (active) {
+        if (active && !keptSession) {
           await clearPendingAuthIntent();
           setPasswordRecoveryPending(false);
           clearAuthState();
@@ -99,7 +111,7 @@ export default function LoginScreen() {
     return () => {
       active = false;
     };
-  }, [clearAuthState, setPasswordRecoveryPending]);
+  }, [clearAuthState, router, setPasswordRecoveryPending]);
 
   useEffect(() => {
     let active = true;
@@ -253,7 +265,10 @@ export default function LoginScreen() {
     <PageShell
       preset="authHero"
       density="compact"
-      viewport="fit"
+      // A browser window can be shorter than any phone screen (landscape, an
+      // open keyboard, toolbars), so on web the form scrolls instead of being
+      // cut off. It still centers whenever it fits.
+      viewport={Platform.OS === "web" ? "scroll" : "fit"}
       edges={["top", "left", "right", "bottom"]}
       contentContainerStyle={styles.pageContent}
     >
@@ -283,10 +298,12 @@ export default function LoginScreen() {
 
             <TextInput
               autoCapitalize="none"
+              autoComplete="email"
               autoCorrect={false}
               keyboardType="email-address"
               placeholder="Email"
               placeholderTextColor={themePalette.slate[500]}
+              returnKeyType="next"
               style={[
                 styles.input,
                 {
@@ -295,8 +312,11 @@ export default function LoginScreen() {
                   color: themeColors.text.primary,
                 },
               ]}
+              submitBehavior="submit"
+              textContentType="emailAddress"
               value={email}
               onChangeText={setEmail}
+              onSubmitEditing={() => passwordInputRef.current?.focus()}
             />
 
             <View
@@ -309,10 +329,13 @@ export default function LoginScreen() {
               ]}
             >
               <TextInput
+                ref={passwordInputRef}
                 autoCapitalize="none"
+                autoComplete="current-password"
                 autoCorrect={false}
                 placeholder="Password"
                 placeholderTextColor={themePalette.slate[500]}
+                returnKeyType="go"
                 secureTextEntry={!passwordVisible}
                 style={[
                   styles.passwordInput,
@@ -322,6 +345,7 @@ export default function LoginScreen() {
                 ]}
                 value={password}
                 onChangeText={setPassword}
+                onSubmitEditing={handleLogin}
               />
 
               <Pressable
@@ -344,37 +368,42 @@ export default function LoginScreen() {
               </Pressable>
             </View>
 
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: rememberMe }}
-              onPress={() => {
-                void handleRememberMeToggle();
-              }}
-              style={({ pressed }) => [
-                styles.rememberRow,
-                {
-                  opacity: pressed ? 0.86 : 1,
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  rememberMe
-                    ? {
-                        backgroundColor: "rgba(114,170,211,0.76)",
-                        borderColor: "rgba(147,197,253,0.52)",
-                      }
-                    : {
-                        backgroundColor: "rgba(15,25,48,0.4)",
-                        borderColor: "rgba(59,130,246,0.24)",
-                      },
+            {/* Browsers save logins in their own password manager, and
+                rememberedLogin deliberately stores nothing on web (no
+                passwords in localStorage), so the toggle would do nothing. */}
+            {Platform.OS !== "web" ? (
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: rememberMe }}
+                onPress={() => {
+                  void handleRememberMeToggle();
+                }}
+                style={({ pressed }) => [
+                  styles.rememberRow,
+                  {
+                    opacity: pressed ? 0.86 : 1,
+                  },
                 ]}
               >
-                {rememberMe ? <View style={styles.checkboxInner} /> : null}
-              </View>
-              <Text style={styles.rememberText}>Remember me</Text>
-            </Pressable>
+                <View
+                  style={[
+                    styles.checkbox,
+                    rememberMe
+                      ? {
+                          backgroundColor: "rgba(114,170,211,0.76)",
+                          borderColor: "rgba(147,197,253,0.52)",
+                        }
+                      : {
+                          backgroundColor: "rgba(15,25,48,0.4)",
+                          borderColor: "rgba(59,130,246,0.24)",
+                        },
+                  ]}
+                >
+                  {rememberMe ? <View style={styles.checkboxInner} /> : null}
+                </View>
+                <Text style={styles.rememberText}>Remember me</Text>
+              </Pressable>
+            ) : null}
 
             {message ? (
               <Text

@@ -174,13 +174,6 @@ export default function HomeScreen() {
   const startGlowScale = useRef(new Animated.Value(0.98)).current;
   const removePulse = useRef(new Animated.Value(1)).current;
 
-  const openBridgeDestination = (card: HubCard) => {
-    if (card.key === "players" && selectedPlayers.length > 0) {
-      openFullProfileFromHubs();
-      return;
-    }
-    router.push(card.route);
-  };
   const dockPulse = useRef(new Animated.Value(1)).current;
   const dockGlowOpacity = useRef(new Animated.Value(0)).current;
 
@@ -845,15 +838,6 @@ export default function HomeScreen() {
     router.push(buildPlayerProfileRoute(player.id));
   };
 
-  const openFullProfileFromHubs = () => {
-    const focusPlayer =
-      rankedPlayers.find((player) => player.id === signedInPlayerId) ??
-      selectedPlayers[0] ??
-      rankedPlayers[0];
-    if (!focusPlayer?.id) return;
-    router.push(buildPlayerProfileRoute(focusPlayer.id));
-  };
-
   const handleSignOut = async () => {
     await runSignOutFlow({
       setPasswordRecoveryPending,
@@ -987,7 +971,8 @@ export default function HomeScreen() {
       <SegmentedControl
         value={tab}
         onChange={(next) => setTab(normalizeHomeTab(next))}
-        style={styles.homeTabControl}
+        segmentStyle={Platform.OS === "web" ? styles.webHomeSegment : undefined}
+        style={[styles.homeTabControl, Platform.OS === "web" && styles.webHomeTabControl]}
         items={[
           { key: "game", label: tabLabel("game") },
           { key: "leaderboard", label: tabLabel("leaderboard") },
@@ -995,7 +980,10 @@ export default function HomeScreen() {
         ]}
       />
 
-      <View style={styles.homeTabContent}>
+      <View style={[
+        styles.homeTabContent,
+        Platform.OS === "web" && tab === "hubs" && styles.webHubMinimum,
+      ]}>
 
         {tab === "game" && (
           <View style={styles.gameTabWrap}>
@@ -1172,7 +1160,9 @@ export default function HomeScreen() {
                       {canTogglePlayerPreview ? (
                         <Pressable
                           onPress={() => setShowAllPlayers((current) => !current)}
-                          style={styles.commandPlayerToggleButton}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: showAllPlayers }}
+                          style={({ pressed }) => [styles.commandPlayerToggleButton, pressed && styles.playerMenuPressed]}
                         >
                           <Text style={styles.commandPlayerToggleText}>
                             {showAllPlayers ? "Show Less" : "Show All"}
@@ -1264,10 +1254,13 @@ export default function HomeScreen() {
         )}
 
         {tab === "hubs" && (
-          <View style={styles.hubsPanel}>
+          <View style={[styles.hubsPanel, Platform.OS === "web" && styles.webHubMinimum]}>
             {bridgeRows.map((row, rowIndex) => (
-              <View key={`hub-row-${rowIndex}`} style={styles.hubGridRow}>
-                {row.map((card, columnIndex) => (
+              <View
+                key={`hub-row-${rowIndex}`}
+                style={[styles.hubGridRow, Platform.OS === "web" && styles.webHubMinimum]}
+              >
+                {row.map((card) => (
                   <HubTileCard
                     key={card.key}
                     title={card.title}
@@ -1275,13 +1268,8 @@ export default function HomeScreen() {
                     emphasis={bridgeDestinations.length > 4 ? "default" : "large"}
                     iconKey={card.iconKey ?? null}
                     layout={card.layout ?? (card.iconKey ? "graphic" : "text")}
-                    tint={
-                      (rowIndex * 2 + columnIndex) % 2 === 0
-                        ? "rgba(96,165,250,0.16)"
-                        : "rgba(168,85,247,0.14)"
-                    }
                     style={[styles.hubTileBase, styles.hubTile]}
-                    onPress={() => openBridgeDestination(card)}
+                    href={card.route}
                   />
                 ))}
               </View>
@@ -1477,8 +1465,19 @@ const styles = StyleSheet.create({
     alignSelf: "stretch",
     marginHorizontal: 12,
   },
+  webHomeTabControl: {
+    width: "100%",
+    maxWidth: 340,
+  },
+  webHomeSegment: {
+    flexBasis: "auto",
+  },
   homeTabContent: {
     flex: 1,
+  },
+  webHubMinimum: {
+    // Let the browser measure the artwork and text before shrinking the rows.
+    minHeight: "auto",
   },
   gameTabWrap: {
     flex: 1,
@@ -1544,12 +1543,14 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   commandPlayerToggleButton: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(96,165,250,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.24)",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: themePalette.sky[300],
+  },
+  playerMenuPressed: {
+    opacity: 0.72,
   },
   commandPlayerToggleText: {
     color: themePalette.sky[200],

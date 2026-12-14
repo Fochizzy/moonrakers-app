@@ -922,7 +922,7 @@ export default function AddPlayersScreen() {
     <PageShell preset="quiet" density="compact" scroll={false}>
       <HeroCard
         eyebrow="Players & Groups"
-        title="Roster Command"
+        title="Account & Groups"
         subtitle="Customize your player card and save tables for game setup."
         size="compact"
         variant="stat"
@@ -1210,7 +1210,9 @@ export default function AddPlayersScreen() {
               {canToggleGroupPlayerPreview ? (
                 <Pressable
                   onPress={() => setShowAllGroupPlayers((current) => !current)}
-                  style={styles.groupPlayerToggleButton}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showAllGroupPlayers }}
+                  style={({ pressed }) => [styles.groupPlayerToggleButton, pressed && styles.groupMenuPressed]}
                 >
                   <Text style={styles.groupPlayerToggleText}>
                     {showAllGroupPlayers ? "Show Less" : "Show All"}
@@ -1270,7 +1272,7 @@ export default function AddPlayersScreen() {
               style={styles.groupSearchInput}
             />
 
-            <View style={styles.groupSortRow}>
+            <View style={styles.groupSortRow} accessibilityRole="tablist">
               {[
                 { key: "most-played" as GroupSortMode, label: "Most Played" },
                 { key: "recent" as GroupSortMode, label: "Recent" },
@@ -1282,9 +1284,13 @@ export default function AddPlayersScreen() {
                   <Pressable
                     key={option.key}
                     onPress={() => setGroupSortMode(option.key)}
-                    style={[
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    aria-selected={active}
+                    style={({ pressed }) => [
                       styles.groupSortChip,
                       active && styles.groupSortChipActive,
+                      pressed && styles.groupMenuPressed,
                     ]}
                   >
                     <Text
@@ -1673,12 +1679,11 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   groupPlayerToggleButton: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(96,165,250,0.12)",
-    borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.24)",
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: themePalette.sky[300],
   },
   groupPlayerToggleText: {
     color: themePalette.sky[200],
@@ -1723,17 +1728,18 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
+  groupMenuPressed: {
+    opacity: 0.72,
+  },
   groupSortChip: {
-    borderRadius: 999,
+    minHeight: 44,
+    justifyContent: "center",
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "rgba(255,255,255,0.04)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
   },
   groupSortChipActive: {
-    backgroundColor: "rgba(37,99,235,0.22)",
-    borderColor: "rgba(96,165,250,0.42)",
+    borderBottomColor: themePalette.sky[300],
   },
   groupSortChipText: {
     color: themePalette.slate[200],

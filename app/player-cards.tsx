@@ -19,6 +19,7 @@ import {
   useSelectedPlayerId,
   useSetSelectedPlayerId,
 } from "@/store/useStore";
+import { PROFILE_MANAGEMENT_CARD } from "@/utils/appHubs";
 import { APP_ROUTES, buildPlayerProfileRoute } from "@/utils/appRoutes";
 import { COLORS } from "@/utils/colors";
 import { buildPlayerCardEloMap, resolvePlayerCardElo } from "@/utils/playerCardElo";
@@ -298,7 +299,7 @@ export default function PlayerCardsScreen() {
         variant="stat"
         actions={
           <ActionButton
-            title="Manage roster"
+            title={PROFILE_MANAGEMENT_CARD.title}
             variant="secondary"
             onPress={() => router.push(APP_ROUTES.roster)}
           />
@@ -398,7 +399,7 @@ export default function PlayerCardsScreen() {
             <Text style={styles.emptyTitle}>No player selected</Text>
             <Text style={styles.emptyText}>Search for a player to load their card.</Text>
             <ActionButton
-              title="Open roster"
+              title={PROFILE_MANAGEMENT_CARD.title}
               onPress={() => router.push(APP_ROUTES.roster)}
             />
           </View>

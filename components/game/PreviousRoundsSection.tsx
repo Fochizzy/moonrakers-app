@@ -94,7 +94,6 @@ export default function PreviousRoundsSection({
         accessibilityHint="Removes the most recent saved turn and hands the turn back"
         style={[
           styles.undoLastTurnButton,
-          { borderColor: withAlpha(UI.failure, 0.42), backgroundColor: withAlpha(UI.failure, 0.12) },
           !canUndoLastTurn && styles.undoLastTurnButtonDisabled,
         ]}
       >

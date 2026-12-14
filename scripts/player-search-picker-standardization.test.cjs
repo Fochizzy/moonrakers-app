@@ -54,6 +54,30 @@ assert.match(
 );
 
 assert.match(
+  pickerSource,
+  /railItem:\s*\{[^}]*minHeight:\s*44,[^}]*\}/,
+  "expected the player rail to keep a 44-point touch target",
+);
+
+assert.doesNotMatch(
+  pickerSource,
+  /railItem:\s*\{[^}]*(?:borderRadius|backgroundColor):/,
+  "expected player rail selectors to have a flat base",
+);
+
+assert.match(
+  pickerSource,
+  /styles\.railUnderline,\s*active && styles\.railUnderlineActive/,
+  "expected only selected player options to have an underline",
+);
+
+assert.match(
+  pickerSource,
+  /railItemFocused:\s*\{[^}]*outlineWidth:\s*1,/,
+  "expected keyboard focus to be visible independently of selection",
+);
+
+assert.match(
   railSource,
   /autoCapitalize=\{search\.autoCapitalize \?\? "words"\}/,
   "expected AnalyticsControlRail to pass autoCapitalize through to the shared picker",

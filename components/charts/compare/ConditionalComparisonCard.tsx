@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import ChartUnderlineTabs from '@/components/charts/ChartUnderlineTabs';
 import DefinitionRichText from '@/components/ui/DefinitionRichText';
 import DefinitionTermText from '@/components/ui/DefinitionTermText';
 import Text from '@/components/ui/Text';
@@ -43,12 +44,26 @@ type QuickSelectTabProps = {
   label: string;
   color?: string;
   active: boolean;
+  multiple?: boolean;
   onPress: () => void;
 };
 
-function QuickSelectTab({ label, color, active, onPress }: QuickSelectTabProps) {
+function QuickSelectTab({ label, color, active, multiple = false, onPress }: QuickSelectTabProps) {
+  const [focused, setFocused] = useState(false);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.quickSelectTab, pressed && { opacity: 0.9 }]}>
+    <Pressable
+      accessibilityRole={multiple ? 'checkbox' : 'radio'}
+      accessibilityState={{ checked: active }}
+      aria-checked={active}
+      onPress={onPress}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      style={({ pressed }) => [
+        styles.quickSelectTab,
+        focused && styles.quickSelectTabFocused,
+        pressed && { opacity: 0.9 },
+      ]}
+    >
       <View style={styles.quickSelectTabBody}>
         <View
           style={[
@@ -57,7 +72,7 @@ function QuickSelectTab({ label, color, active, onPress }: QuickSelectTabProps) 
             active && styles.selectorDotActive,
           ]}
         />
-        <Text style={[styles.quickSelectText, active && styles.quickSelectTextActive]} numberOfLines={1}>
+        <Text style={[styles.quickSelectText, active && styles.quickSelectTextActive]}>
           {label}
         </Text>
       </View>
@@ -217,6 +232,7 @@ export default function ConditionalComparisonCard({
     scoreDelta: 'avgScorePerGame',
     synergyDelta: 'synergyIndex',
   } as const;
+  const [focusedSort, setFocusedSort] = useState<string | null>(null);
   const [showBaseline, setShowBaseline] = useState(false);
   const [anchorSearchQuery, setAnchorSearchQuery] = useState('');
   const [partnerSearchQuery, setPartnerSearchQuery] = useState('');
@@ -347,27 +363,15 @@ export default function ConditionalComparisonCard({
             {normalizedAnchorSearchQuery.length > 0 ? (
               filteredAnchorEntities.length > 0 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalCards}>
-                  {filteredAnchorEntities.map((entity) => {
-                    const active = conditionalState.anchorId === entity.id;
-                    return (
-                      <Pressable
-                        key={entity.id}
-                        onPress={() => onSetAnchor(entity.id)}
-                        style={[styles.selectorCard, active && styles.selectorCardAnchor]}
-                      >
-                        <View style={styles.selectorIdentity}>
-                          <View
-                            style={[
-                              styles.selectorDot,
-                              entity.color ? { backgroundColor: entity.color } : null,
-                              active && styles.selectorDotActive,
-                            ]}
-                          />
-                          <Text style={[styles.selectorTitle, active && styles.selectorTitleActive]}>{entity.name}</Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
+                  {filteredAnchorEntities.map((entity) => (
+                    <QuickSelectTab
+                      key={'anchor-result-' + entity.id}
+                      label={entity.name}
+                      color={entity.color}
+                      active={conditionalState.anchorId === entity.id}
+                      onPress={() => onSetAnchor(entity.id)}
+                    />
+                  ))}
                 </ScrollView>
               ) : (
                 <View style={styles.emptySearchState}>
@@ -383,49 +387,29 @@ export default function ConditionalComparisonCard({
             <View style={styles.controlPanel}>
               <Text style={styles.controlTitle}>Presence</Text>
 
-              <View style={styles.optionRow}>
-                <Pressable
-                  onPress={() => onSetViewMode('present')}
-                  style={[styles.optionCard, conditionalState.viewMode === 'present' && styles.optionCardActive]}
-                >
-                  <Text style={[styles.optionLabel, conditionalState.viewMode === 'present' && styles.optionLabelActive]}>
-                    Does
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => onSetViewMode('absent')}
-                  style={[styles.optionCard, conditionalState.viewMode === 'absent' && styles.optionCardActive]}
-                >
-                  <Text style={[styles.optionLabel, conditionalState.viewMode === 'absent' && styles.optionLabelActive]}>
-                    Does not
-                  </Text>
-                </Pressable>
-              </View>
+              <ChartUnderlineTabs
+                items={[
+                  { key: 'present', label: 'Does' },
+                  { key: 'absent', label: 'Does not' },
+                ]}
+                activeKey={conditionalState.viewMode}
+                onChange={(key) => onSetViewMode(key as 'present' | 'absent')}
+                fill
+              />
             </View>
 
             <View style={styles.controlPanel}>
               <Text style={styles.controlTitle}>Match rule</Text>
 
-              <View style={styles.optionRow}>
-                <Pressable
-                  onPress={() => onSetSelectionMode('must')}
-                  style={[styles.optionCard, conditionalState.selectionMode === 'must' && styles.optionCardSecondary]}
-                >
-                  <Text style={[styles.optionLabel, conditionalState.selectionMode === 'must' && styles.optionLabelActive]}>
-                    All of
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => onSetSelectionMode('may')}
-                  style={[styles.optionCard, conditionalState.selectionMode === 'may' && styles.optionCardSecondary]}
-                >
-                  <Text style={[styles.optionLabel, conditionalState.selectionMode === 'may' && styles.optionLabelActive]}>
-                    Any of
-                  </Text>
-                </Pressable>
-              </View>
+              <ChartUnderlineTabs
+                items={[
+                  { key: 'must', label: 'All of' },
+                  { key: 'may', label: 'Any of' },
+                ]}
+                activeKey={conditionalState.selectionMode}
+                onChange={(key) => onSetSelectionMode(key as 'must' | 'may')}
+                fill
+              />
             </View>
           </View>
 
@@ -456,6 +440,7 @@ export default function ConditionalComparisonCard({
                         label={entity.name}
                         color={entity.color}
                         active={active}
+                        multiple
                         onPress={() => onToggleEntity(entity.id)}
                       />
                     );
@@ -466,32 +451,16 @@ export default function ConditionalComparisonCard({
             {normalizedPartnerSearchQuery.length > 0 ? (
               filteredPartnerEntities.length > 0 ? (
                 <View style={styles.selectionGrid}>
-                  {filteredPartnerEntities.map((entity) => {
-                    const active = selectedIds.includes(entity.id);
-
-                    return (
-                      <Pressable
-                        key={entity.id}
-                        onPress={() => onToggleEntity(entity.id)}
-                        style={[
-                          styles.selectorCard,
-                          styles.partnerSelectorCard,
-                          active && styles.partnerSelectorCardActive,
-                        ]}
-                      >
-                        <View style={styles.selectorIdentity}>
-                          <View
-                            style={[
-                              styles.selectorDot,
-                              entity.color ? { backgroundColor: entity.color } : null,
-                              active && styles.selectorDotActive,
-                            ]}
-                          />
-                          <Text style={[styles.selectorTitle, active && styles.selectorTitleActive]}>{entity.name}</Text>
-                        </View>
-                      </Pressable>
-                    );
-                  })}
+                  {filteredPartnerEntities.map((entity) => (
+                    <QuickSelectTab
+                      key={'partner-result-' + entity.id}
+                      label={entity.name}
+                      color={entity.color}
+                      active={selectedIds.includes(entity.id)}
+                      multiple
+                      onPress={() => onToggleEntity(entity.id)}
+                    />
+                  ))}
                 </View>
               ) : (
                 <View style={styles.emptySearchState}>
@@ -541,7 +510,20 @@ export default function ConditionalComparisonCard({
             <Text style={styles.sectionTitle}>Sort by</Text>
             <View style={styles.sortGrid}>
               {SORT_ITEMS.map((item) => (
-                <Pressable key={item.key} onPress={() => onSort(item.key)} style={styles.sortCard}>
+                <Pressable
+                  key={item.key}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: conditionalState.sortKey === item.key }}
+                  aria-selected={conditionalState.sortKey === item.key}
+                  onPress={() => onSort(item.key)}
+                  onFocus={() => setFocusedSort(item.key)}
+                  onBlur={() => setFocusedSort(null)}
+                  style={({ pressed }) => [
+                    styles.sortCard,
+                    conditionalState.sortKey === item.key && styles.sortCardActive,
+                    (pressed || focusedSort === item.key) && styles.quickSelectTabFocused,
+                  ]}
+                >
                   <DefinitionTermText
                     label={item.label}
                     metric={sortMetricTargets[item.key]}
@@ -611,9 +593,10 @@ export default function ConditionalComparisonCard({
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeaderRow}>
               <Text style={styles.sectionTitle}>Baseline</Text>
-              <Pressable onPress={() => setShowBaseline((prev) => !prev)} style={styles.sectionToggle}>
-                <Text style={styles.sectionToggleText}>{showBaseline ? 'Hide' : 'Show'}</Text>
-              </Pressable>
+              <ChartUnderlineTabs
+                items={[{ key: 'baseline', label: showBaseline ? 'Hide' : 'Show', kind: 'action' }]}
+                onChange={() => setShowBaseline((prev) => !prev)}
+              />
             </View>
 
             {showBaseline ? (
@@ -781,11 +764,16 @@ const styles = StyleSheet.create({
   },
   quickSelectTab: {
     minWidth: 112,
+    maxWidth: 170,
     paddingBottom: 2,
   },
+  quickSelectTabFocused: {
+    backgroundColor: themeColors.accent.primarySoft,
+  },
   quickSelectTabBody: {
-    minHeight: 30,
+    minHeight: 40,
     paddingHorizontal: 2,
+    paddingVertical: 3,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -793,6 +781,7 @@ const styles = StyleSheet.create({
   quickSelectText: {
     color: themeColors.text.subtle,
     fontSize: 12,
+    lineHeight: 16,
     fontWeight: '800',
     flexShrink: 1,
   },
@@ -806,30 +795,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   quickSelectTabLineActive: {
-    backgroundColor: themePalette.cyan[300],
+    backgroundColor: themeColors.accent.primary,
   },
   horizontalCards: {
     gap: 6,
     paddingRight: 6,
-  },
-  selectorCard: {
-    width: 140,
-    minHeight: 60,
-    borderRadius: 12,
-    padding: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.16)',
-    justifyContent: 'space-between',
-  },
-  selectorCardAnchor: {
-    backgroundColor: 'rgba(86, 120, 255, 0.22)',
-    borderColor: 'rgba(125, 235, 255, 0.52)',
-  },
-  selectorIdentity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   selectorDot: {
     width: 10,
@@ -842,23 +812,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.8,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
-  },
-  selectorTitle: {
-    flex: 1,
-    color: themeColors.text.body,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  selectorTitleActive: {
-    color: themePalette.white,
-  },
-  selectorSub: {
-    color: themeColors.text.subtle,
-    fontSize: 12,
-    marginTop: 4,
-  },
-  selectorSubActive: {
-    color: themePalette.slate[100],
   },
   controlGrid: {
     gap: 6,
@@ -881,46 +834,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
-  optionRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  optionCard: {
-    flex: 1,
-    minHeight: 56,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.16)',
-    backgroundColor: 'rgba(11, 18, 32, 0.94)',
-    justifyContent: 'center',
-  },
-  optionCardActive: {
-    backgroundColor: 'rgba(86, 120, 255, 0.22)',
-    borderColor: 'rgba(125, 235, 255, 0.52)',
-  },
-  optionCardSecondary: {
-    backgroundColor: 'rgba(168, 85, 247, 0.18)',
-    borderColor: 'rgba(196, 181, 253, 0.48)',
-  },
-  optionLabel: {
-    color: themeColors.text.body,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  optionLabelActive: {
-    color: themePalette.white,
-  },
-  optionHint: {
-    color: themeColors.text.subtle,
-    fontSize: 12,
-    marginTop: 5,
-    lineHeight: 17,
-  },
-  optionHintActive: {
-    color: themePalette.slate[50],
-  },
   selectionGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -942,14 +855,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  partnerSelectorCard: {
-    width: '48.4%',
-    minHeight: 60,
-  },
-  partnerSelectorCardActive: {
-    backgroundColor: 'rgba(34, 197, 94, 0.16)',
-    borderColor: 'rgba(74, 222, 128, 0.42)',
   },
   compareButton: {
     minHeight: 42,
@@ -1012,23 +917,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  sectionToggle: {
-    minWidth: 52,
-    minHeight: 26,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.88)',
-    borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.20)',
-  },
-  sectionToggleText: {
-    color: themePalette.slate[100],
-    fontSize: 12,
-    fontWeight: '800',
-  },
   sortGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1036,13 +924,14 @@ const styles = StyleSheet.create({
   },
   sortCard: {
     width: '48.4%',
-    minHeight: 70,
-    borderRadius: 14,
-    padding: 12,
-    backgroundColor: 'rgba(15, 23, 42, 0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.16)',
+    minHeight: 52,
+    padding: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
     justifyContent: 'center',
+  },
+  sortCardActive: {
+    borderBottomColor: themeColors.accent.primary,
   },
   sortTitle: {
     color: themeColors.text.primary,

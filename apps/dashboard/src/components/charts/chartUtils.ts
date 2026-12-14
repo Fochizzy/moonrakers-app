@@ -1,4 +1,5 @@
 import { CHART_COLOR_ORDER, getPlayerBaseColor } from "../../../../../utils/colors";
+import { getKnownPlayerAccent } from "../../../../../utils/playerColor";
 
 export function asRecord(value: unknown) {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -41,16 +42,11 @@ export const PLAYER_FALLBACK_COLORS = [
   "#EF4444",
 ];
 
-const PLAYER_COLOR_NAMES = new Set([
-  "green",
-  "purple",
-  "blue",
-  "yellow",
-  "orange",
-]);
-
 export function resolvePlayerFallbackColor(value: unknown, index: number) {
   const normalized = toText(value).trim();
+  const crewAccent = getKnownPlayerAccent(normalized);
+  if (crewAccent) return crewAccent;
+
   if (
     normalized.startsWith("#") ||
     normalized.startsWith("rgb") ||
@@ -58,13 +54,6 @@ export function resolvePlayerFallbackColor(value: unknown, index: number) {
     normalized.startsWith("var(")
   ) {
     return normalized;
-  }
-
-  // Payloads store colors as palette words, and the chart RPC capitalizes some
-  // of them ("Purple"). Falling through to the index palette here painted chart
-  // nodes in colors that did not match the player's accent anywhere else.
-  if (PLAYER_COLOR_NAMES.has(normalized.toLowerCase())) {
-    return getPlayerBaseColor(normalized);
   }
 
   return (

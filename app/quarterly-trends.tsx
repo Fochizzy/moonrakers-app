@@ -14,6 +14,7 @@ import {
   type QuarterlyTrendsScreenPayload,
 } from "@/lib/cloud/analytics/getQuarterlyTrendsScreen";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { useAuthSession } from "@/store/useStore";
 import { buildHomeRoute } from "@/utils/appRoutes";
 import { toNumber } from "@/utils/numbers";
@@ -75,9 +76,14 @@ function Chip({
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole="tab"
       accessibilityState={{ selected: active }}
-      style={[styles.chip, active && styles.chipActive]}
+      aria-selected={active}
+      style={({ pressed }) => [
+        styles.chip,
+        active && styles.chipActive,
+        pressed && { opacity: 0.8 },
+      ]}
     >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
@@ -152,6 +158,11 @@ export default function QuarterlyTrendsScreen() {
   );
   const playerOptions = Array.isArray(payload?.playerOptions) ? payload.playerOptions : [];
   const quarters = Array.isArray(payload?.availableQuarters) ? payload.availableQuarters : [];
+  const requestedPlayerId = focusPlayerId ?? profileId;
+  const selectedPlayerId = playerOptions.some((option) => option.id === requestedPlayerId)
+    ? requestedPlayerId
+    : payload?.playerId;
+  const selectedQuarterKey = quarterKey ?? quarters.find((quarter) => quarter.isCurrent)?.key ?? payload?.quarterKey;
   const maxHistoryGames = Math.max(1, ...history.map((entry) => toNumber(entry.games)));
 
   const allTimeGames = toNumber(payload?.windows?.allTime?.games);
@@ -169,12 +180,18 @@ export default function QuarterlyTrendsScreen() {
       />
 
       {playerOptions.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          accessibilityLabel="Player"
+          contentContainerStyle={styles.chipRow}
+        >
           {playerOptions.map((option) => (
             <Chip
               key={option.id}
               label={option.id === profileId ? `${option.name} (you)` : option.name}
-              active={option.id === payload?.playerId}
+              active={option.id === selectedPlayerId}
               onPress={() => setFocusPlayerId(option.id === profileId ? null : option.id)}
             />
           ))}
@@ -182,12 +199,18 @@ export default function QuarterlyTrendsScreen() {
       ) : null}
 
       {quarters.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityRole="tablist"
+          accessibilityLabel="Quarter"
+          contentContainerStyle={styles.chipRow}
+        >
           {quarters.map((quarter) => (
             <Chip
               key={quarter.key}
               label={quarter.isCurrent ? `${quarter.label} (now)` : quarter.label}
-              active={quarter.key === payload?.quarterKey}
+              active={quarter.key === selectedQuarterKey}
               onPress={() => setQuarterKey(quarter.isCurrent ? null : quarter.key)}
             />
           ))}
@@ -349,9 +372,7 @@ export default function QuarterlyTrendsScreen() {
         <ActionButton
           title="Back"
           variant="ghost"
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace(buildHomeRoute("hubs"))
-          }
+          onPress={() => goBackOrReplace(router, buildHomeRoute("hubs"))}
         />
       </View>
     </PageShell>
@@ -365,15 +386,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   chip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    minHeight: 44,
+    justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent",
     paddingHorizontal: 12,
-    paddingVertical: 6,
   },
   chipActive: {
-    borderColor: "rgba(168,85,247,0.6)",
-    backgroundColor: "rgba(168,85,247,0.18)",
+    borderBottomColor: themeColors.accent.primary,
   },
   chipText: {
     fontSize: 12,

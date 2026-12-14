@@ -1,33 +1,25 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #081120;
-  --bg-deep: #040814;
-  --card: rgba(12, 18, 38, 0.92);
-  --card-alt: rgba(16, 24, 48, 0.95);
-  --surface: #0a1428;
-  --surface-alt: #0f172a;
-  --text: #e2e8f0;
-  --text-strong: #f8fbff;
-  --sub: #94a3b8;
-  --muted: #7d8ca3;
-  --accent: #a855f7;
-  --accent-soft: rgba(168, 85, 247, 0.18);
-  --blue: #3b82f6;
-  --blue-soft: rgba(59, 130, 246, 0.18);
+  color-scheme: dark;
+
+  --sub: var(--text);
+  --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 60%, transparent);
   --green: #22c55e;
-  --green-soft: rgba(34, 197, 94, 0.16);
+  --green-soft: color-mix(in srgb, var(--green) 16%, transparent);
   --signal: #2dd4bf;
+  --warning: #eab308;
   --danger: #ef4444;
   --danger-soft: rgba(239, 68, 68, 0.16);
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --grid: rgba(255, 255, 255, 0.06);
+  --border: color-mix(in srgb, var(--steel) 65%, transparent);
+  --border-strong: var(--steel);
+  --grid: color-mix(in srgb, var(--alloy) 14%, transparent);
 
   /* Elevation ramp so nested surfaces read as nested. */
-  --level-1: rgba(255, 255, 255, 0.028);
-  --level-2: rgba(255, 255, 255, 0.05);
-  --level-3: rgba(255, 255, 255, 0.075);
+  --level-1: var(--surface);
+  --level-2: color-mix(in srgb, var(--surface) 48%, var(--surface-alt));
+  --level-3: var(--surface-alt);
 
   /* Spacing scale. */
   --s1: 0.25rem;
@@ -69,10 +61,9 @@ body {
   margin: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at 14% 10%, rgba(168, 85, 247, 0.14), transparent 30%),
-    radial-gradient(circle at 84% 12%, rgba(59, 130, 246, 0.12), transparent 28%),
-    radial-gradient(circle at 52% 100%, rgba(45, 212, 191, 0.08), transparent 36%),
-    linear-gradient(180deg, #081120 0%, #040814 100%);
+    radial-gradient(circle at 14% 10%, color-mix(in srgb, var(--alloy) 10%, transparent), transparent 34%),
+    radial-gradient(circle at 84% 12%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 34%),
+    linear-gradient(180deg, var(--bg), var(--bg-deep));
   background-attachment: fixed;
   color: var(--text);
   font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -86,8 +77,8 @@ body::before {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
   opacity: 0.2;
@@ -226,10 +217,10 @@ button:active {
 }
 
 .panel--accent {
-  border-color: rgba(168, 85, 247, 0.28);
+  border-color: var(--accent-border);
   background: linear-gradient(
     160deg,
-    rgba(168, 85, 247, 0.1) 0%,
+    color-mix(in srgb, var(--accent) 10%, var(--surface)) 0%,
     var(--level-1) 60%
   );
 }
@@ -246,19 +237,19 @@ button:active {
 /* `blue` and `warning` used to be aliased onto the two tones above, so five
    named tones rendered as three and the name told the reader nothing. */
 .panel--blue {
-  border-color: rgba(59, 130, 246, 0.28);
+  border-color: color-mix(in srgb, var(--blue) 35%, transparent);
   background: linear-gradient(
     160deg,
-    rgba(59, 130, 246, 0.1) 0%,
+    color-mix(in srgb, var(--blue) 10%, var(--surface)) 0%,
     var(--level-1) 60%
   );
 }
 
 .panel--warning {
-  border-color: rgba(234, 179, 8, 0.28);
+  border-color: color-mix(in srgb, var(--warning) 32%, transparent);
   background: linear-gradient(
     160deg,
-    rgba(234, 179, 8, 0.09) 0%,
+    color-mix(in srgb, var(--warning) 9%, var(--surface)) 0%,
     var(--level-1) 60%
   );
 }
@@ -302,7 +293,7 @@ button:active {
 }
 
 .eyebrow {
-  color: var(--signal);
+  color: var(--alloy);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -326,6 +317,18 @@ button:active {
   gap: 0.2rem;
   min-width: 0;
   flex: 1 1 28rem;
+}
+
+.page-header__identity {
+  display: flex;
+  flex: 1 1 28rem;
+  align-items: flex-start;
+  min-width: 0;
+  gap: var(--s4);
+}
+
+.page-header__identity .page-header__text {
+  flex: 1 1 auto;
 }
 
 .page-header__title {
@@ -439,7 +442,7 @@ button:active {
   padding: 0.55rem 0.75rem;
   border-radius: var(--r-sm);
   border: 1px solid var(--border-strong);
-  background: rgba(6, 11, 24, 0.6);
+  background: var(--bg-deep);
   color: var(--text-strong);
   font-size: var(--t-base);
   font-family: inherit;
@@ -451,41 +454,85 @@ button:active {
 
 .input:hover,
 .select:hover {
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: color-mix(in srgb, var(--steel) 55%, var(--alloy));
 }
 
 .segmented {
   display: inline-flex;
-  padding: 0.2rem;
-  gap: 0.2rem;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: rgba(6, 11, 24, 0.5);
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
+  max-width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+
+.segmented__item,
+.preview-nav__item,
+.preview-chip-button,
+.sidebar__link,
+.def__related-link,
+.btn-beta,
+.ge-none-chip,
+.ge-toggle__button {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  font-family: inherit;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  white-space: normal;
+  cursor: pointer;
 }
 
 .segmented__item {
-  padding: 0.4rem 0.85rem;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
+  padding: 0.4rem 0.65rem;
   color: var(--sub);
-  font-family: inherit;
   font-size: var(--t-sm);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.segmented__item:hover {
-  color: var(--text-strong);
-  background: var(--level-2);
-}
-
-.segmented__item[aria-pressed="true"] {
-  background: rgba(168, 85, 247, 0.2);
-  color: var(--text-strong);
   font-weight: 700;
-  box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.4);
+}
+
+.segmented__item:hover,
+.preview-nav__item:hover,
+.preview-chip-button:hover,
+.sidebar__link:hover,
+.ge-toggle__button:hover {
+  border-bottom-color: var(--accent-border);
+  color: var(--text-strong);
+}
+
+.segmented__item[aria-pressed="true"],
+.preview-nav__item[aria-current="true"],
+.preview-chip-button[aria-pressed="true"],
+.sidebar__link[aria-current="page"],
+.ge-toggle__button[aria-pressed="true"] {
+  border-bottom-color: var(--control-accent, var(--accent));
+  color: var(--text-strong);
+}
+
+.def__related-link,
+.btn-beta,
+.ge-none-chip {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.def__related-link:hover,
+.btn-beta:hover,
+.ge-none-chip:hover {
+  border-bottom-color: var(--text-strong);
+  color: var(--text-strong);
+}
+
+.def__related-link {
+  padding-inline: var(--s1);
+  font-size: var(--t-sm);
 }
 
 .btn {
@@ -508,13 +555,19 @@ button:active {
 }
 
 .btn--primary {
-  border-color: rgba(168, 85, 247, 0.45);
-  background: rgba(168, 85, 247, 0.18);
-  color: var(--text-strong);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .btn--primary:hover {
-  background: rgba(168, 85, 247, 0.28);
+  background: color-mix(in srgb, var(--accent) 75%, var(--text-strong));
+  color: var(--on-accent);
+}
+
+.btn--primary:active {
+  border-color: var(--accent-pressed);
+  background: var(--accent-pressed);
 }
 
 .chip {
@@ -555,6 +608,35 @@ button:active {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: var(--s3);
+}
+
+.player-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid;
+  border-radius: var(--r-sm);
+  background: var(--bg-deep);
+  font-size: var(--t-base);
+  font-weight: 800;
+}
+
+.player-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.player-name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+}
+
+.player-name-row .tile__title {
+  overflow-wrap: anywhere;
 }
 
 .tile {
@@ -607,8 +689,8 @@ a.tile:hover {
 }
 
 .row--focus {
-  border-color: rgba(45, 212, 191, 0.4);
-  background: rgba(45, 212, 191, 0.06);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 .row__head {
@@ -703,7 +785,7 @@ a.tile:hover {
 .data-table thead th {
   position: sticky;
   top: 0;
-  background: #0b1426;
+  background: var(--surface);
   border-bottom: 1px solid var(--border-strong);
   color: var(--muted);
   font-size: var(--t-micro);
@@ -1063,24 +1145,9 @@ a.tile:hover {
 }
 
 .sidebar__link {
-  display: block;
-  padding: 0.4rem 0.6rem;
-  border-radius: var(--r-sm);
+  padding: 0.3rem 0.5rem;
   color: var(--sub);
   font-size: var(--t-base);
-  font-weight: 600;
-  border-left: 2px solid transparent;
-}
-
-.sidebar__link:hover {
-  background: var(--level-2);
-  color: var(--text-strong);
-}
-
-.sidebar__link[aria-current="page"] {
-  background: rgba(168, 85, 247, 0.14);
-  border-left-color: var(--accent);
-  color: var(--text-strong);
   font-weight: 700;
 }
 
@@ -1160,8 +1227,8 @@ a.tile:hover {
 }
 
 .def--target {
-  border-color: rgba(45, 212, 191, 0.45);
-  background: rgba(45, 212, 191, 0.07);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
 }
 
 .def__title {
@@ -1193,8 +1260,8 @@ a.tile:hover {
 }
 
 .term-link {
-  color: var(--signal);
-  border-bottom: 1px dashed rgba(45, 212, 191, 0.45);
+  color: var(--accent);
+  border-bottom: 1px dashed var(--accent-border);
 }
 
 .term-link:hover {
@@ -1231,7 +1298,7 @@ a.tile:hover {
   padding: var(--s3) var(--s4);
   border-radius: var(--r-lg);
   border: 1px solid var(--border);
-  background: rgba(8, 17, 32, 0.86);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
   backdrop-filter: blur(10px);
 }
 
@@ -1245,9 +1312,9 @@ a.tile:hover {
 .preview-badge {
   padding: 0.25rem 0.6rem;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(45, 212, 191, 0.32);
-  background: rgba(45, 212, 191, 0.1);
-  color: var(--signal);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1288,14 +1355,14 @@ a.tile:hover {
   align-items: start;
   padding: var(--s6) var(--s5);
   border-radius: var(--r-lg);
-  border: 1px solid rgba(168, 85, 247, 0.24);
+  border: 1px solid var(--border-strong);
   background:
     radial-gradient(
       circle at 85% 0%,
-      rgba(59, 130, 246, 0.14),
+      color-mix(in srgb, var(--accent) 15%, transparent),
       transparent 55%
     ),
-    linear-gradient(160deg, rgba(168, 85, 247, 0.12) 0%, var(--level-1) 60%);
+    linear-gradient(160deg, var(--level-2), var(--surface) 70%);
 }
 
 .preview-hero__lead {
@@ -1334,7 +1401,7 @@ a.tile:hover {
   padding: var(--s4);
   border-radius: var(--r-md);
   border: 1px solid var(--border);
-  background: rgba(4, 8, 20, 0.42);
+  background: color-mix(in srgb, var(--bg-deep) 64%, transparent);
 }
 
 .preview-hero__league {
@@ -1444,9 +1511,9 @@ a.tile:hover {
   padding: var(--s2) var(--s3);
   border-radius: var(--r-lg);
   border: 1px solid var(--border);
-  background: rgba(8, 17, 32, 0.9);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
   backdrop-filter: blur(10px);
-  box-shadow: 0 12px 24px rgba(4, 8, 20, 0.35);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--bg-deep) 60%, transparent);
   scroll-margin-top: 4.6rem;
 }
 
@@ -1465,29 +1532,11 @@ a.tile:hover {
 }
 
 .preview-nav__item {
-  display: inline-flex;
-  align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: var(--r-pill);
-  border: 1px solid transparent;
-  background: transparent;
+  padding: 0.5rem 0.8rem;
   color: var(--sub);
-  font-family: inherit;
   font-size: var(--t-base);
   font-weight: 700;
-  cursor: pointer;
-}
-
-.preview-nav__item:hover {
-  color: var(--text-strong);
-  background: var(--level-2);
-}
-
-.preview-nav__item[aria-current="true"] {
-  border-color: rgba(168, 85, 247, 0.45);
-  background: var(--accent-soft);
-  color: var(--text-strong);
 }
 
 .preview-nav__count {
@@ -1575,7 +1624,7 @@ a.tile:hover {
 }
 
 .preview-chart-meta__label {
-  color: var(--signal);
+  color: var(--alloy);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1607,7 +1656,7 @@ a.tile:hover {
 
 .preview-picker__label {
   margin: 0;
-  color: var(--signal);
+  color: var(--alloy);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1629,27 +1678,9 @@ a.tile:hover {
 }
 
 .preview-chip-button {
-  padding: 0.45rem 0.85rem;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--border);
-  background: var(--level-1);
-  color: var(--text);
-  font-family: inherit;
+  padding: 0.45rem 0.7rem;
+  color: var(--sub);
   font-size: var(--t-base);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.preview-chip-button:hover {
-  border-color: var(--border-strong);
-  background: var(--level-2);
-  color: var(--text-strong);
-}
-
-.preview-chip-button[aria-pressed="true"] {
-  border-color: rgba(168, 85, 247, 0.55);
-  background: var(--accent-soft);
-  color: var(--text-strong);
   font-weight: 700;
 }
 
@@ -1698,7 +1729,7 @@ a.tile:hover {
   padding: 0.05rem 0.45rem;
   border-radius: var(--r-pill);
   background: rgba(255, 255, 255, 0.08);
-  color: var(--signal);
+  color: var(--alloy);
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -2032,7 +2063,7 @@ a.tile:hover {
   scrollbar-width: thin;
   border-radius: 1.75rem;
   border: 1px solid var(--border-strong);
-  background: #05070b;
+  background: var(--bg-deep);
   padding: 0.7rem;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
@@ -2087,7 +2118,7 @@ a.tile:hover {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: var(--r-pill);
-  border: 1px solid rgba(168, 85, 247, 0.4);
+  border: 1px solid var(--accent-border);
   background: var(--accent-soft);
   color: var(--text-strong);
   font-size: var(--t-micro);
@@ -2111,23 +2142,10 @@ a.tile:hover {
 /* ------------------------------------------------------- preview: beta -- */
 
 .btn-beta {
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
   gap: var(--s2);
-  padding: 0.7rem 1.4rem;
-  border-radius: var(--r-pill);
-  border: 1px solid rgba(168, 85, 247, 0.55);
-  background: linear-gradient(135deg, var(--accent) 0%, #7c3aed 100%);
-  color: #fff;
-  font-family: inherit;
+  padding: 0.7rem 0.15rem;
   font-size: var(--t-base);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.btn-beta:hover {
-  filter: brightness(1.1);
 }
 
 /* The primary ask, plus a way into the page for someone not ready to give an
@@ -2141,10 +2159,8 @@ a.tile:hover {
 }
 
 .btn-beta--hero {
-  padding: 1rem 2.4rem;
   font-size: var(--t-lg);
   letter-spacing: -0.01em;
-  box-shadow: 0 14px 34px rgba(168, 85, 247, 0.32);
 }
 
 .preview-hero__browse {
@@ -2173,7 +2189,7 @@ a.tile:hover {
 }
 
 .beta-dialog::backdrop {
-  background: rgba(4, 8, 20, 0.72);
+  background: color-mix(in srgb, var(--bg-deep) 82%, transparent);
   backdrop-filter: blur(3px);
 }
 
@@ -2327,8 +2343,8 @@ a.tile:hover {
   gap: 0.55rem;
   padding: 0.6rem;
   border-radius: 1.25rem;
-  background: #05070b;
-  color: #fff;
+  background: var(--bg-deep);
+  color: var(--text-strong);
   font-size: 0.8rem;
 }
 
@@ -2338,16 +2354,16 @@ a.tile:hover {
   gap: 0.4rem;
   padding: 0.4rem;
   border-radius: var(--r-md);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #090c12;
+  border: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .ge-topbar__chip {
   padding: 0.4rem 0.3rem;
   border-radius: var(--r-sm);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #101722;
-  color: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
   font-size: 0.7rem;
   font-weight: 700;
   text-align: center;
@@ -2355,7 +2371,7 @@ a.tile:hover {
 
 .ge-topbar__chip--active {
   border-color: var(--ge-accent);
-  color: #fff;
+  color: var(--text-strong);
   font-size: 0.85rem;
 }
 
@@ -2370,18 +2386,18 @@ a.tile:hover {
   gap: 0.25rem;
   padding: 0.45rem 0.5rem;
   border-radius: var(--r-sm);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
   border-left: 3px solid var(--ge-player-accent);
-  background: #0c121b;
+  background: var(--bg);
 }
 
 .ge-player--active {
   border-color: var(--ge-player-accent);
-  background: #101722;
+  background: var(--surface);
 }
 
 .ge-player__name {
-  color: #fff;
+  color: var(--text-strong);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -2395,8 +2411,8 @@ a.tile:hover {
   flex: 1 1 0;
   padding: 0.2rem 0.3rem;
   border-radius: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--border);
+  color: var(--muted);
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -2407,16 +2423,16 @@ a.tile:hover {
   gap: 0.45rem;
   padding: 0.55rem;
   border-radius: var(--r-md);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #090c12;
+  border: 1px solid var(--border);
+  background: var(--bg);
 }
 
 .ge-panel--active {
   border-color: var(--ge-accent);
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, var(--ge-accent) 14%, #090c12) 0%,
-    #090c12 70%
+    color-mix(in srgb, var(--ge-accent) 14%, var(--bg)) 0%,
+    var(--bg) 70%
   );
 }
 
@@ -2429,7 +2445,7 @@ a.tile:hover {
 
 .ge-panel__title {
   margin: 0;
-  color: #fff;
+  color: var(--text-strong);
   font-size: 0.95rem;
   font-weight: 800;
 }
@@ -2449,9 +2465,9 @@ a.tile:hover {
   width: 1.9rem;
   height: 1.9rem;
   border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #101722;
-  color: #fff;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-strong);
   font-family: inherit;
   font-size: 1rem;
   font-weight: 800;
@@ -2467,7 +2483,7 @@ a.tile:hover {
 }
 
 .ge-stepper__button:hover:not(:disabled) {
-  background: #17202e;
+  background: var(--surface-alt);
 }
 
 .ge-stepper__button:disabled {
@@ -2479,8 +2495,8 @@ a.tile:hover {
   min-width: 2rem;
   padding: 0.3rem 0.4rem;
   border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border: 1px solid var(--border);
+  color: var(--text-strong);
   font-size: 0.85rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -2507,9 +2523,9 @@ a.tile:hover {
   gap: 0.35rem;
   padding: 0.5rem 0.4rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #090c12;
-  color: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
   font-family: inherit;
   font-size: 0.72rem;
   font-weight: 700;
@@ -2519,13 +2535,13 @@ a.tile:hover {
 .ge-choice--success[aria-pressed="true"] {
   border-color: var(--green);
   background: var(--green-soft);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .ge-choice--failure[aria-pressed="true"] {
   border-color: var(--danger);
   background: var(--danger-soft);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .ge-wide-button {
@@ -2533,7 +2549,7 @@ a.tile:hover {
   border-radius: 0.5rem;
   border: 1px solid var(--ge-accent);
   background: color-mix(in srgb, var(--ge-accent) 12%, transparent);
-  color: #fff;
+  color: var(--text-strong);
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 800;
@@ -2541,15 +2557,9 @@ a.tile:hover {
 }
 
 .ge-none-chip {
-  padding: 0.3rem 0.7rem;
-  border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #101722;
-  color: rgba(255, 255, 255, 0.68);
-  font-family: inherit;
+  padding: 0.3rem 0.35rem;
+  min-block-size: 2rem;
   font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 .ge-row {
@@ -2559,8 +2569,8 @@ a.tile:hover {
   flex-wrap: wrap;
   padding: 0.4rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  background: #0b1018;
+  border: 1px solid var(--border);
+  background: var(--bg-deep);
 }
 
 .ge-row__player {
@@ -2568,7 +2578,7 @@ a.tile:hover {
   align-items: center;
   gap: 0.35rem;
   flex: 1 1 5rem;
-  color: #fff;
+  color: var(--text-strong);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -2583,15 +2593,15 @@ a.tile:hover {
   flex: 1 1 6rem;
   padding: 0.4rem 0.5rem;
   border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--border);
+  color: var(--muted);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .ge-row__bar--active {
   border-color: var(--ge-accent);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .ge-toggle {
@@ -2601,20 +2611,11 @@ a.tile:hover {
 
 .ge-toggle__button {
   padding: 0.35rem 0.6rem;
-  border-radius: 0.45rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #090c12;
-  color: rgba(255, 255, 255, 0.68);
-  font-family: inherit;
+  min-block-size: 2rem;
+  color: var(--muted);
   font-size: 0.72rem;
   font-weight: 700;
-  cursor: pointer;
-}
-
-.ge-toggle__button[aria-pressed="true"] {
-  border-color: var(--ge-accent);
-  background: #17202e;
-  color: #fff;
+  --control-accent: var(--ge-accent);
 }
 
 .ge-actions {
@@ -2626,9 +2627,9 @@ a.tile:hover {
 .ge-action {
   padding: 0.55rem 0.4rem;
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #101722;
-  color: rgba(255, 255, 255, 0.68);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 700;
@@ -2637,12 +2638,12 @@ a.tile:hover {
 
 .ge-action--primary {
   border-color: var(--ge-accent);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .ge-action--finish {
   border-color: rgba(45, 212, 191, 0.4);
-  color: #fff;
+  color: var(--text-strong);
 }
 
 /* ------------------------------------------------------------ utilities -- */
@@ -2746,8 +2747,7 @@ a.tile:hover {
   }
 }
 
-/* On a phone the rail would otherwise fill the first screen, so collapse the
-   grouped nav into a compact wrapping chip bar. */
+/* Wrap the grouped sidebar links into an underline menu on phones. */
 @media (max-width: 700px) {
   .sidebar {
     gap: var(--s3);
@@ -2772,16 +2772,6 @@ a.tile:hover {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s2);
-  }
-
-  .sidebar__link {
-    padding: 0.3rem 0.7rem;
-    border: 1px solid var(--border);
-    border-radius: var(--r-pill);
-  }
-
-  .sidebar__link[aria-current="page"] {
-    border-color: rgba(168, 85, 247, 0.5);
   }
 
   .sidebar__foot {

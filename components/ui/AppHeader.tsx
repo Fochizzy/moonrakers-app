@@ -1,8 +1,8 @@
 import React from "react";
 import { Image, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
-import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const HEADER_EMBLEM = require("../../assets/Header_2.png");
 
 export default function AppHeader({
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     marginBottom: 6,
-    color: themePalette.violet[300],
+    color: MOONRAKERS_PALETTE.accent,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 0.6,
@@ -89,8 +89,8 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 999,
-    backgroundColor: themeColors.accent.secondary,
-    shadowColor: themeColors.accent.secondary,
+    backgroundColor: MOONRAKERS_PALETTE.accent,
+    shadowColor: MOONRAKERS_PALETTE.accent,
     shadowOpacity: 0.95,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 24,
     fontWeight: "800",
-    color: themeColors.accent.primary,
+    color: MOONRAKERS_PALETTE.text,
     letterSpacing: 0.3,
   },
   textCompact: {
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 6,
-    color: themeColors.text.secondary,
+    color: MOONRAKERS_PALETTE.mutedText,
     fontSize: 14,
     lineHeight: 19,
   },

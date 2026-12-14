@@ -3,11 +3,15 @@ import "react-native-gesture-handler";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   Dimensions,
+  Platform,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   View,
+  type DimensionValue,
 } from "react-native";
 import * as Linking from "expo-linking";
 import { Stack, useRouter } from "expo-router";
@@ -18,6 +22,10 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import MissingPasscodePrompt from "@/components/auth/MissingPasscodePrompt";
 import RootErrorBoundary from "@/components/status/RootErrorBoundary";
 import Text from "@/components/ui/Text";
+import WebAlertHost from "@/components/web/WebAlertHost";
+import WebAppFrame from "@/components/web/WebAppFrame";
+import WebUpdateBanner from "@/components/web/WebUpdateBanner";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { installErrorReporting } from "@/lib/telemetry/errorReporting";
 import {
   hasAuthCallbackPayload,
@@ -28,13 +36,26 @@ import { reconcileStaleRollupOnForeground } from "@/lib/cloud/analytics/reconcil
 import { loadRegisteredProfiles } from "@/lib/cloud/loadRegisteredProfiles";
 import { setMyPlayerPasscode } from "@/lib/cloud/playerAccess";
 import { formatSupabaseConfigError } from "@/lib/supabase";
+import { installWebAlert } from "@/lib/web/webAlert";
 import { useStore } from "@/store/useStore";
 import { ThemeProvider, useTheme } from "@/theme";
 import { APP_ROUTES } from "@/utils/appRoutes";
 import { mergeRegisteredProfilesIntoPlayers } from "@/utils/registeredProfilePlayer";
 
-import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const IS_WEB = Platform.OS === "web";
+
+// Native places the background elements from the window size read once at
+// startup. A browser window can be resized or rotated at any time, so on web
+// the same offsets are percentages of the full-window shell and follow it.
+function heightOffset(fraction: number): DimensionValue {
+  return IS_WEB ? `${fraction * 100}%` as `${number}%` : SCREEN_HEIGHT * fraction;
+}
+
+// STAR_POSITIONS covers one phone screen; on web the pattern repeats in tiles
+// of this size until it fills the window.
+const STAR_TILE_WIDTH = 372;
+const STAR_TILE_HEIGHT = 1100;
 
 const STAR_POSITIONS = [
   { top: 28, left: 24, size: 2, opacity: 0.55 },
@@ -79,25 +100,57 @@ const STAR_POSITIONS = [
   { top: 1072, left: 182, size: 2, opacity: 0.9 },
 ];
 
+function renderStars(keyPrefix: string, offsetLeft = 0, offsetTop = 0) {
+  return STAR_POSITIONS.map((star, index) => (
+    <View
+      key={`${keyPrefix}-${index}`}
+      style={[
+        styles.star,
+        {
+          top: star.top + offsetTop,
+          left: star.left + offsetLeft,
+          width: star.size,
+          height: star.size,
+          borderRadius: star.size / 2,
+          opacity: star.opacity,
+        },
+      ]}
+    />
+  ));
+}
+
 function StarField() {
   return (
     <View style={styles.starField} pointerEvents="none">
-      {STAR_POSITIONS.map((star, index) => (
-        <View
-          key={`star-${index}`}
-          style={[
-            styles.star,
-            {
-              top: star.top,
-              left: star.left,
-              width: star.size,
-              height: star.size,
-              borderRadius: star.size / 2,
-              opacity: star.opacity,
-            },
-          ]}
-        />
-      ))}
+      {renderStars("star")}
+    </View>
+  );
+}
+
+function WebStarField() {
+  const { width, height } = useWindowDimensions();
+  const columns = Math.max(1, Math.ceil(width / STAR_TILE_WIDTH));
+  const rows = Math.max(1, Math.ceil(height / STAR_TILE_HEIGHT));
+
+  const stars = useMemo(() => {
+    const tiles: React.ReactNode[] = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let column = 0; column < columns; column += 1) {
+        tiles.push(
+          renderStars(
+            `star-${row}-${column}`,
+            column * STAR_TILE_WIDTH,
+            row * STAR_TILE_HEIGHT,
+          ),
+        );
+      }
+    }
+    return tiles;
+  }, [columns, rows]);
+
+  return (
+    <View style={styles.starField} pointerEvents="none">
+      {stars}
     </View>
   );
 }
@@ -105,13 +158,17 @@ function StarField() {
 function AppBackground() {
   return (
     <>
-      <View style={styles.baseBg} pointerEvents="none" />
-      <StarField />
-      <View style={styles.nebulaPurple} pointerEvents="none" />
-      <View style={styles.nebulaBlue} pointerEvents="none" />
-      <View style={styles.topGlow} pointerEvents="none" />
-      <View style={styles.sideGlow} pointerEvents="none" />
-      <View style={styles.bottomGlow} pointerEvents="none" />
+      <View nativeID={IS_WEB ? "web-nebula" : undefined} style={styles.baseBg} pointerEvents="none" />
+      {IS_WEB ? <WebStarField /> : <StarField />}
+      {!IS_WEB ? (
+        <>
+          <View style={styles.nebulaAlloy} pointerEvents="none" />
+          <View style={styles.nebulaAccent} pointerEvents="none" />
+          <View style={styles.topGlow} pointerEvents="none" />
+          <View style={styles.sideGlow} pointerEvents="none" />
+          <View style={styles.bottomGlow} pointerEvents="none" />
+        </>
+      ) : null}
       <View style={styles.orbitRing} pointerEvents="none" />
       <View style={styles.orbitRingSecondary} pointerEvents="none" />
       <View style={styles.gridFade} pointerEvents="none" />
@@ -131,7 +188,7 @@ function LoadingOverlay({
   return (
     <View style={styles.overlayBackdrop}>
       <View style={styles.overlayCard}>
-        <ActivityIndicator color={themeColors.accent.secondary} size="large" />
+        <ActivityIndicator color={MOONRAKERS_PALETTE.accent} size="large" />
         <Text style={styles.overlayTitle}>Loading account</Text>
         <Text style={styles.overlayMessage}>{message}</Text>
         {showAction ? (
@@ -295,21 +352,23 @@ function AppNavigator() {
 
       <StatusBar style="light" />
 
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: "fade",
-          contentStyle: {
-            backgroundColor: "transparent",
-          },
-        }}
-      >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="login" />
-        <Stack.Screen name="register" />
-        <Stack.Screen name="auth/callback" />
-        <Stack.Screen name="reset-password" />
-      </Stack>
+      <WebAppFrame>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: "fade",
+            contentStyle: {
+              backgroundColor: "transparent",
+            },
+          }}
+        >
+          <Stack.Screen name="index" />
+          <Stack.Screen name="login" />
+          <Stack.Screen name="register" />
+          <Stack.Screen name="auth/callback" />
+          <Stack.Screen name="reset-password" />
+        </Stack>
+      </WebAppFrame>
 
       {showBlockingOverlay ? (
         <LoadingOverlay
@@ -339,12 +398,20 @@ function AppNavigator() {
           setDismissedPasscodePromptFor(authSession?.user?.id ?? null);
         }}
       />
+
+      {Platform.OS === "web" ? <WebAlertHost /> : null}
     </View>
   );
 }
 
 // Crash telemetry hooks the global handler once, before the first render.
 installErrorReporting();
+
+// React Native Web's Alert.alert does nothing, so every confirm in the app
+// would silently skip its callbacks; route it to WebAlertHost instead.
+if (Platform.OS === "web") {
+  installWebAlert(Alert);
+}
 
 export default function RootLayout() {
   return (
@@ -354,6 +421,8 @@ export default function RootLayout() {
           <RootErrorBoundary>
             <AppNavigator />
           </RootErrorBoundary>
+          {/* Outside the error boundary, so a crashed tab can still load a fix. */}
+          {Platform.OS === "web" ? <WebUpdateBanner /> : null}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -363,7 +432,7 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: themePalette.void.base,
+    backgroundColor: MOONRAKERS_PALETTE.deep,
   },
   appShell: {
     flex: 1,
@@ -372,7 +441,7 @@ const styles = StyleSheet.create({
   },
   baseBg: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: themePalette.void.base,
+    backgroundColor: MOONRAKERS_PALETTE.deep,
   },
   starField: {
     ...StyleSheet.absoluteFill,
@@ -380,26 +449,26 @@ const styles = StyleSheet.create({
   },
   star: {
     position: "absolute",
-    backgroundColor: themePalette.white,
+    backgroundColor: MOONRAKERS_PALETTE.text,
   },
-  nebulaPurple: {
+  nebulaAlloy: {
     position: "absolute",
-    top: SCREEN_HEIGHT * 0.12,
-    left: SCREEN_WIDTH * 0.08,
+    top: heightOffset(0.12),
+    left: 0.08 * SCREEN_WIDTH,
     width: 280,
     height: 280,
     borderRadius: 180,
-    backgroundColor: "rgba(168, 85, 247, 0.13)",
+    backgroundColor: `${MOONRAKERS_PALETTE.alloy}14`,
     transform: [{ scaleX: 1.08 }, { rotate: "8deg" }],
   },
-  nebulaBlue: {
+  nebulaAccent: {
     position: "absolute",
-    top: SCREEN_HEIGHT * 0.48,
+    top: heightOffset(0.48),
     right: -40,
     width: 240,
     height: 240,
     borderRadius: 160,
-    backgroundColor: "rgba(0, 191, 255, 0.10)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}1A`,
     transform: [{ scaleX: 1.18 }, { rotate: "-12deg" }],
   },
   topGlow: {
@@ -409,7 +478,7 @@ const styles = StyleSheet.create({
     right: -60,
     height: 320,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 191, 255, 0.18)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}2E`,
     transform: [{ scaleX: 1.3 }, { rotate: "2deg" }],
   },
   sideGlow: {
@@ -419,7 +488,7 @@ const styles = StyleSheet.create({
     width: 260,
     height: 260,
     borderRadius: 999,
-    backgroundColor: "rgba(168, 85, 247, 0.22)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}20`,
   },
   bottomGlow: {
     position: "absolute",
@@ -428,7 +497,7 @@ const styles = StyleSheet.create({
     right: -40,
     height: 280,
     borderRadius: 999,
-    backgroundColor: "rgba(168, 85, 247, 0.16)",
+    backgroundColor: `${MOONRAKERS_PALETTE.alloy}14`,
   },
   orbitRing: {
     position: "absolute",
@@ -436,8 +505,8 @@ const styles = StyleSheet.create({
     height: 500,
     borderRadius: 250,
     borderWidth: 1,
-    borderColor: "rgba(0,191,255,0.16)",
-    top: SCREEN_HEIGHT * 0.2,
+    borderColor: `${MOONRAKERS_PALETTE.accent}29`,
+    top: heightOffset(0.2),
     left: -150,
     transform: [{ rotate: "25deg" }],
   },
@@ -447,8 +516,8 @@ const styles = StyleSheet.create({
     height: 340,
     borderRadius: 170,
     borderWidth: 1,
-    borderColor: "rgba(192,132,252,0.14)",
-    bottom: SCREEN_HEIGHT * 0.08,
+    borderColor: `${MOONRAKERS_PALETTE.alloy}24`,
+    bottom: heightOffset(0.08),
     right: -90,
     transform: [{ rotate: "-18deg" }],
   },
@@ -461,28 +530,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
-    backgroundColor: "rgba(2, 4, 12, 0.72)",
+    backgroundColor: `${MOONRAKERS_PALETTE.deep}B8`,
   },
   overlayCard: {
     width: "100%",
     maxWidth: 360,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.28)",
-    backgroundColor: "rgba(6,10,22,0.96)",
+    borderColor: `${MOONRAKERS_PALETTE.accent}47`,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
     paddingHorizontal: 22,
     paddingVertical: 24,
     alignItems: "center",
     gap: 12,
   },
   overlayTitle: {
-    color: themePalette.white,
+    color: MOONRAKERS_PALETTE.text,
     fontSize: 20,
     fontWeight: "800",
     textAlign: "center",
   },
   overlayMessage: {
-    color: themePalette.slate[100],
+    color: MOONRAKERS_PALETTE.secondaryText,
     fontSize: 16,
     lineHeight: 22,
     textAlign: "center",
@@ -494,12 +563,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(168,85,247,0.28)",
+    backgroundColor: MOONRAKERS_PALETTE.accent,
     borderWidth: 1,
-    borderColor: "rgba(96,165,250,0.34)",
+    borderColor: MOONRAKERS_PALETTE.accent,
   },
   overlayButtonText: {
-    color: themeColors.text.primary,
+    color: MOONRAKERS_PALETTE.onAccent,
     fontSize: 16,
     fontWeight: "800",
   },

@@ -26,10 +26,11 @@ run("Hubs tab exposes the Profile Management tile through shared hub metadata", 
   const hubsSource = read("utils/appHubs.ts");
 
   expectIncludes(hubsSource, 'key: "profile-management"', "profile management key");
-  expectIncludes(hubsSource, 'title: "Manage Users/Groups"', "profile management title");
+  expectIncludes(hubsSource, 'title: "Account & Groups"', "profile management title");
   expectIncludes(hubsSource, 'description: "Username, passcode & groups"', "profile management description");
   expectIncludes(hubsSource, "route: APP_ROUTES.roster", "profile management route");
-  expectIncludes(hubsSource, 'iconKey: "moneyHub"', "profile management icon");
+  const managementCard = hubsSource.match(/export const PROFILE_MANAGEMENT_CARD: HubCard = \{([^}]+)\}/);
+  expectIncludes(managementCard?.[1] ?? "", 'iconKey: "addRemoves"', "profile management icon");
   expectIncludes(
     hubsSource,
     'layout: "graphic-horizontal"',
@@ -41,8 +42,8 @@ run("Hubs tab exposes the Profile Management tile through shared hub metadata", 
   const iconsSource = read("utils/iconAccess.ts");
   expectIncludes(
     iconsSource,
-    'moneyHub: require("../assets/icons/Money.png")',
-    "Money.png icon registration"
+    'addRemoves: require("../assets/card-art/navigation-icons/crew-roster.png")',
+    "photographed crew roster icon registration"
   );
 });
 

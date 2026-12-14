@@ -213,7 +213,12 @@ export default function AssistSection({
                           { backgroundColor: withAlpha(accent, assistOn ? 1 : 0.72) },
                         ]}
                       />
-                      <Text style={[styles.playerRowTitle, !assistOn && styles.playerRowTitleQuiet]}>
+                      <Text
+                        style={[
+                          styles.playerRowTitle,
+                          assistOn ? { color: accent } : styles.playerRowTitleQuiet,
+                        ]}
+                      >
                         {player.name}
                       </Text>
                       <Text style={styles.chevron}>{rowCollapsed ? '▾' : '▴'}</Text>
@@ -225,7 +230,7 @@ export default function AssistSection({
                           onPress={() => onHideAssistAnimated(player.id)}
                           accessibilityLabel={`No assist from ${player.name}`}
                           accessibilityState={{ selected: !assistOn }}
-                          style={[styles.choiceChip, styles.choiceChipQuiet]}
+                          style={[styles.assistChoice, !assistOn && { borderBottomColor: UI.textMuted }]}
                         >
                           <Text style={styles.choiceChipText}>No</Text>
                         </ScaleButton>
@@ -235,14 +240,11 @@ export default function AssistSection({
                           accessibilityLabel={`Assist from ${player.name}`}
                           accessibilityState={{ selected: assistOn }}
                           style={[
-                            styles.choiceChip,
-                            {
-                              borderColor: assistOn ? withAlpha(accent, 0.42) : UI.lineStrong,
-                              backgroundColor: assistOn ? withAlpha(accent, 0.1) : UI.cardMuted,
-                            },
+                            styles.assistChoice,
+                            assistOn && { borderBottomColor: accent },
                           ]}
                         >
-                          <Text style={styles.choiceChipText}>Yes</Text>
+                          <Text style={[styles.choiceChipText, assistOn && { color: accent }]}>Yes</Text>
                         </ScaleButton>
 
                         {assistOn ? (

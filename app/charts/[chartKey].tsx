@@ -26,7 +26,6 @@ import CompareChart from "@/components/charts/CompareChart";
 import { resolveChartDetailProvenance } from "@/lib/charts/chartDetailProvenance";
 import {
   CHART_COLORS,
-  CHART_LAYOUT,
 } from "@/components/charts/chartVisualSystem";
 import {
   canAdjustChartFromHub,
@@ -1445,6 +1444,7 @@ const styles = StyleSheet.create({
   },
   heroActionRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
   },
   chartSection: {
@@ -1467,10 +1467,10 @@ const styles = StyleSheet.create({
   },
   primaryButton: {
     alignSelf: "flex-start",
-    borderRadius: CHART_LAYOUT.chipRadius,
-    borderWidth: 1,
-    borderColor: `${CHART_COLORS.accent}55`,
-    backgroundColor: CHART_COLORS.accentSoft,
+    minHeight: 44,
+    borderBottomWidth: 2,
+    borderBottomColor: CHART_COLORS.accent,
+    justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 7,
     alignItems: "center",
@@ -1483,10 +1483,10 @@ const styles = StyleSheet.create({
   },
   secondaryButton: {
     alignSelf: "flex-start",
-    borderRadius: CHART_LAYOUT.chipRadius,
-    borderWidth: 1,
-    borderColor: CHART_COLORS.border,
-    backgroundColor: CHART_COLORS.whiteSoft,
+    minHeight: 44,
+    borderBottomWidth: 2,
+    borderBottomColor: CHART_COLORS.accent,
+    justifyContent: "center",
     paddingHorizontal: 10,
     paddingVertical: 7,
     alignItems: "center",

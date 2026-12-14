@@ -17,6 +17,7 @@ import { formatSupabaseConfigError } from "@/lib/supabase";
 import { useStore } from "@/store/useStore";
 import { buildAnalyticsFreshnessPresentation } from "@/utils/analyticsFreshness";
 import { buildPlayerProfileRoute } from "@/utils/appRoutes";
+import { resolveCurrentPortraitAppearance } from "@/utils/playerPortraitCatalog";
 import {
   ALL_TIME_PERIOD_KEY,
   STARTING_ELO,
@@ -60,8 +61,10 @@ export function HomeLeaderboardTab({
   const router = useRouter();
   const players = useStore((state) => (Array.isArray(state?.players) ? state.players : []));
   const games = useStore((state) => (Array.isArray(state?.games) ? state.games : []));
+  const authProfile = useStore((state) => state.authProfile);
   const [sortBy, setSortBy] = useState<SortMetric>("elo");
   const [periodKey, setPeriodKey] = useState<string>(ALL_TIME_PERIOD_KEY);
+  const [focusedOption, setFocusedOption] = useState<string | null>(null);
   const leaderboardQuery = useLiveAnalyticsQuery({
     enabled: Boolean(profileId),
     queryKey: `home-leaderboard:${profileId || "anon"}:${sortBy}`,
@@ -115,30 +118,34 @@ export function HomeLeaderboardTab({
     const source = quarter ? quarter.rows : payload?.leaderboardRows;
     // Older payload rows carried `id` instead of `playerId`; keep reading both.
     const rows: Array<EloLeaderboardRow & { id?: string }> = Array.isArray(source) ? source : [];
+    const roster = new Map(players.map((player) => [normalizeId(player.id), player]));
 
     // Players with no rated games only carry the starting rating; keep them off the board.
     return rows
       .filter((row) => n(row?.gamesPlayed) > 0)
-      .map((row) => ({
-      id: normalizeId(row?.playerId ?? row?.id),
-      name: normalizeName(row?.name) || "Unknown",
-      color: normalizeName(row?.color) || undefined,
-      initials: getInitials(normalizeName(row?.name) || "Unknown"),
-      assignedCardArtIndex:
-        typeof row?.assignedCardArtIndex === "number" &&
-        Number.isFinite(row.assignedCardArtIndex)
-          ? row.assignedCardArtIndex
-          : null,
-      elo: Number.isFinite(Number(row?.currentElo)) ? n(row?.currentElo) : STARTING_ELO,
-      peakElo: Number.isFinite(Number(row?.peakElo)) ? n(row?.peakElo) : undefined,
-      wins: n(row?.wins),
-      gamesPlayed: n(row?.gamesPlayed),
-      score: n(row?.score),
-      prestige: n(row?.prestige),
-      efficiency: n(row?.efficiency),
-      avgPrestige: n(row?.avgPrestige),
-    }));
-  }, [activePeriodKey, leaderboardQuery.payload]);
+      .map((row) => {
+        const id = normalizeId(row.playerId ?? row.id);
+        const name = normalizeName(row.name) || "Unknown";
+        const signedInAppearance = authProfile && id === normalizeId(authProfile.id)
+          ? { color: authProfile.favorite_color, assignedCardArtIndex: authProfile.assigned_card_art_index }
+          : null;
+        const appearance = resolveCurrentPortraitAppearance(row, roster.get(id));
+        return {
+          id,
+          name,
+          ...resolveCurrentPortraitAppearance(appearance, signedInAppearance),
+          initials: getInitials(name),
+          elo: Number.isFinite(Number(row.currentElo)) ? n(row.currentElo) : STARTING_ELO,
+          peakElo: Number.isFinite(Number(row.peakElo)) ? n(row.peakElo) : undefined,
+          wins: n(row.wins),
+          gamesPlayed: n(row.gamesPlayed),
+          score: n(row.score),
+          prestige: n(row.prestige),
+          efficiency: n(row.efficiency),
+          avgPrestige: n(row.avgPrestige),
+        };
+      });
+  }, [activePeriodKey, authProfile, leaderboardQuery.payload, players]);
   const {
     recoveryState,
     messageTitle: leaderboardMessageTitle,
@@ -186,7 +193,15 @@ export function HomeLeaderboardTab({
               <Pressable
                 key={metric}
                 onPress={() => setSortBy(metric)}
-                style={({ pressed }) => [styles.toggle, pressed && styles.pressScaleSm]}
+                onFocus={() => setFocusedOption(`sort:${metric}`)}
+                onBlur={() => setFocusedOption(null)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.toggle,
+                  focusedOption === `sort:${metric}` && styles.toggleFocused,
+                  pressed && styles.pressScaleSm,
+                ]}
               >
                 <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
                   {sortLabel(metric)}
@@ -208,17 +223,20 @@ export function HomeLeaderboardTab({
               <Pressable
                 key={period.key}
                 onPress={() => setPeriodKey(period.key)}
-                accessibilityRole="button"
+                onFocus={() => setFocusedOption(`period:${period.key}`)}
+                onBlur={() => setFocusedOption(null)}
+                accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
-                  styles.periodChip,
-                  active && styles.periodChipActive,
+                  styles.toggle,
+                  focusedOption === `period:${period.key}` && styles.toggleFocused,
                   pressed && styles.pressScaleSm,
                 ]}
               >
-                <Text style={[styles.periodChipText, active && styles.periodChipTextActive]}>
+                <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
                   {period.label}
                 </Text>
+                <View style={[styles.toggleLine, active && styles.toggleLineActive]} />
               </Pressable>
             );
           })}
@@ -316,27 +334,8 @@ const styles = StyleSheet.create({
   },
   periodRow: {
     flexDirection: "row",
-    gap: 8,
-    paddingVertical: 2,
-  },
-  periodChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  periodChipActive: {
-    borderColor: "rgba(168,85,247,0.6)",
-    backgroundColor: "rgba(168,85,247,0.18)",
-  },
-  periodChipText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: themeColors.text.secondary,
-  },
-  periodChipTextActive: {
-    color: themePalette.white,
+    gap: 14,
+    paddingHorizontal: 4,
   },
   toggleRow: {
     flexDirection: "row",
@@ -348,11 +347,21 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   toggle: {
-    paddingBottom: 2,
+    minHeight: 44,
+    minWidth: 44,
+    maxWidth: 144,
     alignItems: "center",
+    justifyContent: "center",
+  },
+  toggleFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   toggleText: {
     color: themeColors.text.secondary,
+    textAlign: "center",
     fontWeight: "800",
     fontSize: 12,
   },

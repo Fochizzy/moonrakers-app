@@ -127,7 +127,7 @@ assert.match(
 
 assert.match(
   compareRouteSource,
-  /<Text style=\{styles\.summaryActionText\}>Edit lineup<\/Text>/,
+  /<ChartUnderlineTabs\s+items=\{\[\{ key: "edit", label: "Edit lineup", kind: "action" \}\]\}\s+onChange=\{\(\) => setCompareSetupCollapsed\(false\)\}/,
   "expected the analyzed compare summary to keep an explicit Edit lineup path"
 );
 

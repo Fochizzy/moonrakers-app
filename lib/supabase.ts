@@ -24,8 +24,35 @@ type NativeBindings = {
   platformOs: string;
 };
 
+function isReactNativeRuntime() {
+  return typeof navigator !== "undefined" && navigator.product === "ReactNative";
+}
+
+// Expo's web export embeds the same app manifest as the native build, so the
+// browser app resolves app.config.js's public Supabase defaults exactly like
+// Android does instead of requiring EXPO_PUBLIC_* to be inlined at build time.
+function isBrowserRuntime() {
+  return typeof window !== "undefined" && typeof document !== "undefined";
+}
+
+// Left unset in a browser, supabase-js (2.107+) coordinates refreshes without a
+// lock: one refresh at a time per tab, and a commit guard that drops a rotated
+// session if another tab replaced it first, so two open tabs cannot both spend
+// the same refresh token. Passing a lock opts back into the deprecated mutex
+// path (see @supabase/auth-js migrations/lockless-coordination.md).
+// processLock is kept where there is no Web Locks API: React Native, Node and
+// older browsers, which this code has always given it.
+function usesBrowserAuthLock() {
+  return (
+    isBrowserRuntime() &&
+    !isReactNativeRuntime() &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.locks?.request === "function"
+  );
+}
+
 function loadExpoExtraSupabaseEnv(): SupabaseEnvSource {
-  if (typeof navigator === "undefined" || navigator.product !== "ReactNative") {
+  if (!isReactNativeRuntime() && !isBrowserRuntime()) {
     return {};
   }
 
@@ -272,7 +299,7 @@ export function createSupabaseClient(
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
-      lock: processLock,
+      ...(usesBrowserAuthLock() ? {} : { lock: processLock }),
       ...(nativeBindings && nativeBindings.platformOs !== "web"
         ? { storage: nativeBindings.AsyncStorage }
         : {}),

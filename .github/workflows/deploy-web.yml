@@ -1,0 +1,90 @@
+name: deploy-web
+
+# Publishes the browser build to the moonrakers-app Cloudflare Worker
+# (wrangler.jsonc, app.moonrakersapp.org) when verify passes for the current
+# master commit. Open tabs poll
+# the new dist-web/version.json and offer a reload.
+#
+# GitHub only offers these triggers once this file is on master.
+on:
+  workflow_run:
+    workflows: [verify]
+    types: [completed]
+    branches: [master]
+  # Actions > deploy-web > Run workflow. Deploys the branch picked there, for
+  # example to redeploy master after adding the Cloudflare secrets.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. Keep waiting runs so a stale verification finishing
+# late cannot replace the current master's pending deploy.
+concurrency:
+  group: deploy-web
+  queue: max
+
+jobs:
+  deploy:
+    # Manual runs, or a verify run that passed for a push. Pull request runs of
+    # verify never deploy.
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Step conditions can't read secrets, only whether the token is set.
+      HAS_CLOUDFLARE_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+      # The commit verify tested. In workflow_run jobs GITHUB_SHA is the newest
+      # master commit instead, which may not have passed yet.
+      # scripts/build-web.mjs writes this into dist-web/version.json.
+      WEB_BUILD_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - name: Skip without Cloudflare credentials
+        if: env.HAS_CLOUDFLARE_TOKEN != 'true'
+        run: echo "::notice title=Web deploy skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy the web app, then run deploy-web by hand."
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+        with:
+          ref: ${{ env.WEB_BUILD_COMMIT }}
+          # Nothing here pushes, so don't leave a GitHub token in .git/config
+          # for install scripts to find.
+          persist-credentials: false
+
+      # Same Node as verify.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+        run: npm ci
+
+      - name: Build the web app
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true'
+        run: npm run web:build
+
+      - name: Check that the verified commit is still on top of master
+        id: master-tip
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          master_sha=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/master" --jq .object.sha)
+          if [[ "$WEB_BUILD_COMMIT" == "$master_sha" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Web deploy skipped::A newer commit is on master."
+          fi
+
+      # Only this step gets the Cloudflare secrets. An empty
+      # CLOUDFLARE_ACCOUNT_ID is fine: Wrangler then uses the token's only
+      # account.
+      - name: Deploy to Cloudflare
+        if: env.HAS_CLOUDFLARE_TOKEN == 'true' && (github.event_name == 'workflow_dispatch' || steps.master-tip.outputs.current == 'true')
+        run: npx wrangler deploy --message "deploy-web ${WEB_BUILD_COMMIT}"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

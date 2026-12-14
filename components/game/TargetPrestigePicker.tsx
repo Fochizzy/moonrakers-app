@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import Text from '@/components/ui/Text';
@@ -29,6 +29,7 @@ export default function TargetPrestigePicker({
   label?: string;
   hint?: string;
 }) {
+  const [focusedPreset, setFocusedPreset] = useState<number | null>(null);
   const step = (delta: number) => {
     onChange(clampTargetPrestige((value ?? TARGET_PRESTIGE_PRESETS[1]) + delta));
   };
@@ -79,9 +80,12 @@ export default function TargetPrestigePicker({
               accessibilityLabel={`Play to ${preset}`}
               disabled={disabled}
               onPress={() => onChange(preset)}
+              onFocus={() => setFocusedPreset(preset)}
+              onBlur={() => setFocusedPreset(null)}
               style={({ pressed }) => [
                 styles.preset,
                 selected && styles.presetSelected,
+                focusedPreset === preset && styles.presetFocused,
                 pressed && styles.pressed,
               ]}
             >
@@ -159,17 +163,20 @@ const styles = StyleSheet.create({
   },
   preset: {
     flex: 1,
-    minHeight: 38,
-    borderRadius: 12,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.9)',
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
   presetSelected: {
-    backgroundColor: 'rgba(125, 211, 252, 0.18)',
-    borderColor: ACCENT,
+    borderBottomColor: ACCENT,
+  },
+  presetFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: 'solid',
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   presetText: {
     color: themePalette.slate[300],
@@ -177,7 +184,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   presetTextSelected: {
-    color: themeColors.text.primary,
+    color: ACCENT,
   },
   pressed: {
     opacity: 0.72,

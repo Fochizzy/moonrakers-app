@@ -1,148 +1,125 @@
-import React from "react";
-import { Image, Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { palette as themePalette } from "@/theme/colors";
+import React, { useState } from "react";
+import { Link, type Href } from "expo-router";
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions, type ImageSourcePropType } from "react-native";
 
-import DefinitionRichText from "@/components/ui/DefinitionRichText";
+import ArtworkButtonIcon from "@/components/ui/ArtworkButtonIcon";
 import Text from "@/components/ui/Text";
-import { APP_ICONS, type AppIconKey } from "@/utils/iconAccess";
-import { palette as themePalette } from '@/theme/colors';
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
+import type { AppIconKey } from "@/utils/iconAccess";
 
 type HubTileCardProps = {
   description?: string;
   emphasis?: "default" | "large";
   iconKey?: AppIconKey | null;
+  artwork?: ImageSourcePropType;
   layout?: "graphic" | "text" | "graphic-horizontal";
   title: string;
-  onPress: () => void;
+  href: Href;
   badge?: string;
   style?: StyleProp<ViewStyle>;
-  tint?: string;
 };
 
 export default function HubTileCard({
   description,
   emphasis = "default",
   iconKey,
+  artwork,
   layout,
   title,
-  onPress,
+  href,
   badge,
   style,
-  tint = "rgba(96,165,250,0.14)",
 }: HubTileCardProps) {
-  const hasIcon = Boolean(iconKey);
+  const [hovered, setHovered] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const { height } = useWindowDimensions();
   const isLarge = emphasis === "large";
-  const resolvedLayout = layout ?? (hasIcon ? "graphic" : "text");
+  const resolvedLayout = layout ?? (iconKey ? "graphic" : "text");
+  const isHorizontal = resolvedLayout === "graphic-horizontal";
+  const isTextOnly = resolvedLayout === "text";
+  const compact = height < 680;
+  const iconSize = compact
+    ? (isHorizontal ? 54 : 58)
+    : isLarge
+      ? (isHorizontal ? 82 : 94)
+      : (isHorizontal ? 72 : 80);
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="link"
-      // The tile's icon carries no text, so the label has to come from the copy.
-      accessibilityLabel={[title, description, badge].filter(Boolean).join(". ")}
-      style={({ pressed }) => [
-        styles.card,
-        isLarge ? styles.cardLarge : null,
-        resolvedLayout === "graphic-horizontal" ? styles.cardHorizontalGraphic : null,
-        resolvedLayout === "text" ? styles.cardText : null,
-        style,
-        pressed && styles.cardPressed,
-      ]}
-    >
-      {iconKey ? (
-        <View
-          style={[
-            styles.iconFrame,
-            isLarge ? styles.iconFrameLarge : null,
-            resolvedLayout === "graphic-horizontal"
-              ? styles.iconFrameHorizontalGraphic
-              : null,
-            resolvedLayout === "graphic-horizontal" && isLarge
-              ? styles.iconFrameHorizontalGraphicLarge
-              : null,
-            { backgroundColor: tint },
-          ]}
-        >
-          <Image
-            source={APP_ICONS[iconKey]}
-            resizeMode="contain"
-            style={[
-              styles.icon,
-              isLarge ? styles.iconLarge : null,
-              resolvedLayout === "graphic-horizontal"
-                ? styles.iconHorizontalGraphic
-                : null,
-              resolvedLayout === "graphic-horizontal" && isLarge
-                ? styles.iconHorizontalGraphicLarge
-                : null,
-            ]}
-          />
-        </View>
-      ) : null}
-
-      <View
-        style={[
-          styles.content,
-          resolvedLayout === "graphic-horizontal" ? styles.contentHorizontalGraphic : null,
-          resolvedLayout === "graphic-horizontal" && isLarge
-            ? styles.contentHorizontalGraphicLarge
-            : null,
-        ]}
+    <Link href={href} push asChild>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={[title, description, badge].filter(Boolean).join(". ")}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onPressIn={() => setPressed(true)}
+        onPressOut={() => setPressed(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={StyleSheet.flatten([
+          styles.card,
+          isLarge ? styles.cardLarge : null,
+          isHorizontal && styles.cardHorizontalGraphic,
+          isTextOnly && styles.cardText,
+          style,
+          compact && styles.cardCompact,
+          hovered && styles.cardHovered,
+          pressed && styles.cardPressed,
+          focused && styles.cardFocused,
+        ])}
       >
-        <View
-          style={[
-            styles.copy,
-            isLarge ? styles.copyLarge : null,
-            resolvedLayout === "text" ? styles.copyText : null,
-            resolvedLayout === "graphic-horizontal" ? styles.copyHorizontalGraphic : null,
-            resolvedLayout === "graphic-horizontal" && isLarge
-              ? styles.copyHorizontalGraphicLarge
-              : null,
-          ]}
-        >
-          <DefinitionRichText
-            text={title}
-            variant="sectionTitle"
-            style={[
-              styles.title,
-              isLarge ? styles.titleLarge : null,
-              resolvedLayout === "graphic-horizontal" ? styles.titleHorizontalGraphic : null,
-              resolvedLayout === "graphic-horizontal" && isLarge
-                ? styles.titleHorizontalGraphicLarge
-                : null,
-            ]}
+        {iconKey ? (
+          <ArtworkButtonIcon
+            iconKey={iconKey}
+            artwork={artwork}
+            size={iconSize}
+            highlighted={hovered || focused}
+            pressed={pressed}
           />
-          {description ? (
-            <DefinitionRichText
-              text={description}
-              variant="caption"
-              numberOfLines={2}
-              style={[
-                styles.description,
-                isLarge ? styles.descriptionLarge : null,
-                resolvedLayout === "text" ? styles.descriptionText : null,
-                resolvedLayout === "graphic-horizontal"
-                  ? styles.descriptionHorizontalGraphic
-                  : null,
-                resolvedLayout === "graphic-horizontal" && isLarge
-                  ? styles.descriptionHorizontalGraphicLarge
-                  : null,
-              ]}
-            />
-          ) : null}
-        </View>
+        ) : null}
 
-        {badge ? (
+        <View style={[styles.content, isHorizontal && styles.contentHorizontalGraphic]}>
           <View
             style={[
-              styles.badge,
-              resolvedLayout === "graphic-horizontal" ? styles.badgeHorizontalGraphic : null,
+              styles.copy,
+              isLarge && styles.copyLarge,
+              (isTextOnly || isHorizontal) && styles.copyLeft,
             ]}
           >
-            <Text style={styles.badgeText}>{badge}</Text>
+            <Text
+              variant="sectionTitle"
+              style={[
+                styles.title,
+                isLarge && styles.titleLarge,
+                isHorizontal && styles.textLeft,
+              ]}
+            >
+              {title}
+            </Text>
+            {description ? (
+              <Text
+                variant="caption"
+                numberOfLines={2}
+                style={[
+                  styles.description,
+                  isLarge && styles.descriptionLarge,
+                  (isTextOnly || isHorizontal) && styles.textLeft,
+                ]}
+              >
+                {description}
+              </Text>
+            ) : null}
           </View>
-        ) : null}
-      </View>
-    </Pressable>
+
+          {badge ? (
+            <View style={[styles.badge, isHorizontal && styles.badgeHorizontalGraphic]}>
+              <Text style={styles.badgeText}>{badge}</Text>
+            </View>
+          ) : null}
+        </View>
+      </Pressable>
+    </Link>
   );
 }
 
@@ -152,8 +129,11 @@ const styles = StyleSheet.create({
     minHeight: 196,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "rgba(10,18,34,0.9)",
+    borderColor: `${MOONRAKERS_PALETTE.alloy}38`,
+    borderTopColor: `${MOONRAKERS_PALETTE.accent}64`,
+    borderBottomColor: MOONRAKERS_PALETTE.deep,
+    borderBottomWidth: 5,
+    backgroundColor: MOONRAKERS_PALETTE.surface,
     paddingHorizontal: 16,
     paddingVertical: 18,
     gap: 16,
@@ -167,8 +147,21 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     gap: 18,
   },
+  cardCompact: {
+    paddingVertical: 7,
+    gap: 6,
+  },
+  cardHovered: {
+    backgroundColor: MOONRAKERS_PALETTE.raised,
+    borderColor: MOONRAKERS_PALETTE.steel,
+  },
   cardPressed: {
-    transform: [{ scale: 0.985 }],
+    backgroundColor: MOONRAKERS_PALETTE.background,
+    transform: [{ translateY: 2 }, { scale: 0.99 }],
+  },
+  cardFocused: {
+    borderColor: MOONRAKERS_PALETTE.accent,
+    borderTopColor: MOONRAKERS_PALETTE.accent,
   },
   cardText: {
     alignItems: "flex-start",
@@ -180,46 +173,6 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
     gap: 18,
   },
-  iconFrame: {
-    width: 82,
-    height: 82,
-    borderRadius: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-  },
-  iconFrameLarge: {
-    width: 110,
-    height: 110,
-    borderRadius: 30,
-  },
-  iconFrameHorizontalGraphic: {
-    width: 74,
-    height: 74,
-    borderRadius: 22,
-  },
-  iconFrameHorizontalGraphicLarge: {
-    width: 92,
-    height: 92,
-    borderRadius: 26,
-  },
-  icon: {
-    width: 52,
-    height: 52,
-  },
-  iconLarge: {
-    width: 78,
-    height: 78,
-  },
-  iconHorizontalGraphic: {
-    width: 48,
-    height: 48,
-  },
-  iconHorizontalGraphicLarge: {
-    width: 68,
-    height: 68,
-  },
   content: {
     width: "100%",
     gap: 12,
@@ -228,11 +181,9 @@ const styles = StyleSheet.create({
   contentHorizontalGraphic: {
     flex: 1,
     width: "auto",
+    minWidth: 0,
     alignItems: "flex-start",
     justifyContent: "center",
-  },
-  contentHorizontalGraphicLarge: {
-    alignItems: "flex-start",
   },
   copy: {
     width: "100%",
@@ -242,46 +193,25 @@ const styles = StyleSheet.create({
   copyLarge: {
     gap: 10,
   },
-  copyText: {
-    alignItems: "flex-start",
-  },
-  copyHorizontalGraphic: {
-    flex: 1,
-    width: "100%",
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
-  copyHorizontalGraphicLarge: {
+  copyLeft: {
     alignItems: "flex-start",
   },
   title: {
     textAlign: "center",
   },
-  titleHorizontalGraphic: {
-    textAlign: "left",
-  },
   titleLarge: {
     fontSize: 20,
     lineHeight: 24,
-  },
-  titleHorizontalGraphicLarge: {
-    textAlign: "left",
   },
   description: {
     textAlign: "center",
     lineHeight: 18,
   },
-  descriptionHorizontalGraphic: {
-    textAlign: "left",
-  },
   descriptionLarge: {
     fontSize: 16,
     lineHeight: 21,
   },
-  descriptionHorizontalGraphicLarge: {
-    textAlign: "left",
-  },
-  descriptionText: {
+  textLeft: {
     textAlign: "left",
   },
   badge: {

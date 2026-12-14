@@ -19,7 +19,6 @@ import ChartSetupHeroBar from "@/components/charts/ChartSetupHeroBar";
 import EmptyStateCard from "@/components/ui/EmptyStateCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
-import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
@@ -234,18 +233,6 @@ function sanitizeSelectedIds(
   return fallbackIds.filter((id) => validIds.has(String(id)));
 }
 
-function canUseSegmentedControl(items: readonly SetupOption[]) {
-  return (
-    items.length >= 1 &&
-    items.length <= 4 &&
-    items.every(
-      (item) =>
-        !item.badge &&
-        item.kind !== "action"
-    )
-  );
-}
-
 function chunkSetupOptions(
   items: readonly SetupOption[],
   chunkSize = 4,
@@ -294,21 +281,11 @@ function SetupTabs({
 }) {
   if (!items.length) return null;
 
-  if (canUseSegmentedControl(items)) {
-    return (
-      <SegmentedControl
-        items={items}
-        onChange={onChange}
-        style={styles.setupSegmentedControl}
-        value={value}
-      />
-    );
-  }
-
   return (
     <ChartUnderlineTabs
-      items={[...items]}
+      items={items}
       activeKey={value}
+      fill={items.length <= 4}
       onChange={onChange}
       style={styles.setupUnderlineTabs}
     />
@@ -330,46 +307,19 @@ function SetupSegmentedTabs({
 }) {
   if (!items.length) return null;
 
-  const selectedKeySet = new Set(selectedKeys.map((key) => String(key)));
   const rows = chunkSetupOptions(items, columns);
 
   return (
     <View style={styles.setupSegmentedTabStack}>
       {rows.map((row, rowIndex) => (
-        <View key={`setup-row-${rowIndex}`} style={styles.setupSegmentedTabShell}>
-          {row.map((item) => {
-            const itemKey = String(item.key);
-            const active =
-              selectionMode === "multiple"
-                ? selectedKeySet.has(itemKey)
-                : itemKey === String(selectedKeys[0] ?? "");
-
-            return (
-              <Pressable
-                key={itemKey}
-                onPress={() => onChange(itemKey)}
-                style={({ pressed }) => [
-                  styles.setupSegmentedTab,
-                  active && styles.setupSegmentedTabActive,
-                  pressed && styles.setupSegmentedTabPressed,
-                ]}
-              >
-                <Text
-                  variant="utilityLabel"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
-                  style={[
-                    styles.setupSegmentedTabText,
-                    active && styles.setupSegmentedTabTextActive,
-                  ]}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChartUnderlineTabs
+          key={rowIndex}
+          items={row}
+          activeKey={selectionMode === "single" ? selectedKeys[0] : undefined}
+          activeKeys={selectionMode === "multiple" ? selectedKeys : undefined}
+          onChange={onChange}
+          fill
+        />
       ))}
     </View>
   );
@@ -438,7 +388,6 @@ function ChartCard({
                 styles.chartCardTitle,
                 active && { color: toneStyle.value },
               ]}
-              numberOfLines={1}
             >
               {chart.title}
             </Text>
@@ -2437,50 +2386,12 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: 8,
   },
-  setupSegmentedControl: {
-    width: "100%",
-  },
   setupUnderlineTabs: {
     gap: 6,
   },
   setupSegmentedTabStack: {
     width: "100%",
     gap: 8,
-  },
-  setupSegmentedTabShell: {
-    flexDirection: "row",
-    borderWidth: 1,
-    backgroundColor: withChartAlpha(CHART_COLORS.panel, 0.72),
-    borderColor: withChartAlpha(CHART_COLORS.textStrong, 0.16),
-    borderRadius: 16,
-    padding: 4,
-    gap: 4,
-  },
-  setupSegmentedTab: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 38,
-    borderWidth: 1,
-    borderRadius: 12,
-    borderColor: "transparent",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-    paddingVertical: 8,
-  },
-  setupSegmentedTabActive: {
-    backgroundColor: withChartAlpha(CHART_COLORS.accent, 0.18),
-    borderColor: withChartAlpha(CHART_COLORS.accent, 0.72),
-  },
-  setupSegmentedTabPressed: {
-    opacity: 0.92,
-  },
-  setupSegmentedTabText: {
-    color: CHART_COLORS.sub,
-    textAlign: "center",
-  },
-  setupSegmentedTabTextActive: {
-    color: CHART_COLORS.textStrong,
   },
   metricGrid: {
     width: "100%",

@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  Platform,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -12,6 +13,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useTheme } from "@/theme";
+import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import ScreenBackground, {
   type ScreenBackgroundPreset,
 } from "@/components/ui/ScreenBackground";
@@ -77,6 +79,9 @@ export default function PageShell({
   const compact = density === "compact";
   const resolvedViewport = viewport ?? (scroll ? "scroll" : "fit");
   const shouldScroll = resolvedViewport === "scroll";
+  // The explicit fit grids fill a phone screen, but still need an overflow
+  // path in a short browser window or in landscape.
+  const webFit = Platform.OS === "web" && viewport === "fit";
   const flattenedContentStyle =
     StyleSheet.flatten(contentContainerStyle) ?? undefined;
   const resolvedPaddingTop = resolvePaddingValue(
@@ -136,10 +141,10 @@ export default function PageShell({
         <View style={styles.shellMidGlow} />
       </View>
 
-      {shouldScroll ? (
+      {shouldScroll || webFit ? (
         <ScrollView
           ref={scrollRef}
-          contentContainerStyle={styles.scrollGrow}
+          contentContainerStyle={webFit ? styles.webFitContent : styles.scrollGrow}
           showsVerticalScrollIndicator={showsVerticalScrollIndicator}
         >
           {content}
@@ -164,7 +169,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 220,
-    backgroundColor: "rgba(96,165,250,0.05)",
+    backgroundColor: `${MOONRAKERS_PALETTE.accent}0D`,
   },
   shellMidGlow: {
     position: "absolute",
@@ -173,10 +178,13 @@ const styles = StyleSheet.create({
     right: 30,
     height: 240,
     borderRadius: 999,
-    backgroundColor: "rgba(168,85,247,0.04)",
+    backgroundColor: `${MOONRAKERS_PALETTE.alloy}0A`,
   },
   scrollGrow: {
     flexGrow: 1,
+  },
+  webFitContent: {
+    flex: 1,
   },
   shellContentInset: {
     minHeight: "100%",

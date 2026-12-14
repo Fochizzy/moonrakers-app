@@ -18,6 +18,8 @@
  * arrays below. Nothing else in the preview needs touching.
  */
 
+import { PLAYER_COLOR_ACCENTS } from "../../../../../utils/playerColor";
+
 export type PreviewPlayerId = "lurker" | "fochizzy" | "gregmtg" | "revloki";
 
 export type PreviewPlayer = {
@@ -31,10 +33,10 @@ export type PreviewPlayer = {
 
 /** Colour is each player's most recent `color_snapshot`. */
 export const PREVIEW_PLAYERS: PreviewPlayer[] = [
-  { id: "revloki", name: "RevLoki", colorName: "yellow", accent: "#ecc58a" },
-  { id: "gregmtg", name: "GregMtG", colorName: "blue", accent: "#40acc9" },
-  { id: "fochizzy", name: "Fochizzy", colorName: "purple", accent: "#d082d7" },
-  { id: "lurker", name: "Lurker", colorName: "green", accent: "#96c260" },
+  { id: "revloki", name: "RevLoki", colorName: "yellow", accent: PLAYER_COLOR_ACCENTS.yellow },
+  { id: "gregmtg", name: "GregMtG", colorName: "blue", accent: PLAYER_COLOR_ACCENTS.blue },
+  { id: "fochizzy", name: "Fochizzy", colorName: "purple", accent: PLAYER_COLOR_ACCENTS.purple },
+  { id: "lurker", name: "Lurker", colorName: "green", accent: PLAYER_COLOR_ACCENTS.green },
 ];
 
 export type PreviewResult = {

@@ -7,80 +7,45 @@ const source = fs.readFileSync(path.join(projectRoot, "app", "analytics.tsx"), "
 
 assert.match(
   source,
+  /<PageShell\s+preset="analytics"[\s\S]*?viewport="scroll"/,
+  "expected analytics tiles to scroll when the viewport cannot fit their contents",
+);
+
+assert.match(
+  source,
   /<View style=\{styles\.grid\}>[\s\S]*style=\{styles\.gridRow\}/,
-  "expected the analytics destinations to render as rows inside the page-filling grid",
-);
-
-assert.match(
-  source,
-  /grid:\s*\{\s*flex:\s*1,[\s\S]*gridRow:\s*\{\s*flex:\s*1,\s*flexDirection:\s*"row",/s,
-  "expected the destination grid and its rows to split the page height between them",
-);
-
-assert.doesNotMatch(
-  source,
-  /directorySection/,
-  "expected the destinations to drop the section wrapper so the buttons are the whole page",
-);
-
-assert.match(
-  source,
-  /<Text style=\{\[styles\.cardTitle, styles\.cardTitleWide\]\}>\{card\.title\}<\/Text>/,
-  "expected the wide analytics cards to render plain titles so glossary term styling does not underline ELO",
+  "expected analytics destinations to keep their paired rows",
 );
 
 assert.match(
   source,
   /<Text style=\{styles\.cardTitle\}>\{card\.title\}<\/Text>/,
-  "expected the standard analytics cards to render plain titles so ELO matches the other labels",
+  "expected the destination link to display a plain text label",
 );
 
 assert.doesNotMatch(
   source,
-  /<DefinitionRichText text=\{card\.title\}/,
-  "expected analytics card titles to stop routing through glossary-rich text styling",
+  /iconShell|iconPreviewFrame/,
+  "expected the shared artwork button, without an additional screen-specific frame",
+);
+assert.match(source, /<ArtworkButtonIcon[\s\S]*?pressed=\{pressed\}/, "expected the destination artwork to depress with its parent link");
+
+assert.match(
+  source,
+  /<Link href=\{href\} asChild push>[\s\S]*?<Pressable[\s\S]*?accessibilityLabel=\{label\}/,
+  "expected a real named navigation link around each primary action",
 );
 
 assert.match(
   source,
-  /iconShell:\s*\{[\s\S]*width:\s*116,[\s\S]*height:\s*96,/s,
-  "expected the analytics hub icon shell to shrink slightly",
+  /style=\{StyleSheet\.flatten\(\[[\s\S]*?hovered && styles\.linkHovered,[\s\S]*?pressed && styles\.linkPressed,[\s\S]*?focused && \{ borderColor: accent \}/,
+  "expected link feedback styles to survive Expo Router's style merging",
 );
 
 assert.match(
   source,
-  /iconPreviewFrame:\s*\{[\s\S]*width:\s*84,[\s\S]*height:\s*84,/s,
-  "expected the analytics hub preview frame to shrink with the shell",
-);
-
-assert.match(
-  source,
-  /iconImage:\s*\{[\s\S]*width:\s*72,[\s\S]*height:\s*72,/s,
-  "expected the analytics hub image art to scale down a touch too",
-);
-
-assert.match(
-  source,
-  /card:\s*\{[\s\S]*shadowOpacity:\s*0\.08,[\s\S]*shadowRadius:\s*14,[\s\S]*elevation:\s*3,/s,
-  "expected the analytics hub cards to lower the outer glow weight slightly",
-);
-
-assert.match(
-  source,
-  /cardBody:\s*\{[\s\S]*minHeight:\s*52,[\s\S]*justifyContent:\s*"flex-end",/s,
-  "expected the standard analytics cards to reserve a consistent bottom text block height",
-);
-
-assert.match(
-  source,
-  /cardWideContent:\s*\{[\s\S]*justifyContent:\s*"flex-end",/s,
-  "expected the wide analytics card to anchor its content to the same lower region as the standard cards",
-);
-
-assert.match(
-  source,
-  /cardWideTitleWrap:\s*\{[\s\S]*minHeight:\s*52,[\s\S]*justifyContent:\s*"flex-end",[\s\S]*alignItems:\s*"center",/s,
-  "expected the wide analytics card title block to use the same bottom-zone height as the standard cards",
+  /cardGlossaryLink:\s*\{[^}]*minHeight:\s*44,/,
+  "expected the separate glossary link to provide a full touch target",
 );
 
 console.log("analytics-hub-polish.test.cjs passed");

@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Expo app's browser build (`npm run web:build` writes dist-web/). This
+  // is an assets-only Worker: there is no "main", so Cloudflare serves the
+  // files directly and no Worker code runs or bills per request. It lives at
+  // the repo root so `npx wrangler deploy`, the default deploy command in
+  // Workers Builds, works without extra flags.
+  "name": "moonrakers-app",
+  // Matches apps/dashboard and is within what the installed workerd supports.
+  "compatibility_date": "2026-07-04",
+  "assets": {
+    "directory": "./dist-web",
+    // Expo Router routes in the browser, so any path without a file behind it
+    // (deep links such as /player-profile/abc, a reload on /charts/x) gets
+    // index.html with a 200. Caching and security headers come from
+    // public/_headers, which the build copies into dist-web/.
+    "not_found_handling": "single-page-application"
+  },
+  // Cloudflare creates the DNS record and edge certificate for this hostname
+  // on the first deploy. Requires the moonrakersapp.org zone in the same
+  // account.
+  "routes": [{ "pattern": "app.moonrakersapp.org", "custom_domain": true }],
+  // Declaring routes makes Wrangler default workers_dev to false. Keep
+  // moonrakers-app.<account-subdomain>.workers.dev as a fallback URL; _headers
+  // marks it noindex.
+  "workers_dev": true
+}

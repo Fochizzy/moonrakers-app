@@ -1,26 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const requiredIcons = [
-  "Green.png",
-  "Hazard_Die.png",
-  "Mission Card.png",
-  "Mission.png",
-  "Money.png",
-  "Objective.png",
-  "Prestige.png",
-  "Purple.png",
-  "Yellow.png",
-  "add_remove.png",
-  "charts.png",
-  "compare.png",
-  "definitions.png",
-  "elo.png",
-  "full_profile.png",
-  "history.png",
-  "player_card.png",
-  "statistics.png",
-];
+const projectRoot = path.join(__dirname, "..");
 
 const requiredPlayerCards = Array.from({ length: 30 }, (_, i) =>
   `card-${String(i).padStart(2, "0")}.png`
@@ -38,9 +19,25 @@ function validateGroup(baseDir, files, label) {
   }
 }
 
-validateGroup(path.join(__dirname, "..", "assets", "icons"), requiredIcons, "icons");
+function validatePhotoRegistry(filename, label) {
+  const registryFile = path.join(projectRoot, "utils", filename);
+  const registry = fs.readFileSync(registryFile, "utf8");
+  const files = Array.from(
+    registry.matchAll(/require\(["'](\.\.\/assets\/card-art\/[^"']+)["']\)/g),
+    ([, file]) => file,
+  );
+  if (files.length === 0) {
+    console.error(`No ${label} paths found in ${filename}.`);
+    process.exitCode = 1;
+    return;
+  }
+  validateGroup(path.dirname(registryFile), files, label);
+}
+
+validatePhotoRegistry("iconAccess.ts", "photo icons");
+validatePhotoRegistry("playerPortraits.ts", "crew portraits");
 validateGroup(
-  path.join(__dirname, "..", "assets", "images", "player-cards"),
+  path.join(projectRoot, "assets", "images", "player-cards"),
   requiredPlayerCards,
   "player cards"
 );

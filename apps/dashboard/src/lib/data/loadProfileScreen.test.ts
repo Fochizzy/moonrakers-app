@@ -44,6 +44,21 @@ describe("loadProfileScreen", () => {
     getPlayerProfileScreenMock.mockResolvedValue({ hero: {} });
   });
 
+  it("uses the focused player's saved portrait instead of a published snapshot", async () => {
+    const hero = { id: "focused-player-id", color: "orange", assignedCardArtIndex: 25, name: "Pilot" };
+    getPlayerProfileScreenMock.mockResolvedValue({ hero });
+    const fetchPortrait = vi.fn().mockResolvedValue({
+      data: [{ id: hero.id, favorite_color: "blue", assigned_card_art_index: 0 }],
+    });
+    requireDashboardAccessMock.mockResolvedValue({
+      supabase: { from: () => ({ select: () => ({ in: fetchPortrait }) }) },
+      userId: "viewer-profile-id",
+    });
+
+    const payload = await loadProfileScreen({ focusPlayerId: hero.id });
+    expect(payload.hero).toEqual({ ...hero, color: "blue", assignedCardArtIndex: 0 });
+  });
+
   it("reads as the authenticated profile with the requested player in focus", async () => {
     await loadProfileScreen({
       focusPlayerId: "focused-player-id",

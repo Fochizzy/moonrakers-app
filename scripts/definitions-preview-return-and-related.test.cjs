@@ -71,7 +71,7 @@ assert.match(
 
 assert.match(
   definitionsSource,
-  /router\.back\(\)/,
+  /goBackOrReplace\(\s*router,/,
   "expected Definitions to offer a quick return action back to the originating screen",
 );
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import Text from "@/components/ui/Text";
@@ -36,6 +36,7 @@ export default function ProfileAppearancePicker({
   subtitle,
   title,
 }: Props) {
+  const [focusedColor, setFocusedColor] = useState<CardColor | null>(null);
   const resolvedAssignedCardArtIndex = useMemo(
     () =>
       resolveAssignedCardArtIndexForProfile({
@@ -66,12 +67,17 @@ export default function ProfileAppearancePicker({
             <Pressable
               key={color}
               onPress={() => onSelectFavoriteColor(color)}
+              onFocus={() => setFocusedColor(color)}
+              onBlur={() => setFocusedColor(null)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected }}
               style={({ pressed }) => [
-                styles.colorChip,
+                styles.colorOption,
                 {
                   borderColor: selected ? `${colorAccent}AA` : `${colorAccent}40`,
                   backgroundColor: selected ? `${colorAccent}18` : `${colorAccent}10`,
                 },
+                focusedColor === color && styles.colorOptionFocused,
                 pressed && styles.pressed,
               ]}
             >
@@ -84,7 +90,7 @@ export default function ProfileAppearancePicker({
                   },
                 ]}
               />
-              <Text style={[styles.colorChipText, selected && { color: colorAccent }]}>
+              <Text style={[styles.colorOptionText, selected && { color: colorAccent }]}>
                 {getColorLabel(color)}
               </Text>
             </Pressable>
@@ -189,14 +195,20 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
   },
-  colorChip: {
-    minHeight: 40,
+  colorOption: {
+    minHeight: 44,
+    paddingHorizontal: 12,
     borderRadius: 14,
     borderWidth: 1,
-    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+  },
+  colorOptionFocused: {
+    outlineColor: themeColors.text.secondary,
+    outlineStyle: "solid",
+    outlineOffset: 1,
+    outlineWidth: 1,
   },
   colorDot: {
     width: 10,
@@ -207,7 +219,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 3,
   },
-  colorChipText: {
+  colorOptionText: {
     color: themeColors.text.body,
     fontSize: 12,
     fontWeight: "800",

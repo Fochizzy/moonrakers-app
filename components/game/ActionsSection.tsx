@@ -2,12 +2,14 @@ import React from 'react';
 import { View } from 'react-native';
 
 import Text from '@/components/ui/Text';
+import { MOONRAKERS_PALETTE } from '@/theme/moonrakersPalette';
 
 import ScaleButton from './ScaleButton';
 import { styles } from './gameScreenStyles';
 
 export default function ActionsSection({
   bottomInset,
+  currentAccent,
   editingRoundId,
   canSubmitTurn,
   canEditPreviousTurn,
@@ -20,6 +22,7 @@ export default function ActionsSection({
   onOpenConcessions,
 }: {
   bottomInset: number;
+  currentAccent: string;
   editingRoundId: string | null;
   canSubmitTurn: boolean;
   canEditPreviousTurn: boolean;
@@ -43,7 +46,7 @@ export default function ActionsSection({
           disabled={!canEditPreviousTurn}
           onPress={onEditPreviousTurn}
           accessibilityLabel={editingRoundId ? 'Cancel edit' : showPreviousRounds ? 'Hide previous turn' : 'Edit previous turn'}
-          style={[styles.actionButton, styles.actionButtonCompact, styles.secondaryAction]}
+          style={[styles.actionButtonCompact, styles.secondaryAction]}
         >
           <Text style={styles.actionText}>
             {editingRoundId ? 'Cancel Edit' : showPreviousRounds ? 'Hide Previous Turn' : 'Edit Previous Turn'}
@@ -55,7 +58,6 @@ export default function ActionsSection({
           accessibilityLabel={stayAtBaseSelected ? 'Undo stay at base' : 'Stay at base'}
           accessibilityState={{ selected: stayAtBaseSelected }}
           style={[
-            styles.actionButton,
             styles.actionButtonCompact,
             stayAtBaseSelected ? styles.baseActionActive : styles.baseAction,
           ]}
@@ -71,9 +73,15 @@ export default function ActionsSection({
           disabled={!canSubmitTurn}
           onPress={onSaveOrAdvance}
           accessibilityLabel={editingRoundId ? 'Save turn' : 'End turn'}
-          style={[styles.actionButton, styles.actionButtonTall, styles.endTurnAction]}
+          style={[
+            styles.actionButton,
+            styles.actionButtonTall,
+            { backgroundColor: currentAccent, borderColor: currentAccent },
+          ]}
         >
-          <Text style={styles.actionText}>{editingRoundId ? 'Save Turn' : 'End Turn'}</Text>
+          <Text style={[styles.actionText, { color: MOONRAKERS_PALETTE.onAccent }]}>
+            {editingRoundId ? 'Save Turn' : 'End Turn'}
+          </Text>
         </ScaleButton>
 
         {/* There is no manual finish: reaching the target ends the game from

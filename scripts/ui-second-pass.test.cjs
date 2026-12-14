@@ -62,5 +62,6 @@ run("Creation, definitions, setup, and analytics screens expose the new browse p
   expectIncludes(setupSource, "Set the first captain and lock the table order.", "setup subtitle copy");
   expectIncludes(setupHelperSource, 'join("  /  ")', "setup launch separator cleanup");
 
-  expectIncludes(analyticsSource, "ANALYTICS_CARD_TONES", "analytics tint map");
+  expectIncludes(analyticsSource, "ANALYTICS_CARD_ACCENTS", "analytics tint map");
+  expectIncludes(analyticsSource, "PLAYER_COLOR_ACCENTS", "crew colors in the analytics tint map");
 });

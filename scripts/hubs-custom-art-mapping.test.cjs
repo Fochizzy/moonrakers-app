@@ -11,58 +11,71 @@ function read(relPath) {
 const iconAccessSource = read(path.join("utils", "iconAccess.ts"));
 const appHubsSource = read(path.join("utils", "appHubs.ts"));
 
-assert.match(
-  iconAccessSource,
-  /hazardDieHub:\s*require\("\.\.\/assets\/icons\/Hazard_Die\.png"\)/,
-  "expected the hubs icon map to expose Hazard_Die.png for the hubs artwork set"
+const iconPaths = Object.fromEntries(
+  [...iconAccessSource.matchAll(/(\w+):\s*require\("([^"]+)"\)/g)].map(
+    ([, key, imagePath]) => [key, imagePath]
+  )
 );
 
-assert.match(
-  iconAccessSource,
-  /missionHub:\s*require\("\.\.\/assets\/icons\/Mission\.png"\)/,
-  "expected the hubs icon map to expose Mission.png for the hubs artwork set"
-);
+const expectedPhotos = {
+  addRemoves: "navigation-icons/crew-roster.png",
+  charts: "navigation-icons/charts-art.png",
+  compare: "navigation-icons/compare-ships.png",
+  elo: "navigation-icons/prestige-art.png",
+  hazardDieHub: "components/hazard-die-01-double.png",
+  history: "navigation-icons/history-art.png",
+  missionHub: "navigation-icons/mission-trends.png",
+  miss: "base-icons/miss.png",
+  moneyHub: "components/coin-1-pile.png",
+  objectiveHub: "contract-photo-extras/clandestine.png",
+  playerCard: "navigation-icons/player-card-art.png",
+  prestigeHub: "navigation-icons/prestige-track.png",
+  profile: "navigation-icons/profile-art.png",
+  reactorCard: "navigation-icons/reactor-card-art.png",
+  shield: "navigation-icons/shield-art.png",
+  shieldCard: "navigation-icons/shield-card-art.png",
+  ships: "navigation-icons/ship-fleet.png",
+  statistics: "navigation-icons/stats-art.png",
+  thruster: "navigation-icons/thruster-art.png",
+  thrusterCard: "navigation-icons/thruster-card-art.png",
+  blue: "upgraded-components/cyan-upgrade.png",
+  green: "upgraded-components/lime-upgrade.png",
+  purple: "upgraded-components/lavender-upgrade.png",
+  orange: "upgraded-components/copper-upgrade.png",
+  yellow: "upgraded-components/champagne-upgrade.png",
+};
+
+for (const [key, photo] of Object.entries(expectedPhotos)) {
+  assert.equal(iconPaths[key], `../assets/card-art/${photo}`, `${key} uses its matching photo`);
+}
+
+for (const [key, photo] of Object.entries(iconPaths)) {
+  assert.match(photo, /^\.\.\/assets\/card-art\//, `${key} uses the photographed artwork set`);
+  assert.ok(fs.existsSync(path.resolve(projectRoot, "utils", photo)), `${key} has a bundled photo`);
+}
 
 assert.match(
-  iconAccessSource,
-  /moneyHub:\s*require\("\.\.\/assets\/icons\/Money\.png"\)/,
-  "expected the hubs icon map to expose Money.png for the hubs artwork set"
-);
-
-assert.match(
-  iconAccessSource,
-  /objectiveHub:\s*require\("\.\.\/assets\/icons\/Objective\.png"\)/,
-  "expected the hubs icon map to expose Objective.png for the hubs artwork set"
-);
-
-assert.match(
-  iconAccessSource,
-  /prestigeHub:\s*require\("\.\.\/assets\/icons\/Prestige\.png"\)/,
-  "expected the hubs icon map to expose Prestige.png for the hubs artwork set"
+  appHubsSource,
+  /key:\s*"history"[^}]*iconKey:\s*"history"/,
+  "expected the History tile to use the History artwork"
 );
 
 assert.match(
   appHubsSource,
-  /key:\s*"history"[\s\S]*?iconKey:\s*"miss"/,
-  "expected the history bridge tile to use miss art"
+  /key:\s*"analytics"[^}]*iconKey:\s*"reactorCard"/,
+  "expected the analytics bridge tile to use the full Reactor card"
 );
 
 assert.match(
   appHubsSource,
-  /key:\s*"analytics"[\s\S]*?iconKey:\s*"shield"/,
-  "expected the analytics bridge tile to use shield art"
+  /key:\s*"players"[^}]*iconKey:\s*"shieldCard"/,
+  "expected the players bridge tile to use the full Shield card"
 );
 
 assert.match(
   appHubsSource,
-  /key:\s*"players"[\s\S]*?iconKey:\s*"orangePerson"/,
-  "expected the players bridge tile to use orangePerson art"
-);
-
-assert.match(
-  appHubsSource,
-  /key:\s*"definitions"[\s\S]*?iconKey:\s*"thruster"/,
-  "expected the definitions bridge tile to use thruster art"
+  /key:\s*"definitions"[^}]*iconKey:\s*"thrusterCard"/,
+  "expected the definitions bridge tile to use the full Thruster card"
 );
 
 const bridgeBlock = appHubsSource.match(
@@ -89,8 +102,8 @@ assert.equal(
 
 assert.match(
   appHubsSource,
-  /key:\s*"insights"[\s\S]*?iconKey:\s*"hazardDieHub"/,
-  "expected the insights hub tile to use Hazard Die art so the new hubs asset set is fully represented"
+  /key:\s*"cards"[^}]*iconKey:\s*"playerCard"/,
+  "expected the Player Card tile to use the player card portrait"
 );
 
 console.log("hubs-custom-art-mapping.test.cjs passed");

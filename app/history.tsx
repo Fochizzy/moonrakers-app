@@ -3,6 +3,7 @@ import {
   View,
   Alert,
   findNodeHandle,
+  Platform,
   StyleSheet,
   Pressable,
   TextInput,
@@ -44,8 +45,7 @@ import {
 } from '@/utils/gameTotals';
 import { describeConcession, normalizeConcessions, type GameEndReason } from '@/engine/concessions';
 import { COLORS } from '@/utils/colors';
-import { normalizeStoredPlayerColor } from '@/utils/playerColor';
-import { getPlayerAccentColor } from '@/utils/turnTheme';
+import { getKnownPlayerAccent } from '@/utils/playerColor';
 import { formatDate } from '@/utils/formatters';
 import { hasMissingRoundByRoundDetail } from '@/utils/roundDetailAvailability';
 import ScalePressable from '@/components/ui/ScalePressable';
@@ -134,10 +134,8 @@ function getRoundsCount(game: StoredGame): number {
 
 function getWinnerColor(game: StoredGame, players: Player[]): string {
   const winnerId = getWinnerId(game);
-  const playerColor = players.find((p) => p.id === winnerId)?.color;
-  return typeof playerColor === 'string' && playerColor.trim()
-    ? getPlayerAccentColor(normalizeStoredPlayerColor(playerColor))
-    : COLORS.accent;
+  const color = players.find((player) => player.id === winnerId)?.color?.trim();
+  return getKnownPlayerAccent(color) ?? (color || COLORS.accent);
 }
 
 function resolveHistoryPlayerId({
@@ -230,11 +228,14 @@ function HistoryTab({
   onPress: () => void;
 }) {
   return (
-    <Pressable style={styles.historyTab} onPress={onPress}>
+    <Pressable
+      style={styles.historyTab}
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+      aria-selected={active}
+    >
       <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.82}
         style={[styles.historyTabText, active && styles.historyTabTextActive]}
       >
         {label}
@@ -377,6 +378,9 @@ export default function HistoryScreen() {
     selectedGroupName,
     signedInPlayerId,
   ]);
+  const focusedGameIndex = displayedGames.findIndex(
+    (game) => normalizeHistoryId(game?.id) === focusedGameId,
+  );
 
   useEffect(() => {
     if (historyFilter !== 'group') {
@@ -413,7 +417,7 @@ export default function HistoryScreen() {
       return;
     }
 
-    if (!displayedGames.some((game) => normalizeHistoryId(game?.id) === focusedGameId)) {
+    if (focusedGameIndex < 0) {
       return;
     }
 
@@ -421,16 +425,46 @@ export default function HistoryScreen() {
       setSelectedGameId(focusedGameId);
       snappedGameIdRef.current = '';
     }
-  }, [displayedGames, focusedGameId, selectedGameId]);
+  }, [focusedGameId, focusedGameIndex, selectedGameId]);
 
   useEffect(() => {
-    if (!focusedGameId || selectedGameId !== focusedGameId) {
+    if (!focusedGameId || focusedGameIndex < 0 || selectedGameId !== focusedGameId) {
       return;
     }
 
     const rowNode = gameRowRefs.current[focusedGameId];
+    // A direct cloud result can be shown before the full History list loads.
+    // Once the snapshot puts the game in its sorted position, scroll again.
+    const focusKey = `${focusedGameId}:${focusedGameIndex}`;
+
+    // react-native-web's findNodeHandle always throws, which took the whole
+    // screen down whenever History opened on a game (for example Back to
+    // History after reloading a summary). In the browser the row ref is the
+    // DOM element itself, so measure it against the scroll container.
+    if (Platform.OS === 'web') {
+      if (!rowNode || snappedGameIdRef.current === focusKey) {
+        return;
+      }
+
+      const scrollElement = (
+        scrollViewRef.current as unknown as { getScrollableNode?: () => HTMLElement | null } | null
+      )?.getScrollableNode?.();
+      const rowElement = rowNode as unknown as HTMLElement;
+      if (!scrollElement || typeof rowElement.getBoundingClientRect !== 'function') {
+        return;
+      }
+
+      const y =
+        rowElement.getBoundingClientRect().top -
+        scrollElement.getBoundingClientRect().top +
+        scrollElement.scrollTop;
+      scrollViewRef.current?.scrollTo({ y: Math.max(y - 18, 0), animated: true });
+      snappedGameIdRef.current = focusKey;
+      return;
+    }
+
     const scrollNode = scrollViewRef.current ? findNodeHandle(scrollViewRef.current) : null;
-    if (!rowNode || !scrollNode || snappedGameIdRef.current === focusedGameId) {
+    if (!rowNode || !scrollNode || snappedGameIdRef.current === focusKey) {
       return;
     }
 
@@ -441,11 +475,11 @@ export default function HistoryScreen() {
           y: Math.max(y - 18, 0),
           animated: true,
         });
-        snappedGameIdRef.current = focusedGameId;
+        snappedGameIdRef.current = focusKey;
       },
       () => {}
     );
-  }, [focusedGameId, focusedLayoutVersion, selectedGameId]);
+  }, [focusedGameId, focusedGameIndex, focusedLayoutVersion, selectedGameId]);
 
   const handleDeleteGame = (game: StoredGame, index: number) => {
     const normalizedGameId = normalizeHistoryId(game?.id);
@@ -679,7 +713,7 @@ export default function HistoryScreen() {
           </View>
 
           <Text style={styles.archiveControlLabel}>Filter</Text>
-          <View style={styles.historyTabRail}>
+          <View style={styles.historyTabRail} accessibilityRole="tablist" accessibilityLabel="Games to show">
           <HistoryTab
             label="All"
             active={historyFilter === 'all'}
@@ -704,10 +738,15 @@ export default function HistoryScreen() {
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.underlineSelectorRow}
+              accessibilityRole="tablist"
+              accessibilityLabel="Group"
             >
               <Pressable
                 style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                 onPress={() => setSelectedGroupName('all')}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: selectedGroupName === 'all' }}
+                aria-selected={selectedGroupName === 'all'}
               >
                 <Text
                   style={[
@@ -732,6 +771,9 @@ export default function HistoryScreen() {
                     key={groupName}
                     style={({ pressed }) => [styles.underlineTabButton, pressed && { opacity: 0.9 }]}
                     onPress={() => setSelectedGroupName(groupName)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    aria-selected={active}
                   >
                     <Text style={[styles.underlineTabText, active && styles.underlineTabTextActive]}>
                       {groupName}
@@ -747,7 +789,7 @@ export default function HistoryScreen() {
 
         <View style={styles.archiveControlGroup}>
           <Text style={styles.archiveControlLabel}>Sort By</Text>
-          <View style={styles.historyTabRail}>
+          <View style={styles.historyTabRail} accessibilityRole="tablist" accessibilityLabel="Sort games">
           <HistoryTab
             label="Newest"
             active={historySort === 'newest'}
@@ -1013,6 +1055,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   historyTabText: {
+    flexShrink: 1,
     color: COLORS.sub,
     fontSize: 12,
     fontWeight: '800',

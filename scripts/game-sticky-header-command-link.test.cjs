@@ -41,7 +41,7 @@ assert.ok(
 );
 
 assert.ok(
-  source.includes("style={styles.commandButton}") &&
+  source.includes("style={[styles.commandButton, commandFocused && styles.controlFocused]}") &&
     source.includes("router.push(buildHomeRoute())") &&
     source.includes("<Text style={styles.commandButtonText}>Command</Text>"),
   "expected the sticky game header to keep the Command action on the right side of the hero top row",
@@ -49,8 +49,8 @@ assert.ok(
 
 assert.match(
   source,
-  /<Text[\s\S]*style=\{styles\.nameBadgeText\}[\s\S]*numberOfLines=\{1\}[\s\S]*adjustsFontSizeToFit[\s\S]*minimumFontScale=\{0\.75\}[\s\S]*>\s*\{currentPlayer\.name\}/,
-  "expected the active player name in the sticky game header to stay on one line and shrink to fit",
+  /<Text\s+style=\{\[styles\.nameBadgeText,\s*\{\s*color:\s*currentAccent\s*\}\]\}\s+numberOfLines=\{1\}\s+adjustsFontSizeToFit\s+minimumFontScale=\{0\.75\}\s*>\s*\{currentPlayer\.name\}/,
+  "expected the active player name to use their color and shrink to fit on one line",
 );
 
 assert.match(
@@ -67,8 +67,8 @@ assert.match(
 
 assert.match(
   source,
-  /commandButton:\s*\{[\s\S]*alignSelf:\s*'flex-start',[\s\S]*borderRadius:\s*8,/,
-  "expected the game screen to define a compact top-right command button style",
+  /commandButton:\s*\{[^}]*alignSelf:\s*'flex-start',[^}]*borderBottomWidth:\s*2,[^}]*minHeight:\s*44,/,
+  "expected the top-right Command action to use an underline and keep a 44-point touch target",
 );
 
 assert.match(

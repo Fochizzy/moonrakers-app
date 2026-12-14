@@ -66,8 +66,7 @@ run("Hubs tab exposes the management destination without adding scrolling", () =
   const hubsSource = read("utils/appHubs.ts");
 
   expectNotIncludes(hubsSource, '"data-backup"', "backup & export bridge tile");
-  expectIncludes(hubsSource, 'title: "Manage Users/Groups"', "manage user/groups bridge tile");
-  expectIncludes(hubsSource, 'iconKey: "moneyHub"', "Money.png management icon");
+  expectIncludes(hubsSource, 'title: "Account & Groups"', "account and groups bridge tile");
 });
 
 if (process.exitCode > 0) {

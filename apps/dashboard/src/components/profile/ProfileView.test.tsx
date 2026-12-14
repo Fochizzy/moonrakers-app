@@ -53,6 +53,22 @@ const recentGame = {
 };
 
 describe("ProfileView", () => {
+  it("uses the selected player's crew photo when the hero omits artwork fields", () => {
+    const { container } = render(
+      <ProfileView
+        payload={{
+          ...basePayload,
+          playerOptions: [
+            { ...basePayload.playerOptions[0]!, color: "green", assignedCardArtIndex: 26 },
+          ],
+        }}
+      />,
+    );
+
+    expect(container.querySelector<HTMLImageElement>(".player-avatar img")?.src).toContain("bill-bendo");
+    expect(screen.getByRole("heading", { name: "Nova" })).toBeInTheDocument();
+  });
+
   it("keeps compare as a first-class action", () => {
     render(<ProfileView payload={basePayload} />);
 

@@ -1,6 +1,5 @@
 import React, { memo, useEffect, useMemo, useState } from "react";
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -12,7 +11,7 @@ import ChartFocusCard from "@/components/charts/ChartFocusCard";
 import ChartStage from "@/components/charts/ChartStage";
 import ChartUnderlineTabs from "@/components/charts/ChartUnderlineTabs";
 import Text from "@/components/ui/Text";
-import { resolveStoredPlayerColor } from "@/utils/playerColor";
+import { getKnownPlayerAccent, resolveStoredPlayerColor } from "@/utils/playerColor";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
@@ -117,43 +116,6 @@ function compactNumber(value: number) {
   return value.toFixed(1).replace(/\.0$/, "");
 }
 
-function withAlpha(hexOrRgba: string, alpha: number) {
-  if (!hexOrRgba) return `rgba(255,255,255,${alpha})`;
-
-  if (hexOrRgba.startsWith("rgba(")) {
-    return hexOrRgba.replace(
-      /rgba\((\d+),\s*(\d+),\s*(\d+),\s*[\d.]+\)/,
-      `rgba($1,$2,$3,${alpha})`
-    );
-  }
-
-  if (hexOrRgba.startsWith("rgb(")) {
-    return hexOrRgba.replace(
-      /rgb\((\d+),\s*(\d+),\s*(\d+)\)/,
-      `rgba($1,$2,$3,${alpha})`
-    );
-  }
-
-  if (hexOrRgba.startsWith("#")) {
-    let hex = hexOrRgba.replace("#", "");
-    if (hex.length === 3) {
-      hex = hex
-        .split("")
-        .map((char) => char + char)
-        .join("");
-    }
-
-    if (hex.length !== 6) return `rgba(255,255,255,${alpha})`;
-
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${alpha})`;
-  }
-
-  return `rgba(255,255,255,${alpha})`;
-}
-
 function normalizeAccentColor(color?: string, index = 0) {
   const raw = String(color ?? "").trim();
   if (raw.startsWith("#") || raw.startsWith("rgb") || raw.startsWith("hsl")) {
@@ -193,9 +155,8 @@ function buildLegendFromRows(rows: StackedRow[]) {
 }
 
 function resolvePlayerColor(row: StackedRow, players: PlayerLike[]) {
-  if (row.color) return normalizeAccentColor(row.color);
-  const matched = players.find((player) => String(player.id) === String(row.id));
-  return normalizeAccentColor(matched?.color);
+  const color = row.color || players.find((player) => String(player.id) === String(row.id))?.color;
+  return getKnownPlayerAccent(color) ?? normalizeAccentColor(color);
 }
 
 function buildChartWidth(deviceWidth: number) {
@@ -304,7 +265,7 @@ function StackedBarChart({
     () =>
       players.map((player, index) => ({
         ...player,
-        color: normalizeAccentColor(player.color, index),
+        color: getKnownPlayerAccent(player.color) ?? normalizeAccentColor(player.color, index),
       })),
     [players]
   );
@@ -510,33 +471,16 @@ function StackedBarChart({
           />
 
           {currentPlayerMode === "selected" ? (
-            <View style={styles.playerSelectionRow}>
-              {normalizedPlayers.map((player) => {
-                const active = currentSelectedPlayerIds.includes(String(player.id));
-                return (
-                  <Pressable
-                    key={player.id}
-                    style={[
-                      styles.playerPill,
-                      active && {
-                        backgroundColor: withAlpha(player.color || COLORS.accent, 0.16),
-                        borderColor: withAlpha(player.color || COLORS.accent, 0.58),
-                      },
-                    ]}
-                    onPress={() => togglePlayer(String(player.id))}
-                  >
-                    <Text
-                      style={[
-                        styles.playerPillText,
-                        { color: active ? player.color || COLORS.accent : COLORS.sub },
-                      ]}
-                    >
-                      {player.name || "Unknown"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <ChartUnderlineTabs
+              items={normalizedPlayers.map((player) => ({
+                key: String(player.id),
+                label: player.name || "Unknown",
+                accent: player.color || COLORS.accent,
+              }))}
+              activeKeys={currentSelectedPlayerIds}
+              onChange={togglePlayer}
+              style={styles.playerSelectionRow}
+            />
           ) : null}
         </View>
       ) : null}
@@ -740,18 +684,6 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 8,
     marginTop: 10,
-  },
-  playerPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.whiteSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  playerPillText: {
-    fontSize: 12,
-    fontWeight: "800",
   },
   chartStage: {
     marginBottom: 6,

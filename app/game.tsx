@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
-import { View, ScrollView, Alert, Pressable } from 'react-native';
+import { View, ScrollView, Alert, Pressable, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,6 +18,7 @@ import {
 import ScreenBackground from '@/components/ui/ScreenBackground';
 import Text from '@/components/ui/Text';
 import { useSyncedGameDraft } from '@/lib/game-draft/useSyncedGameDraft';
+import { useWebWakeLockOnReturn } from '@/lib/web/useWebWakeLockOnReturn';
 import {
   buildEditRoundCandidate,
   buildSubmitRoundCandidate,
@@ -144,8 +145,16 @@ export default function Game() {
   const insets = useSafeAreaInsets();
 
   // The phone sits on the table as the scoreboard for the whole session, so
-  // hold the screen on for as long as this route is mounted.
-  useKeepAwake();
+  // hold the screen on for as long as this route is mounted. A browser that
+  // cannot take the lock (no Screen Wake Lock API, or the tab was hidden) makes
+  // the release on unmount reject unhandled, so swallow that rejection on web.
+  useKeepAwake(
+    undefined,
+    Platform.OS === 'web' ? { suppressDeactivateWarnings: true } : undefined,
+  );
+  // Browsers drop that lock whenever the tab is hidden (the user checked
+  // another app); on web, take it again when they come back. No-op on native.
+  useWebWakeLockOnReturn();
 
   const activeGame = useActiveGame();
   const isCorrectingGame = Boolean(activeGame?.correctingGameId);
@@ -162,6 +171,7 @@ export default function Game() {
     completeFinishedDraft,
   } = useSyncedGameDraft();
 
+  const [commandFocused, setCommandFocused] = useState(false);
   const [assistsCollapsed, setAssistsCollapsed] = useState(false);
   const [objectivesCollapsed, setObjectivesCollapsed] = useState(false);
   const [showPreviousRounds, setShowPreviousRounds] = useState(false);
@@ -297,14 +307,11 @@ export default function Game() {
     router,
   });
 
-  const currentAccent = getPlayerAccentColor(
-    currentPlayer?.color ?? getFallbackPlayerColor(0)
-  );
+  const currentColor = currentPlayer?.color ?? getFallbackPlayerColor(0);
+  const currentAccent = getPlayerAccentColor(currentColor);
   const currentDark = mixWithBlack(currentAccent, 0.8);
   const currentDarker = mixWithBlack(currentAccent, 0.88);
-  // The page stays neutral; the active player's color lives on the hero card,
-  // the leaderboard rail and selected controls, so it identifies whose turn it
-  // is without washing every surface in that hue.
+  // Keep the table in the box palette and reserve player color for turn cues.
   const appBackground = UI.black;
   const hasOutcomeSelection = contractChoice === 1 || failureChoice === 1;
   const canSubmitTurn = useMemo(() => {
@@ -1286,6 +1293,9 @@ export default function Game() {
 
   const latestConcession = concessions[concessions.length - 1] ?? null;
   const tiedLeaders = (tiedLeaderIds ?? []).map((id) => ({ id, name: nameOf(id) }));
+  const roundDetails = [elapsedLabel, targetPrestige === null ? null : `to ${targetPrestige}`]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <View style={[styles.screen, { backgroundColor: appBackground }]}>
@@ -1342,9 +1352,8 @@ export default function Game() {
             >
               <Text style={styles.roundBadgeText}>
                 Round {editingDisplayRoundNumber ?? displayRounds.length + 1}
-                {elapsedLabel ? ` · ${elapsedLabel}` : ''}
-                {targetPrestige !== null ? ` · to ${targetPrestige}` : ''}
               </Text>
+              {roundDetails ? <Text style={styles.roundBadgeDetails}>{roundDetails}</Text> : null}
             </View>
 
             <View style={styles.heroHeaderCopy}>
@@ -1357,12 +1366,12 @@ export default function Game() {
                   styles.nameBadge,
                   {
                     backgroundColor: currentDark,
-                    borderColor: withAlpha(currentAccent, 0.34),
+                    borderColor: withAlpha(currentAccent, 0.62),
                   },
                 ]}
               >
                 <Text
-                  style={styles.nameBadgeText}
+                  style={[styles.nameBadgeText, { color: currentAccent }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.75}
@@ -1373,8 +1382,11 @@ export default function Game() {
             </View>
 
             <Pressable
-              style={styles.commandButton}
+              style={[styles.commandButton, commandFocused && styles.controlFocused]}
               disabled={isFinishingGame}
+              accessibilityRole="button"
+              onFocus={() => setCommandFocused(true)}
+              onBlur={() => setCommandFocused(false)}
               onPress={() => {
                 if (!finishPendingRef.current) router.push(buildHomeRoute());
               }}
@@ -1517,6 +1529,7 @@ export default function Game() {
 
         <ActionsSection
           bottomInset={insets.bottom}
+          currentAccent={currentAccent}
           editingRoundId={editingRoundId}
           canSubmitTurn={canSubmitTurn && !isFinishingGame}
           canEditPreviousTurn={!!latestDisplayRound && !isFinishingGame}

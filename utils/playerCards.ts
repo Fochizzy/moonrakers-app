@@ -1,33 +1,9 @@
 ﻿import { CardColor, getCardsByColor } from "@/playerCardCatalog";
 
+import { recognizePlayerColor } from "./playerColor.ts";
+
 export function normalizeCardColor(color?: string): CardColor | null {
-  switch ((color ?? "").toLowerCase()) {
-    case "blue":
-    case "#60a5fa":
-      return "blue";
-
-    case "green":
-    case "#22c55e":
-    case "#14b8a6":
-      return "green";
-
-    case "purple":
-    case "#8b5cf6":
-    case "#ec4899":
-      return "purple";
-
-    case "orange":
-    case "#f59e0b":
-    case "#f97316":
-    case "#ef4444":
-      return "orange";
-
-    case "yellow":
-      return "yellow";
-
-    default:
-      return null;
-  }
+  return recognizePlayerColor(color) ?? null;
 }
 
 export function getCardArtIndicesForColor(color?: string): number[] {

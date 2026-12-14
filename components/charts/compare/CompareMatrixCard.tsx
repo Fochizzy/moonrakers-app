@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
+import ChartUnderlineTabs from '@/components/charts/ChartUnderlineTabs';
 import Text from '@/components/ui/Text';
 import { buildDefinitionsRoute } from '@/utils/appRoutes';
 import {
@@ -157,11 +158,10 @@ export default function CompareMatrixCard({
       <View style={styles.headerRow}>
         {title ? <Text style={styles.title}>{title}</Text> : <View style={styles.headerSpacer} />}
 
-        <Pressable onPress={onToggleTopMetricsOnly} style={[styles.filterCard, topMetricsOnly && styles.filterCardActive]}>
-          <Text style={[styles.filterLabel, topMetricsOnly && styles.filterLabelActive]}>
-            {topMetricsOnly ? 'Top metrics' : 'All metrics'}
-          </Text>
-        </Pressable>
+        <ChartUnderlineTabs
+          items={[{ key: 'toggle', label: topMetricsOnly ? 'Top metrics' : 'All metrics', kind: 'action' }]}
+          onChange={onToggleTopMetricsOnly}
+        />
       </View>
 
       <View style={styles.stack}>
@@ -293,28 +293,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     paddingTop: 6,
-  },
-  filterCard: {
-    minWidth: 148,
-    borderRadius: 14,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    backgroundColor: 'rgba(15,23,42,0.92)',
-    borderWidth: 1,
-    borderColor: 'rgba(148,163,184,0.18)',
-    justifyContent: 'center',
-  },
-  filterCardActive: {
-    backgroundColor: 'rgba(34,197,94,0.14)',
-    borderColor: 'rgba(74,222,128,0.36)',
-  },
-  filterLabel: {
-    color: themeColors.text.body,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  filterLabelActive: {
-    color: themeColors.text.primary,
   },
   stack: {
     gap: 8,

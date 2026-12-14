@@ -10,7 +10,9 @@ function read(relPath) {
 
 const assetSource = read(path.join("utils", "playerCardAssets.ts"));
 const profileSource = read(path.join("app", "player-profile", "[playerId].tsx"));
+const directorySource = read(path.join("app", "player-profile", "index.tsx"));
 const colorPlayerCardSource = read(path.join("components", "ColorPlayerCard.tsx"));
+const playerIconSource = read(path.join("components", "player", "PlayerCardIcon.tsx"));
 
 assert.match(
   assetSource,
@@ -20,26 +22,41 @@ assert.match(
 
 assert.doesNotMatch(
   profileSource,
-  /player-card-sheet\.png/,
-  "expected player profile badges to stop using the sheet crop renderer for assigned player cards",
+  /getPlayerCardSourceByArtIndex|player-card-sheet\.png/,
+  "expected player profile badges to use crew portraits instead of full-card crops",
 );
 
-assert.match(
-  profileSource,
-  /getPlayerCardSourceByArtIndex/,
-  "expected player profile to render assigned card art through the shared source resolver",
+assert.equal(
+  [...profileSource.matchAll(/<PlayerCardIcon\s+player=\{selectedPlayer\}/g)].length,
+  5,
+  "expected the profile heading, three metrics, and recent games to show the selected player's photo",
 );
+
+assert.match(directorySource, /<PlayerCardIcon\s+player=\{player\}/);
+assert.match(playerIconSource, /resolvePlayerIconArtwork\(player\)/);
 
 assert.doesNotMatch(
   colorPlayerCardSource,
-  /player-card-sheet\.png/,
-  "expected ColorPlayerCard to stop using the sheet crop renderer for assigned player cards",
+  /getPlayerCardSourceByArtIndex|player-card-sheet\.png/,
+  "expected the Player Card screen to use the same crew portraits as the profile",
 );
 
 assert.match(
   colorPlayerCardSource,
-  /getPlayerCardSourceByArtIndex/,
-  "expected ColorPlayerCard to render assigned card art through the shared source resolver",
+  /resolvePlayerIconArtwork|<PlayerCardIcon/,
+  "expected the Player Card screen to use the shared portrait source",
 );
+
+for (const screen of [profileSource, directorySource]) {
+  assert.match(screen, /@\/components\/player\/PlayerCardIcon/);
+}
+
+for (const name of ["PlayerCardIcon.tsx", "ColorCardIcon.tsx"]) {
+  assert.equal(
+    fs.existsSync(path.join(projectRoot, "app", "player", name)),
+    false,
+    `expected the shared portrait component to stay outside Expo Router: ${name}`,
+  );
+}
 
 console.log("player-card-source-consistency.test.cjs passed");

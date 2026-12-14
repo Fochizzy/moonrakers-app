@@ -9,8 +9,10 @@ import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { useGroups, usePlayers } from "@/store/useStore";
+import { PROFILE_MANAGEMENT_CARD } from "@/utils/appHubs";
 import { APP_ROUTES, buildPlayerProfileRoute } from "@/utils/appRoutes";
 import { COLORS } from "@/utils/colors";
+import { resolvePlayerPortraitChoice } from "@/utils/playerPortraitCatalog";
 import { canonicalizeSelectablePlayers } from "@/utils/registeredProfilePlayer";
 import { getPlayerAccentColor } from "@/utils/turnTheme";
 
@@ -65,13 +67,13 @@ export default function PlayerIndexScreen() {
     <PageShell preset="quiet" density="compact">
       <HeroCard
         eyebrow="Player Directory"
-        title="Select a Player"
+        title="Player Directory"
         subtitle="Search the roster and jump straight into a full profile."
         size="compact"
         variant="stat"
         actions={
           <ActionButton
-            title="Manage roster"
+            title={PROFILE_MANAGEMENT_CARD.title}
             variant="secondary"
             onPress={() => router.push(APP_ROUTES.roster)}
           />
@@ -100,7 +102,7 @@ export default function PlayerIndexScreen() {
               Add players, then come back here to open a full profile.
             </Text>
             <ActionButton
-              title="Open roster"
+              title={PROFILE_MANAGEMENT_CARD.title}
               onPress={() => router.push(APP_ROUTES.roster)}
             />
           </View>
@@ -114,7 +116,7 @@ export default function PlayerIndexScreen() {
         ) : (
           <View style={styles.grid}>
             {filteredPlayers.map((player) => {
-              const accent = getPlayerAccentColor(player.color);
+              const accent = getPlayerAccentColor(resolvePlayerPortraitChoice(player).color);
 
               return (
                 <Pressable
@@ -147,7 +149,7 @@ export default function PlayerIndexScreen() {
                       player={player}
                       size={88}
                       borderRadius={16}
-                      showInitial={false}
+                      showInitialBadge={false}
                     />
                   </View>
 

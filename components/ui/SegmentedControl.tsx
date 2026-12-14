@@ -1,8 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Pressable,
   StyleProp,
   StyleSheet,
+  useWindowDimensions,
   View,
   ViewStyle,
 } from "react-native";
@@ -17,6 +18,7 @@ type SegmentedItem<T extends string> = {
 type SegmentedControlProps<T extends string> = {
   items: readonly SegmentedItem<T>[];
   onChange: (next: T) => void;
+  segmentStyle?: StyleProp<ViewStyle>;
   style?: StyleProp<ViewStyle>;
   value: T;
 };
@@ -24,19 +26,21 @@ type SegmentedControlProps<T extends string> = {
 export default function SegmentedControl<T extends string>({
   items,
   onChange,
+  segmentStyle,
   style,
   value,
 }: SegmentedControlProps<T>) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const compact = width <= 360;
+  const [focused, setFocused] = useState<T | null>(null);
 
   return (
     <View
       style={[
         styles.shell,
         {
-          borderRadius: theme.shape.radius.segmentShell,
-          backgroundColor: "rgba(8,12,24,0.72)",
-          borderColor: theme.colors.border.subtle,
+          borderBottomColor: theme.colors.border.strong,
         },
         style,
       ]}
@@ -52,28 +56,30 @@ export default function SegmentedControl<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
-            style={[
+            aria-selected={selected}
+            onFocus={() => setFocused(item.key)}
+            onBlur={() => setFocused(null)}
+            style={({ pressed }) => [
               styles.segment,
               {
-                borderRadius: theme.shape.radius.segment,
+                borderBottomColor: selected ? theme.colors.accent.primary : "transparent",
+                outlineWidth: focused === item.key ? 2 : 0,
+                outlineColor: theme.colors.accent.primary,
+                outlineStyle: "solid",
+                outlineOffset: -2,
+                opacity: pressed ? 0.78 : 1,
               },
-              selected
-                ? {
-                    backgroundColor: theme.colors.interaction.selected,
-                    borderColor: theme.colors.border.brand,
-                  }
-                : {
-                    backgroundColor: "transparent",
-                    borderColor: "transparent",
-                  },
+              segmentStyle,
             ]}
           >
             <Text
               variant="utilityLabel"
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
               style={{
+                width: "100%",
+                fontSize: compact ? 11 : 12,
+                lineHeight: compact ? 15 : 16,
+                letterSpacing: 0,
+                textTransform: "none",
                 color: selected
                   ? theme.colors.text.primary
                   : theme.colors.text.secondary,
@@ -92,18 +98,18 @@ export default function SegmentedControl<T extends string>({
 const styles = StyleSheet.create({
   shell: {
     flexDirection: "row",
-    borderWidth: 1,
-    padding: 4,
+    borderBottomWidth: 1,
     gap: 4,
   },
   segment: {
     flex: 1,
     minWidth: 0,
-    minHeight: 38,
-    borderWidth: 1,
+    minHeight: 44,
+    borderBottomWidth: 2,
+    marginBottom: -1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     paddingVertical: 8,
   },
 });
