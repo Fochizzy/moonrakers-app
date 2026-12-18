@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   Image,
   KeyboardAvoidingView,
@@ -30,7 +30,7 @@ import { APP_ROUTES, buildHomeRoute } from "@/utils/appRoutes";
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 type ActiveAction = "login" | "resend" | "reset" | null;
-const APP_ICON = require("@/assets/icon.png");
+const APP_ICON = require("@/assets/icon.display.png");
 
 function formatAuthMessage(error: unknown) {
   const message = formatSupabaseConfigError(error);

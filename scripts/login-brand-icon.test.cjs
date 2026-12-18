@@ -7,7 +7,7 @@ const loginSource = fs.readFileSync(
   "utf8",
 );
 
-if (!loginSource.includes('const APP_ICON = require("@/assets/icon.png");')) {
+if (!loginSource.includes('const APP_ICON = require("@/assets/icon.display.png");')) {
   throw new Error("Expected login screen to use the app icon asset.");
 }
 

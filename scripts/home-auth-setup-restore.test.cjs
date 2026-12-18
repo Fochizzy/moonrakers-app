@@ -44,7 +44,7 @@ run("Shared auth header keeps the emblem identity", () => {
   const loginSource = read("app/login.tsx");
   const screenBackgroundSource = read("components/ui/ScreenBackground.tsx");
 
-  expectIncludes(appHeaderSource, "Header_2.png", "header emblem asset");
+  expectIncludes(appHeaderSource, "Header_2.display.png", "header emblem asset");
   expectIncludes(screenBackgroundSource, "Background.png", "auth background asset");
   expectIncludes(screenBackgroundSource, 'artVariant: "fill"', "auth background fill treatment");
   expectIncludes(loginSource, "One registered host can launch a table", "login explainer");

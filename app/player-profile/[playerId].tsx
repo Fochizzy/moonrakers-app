@@ -41,12 +41,8 @@ import {
   buildCompareRoute,
   buildPlayerProfileRoute,
 } from "@/utils/appRoutes";
-import {
-  buildRecentGameOpponentOptions,
-  prioritizeSignedInPlayerOptions,
-  resolveSignedInPlayerOptionId,
-  type NormalizedGame,
-} from "@/utils/charts";
+import { buildRecentGameOpponentOptions, prioritizeSignedInPlayerOptions, resolveSignedInPlayerOptionId } from "@/utils/chartPlayerOptions";
+import type { NormalizedGame } from "@/utils/charts";
 import { COLORS } from "@/utils/colors";
 import {
   getVisibleEloMetricTabs,

@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from "react-native";
 import Text from "@/components/ui/Text";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
-const HEADER_EMBLEM = require("../../assets/Header_2.png");
+const HEADER_EMBLEM = require("../../assets/Header_2.display.png");
 
 export default function AppHeader({
   actions,

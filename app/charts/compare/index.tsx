@@ -48,10 +48,8 @@ import {
   getVisibleMetricEntries,
   sortRowsByMetric,
 } from "@/utils/compareHelpers";
-import {
-  prioritizeSignedInPlayerOptions,
-  type NormalizedGame,
-} from "@/utils/charts";
+import { prioritizeSignedInPlayerOptions } from "@/utils/chartPlayerOptions";
+import type { NormalizedGame } from "@/utils/charts";
 import {
   CompareMode,
   CompareStoreShape,

@@ -168,8 +168,7 @@ function main() {
   // Node plus the CLI's own JS file instead of `npx expo`: on Windows,
   // spawning the npx/expo .cmd shims without a shell fails.
   // --clear: Metro's transform cache is keyed on file contents, not on
-  // EXPO_PUBLIC_* values or on platform-specific assets such as
-  // assets/icon.web.png, so a warm cache can bundle a stale config or point at
+  // EXPO_PUBLIC_* values or on asset resolution changes, so a warm cache can bundle a stale config or point at
   // an image file the export no longer writes. A deploy build starts clean.
   const exportResult = spawnSync(
     process.execPath,

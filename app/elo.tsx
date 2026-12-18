@@ -54,7 +54,7 @@ import {
 import { toNumber } from "@/utils/numbers";
 import { resolveCurrentPortraitAppearance } from "@/utils/playerPortraitCatalog";
 import { normalizeId } from "@/utils/strings";
-import { resolvePreferredChartPlayerId } from "@/utils/charts";
+import { resolvePreferredChartPlayerId } from "@/utils/chartPlayerOptions";
 import {
   ALL_TIME_PERIOD_KEY,
   STARTING_ELO,
