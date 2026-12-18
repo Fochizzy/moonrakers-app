@@ -247,6 +247,7 @@ assert.ok(
   "expected the job to deploy only manual runs and verify runs that passed for a push",
 );
 assert.match(workflow, /\npermissions:\n {2}contents: read\n/);
+assert.match(workflow, /\n {4}environment: web-production\n/, "expected the deploy job to use the restricted production environment");
 assert.match(workflow, /\nconcurrency:\n {2}group: deploy-web\n {2}queue: max\n/);
 assert.match(
   workflow,
@@ -298,7 +299,12 @@ assert.match(masterTipStep, /gh api "repos\/\$\{GITHUB_REPOSITORY\}\/git\/ref\/h
 assert.match(masterTipStep, /if \[\[ "\$WEB_BUILD_COMMIT" == "\$master_sha" \]\]; then\s+echo "current=true" >> "\$GITHUB_OUTPUT"/);
 assert.match(deployStep, /&& \(github\.event_name == 'workflow_dispatch' \|\| steps\.master-tip\.outputs\.current == 'true'\)/);
 assert.match(deployStep, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
-assert.match(deployStep, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
+assert.match(deployStep, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \|\| secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
+assert.equal(
+  (workflow.match(/vars\.CLOUDFLARE_ACCOUNT_ID/g) ?? []).length,
+  1,
+  "expected the account ID variable only in the deploy step",
+);
 assert.equal(
   (workflow.match(/secrets\.[A-Z_]+/g) ?? []).length,
   3,
