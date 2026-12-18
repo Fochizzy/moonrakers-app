@@ -30,6 +30,7 @@ jobs:
     # verify never deploy.
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    environment: web-production
     timeout-minutes: 20
     env:
       # Step conditions can't read secrets, only whether the token is set.
@@ -41,7 +42,7 @@ jobs:
     steps:
       - name: Skip without Cloudflare credentials
         if: env.HAS_CLOUDFLARE_TOKEN != 'true'
-        run: echo "::notice title=Web deploy skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy the web app, then run deploy-web by hand."
+        run: echo "::notice title=Web deploy skipped::Add the CLOUDFLARE_API_TOKEN secret to the web-production environment to deploy the web app, then run deploy-web by hand."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.HAS_CLOUDFLARE_TOKEN == 'true'
@@ -87,4 +88,4 @@ jobs:
         run: npx wrangler deploy --message "deploy-web ${WEB_BUILD_COMMIT}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
