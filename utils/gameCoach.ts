@@ -46,6 +46,9 @@ export type TurningPoint = {
   actorId: string;
   /** Points of win chance the turn cost the player who took it. Negative is a gain. */
   cost: number;
+  /** Their chance (0..1) before the turn and once it was fully scored. */
+  before: number;
+  after: number;
   kind: TurningPointKind;
 };
 
@@ -122,8 +125,7 @@ function isBareObjective({ main }: Turn): boolean {
   );
 }
 
-function describeTurn(turn: Turn, cost: number): TurningPointKind {
-  const gain = (turn.after[turn.actorId] ?? 0) - (turn.before[turn.actorId] ?? 0);
+function describeTurn(turn: Turn, gain: number, cost: number): TurningPointKind {
   if (cost < 0) return "big_turn";
   if (gain < 0) return "lost_prestige";
   if (turn.main.failures > 0) return "failed_contract";
@@ -180,6 +182,29 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
   const isLeaver = (id: string) =>
     !gone.has(id) && leftAfter.has(id) && gains[id]!.length >= leftAfter.get(id)!;
 
+  const firstIndex = playerIds.indexOf(turns[0]!.actorId);
+  const seatAfter = (id: string) => (playerIds.indexOf(id) + 1) % playerIds.length;
+  // First pass: which rows are awards rather than turns.
+  const awards = new Set<number>();
+  {
+    const taken: Record<string, number> = {};
+    let expected = firstIndex;
+    turns.forEach((turn, index) => {
+      if (index > 0 && playerIds[expected] !== turn.actorId && isBareObjective(turn)) {
+        awards.add(index);
+        return;
+      }
+      taken[turn.actorId] = (taken[turn.actorId] ?? 0) + 1;
+      expected = seatAfter(turn.actorId);
+      for (let skipped = 1; skipped < playerIds.length; skipped += 1) {
+        const id = playerIds[expected]!;
+        if (!leftAfter.has(id) || (taken[id] ?? 0) < leftAfter.get(id)!) break;
+        expected = (expected + 1) % playerIds.length;
+      }
+    });
+  }
+  const lastTurnIndex = turns.reduce((last, _, index) => (awards.has(index) ? last : index), 0);
+
   const race = (prestige: Record<string, number>): RacePlayer[] =>
     playerIds.map((id) => ({
       id,
@@ -213,7 +238,6 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
   };
 
   const start = Object.fromEntries(playerIds.map((id) => [id, 0]));
-  const firstIndex = playerIds.indexOf(turns[0]!.actorId);
   const steps: CoachStep[] = [yield* makeStep(0, null, start, firstIndex)];
 
   const winnerId = input.winnerId && playerIds.includes(String(input.winnerId))
@@ -235,12 +259,23 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
   const endedEarly = input.endReason === "called" || input.endReason === "last_standing";
   let nextIndex = firstIndex;
   let lastActorId: string | null = null;
+  let settledId: string | null = null;
 
   for (const [index, turn] of turns.entries()) {
     const { actorId } = turn;
-    const isLast = index === turns.length - 1;
+    const isLast = index === lastTurnIndex;
     const gain = (turn.after[actorId] ?? 0) - (turn.before[actorId] ?? 0);
-    const isAward = index > 0 && playerIds[nextIndex] !== actorId && isBareObjective(turn);
+    const isAward = awards.has(index);
+    // Awards logged right after a turn belong to it when the turn is judged.
+    let scored = turn.after;
+    let bonus = 0;
+    const awardRows: Round[][] = [];
+    for (let next = index + 1; !isAward && awards.has(next); next += 1) {
+      const award = turns[next]!;
+      scored = award.after;
+      awardRows.push(award.rows);
+      if (award.actorId === actorId) bonus += (award.after[actorId] ?? 0) - (award.before[actorId] ?? 0);
+    }
 
     const leavers: string[] = [];
     if (isAward) {
@@ -249,7 +284,7 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
     } else {
       gains[actorId]!.push(gain);
       lastActorId = actorId;
-      nextIndex = (playerIds.indexOf(actorId) + 1) % playerIds.length;
+      nextIndex = seatAfter(actorId);
       while (leavers.length < playerIds.length - 1) {
         const id = playerIds[nextIndex]!;
         if (id === actorId) break;
@@ -260,12 +295,19 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
     }
 
     const previous = steps[steps.length - 1]!;
-    // What the turn itself did, before anyone's leaving changes the field.
-    const played = leavers.length ? byId(best.chances(race(turn.after), nextIndex)) : null;
+    // What the turn itself did: with its awards, and before anyone's leaving
+    // changes the field.
+    let played: number | null = null;
+    if (!isAward && (leavers.length || scored !== turn.after)) {
+      const own = gains[actorId]!;
+      own[own.length - 1] = gain + bonus;
+      played = byId(best.chances(race(scored), seatAfter(actorId)))[actorId]!;
+      own[own.length - 1] = gain;
+    }
     leavers.forEach((id) => gone.add(id));
 
     const step = yield* makeStep(index + 1, turn, turn.after, nextIndex);
-    const settledId = isLast ? winnerId ?? settle(turn.after, actorId) : null;
+    if (isLast) settledId = winnerId ?? settle(scored, actorId);
     if (settledId) {
       const settled = certain(settledId);
       Object.assign(step, { chances: settled, low: settled, high: settled, final: true });
@@ -273,13 +315,17 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
 
     // Reaching the target ends a game. If play went on, the score was probably
     // wrong at this point, so the turn is no evidence of good or bad play.
-    const pastTarget = !isLast && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
+    const pastTarget = index < lastTurnIndex && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
     if (pastTarget) playedPastTargetSteps.push(step.step);
     const enteredPast = pastTarget && (turn.after[actorId] ?? 0) >= target;
     if (!enteredPast && !isAward && !(step.final && endedEarly)) {
-      const after = step.final ? step.chances : played ?? step.chances;
-      const cost = 100 * (previous.chances[actorId]! - after[actorId]!);
-      allPoints.push({ step: step.step, turnId: turn.id, actorId, cost, kind: describeTurn(turn, cost) });
+      const before = previous.chances[actorId]!;
+      const after = step.final ? step.chances[actorId]! : played ?? step.chances[actorId]!;
+      const cost = 100 * (before - after);
+      allPoints.push({
+        step: step.step, turnId: turn.id, actorId, cost, before, after,
+        kind: describeTurn(turn, gain + bonus, cost),
+      });
     }
 
     for (const [toId, prestige] of Object.entries(turn.main.assistPrestigeRecipients)) {
@@ -289,6 +335,7 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
       applyTurnPrestige(without, turn.rows.map((row) => row === turn.main
         ? { ...row, assistPrestigeRecipients: { ...row.assistPrestigeRecipients, [toId]: 0 } }
         : row));
+      awardRows.forEach((rows) => applyTurnPrestige(without, rows));
       const chanceFor = (state: Record<string, number>) => {
         const endedBy = isLast ? settle(state, actorId) : null;
         return endedBy
@@ -297,7 +344,7 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
       };
       rivalAssists.push({
         step: step.step, turnId: turn.id, fromId: actorId, toId, prestige,
-        gift: 100 * (chanceFor(turn.after) - chanceFor(without)),
+        gift: 100 * (chanceFor(scored) - chanceFor(without)),
         toWinner: toId === winnerId,
       });
     }

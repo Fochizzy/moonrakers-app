@@ -110,6 +110,45 @@ const linked = analyzeGame({
 assert.deepEqual(withAward.steps.at(-1)!.chances, linked.steps.at(-1)!.chances);
 assert.ok(withAward.turningPoints.cy!.every((point) => point.turnId !== "t99"));
 
+// An award logged after the winning turn does not reopen the game.
+const wonThenAward = analyzeGame({
+  players, targetPrestige: 12, winnerId: null,
+  rounds: [...short([turn(4, "bo", 1), turn(5, "cy", 1), turn(6, "ana", 3)]), award],
+});
+assert.equal(wonThenAward.steps[7]!.chances.ana, 1);
+assert.equal(wonThenAward.steps.at(-1)!.chances.ana, 1);
+assert.deepEqual(wonThenAward.playedPastTargetSteps, []);
+
+// The award itself can be what wins.
+const awardWins = analyzeGame({
+  players, targetPrestige: 11, winnerId: null,
+  rounds: [...short([turn(4, "bo", 1), turn(5, "cy", 1),
+    turn(6, "ana", 0, { assistRecipients: { bo: 1 }, assistPrestigeRecipients: { bo: 2 } })]),
+    { ...award, playerId: "ana" }],
+});
+assert.equal(awardWins.steps.at(-1)!.chances.ana, 1);
+assert.equal(awardWins.rivalAssists[0]!.gift, 0);
+assert.ok(awardWins.turningPoints.ana!.every((point) => point.turnId !== "t6"));
+
+// An award to the player who just acted counts toward that turn.
+const ownAward = { ...award, playerId: "bo" };
+const quiet = [...rounds.slice(0, 7), turn(7, "bo", 0)];
+const costOf = (rows: Row[]) =>
+  analyzeGame({ ...input, winnerId: null, rounds: rows }).turningPoints.bo!.find((p) => p.turnId === "t7")?.cost ?? 0;
+assert.equal(
+  costOf([...quiet, ownAward]),
+  costOf([...quiet, { ...ownAward, metaType: "bonusObjective", linkedTurnId: "t7" }]),
+);
+
+// The turn before a skipped seat is judged with the leaver still playing.
+const beforeLeave = analyzeGame({
+  ...input, rounds: rounds.slice(0, 9), winnerId: null, concessions: [{ playerId: "ana", turnsPlayed: 3 }],
+});
+for (const point of Object.values(beforeLeave.turningPoints).flat()) {
+  assert.ok(Math.abs(100 * (point.before - point.after) - point.cost) < 1e-9);
+  assert.equal(point.cost, whole.turningPoints[point.actorId]!.find((p) => p.step === point.step)?.cost ?? point.cost);
+}
+
 // Play going on past the target means the log is in doubt, so it is not blamed.
 const past = rounds.map((row, i) => (i === 13 ? { ...row, prestige: 12 } : row));
 const doubtful = analyzeGame({ ...input, rounds: past });
