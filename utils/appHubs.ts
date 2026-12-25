@@ -7,6 +7,8 @@ export type HubCard = {
   description: string;
   route: AppRoute;
   iconKey?: AppIconKey | null;
+  /** A plain vector symbol, for cards without artwork. */
+  symbol?: "analytics-outline";
   layout?: "graphic" | "text" | "graphic-horizontal";
   fullWidth?: boolean;
   eyebrow?: string;
@@ -58,6 +60,16 @@ const ANALYTICS_HUB_CARDS: HubCard[] = [
     iconKey: "missionHub",
     eyebrow: "Quarter",
     bestFor: "Form reads",
+  },
+  {
+    key: "game-coach",
+    title: "Game Coach",
+    description: "Turns that decided games",
+    route: APP_ROUTES.gameCoach,
+    // A plain symbol: new features carry no publisher art.
+    symbol: "analytics-outline",
+    eyebrow: "Review",
+    bestFor: "Game reviews",
   },
   {
     key: "insights",

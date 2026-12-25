@@ -1,4 +1,5 @@
 import React from "react";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image, StyleSheet, View, type ImageSourcePropType } from "react-native";
 
@@ -6,7 +7,8 @@ import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { APP_ICONS, type AppIconKey } from "@/utils/iconAccess";
 
 type ArtworkButtonIconProps = {
-  iconKey: AppIconKey;
+  iconKey?: AppIconKey | null;
+  symbol?: React.ComponentProps<typeof Ionicons>["name"];
   artwork?: ImageSourcePropType;
   size: number;
   accent?: string;
@@ -16,6 +18,7 @@ type ArtworkButtonIconProps = {
 
 export default function ArtworkButtonIcon({
   iconKey,
+  symbol,
   artwork,
   size,
   accent = MOONRAKERS_PALETTE.accent,
@@ -53,7 +56,13 @@ export default function ArtworkButtonIcon({
           locations={[0, 0.54, 1]}
           style={StyleSheet.absoluteFill}
         />
-        <Image source={artwork ?? APP_ICONS[iconKey]} resizeMode="contain" style={styles.artwork} />
+        {iconKey ? (
+          <Image source={artwork ?? APP_ICONS[iconKey]} resizeMode="contain" style={styles.artwork} />
+        ) : symbol ? (
+          <View style={styles.symbol}>
+            <Ionicons name={symbol} size={Math.round(size * 0.58)} color={accent} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -73,6 +82,11 @@ const styles = StyleSheet.create({
     borderRightColor: MOONRAKERS_PALETTE.steel,
     borderBottomColor: MOONRAKERS_PALETTE.deep,
     backgroundColor: MOONRAKERS_PALETTE.raised,
+  },
+  symbol: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   artwork: {
     width: "100%",

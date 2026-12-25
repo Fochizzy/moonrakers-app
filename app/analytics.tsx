@@ -10,7 +10,7 @@ import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 import { getAnalyticsHome } from "@/lib/cloud/analytics/getAnalyticsHome";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import { useStore } from "@/store/useStore";
-import { getAnalyticsHubCards, PROFILE_MANAGEMENT_CARD } from "@/utils/appHubs";
+import { getAnalyticsHubCards, PROFILE_MANAGEMENT_CARD, type HubCard } from "@/utils/appHubs";
 import {
   APP_ROUTES,
   buildDefinitionsRoute,
@@ -28,6 +28,7 @@ const ANALYTICS_CARD_ACCENTS: Record<string, string> = {
   stats: PLAYER_COLOR_ACCENTS.yellow,
   elo: PLAYER_COLOR_ACCENTS.blue,
   "quarterly-trends": PLAYER_COLOR_ACCENTS.orange,
+  "game-coach": MOONRAKERS_PALETTE.alloy,
   insights: MOONRAKERS_PALETTE.accent,
 };
 
@@ -46,6 +47,7 @@ function AnalyticsLink({
   children,
   href,
   iconKey,
+  symbol,
   label,
   style,
 }: {
@@ -53,6 +55,7 @@ function AnalyticsLink({
   children: React.ReactNode;
   href: Href;
   iconKey?: AppIconKey | null;
+  symbol?: HubCard["symbol"];
   label: string;
   style: StyleProp<ViewStyle>;
 }) {
@@ -78,9 +81,10 @@ function AnalyticsLink({
           focused && { borderColor: accent },
         ])}
       >
-        {iconKey ? (
+        {iconKey || symbol ? (
           <ArtworkButtonIcon
             iconKey={iconKey}
+            symbol={symbol}
             size={74}
             accent={accent}
             highlighted={hovered || focused}
@@ -136,6 +140,7 @@ function AnalyticsCard({
         accent={accent}
         href={card.route}
         iconKey={card.iconKey}
+        symbol={card.symbol}
         label={card.title}
         style={[
           styles.cardLink,

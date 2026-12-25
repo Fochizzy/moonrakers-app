@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Alert, Platform, Pressable, Share, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import GameCoach from "@/components/analytics/GameCoach";
 import GameEndBadge from "@/components/game/GameEndBadge";
 import ActionButton from "@/components/ui/ActionButton";
 import DefinitionsJumpLink from "@/components/ui/DefinitionsJumpLink";
@@ -454,6 +455,8 @@ export default function SummaryScreen() {
           <MetricPill label="Winner" value={winnerName} />
         </View>
       </HeroCard>
+
+      <GameCoach game={game} />
 
       <SectionCard
         style={styles.sectionCard}

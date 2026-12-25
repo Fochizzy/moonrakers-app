@@ -143,6 +143,7 @@ export const AUTO_APPLY_ROUTES = [
   "/charts",
   "/definitions",
   "/elo",
+  "/game-coach",
   "/game-trends",
   "/history",
   "/insights",

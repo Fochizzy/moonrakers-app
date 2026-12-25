@@ -232,6 +232,11 @@ const RAW_DEFINITION_GROUPS: DefinitionGroup[] = [
         body: "The share of a player's games that stayed close.",
       },
       {
+        key: "estimatedWinChance",
+        title: "Estimated Win Chance",
+        body: "How likely each player was to win a saved game after every turn, worked out from the prestige target, each player's prestige, turn order, and how their turns had gone so far. It reads logged turns only, so cards, credits, and table talk are not counted, and it is an estimate: give or take 10 points.",
+      },
+      {
         key: "leadConversion",
         title: "Lead Conversion",
         body: "How often early leads turn into wins.",

@@ -7,6 +7,11 @@ import { normalizeReplayRounds } from "@/utils/roundReplay";
 
 export const DEFAULT_COACH_TARGET = 15;
 export const MAX_TURNING_POINTS = 3;
+/**
+ * How far stated chances were from what happened on ten real games held back
+ * from the fit (9 points on all ten, 7 on the nine with consistent logs).
+ */
+export const MEASURED_GAP = 0.09;
 /** Swings smaller than this many points are not worth calling a turning point. */
 export const MIN_TURNING_POINT_COST = 1;
 
@@ -86,6 +91,10 @@ type Turn = {
   main: Round;
   rows: Round[];
 };
+
+function doubt(chance: number): number {
+  return MEASURED_GAP * 2 * Math.sqrt(Math.max(0, chance * (1 - chance)));
+}
 
 function emptyReport(status: CoachStatus, target: number, targetAssumed: boolean): CoachReport {
   return {
@@ -231,8 +240,12 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
       actorId: turn?.actorId ?? null,
       prestige: Object.fromEntries(playerIds.map((id) => [id, prestige[id] ?? 0])),
       chances: byId(values),
-      low: byId(values.map((v, i) => Math.min(v, ...others.map((o) => o[i]!)))),
-      high: byId(values.map((v, i) => Math.max(v, ...others.map((o) => o[i]!)))),
+      // The resampled fits understate the doubt, so the range is never narrower
+      // than the measured gap, easing off toward 0 and 100.
+      low: byId(values.map((v, i) =>
+        Math.max(0, Math.min(v - doubt(v), ...others.map((o) => o[i]!))))),
+      high: byId(values.map((v, i) =>
+        Math.min(1, Math.max(v + doubt(v), ...others.map((o) => o[i]!))))),
       final: false,
     };
   };
