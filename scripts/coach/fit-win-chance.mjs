@@ -17,8 +17,20 @@ export function readGame(game) {
   const gains = Object.fromEntries(ids.map((id) => [id, []]));
   const turns = [];
   const assistsLogged = game.rounds.some((r) => Object.keys(r.assistPrestigeRecipients).length);
+  let expected = null;
   for (const r of game.rounds) {
     const before = { ...total };
+    // Same rule as utils/gameCoach.ts: a bare objective out of turn is an award.
+    if (expected && r.playerId !== expected && !r.metaType && r.objectiveCount > 0 && !r.prestige &&
+        !r.contracts && !r.failures && !Object.keys(r.assistRecipients).length) {
+      const turn = turns[turns.length - 1];
+      total[r.playerId] += r.objectiveCount;
+      if (turn.actor === r.playerId) { turn.gain += r.objectiveCount; gains[r.playerId][turn.n - 1] += r.objectiveCount; }
+      else turn.received[ids.filter((id) => id !== turn.actor).indexOf(r.playerId)] += r.objectiveCount;
+      turn.total = { ...total }; turn.gains = structuredClone(gains);
+      continue;
+    }
+    expected = ids[(ids.indexOf(r.playerId) + 1) % ids.length];
     total[r.playerId] = Math.max(0, total[r.playerId] + r.prestige) + r.objectiveCount;
     for (const [id, v] of Object.entries(r.assistPrestigeRecipients)) total[id] += v;
     gains[r.playerId].push(total[r.playerId] - before[r.playerId]);

@@ -1,4 +1,5 @@
 import { applyTurnPrestige, groupRoundsByTurn, type Round } from "@/engine/gameEngine";
+import { resolveTargetOutcome } from "@/engine/concessions";
 import { createWinChanceModel, type RacePlayer, type WinChanceParams } from "@/engine/winChance";
 import { WIN_CHANCE_FIT, WIN_CHANCE_SPREAD } from "@/engine/winChanceParams";
 import { isPlayableTurnMetaType } from "@/utils/headToHeadMission";
@@ -80,6 +81,7 @@ type Turn = {
   before: Record<string, number>;
   after: Record<string, number>;
   main: Round;
+  rows: Round[];
 };
 
 function emptyReport(status: CoachStatus, target: number, targetAssumed: boolean): CoachReport {
@@ -102,9 +104,22 @@ function readTurns(rounds: readonly Round[], playerIds: readonly string[]): Turn
       if (last) last.after = { ...running };
       continue;
     }
-    turns.push({ id: main.id, actorId: main.playerId, before, after: { ...running }, main });
+    turns.push({ id: main.id, actorId: main.playerId, before, after: { ...running }, main, rows: group });
   }
   return turns;
+}
+
+/**
+ * Older logs saved a bonus objective as a bare, unlinked row. Taken out of
+ * turn, it is an award during the turn before it, not a turn of its own.
+ */
+function isBareObjective({ main }: Turn): boolean {
+  return (
+    !main.metaType && main.objectiveCount > 0 &&
+    !main.prestige && !main.contracts && !main.failures &&
+    !Object.values(main.assistRecipients).some(Boolean) &&
+    !Object.values(main.assistPrestigeRecipients).some(Boolean)
+  );
 }
 
 function describeTurn(turn: Turn, cost: number): TurningPointKind {
@@ -159,12 +174,18 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
   const leftAfter = new Map((input.concessions ?? []).map((c) => [String(c.playerId), c.turnsPlayed]));
   const gains: Record<string, number[]> = Object.fromEntries(playerIds.map((id) => [id, []]));
 
+  // A player who concedes stays in the race until the first seat they skip, so
+  // leaving is never counted against the last turn they took.
+  const gone = new Set(playerIds.filter((id) => leftAfter.get(id) === 0));
+  const isLeaver = (id: string) =>
+    !gone.has(id) && leftAfter.has(id) && gains[id]!.length >= leftAfter.get(id)!;
+
   const race = (prestige: Record<string, number>): RacePlayer[] =>
     playerIds.map((id) => ({
       id,
       prestige: prestige[id] ?? 0,
       gains: gains[id]!,
-      active: !(leftAfter.has(id) && gains[id]!.length >= leftAfter.get(id)!),
+      active: !gone.has(id),
     }));
   const byId = (values: readonly number[]) =>
     Object.fromEntries(playerIds.map((id, index) => [id, values[index] ?? 0]));
@@ -202,39 +223,81 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
   const rivalAssists: RivalAssist[] = [];
   const playedPastTargetSteps: number[] = [];
 
-  for (const [index, turn] of turns.entries()) {
-    const seat = playerIds.indexOf(turn.actorId);
-    const nextIndex = (seat + 1) % playerIds.length;
-    gains[turn.actorId]!.push((turn.after[turn.actorId] ?? 0) - (turn.before[turn.actorId] ?? 0));
+  // Only the last turn can end the game, whether by a recorded winner or the target.
+  const settle = (prestige: Record<string, number>, actorId: string) =>
+    resolveTargetOutcome({
+      targetPrestige: target,
+      totals: Object.fromEntries(playerIds.map((id) => [id, { totalPrestige: prestige[id] ?? 0 }])),
+      activePlayerIds: playerIds.filter((id) => !gone.has(id)),
+      turnPlayerId: actorId,
+    })?.winnerId ?? null;
+  const certain = (id: string) => byId(playerIds.map((other) => (other === id ? 1 : 0)));
+  const endedEarly = input.endReason === "called" || input.endReason === "last_standing";
+  let nextIndex = firstIndex;
+  let lastActorId: string | null = null;
 
-    const step = yield* makeStep(index + 1, turn, turn.after, nextIndex);
-    if (index === turns.length - 1 && winnerId) {
-      const settled = byId(playerIds.map((id) => (id === winnerId ? 1 : 0)));
-      Object.assign(step, { chances: settled, low: settled, high: settled, final: true });
+  for (const [index, turn] of turns.entries()) {
+    const { actorId } = turn;
+    const isLast = index === turns.length - 1;
+    const gain = (turn.after[actorId] ?? 0) - (turn.before[actorId] ?? 0);
+    const isAward = index > 0 && playerIds[nextIndex] !== actorId && isBareObjective(turn);
+
+    const leavers: string[] = [];
+    if (isAward) {
+      const own = gains[actorId]!;
+      if (actorId === lastActorId) own[own.length - 1] = own[own.length - 1]! + gain;
+    } else {
+      gains[actorId]!.push(gain);
+      lastActorId = actorId;
+      nextIndex = (playerIds.indexOf(actorId) + 1) % playerIds.length;
+      while (leavers.length < playerIds.length - 1) {
+        const id = playerIds[nextIndex]!;
+        if (id === actorId) break;
+        if (isLeaver(id)) leavers.push(id);
+        else if (!gone.has(id)) break;
+        nextIndex = (nextIndex + 1) % playerIds.length;
+      }
     }
 
     const previous = steps[steps.length - 1]!;
-    const cost = 100 * (previous.chances[turn.actorId]! - step.chances[turn.actorId]!);
+    // What the turn itself did, before anyone's leaving changes the field.
+    const played = leavers.length ? byId(best.chances(race(turn.after), nextIndex)) : null;
+    leavers.forEach((id) => gone.add(id));
+
+    const step = yield* makeStep(index + 1, turn, turn.after, nextIndex);
+    const settledId = isLast ? winnerId ?? settle(turn.after, actorId) : null;
+    if (settledId) {
+      const settled = certain(settledId);
+      Object.assign(step, { chances: settled, low: settled, high: settled, final: true });
+    }
+
     // Reaching the target ends a game. If play went on, the score was probably
     // wrong at this point, so the turn is no evidence of good or bad play.
-    const pastTarget = !step.final && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
+    const pastTarget = !isLast && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
     if (pastTarget) playedPastTargetSteps.push(step.step);
-    const enteredPast = pastTarget && (turn.after[turn.actorId] ?? 0) >= target;
-    if (!enteredPast) {
-      allPoints.push({
-        step: step.step, turnId: turn.id, actorId: turn.actorId,
-        cost, kind: describeTurn(turn, cost),
-      });
+    const enteredPast = pastTarget && (turn.after[actorId] ?? 0) >= target;
+    if (!enteredPast && !isAward && !(step.final && endedEarly)) {
+      const after = step.final ? step.chances : played ?? step.chances;
+      const cost = 100 * (previous.chances[actorId]! - after[actorId]!);
+      allPoints.push({ step: step.step, turnId: turn.id, actorId, cost, kind: describeTurn(turn, cost) });
     }
 
     for (const [toId, prestige] of Object.entries(turn.main.assistPrestigeRecipients)) {
-      if (toId === turn.actorId || !(prestige > 0) || !playerIds.includes(toId)) continue;
-      const without = { ...turn.after, [toId]: Math.max(0, (turn.after[toId] ?? 0) - prestige) };
-      const given = byId(best.chances(race(turn.after), nextIndex));
-      const kept = byId(best.chances(race(without), nextIndex));
+      if (toId === actorId || !(prestige > 0) || !playerIds.includes(toId)) continue;
+      // Replay the same turn with that share left out.
+      const without = { ...turn.before };
+      applyTurnPrestige(without, turn.rows.map((row) => row === turn.main
+        ? { ...row, assistPrestigeRecipients: { ...row.assistPrestigeRecipients, [toId]: 0 } }
+        : row));
+      const chanceFor = (state: Record<string, number>) => {
+        const endedBy = isLast ? settle(state, actorId) : null;
+        return endedBy
+          ? certain(endedBy)[toId]!
+          : byId(best.chances(race(state), nextIndex))[toId]!;
+      };
       rivalAssists.push({
-        step: step.step, turnId: turn.id, fromId: turn.actorId, toId, prestige,
-        gift: 100 * (given[toId]! - kept[toId]!),
+        step: step.step, turnId: turn.id, fromId: actorId, toId, prestige,
+        gift: 100 * (chanceFor(turn.after) - chanceFor(without)),
         toWinner: toId === winnerId,
       });
     }

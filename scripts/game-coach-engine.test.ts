@@ -66,10 +66,49 @@ assert.equal(analyzeGame({ ...input, rounds: [] }).status, "no_turns");
 assert.equal(analyzeGame({ ...input, players: players.slice(0, 1) }).status, "unsupported");
 assert.equal(analyzeGame({ ...input, targetPrestige: null }).targetAssumed, true);
 
-// Someone who leaves has no chance from then on.
-const left = analyzeGame({ ...input, concessions: [{ playerId: "cy", turnsPlayed: 5 }] });
-assert.equal(left.steps[15]!.chances.cy, 0);
-assert.ok(left.steps[14]!.chances.cy! > 0);
+// Someone who leaves is out from the first seat they skip, not from their last turn.
+const stayed = rounds.filter((_, i) => i !== 17);
+const left = analyzeGame({ ...input, rounds: stayed, concessions: [{ playerId: "cy", turnsPlayed: 5 }] });
+assert.ok(left.steps[15]!.chances.cy! > 0);
+assert.equal(left.steps[17]!.chances.cy, 0);
+const whole = analyzeGame(input);
+assert.equal(
+  left.turningPoints.cy!.find((point) => point.step === 15)?.cost,
+  whole.turningPoints.cy!.find((point) => point.step === 15)?.cost,
+  "leaving adds nothing to the cost of the last turn",
+);
+
+const called = analyzeGame({ ...input, rounds: rounds.slice(0, 9), winnerId: "ana", endReason: "called" });
+assert.ok(called.turningPoints.cy!.every((point) => point.step !== 9), "calling the game is not a mistake");
+
+// A share that wins the game counts in full. One on the giver's own winning turn counts for nothing.
+const short = (extra: Row[]) => [turn(0, "ana", 5), turn(1, "bo", 4), turn(2, "cy", 1), turn(3, "ana", 5), ...extra];
+const winningShare = analyzeGame({
+  players, targetPrestige: 12, winnerId: "ana",
+  rounds: short([turn(4, "bo", 1, { assistRecipients: { ana: 1 }, assistPrestigeRecipients: { ana: 2 } })]),
+}).rivalAssists[0]!;
+assert.ok(winningShare.gift > 1 && winningShare.toWinner);
+const ownWin = analyzeGame({
+  players, targetPrestige: 12, winnerId: "ana",
+  rounds: short([turn(4, "bo", 1), turn(5, "cy", 1),
+    turn(6, "ana", 3, { assistRecipients: { bo: 1 }, assistPrestigeRecipients: { bo: 2 } })]),
+});
+assert.equal(ownWin.rivalAssists[0]!.gift, 0);
+
+// With no recorded winner, reaching the target on the last turn settles it.
+const unnamed = analyzeGame({ ...input, winnerId: null, targetPrestige: 12 });
+assert.equal(unnamed.steps.at(-1)!.final, true);
+assert.ok(!unnamed.playedPastTargetSteps.includes(rounds.length));
+
+// An old bare objective row out of turn is an award: nobody's turn is used up.
+const award = { ...turn(99, "cy", 0), objectiveCount: 1, metaType: undefined };
+const withAward = analyzeGame({ ...input, rounds: [...rounds.slice(0, 7), award], winnerId: null });
+const linked = analyzeGame({
+  ...input, winnerId: null,
+  rounds: [...rounds.slice(0, 7), { ...award, metaType: "bonusObjective", linkedTurnId: "t6" }],
+});
+assert.deepEqual(withAward.steps.at(-1)!.chances, linked.steps.at(-1)!.chances);
+assert.ok(withAward.turningPoints.cy!.every((point) => point.turnId !== "t99"));
 
 // Play going on past the target means the log is in doubt, so it is not blamed.
 const past = rounds.map((row, i) => (i === 13 ? { ...row, prestige: 12 } : row));
