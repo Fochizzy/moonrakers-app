@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+
+import { analyzeGame, analyzeGameSteps, MAX_TURNING_POINTS } from "../utils/gameCoach.ts";
+
+// Invented three-player game. Bo leads until a failed contract late on.
+const players = ["ana", "bo", "cy"].map((id, startOrder) => ({ id, startOrder }));
+type Row = Record<string, unknown>;
+const turn = (index: number, playerId: string, prestige: number, extra: Row = {}): Row => ({
+  id: `t${index}`, playerId, prestige, contracts: prestige > 0 ? 1 : 0, failures: 0,
+  assistRecipients: {}, assistPrestigeRecipients: {}, objectiveCount: 0, metaType: "main", ...extra,
+});
+const scores = [1, 1, 0, 1, 2, 1, 2, 3, 1, 2, 3, 2, 3, 3, 1, 2, -3, 2, 4];
+const rounds = scores.map((score, i) =>
+  turn(i, players[i % 3]!.id, score, score < 0 ? { failures: 1 } : {}));
+rounds[14] = turn(14, "cy", 1, { assistRecipients: { ana: 1 }, assistPrestigeRecipients: { ana: 2 } });
+const input = { players, rounds, targetPrestige: 15, winnerId: "ana" };
+const report = analyzeGame(input);
+
+assert.equal(report.status, "ready");
+assert.equal(report.steps.length, rounds.length + 1, "one step per turn plus the start");
+for (const step of report.steps) {
+  const sum = Object.values(step.chances).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-9, "chances sum to 1");
+  for (const { id } of players) {
+    assert.ok(step.low[id]! <= step.chances[id]! && step.chances[id]! <= step.high[id]!);
+  }
+}
+assert.equal(report.steps.at(-1)!.final, true);
+assert.equal(report.steps.at(-1)!.chances.ana, 1, "the last step settles on the winner");
+
+const costliest = report.turningPoints.bo![0]!;
+assert.equal(costliest.turnId, "t16", "the late failure is Bo's costliest turn");
+assert.equal(costliest.kind, "lost_prestige");
+assert.ok(report.gameTurningPoints.length <= MAX_TURNING_POINTS);
+assert.ok(
+  report.gameTurningPoints.every((point) => point.step < rounds.length),
+  "the turn that ended the game is not called a turning point",
+);
+assert.equal(report.rivalAssists[0]!.toId, "ana");
+assert.equal(report.rivalAssists[0]!.toWinner, true);
+assert.ok(report.rivalAssists[0]!.gift > 0);
+
+// A forecast never knows what comes later, or who won.
+const cut = analyzeGame({ ...input, rounds: rounds.slice(0, 9), winnerId: null });
+const other = analyzeGame({ ...input, winnerId: "cy" });
+for (let step = 0; step <= 9; step += 1) {
+  assert.deepEqual(cut.steps[step]!.chances, report.steps[step]!.chances);
+  assert.deepEqual(other.steps[step]!.chances, report.steps[step]!.chances);
+}
+
+// More prestige never lowers the player's own chance.
+const better = rounds.slice(0, 9).map((row, i) => (i === 6 ? { ...row, prestige: 4 } : row));
+assert.ok(
+  analyzeGame({ ...input, rounds: better, winnerId: null }).steps[9]!.chances.ana! >
+    cut.steps[9]!.chances.ana!,
+);
+
+// Early imports logged contracts by turn but no prestige: no invented curve.
+const flat = rounds.map((row) => ({ ...row, prestige: 0, contracts: 1, assistPrestigeRecipients: {} }));
+assert.equal(analyzeGame({ ...input, rounds: flat }).status, "no_turn_prestige");
+assert.equal(analyzeGame({ ...input, rounds: [] }).status, "no_turns");
+assert.equal(analyzeGame({ ...input, players: players.slice(0, 1) }).status, "unsupported");
+assert.equal(analyzeGame({ ...input, targetPrestige: null }).targetAssumed, true);
+
+// Someone who leaves has no chance from then on.
+const left = analyzeGame({ ...input, concessions: [{ playerId: "cy", turnsPlayed: 5 }] });
+assert.equal(left.steps[15]!.chances.cy, 0);
+assert.ok(left.steps[14]!.chances.cy! > 0);
+
+// Play going on past the target means the log is in doubt, so it is not blamed.
+const past = rounds.map((row, i) => (i === 13 ? { ...row, prestige: 12 } : row));
+const doubtful = analyzeGame({ ...input, rounds: past });
+assert.ok(doubtful.playedPastTargetSteps.includes(14));
+assert.ok(doubtful.turningPoints.bo!.every((point) => point.step !== 14));
+
+const work = analyzeGameSteps(input);
+let yields = 0;
+let result = work.next();
+while (!result.done) { yields += 1; result = work.next(); }
+assert.deepEqual(result.value, report, "the stepped analysis gives the same report");
+assert.ok(yields > rounds.length, "it pauses at least once a turn");
+
+console.log("game coach engine tests passed");
