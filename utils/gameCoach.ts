@@ -63,6 +63,8 @@ export type CoachReport = {
   status: CoachStatus;
   target: number;
   targetAssumed: boolean;
+  /** Turns where someone stood at the target but play went on, so the log is in doubt. */
+  playedPastTargetSteps: number[];
   steps: CoachStep[];
   turningPoints: Record<string, TurningPoint[]>;
   gameTurningPoints: TurningPoint[];
@@ -79,7 +81,7 @@ type Turn = {
 
 function emptyReport(status: CoachStatus, target: number, targetAssumed: boolean): CoachReport {
   return {
-    status, target, targetAssumed,
+    status, target, targetAssumed, playedPastTargetSteps: [],
     steps: [], turningPoints: {}, gameTurningPoints: [], rivalAssists: [],
   };
 }
@@ -119,6 +121,14 @@ function describeTurn(turn: Turn, cost: number): TurningPointKind {
  * before it; the winner is read for the settled last step alone.
  */
 export function analyzeGame(input: CoachInput): CoachReport {
+  const work = analyzeGameSteps(input);
+  let result = work.next();
+  while (!result.done) result = work.next();
+  return result.value;
+}
+
+/** The same analysis in small pieces, so a phone can keep drawing between them. Yields 0 to 1. */
+export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachReport> {
   const players = [...(input.players ?? [])]
     .map((player, index) => ({ id: String(player.id), seat: player.startOrder ?? index, index }))
     .sort((a, b) => a.seat - b.seat || a.index - b.index);
@@ -156,12 +166,16 @@ export function analyzeGame(input: CoachInput): CoachReport {
   const byId = (values: readonly number[]) =>
     Object.fromEntries(playerIds.map((id, index) => [id, values[index] ?? 0]));
 
-  const makeStep = (
+  const makeStep = function* (
     step: number, turn: Turn | null, prestige: Record<string, number>, nextIndex: number,
-  ): CoachStep => {
+  ): Generator<number, CoachStep> {
     const field = race(prestige);
     const values = best.chances(field, nextIndex);
-    const others = spread.map((model) => model.chances(field, nextIndex));
+    const others: number[][] = [];
+    for (const model of spread) {
+      yield step / (turns.length + 1);
+      others.push(model.chances(field, nextIndex));
+    }
     return {
       step,
       turnId: turn?.id ?? null,
@@ -176,20 +190,21 @@ export function analyzeGame(input: CoachInput): CoachReport {
 
   const start = Object.fromEntries(playerIds.map((id) => [id, 0]));
   const firstIndex = playerIds.indexOf(turns[0]!.actorId);
-  const steps: CoachStep[] = [makeStep(0, null, start, firstIndex)];
+  const steps: CoachStep[] = [yield* makeStep(0, null, start, firstIndex)];
 
   const winnerId = input.winnerId && playerIds.includes(String(input.winnerId))
     ? String(input.winnerId)
     : null;
   const allPoints: (TurningPoint & { size: number })[] = [];
   const rivalAssists: RivalAssist[] = [];
+  const playedPastTargetSteps: number[] = [];
 
-  turns.forEach((turn, index) => {
+  for (const [index, turn] of turns.entries()) {
     const seat = playerIds.indexOf(turn.actorId);
     const nextIndex = (seat + 1) % playerIds.length;
     gains[turn.actorId]!.push((turn.after[turn.actorId] ?? 0) - (turn.before[turn.actorId] ?? 0));
 
-    const step = makeStep(index + 1, turn, turn.after, nextIndex);
+    const step = yield* makeStep(index + 1, turn, turn.after, nextIndex);
     if (index === turns.length - 1 && winnerId) {
       const settled = byId(playerIds.map((id) => (id === winnerId ? 1 : 0)));
       Object.assign(step, { chances: settled, low: settled, high: settled, final: true });
@@ -200,10 +215,17 @@ export function analyzeGame(input: CoachInput): CoachReport {
     const size = 50 * playerIds.reduce(
       (sum, id) => sum + Math.abs(step.chances[id]! - previous.chances[id]!), 0,
     );
-    allPoints.push({
-      step: step.step, turnId: turn.id, actorId: turn.actorId,
-      cost, kind: describeTurn(turn, cost), size,
-    });
+    // Reaching the target ends a game. If play went on, the score was probably
+    // wrong at this point, so the turn is no evidence of good or bad play.
+    const pastTarget = !step.final && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
+    if (pastTarget) playedPastTargetSteps.push(step.step);
+    const enteredPast = pastTarget && (turn.after[turn.actorId] ?? 0) >= target;
+    if (!enteredPast) {
+      allPoints.push({
+        step: step.step, turnId: turn.id, actorId: turn.actorId,
+        cost, kind: describeTurn(turn, cost), size,
+      });
+    }
 
     for (const [toId, prestige] of Object.entries(turn.main.assistPrestigeRecipients)) {
       if (toId === turn.actorId || !(prestige > 0) || !playerIds.includes(toId)) continue;
@@ -217,13 +239,14 @@ export function analyzeGame(input: CoachInput): CoachReport {
       });
     }
     steps.push(step);
-  });
+  }
 
   const strip = ({ size: _size, ...point }: TurningPoint & { size: number }): TurningPoint => point;
   return {
     status: "ready",
     target,
     targetAssumed,
+    playedPastTargetSteps,
     steps,
     turningPoints: Object.fromEntries(playerIds.map((id) => [
       id,
