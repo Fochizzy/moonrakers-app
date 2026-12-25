@@ -32,8 +32,12 @@ const costliest = report.turningPoints.bo![0]!;
 assert.equal(costliest.turnId, "t16", "the late failure is Bo's costliest turn");
 assert.equal(costliest.kind, "lost_prestige");
 assert.ok(report.gameTurningPoints.length <= MAX_TURNING_POINTS);
+assert.equal(report.gameTurningPoints[0]!.turnId, "t16");
+assert.ok(report.gameTurningPoints.every((point) => point.cost > 0));
+assert.ok(report.gameBigTurns.every((point) => point.actorId === "ana"), "only the winner's turns won it");
+assert.ok(report.gameBigTurns.length > 0 && report.gameBigTurns.every((point) => point.cost < 0));
 assert.ok(
-  report.gameTurningPoints.every((point) => point.step < rounds.length),
+  report.gameBigTurns.every((point) => point.step < rounds.length),
   "the turn that ended the game is not called a turning point",
 );
 assert.equal(report.rivalAssists[0]!.toId, "ana");

@@ -67,7 +67,10 @@ export type CoachReport = {
   playedPastTargetSteps: number[];
   steps: CoachStep[];
   turningPoints: Record<string, TurningPoint[]>;
+  /** The turns, by anyone, that cost the player who took them the most. */
   gameTurningPoints: TurningPoint[];
+  /** The winner's turns that gained the most, or anyone's while no winner is known. Cost is negative. */
+  gameBigTurns: TurningPoint[];
   rivalAssists: RivalAssist[];
 };
 
@@ -82,7 +85,7 @@ type Turn = {
 function emptyReport(status: CoachStatus, target: number, targetAssumed: boolean): CoachReport {
   return {
     status, target, targetAssumed, playedPastTargetSteps: [],
-    steps: [], turningPoints: {}, gameTurningPoints: [], rivalAssists: [],
+    steps: [], turningPoints: {}, gameTurningPoints: [], gameBigTurns: [], rivalAssists: [],
   };
 }
 
@@ -195,7 +198,7 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
   const winnerId = input.winnerId && playerIds.includes(String(input.winnerId))
     ? String(input.winnerId)
     : null;
-  const allPoints: (TurningPoint & { size: number })[] = [];
+  const allPoints: TurningPoint[] = [];
   const rivalAssists: RivalAssist[] = [];
   const playedPastTargetSteps: number[] = [];
 
@@ -212,9 +215,6 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
 
     const previous = steps[steps.length - 1]!;
     const cost = 100 * (previous.chances[turn.actorId]! - step.chances[turn.actorId]!);
-    const size = 50 * playerIds.reduce(
-      (sum, id) => sum + Math.abs(step.chances[id]! - previous.chances[id]!), 0,
-    );
     // Reaching the target ends a game. If play went on, the score was probably
     // wrong at this point, so the turn is no evidence of good or bad play.
     const pastTarget = !step.final && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
@@ -223,7 +223,7 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
     if (!enteredPast) {
       allPoints.push({
         step: step.step, turnId: turn.id, actorId: turn.actorId,
-        cost, kind: describeTurn(turn, cost), size,
+        cost, kind: describeTurn(turn, cost),
       });
     }
 
@@ -241,7 +241,6 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
     steps.push(step);
   }
 
-  const strip = ({ size: _size, ...point }: TurningPoint & { size: number }): TurningPoint => point;
   return {
     status: "ready",
     target,
@@ -253,15 +252,18 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
       allPoints
         .filter((point) => point.actorId === id && point.cost >= MIN_TURNING_POINT_COST)
         .sort((a, b) => b.cost - a.cost)
-        .slice(0, MAX_TURNING_POINTS)
-        .map(strip),
+        .slice(0, MAX_TURNING_POINTS),
     ])),
-    // The turn that ended the game always swings it, so it says nothing new.
     gameTurningPoints: allPoints
-      .filter((point) => !steps[point.step]!.final)
-      .sort((a, b) => b.size - a.size)
-      .slice(0, MAX_TURNING_POINTS)
-      .map(strip),
+      .filter((point) => point.cost >= MIN_TURNING_POINT_COST)
+      .sort((a, b) => b.cost - a.cost)
+      .slice(0, MAX_TURNING_POINTS),
+    // The turn that ended the game always gains, so it says nothing new.
+    gameBigTurns: allPoints
+      .filter((point) => point.cost <= -MIN_TURNING_POINT_COST && !steps[point.step]!.final)
+      .filter((point) => !winnerId || point.actorId === winnerId)
+      .sort((a, b) => a.cost - b.cost)
+      .slice(0, MAX_TURNING_POINTS),
     rivalAssists: rivalAssists.sort((a, b) => b.gift - a.gift),
   };
 }
