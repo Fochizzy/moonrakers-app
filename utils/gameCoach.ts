@@ -308,7 +308,9 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
 
     const step = yield* makeStep(index + 1, turn, turn.after, nextIndex);
     if (isLast) settledId = winnerId ?? settle(scored, actorId);
-    if (settledId) {
+    // An award can be the winning point. Until it lands, the turn is a forecast.
+    const wonByAward = isLast && scored !== turn.after && settle(turn.after, actorId) !== settledId;
+    if (settledId && !wonByAward) {
       const settled = certain(settledId);
       Object.assign(step, { chances: settled, low: settled, high: settled, final: true });
     }
@@ -318,9 +320,11 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
     const pastTarget = index < lastTurnIndex && playerIds.some((id) => (turn.after[id] ?? 0) >= target);
     if (pastTarget) playedPastTargetSteps.push(step.step);
     const enteredPast = pastTarget && (turn.after[actorId] ?? 0) >= target;
-    if (!enteredPast && !isAward && !(step.final && endedEarly)) {
+    if (!enteredPast && !isAward && !(isLast && settledId && endedEarly)) {
       const before = previous.chances[actorId]!;
-      const after = step.final ? step.chances[actorId]! : played ?? step.chances[actorId]!;
+      const after = isLast && settledId
+        ? certain(settledId)[actorId]!
+        : played ?? step.chances[actorId]!;
       const cost = 100 * (before - after);
       allPoints.push({
         step: step.step, turnId: turn.id, actorId, cost, before, after,
@@ -370,7 +374,7 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
       .slice(0, MAX_TURNING_POINTS),
     // The turn that ended the game always gains, so it says nothing new.
     gameBigTurns: allPoints
-      .filter((point) => point.cost <= -MIN_TURNING_POINT_COST && !steps[point.step]!.final)
+      .filter((point) => point.cost <= -MIN_TURNING_POINT_COST && !(settledId && point.step === lastTurnIndex + 1))
       .filter((point) => !winnerId || point.actorId === winnerId)
       .sort((a, b) => a.cost - b.cost)
       .slice(0, MAX_TURNING_POINTS),

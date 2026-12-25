@@ -127,6 +127,7 @@ const awardWins = analyzeGame({
     { ...award, playerId: "ana" }],
 });
 assert.equal(awardWins.steps.at(-1)!.chances.ana, 1);
+assert.equal(awardWins.steps[7]!.final, false, "before the award lands, the turn is still a forecast");
 assert.equal(awardWins.rivalAssists[0]!.gift, 0);
 assert.ok(awardWins.turningPoints.ana!.every((point) => point.turnId !== "t6"));
 
