@@ -8,6 +8,7 @@ import {
   loadHydratedSharedSnapshot,
   normalizeAuthSession,
 } from "@/lib/auth/bootstrapSharedCloudState";
+import { clearAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
 import {
   clearCachedSnapshot,
   loadCachedSnapshot,
@@ -95,6 +96,7 @@ export function useSharedCloudBootstrap() {
           clearAuthState();
           await remove("gameDraft");
           await clearCachedSnapshot();
+          clearAiCrewGames();
           if (!active || requestId !== bootstrapIdRef.current) return;
           setPlayers([]);
           setGroups([]);

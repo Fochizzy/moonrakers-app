@@ -139,6 +139,7 @@ export function hasNewerBuild(
  * a live game, game setup, a form or the auth callback.
  */
 export const AUTO_APPLY_ROUTES = [
+  "/ai-crew-games",
   "/analytics",
   "/charts",
   "/definitions",

@@ -76,8 +76,10 @@ import { CREDIT_LINE_PREFIX } from "@/utils/siteCredits";
 import { GroupSelectionCard } from "@/components/home/GroupSelectionCard";
 import { HomeLeaderboardTab } from "@/components/home/HomeLeaderboardTab";
 import LastGameCoachLink from "@/components/home/LastGameCoachLink";
+import OnlineGameCard from "@/components/online-game/OnlineGameCard";
 import { PlayerSelectionCard } from "@/components/home/PlayerSelectionCard";
 import type { PlayerLike, GroupLike, GameLike } from "@/components/home/homeTypes";
+import { useResumeGameLink } from "@/lib/online-game/useResumeGameLink";
 import { canResumeDraft } from "@/lib/game-draft/phase";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
 import { createUuid } from "@/lib/ids/uuid";
@@ -96,6 +98,7 @@ import {
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export default function HomeScreen() {
   const router = useRouter();
+  useResumeGameLink();
   const params = useLocalSearchParams<{ initialTab?: string }>();
 
   const authBootstrapStatus = useAuthBootstrapStatus();
@@ -1093,6 +1096,8 @@ export default function HomeScreen() {
                   </Animated.View>
                 </View>
               </SectionCard>
+
+              <OnlineGameCard />
 
               <SectionCard
                 title="Add to game"
