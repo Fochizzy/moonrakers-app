@@ -6,6 +6,8 @@ const path = require("node:path");
 const { GAME_ID, buildResult, profileId, projectRoot, withModules } = require("./support/online-game.cjs");
 const { readOnlineGameLog, MAX_ONLINE_LOG_LENGTH } = require("@/lib/online-game/onlineGameLog");
 const { readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
+const { buildOnlineReplayLink, parseOnlineGameLink } = require("@/lib/online-game/onlineGameLink");
+const { buildOnlineFriendStats } = require("@/lib/online-data/onlineFriendStats");
 const { buildOnlineGameStats, getUpgradeName } = require("@/lib/online-data/onlineGameStats");
 const { toAiCrewDataGame, toAiCrewSummary } = require("@/lib/ai-crew-games/aiCrewRecord");
 
@@ -18,7 +20,7 @@ const buildLog = () => ({
   from: 0,
   complete: true,
   missions: [
-    { turn: 1, leader: 0, mission: "c-1", place: "North", outcome: "success", offered: ["c-1", "c-2"], refused: [2],
+    { turn: 1, leader: 0, mission: "c-1", place: "North", outcome: "success", offered: ["c-1", "c-2"], refused: [2, 0],
       crew: [
         { seat: 0, prestige: 2, credits: 1, hazards: 0, gave: { shield: 2 }, crewCards: ["w-1"] },
         { seat: 1, prestige: 1, credits: 3, hazards: 1, gave: {}, crewCards: [] },
@@ -84,6 +86,15 @@ function testReader() {
   assert.ok(JSON.stringify(huge).length > MAX_ONLINE_LOG_LENGTH);
   assert.equal(readOnlineGameLog(huge, 3), null, "a log too large to keep");
 
+  // Where to watch the game again is kept when it is right, and is never worth a log.
+  const replay = { code: "ABCD2345", gameId: GAME_ID };
+  assert.deepEqual(readOnlineGameLog({ ...buildLog(), replay: { ...replay, more: 1 } }, 3), { ...log, replay });
+  for (const odd of [null, "ABCD2345", { code: "ABCD2345" }, { ...replay, code: "ABCD234O" }, { ...replay, gameId: "../x" }, { ...replay, code: ["ABCD2345"] }]) {
+    assert.deepEqual(readOnlineGameLog({ ...buildLog(), replay: odd }, 3), log);
+  }
+  assert.equal(buildOnlineReplayLink(replay), `https://moonrakers-table.fochizzy.workers.dev/t/ABCD2345?game=${GAME_ID}&replay=1`);
+  assert.deepEqual(parseOnlineGameLink(buildOnlineReplayLink(replay)), replay, "a pasted replay link still adds the game");
+
   // An odd log costs the log, never the game.
   const result = (extra) => readOnlineGameResult(
     buildResult({ names: ["Iris", "Theo", "Zoe"], turns: [{ seat: 0, prestige: 10 }], ...extra }), link);
@@ -94,7 +105,7 @@ function testReader() {
 
 const seats = ["Iris", "Theo", "Zoe"].map((name) => ({ key: name, name }));
 const buildGame = (extra = {}) => ({
-  gameId: GAME_ID, finishedAt: "2026-12-20T19:30:00.000Z", winner: 0, mySeat: 0, seats, log: readOnlineGameLog(buildLog(), 3), ...extra,
+  gameId: GAME_ID, finishedAt: "2026-12-20T19:30:00.000Z", winner: 0, mySeat: 0, seats, prestige: [10, 4, 4], log: readOnlineGameLog(buildLog(), 3), ...extra,
 });
 
 function testStats() {
@@ -135,6 +146,36 @@ function testStats() {
     { key: "me", name: "You" }, { key: "ai-hard", name: "AI crew, hard" }, { key: "name:Zoe", name: "Zoe" },
   ]);
   assert.deepEqual(toAiCrewDataGame(summary, ai.log, true).seats.map((seat) => seat.name), ["You", "Bolt", "Zoe"]);
+}
+
+function testFriends() {
+  const [iris, theo, zoe] = seats;
+  const one = buildOnlineFriendStats([buildGame()]);
+  assert.deepEqual(one.friends.map((line) => [line.name, line.games, line.iWon, line.theyWon, line.ahead, line.behind]), [["Theo", 1, 1, 0, 1, 0], ["Zoe", 1, 1, 0, 1, 0]]);
+  const [withTheo, withZoe] = one.friends;
+  assert.deepEqual(withTheo.theyHelpedMe, { helper: theo, leader: iris, helped: 1, helpedWon: 1, refused: 0, prestige: 1, credits: 3 });
+  assert.deepEqual(withTheo.iHelpedThem, { helper: iris, leader: theo, helped: 0, helpedWon: 0, refused: 0, prestige: 0, credits: 0 });
+  assert.deepEqual([withZoe.theyHelpedMe.refused, withZoe.iHelpedThem.refused], [1, 1], "who said no, to whom");
+  // Everybody at the table is told of, also two others, and nobody who had nothing to do with each other.
+  assert.deepEqual(one.help.map((line) => [line.helper.name, line.leader.name, line.helped, line.helpedWon, line.refused]), [
+    ["Theo", "Iris", 1, 1, 0], ["Zoe", "Theo", 1, 0, 0], ["Iris", "Zoe", 0, 0, 1], ["Theo", "Zoe", 0, 0, 1], ["Zoe", "Iris", 0, 0, 1],
+  ]);
+
+  // The same friend in another seat adds up; an even score is neither ahead nor behind.
+  const moved = buildGame({ gameId: "b", winner: 0, mySeat: 1, seats: [theo, iris, zoe], prestige: [10, 7, 7] });
+  const two = buildOnlineFriendStats([buildGame(), moved]);
+  assert.deepEqual(two.friends.map((line) => [line.name, line.games, line.iWon, line.theyWon, line.ahead, line.behind]), [["Theo", 2, 1, 1, 1, 1], ["Zoe", 2, 1, 0, 1, 0]]);
+  assert.deepEqual([two.friends[0].theyHelpedMe.helped, two.friends[0].iHelpedThem.helped], [1, 1]);
+  // In a contest the others fly against the leader.
+  const race = buildLog();
+  for (const mission of race.missions) mission.contest = true;
+  const contests = buildGame({ log: readOnlineGameLog(race, 3) });
+  assert.deepEqual(buildOnlineFriendStats([contests]).help, []);
+  assert.deepEqual(buildOnlineGameStats([contests]).assists.map((line) => [line.led, line.helped, line.refused]), [[1, 0, 0], [1, 0, 0], [0, 0, 0]]);
+  // A game this player was not in still says who helped whom, and nothing about friends.
+  const away = buildOnlineFriendStats([buildGame({ mySeat: -1 })]);
+  assert.deepEqual([away.friends.length, away.help.length], [0, 5]);
+  assert.deepEqual(buildOnlineFriendStats([]), { friends: [], help: [] });
 }
 
 async function testStorage() {
@@ -180,7 +221,7 @@ async function testStorage() {
     // Turn order began with seat 1, so Theo is saved first.
     server.error = null;
     assert.equal(await api.hasOnlineGameLogs(), false);
-    const participant = (id, order, name, won = false) => ({ profile_id: id, start_order: order, is_winner: won, player_name_snapshot: name, display_name_snapshot: null });
+    const participant = (id, order, name, won = false) => ({ profile_id: id, start_order: order, is_winner: won, total_prestige: won ? 10 : order, player_name_snapshot: name, display_name_snapshot: null });
     const row = (index) => ({
       game_id: `g${index}`, first_seat: 1, log: result.log,
       games: { created_at: "2026-12-20T19:30:00.000Z", finished_at: null, game_participants: [participant(iris, 2, "Iris", true), participant(theo, 0, "Theo"), participant(zoe, 1, "Zoe")] },
@@ -194,6 +235,7 @@ async function testStorage() {
     assert.equal(games.length, 50, "a row that cannot be read is left out, the rest stay");
     assert.deepEqual(games[0].seats.map((seat) => seat.name), ["You", "Theo", "Zoe"]);
     assert.deepEqual([games[0].winner, games[0].mySeat], [0, 0]);
+    assert.deepEqual(games[0].prestige, [10, 0, 1], "by seat, not by turn order");
     assert.deepEqual((await api.loadOnlineDataGames(theo))[0].seats.map((seat) => seat.name), ["Iris", "You", "Zoe"]);
     assert.deepEqual([...server.tables], ["online_game_logs"]);
   });
@@ -212,10 +254,12 @@ function testApart() {
     "app/ai-crew-games.tsx",
     "app/online-data.tsx",
     "components/online-data/OnlineDataSections.tsx",
+    "components/online-data/OnlineFriends.tsx",
     "components/online-game/OnlineDataLink.tsx",
     "components/online-game/OnlineGameCard.tsx",
     "lib/ai-crew-games/aiCrewGames.ts",
     "lib/ai-crew-games/aiCrewRecord.ts",
+    "lib/online-data/onlineFriendStats.ts",
     "lib/online-data/onlineGameLogs.ts",
     "lib/online-data/onlineGameStats.ts",
     "lib/online-data/useOnlineDataLink.ts",
@@ -226,6 +270,7 @@ function testApart() {
     "utils/appRoutes.ts",
   ].sort(), "no stats, history, coach, export, dashboard or other SQL file may use this data");
   assert.doesNotMatch(read("app/online-data.tsx"), /ai-crew|AiCrew/, "AI crew games stay on their own page");
+  assert.doesNotMatch(read("app/ai-crew-games.tsx"), /<OnlineDataSections[^>]*friends/, "and are never counted among friends");
 
   const sql = read("supabase/migrations/20261226180000_moonrakers_online_game_logs.sql").replace(/^--.*$/gm, "");
   assert.deepEqual(sql.match(/for (?:select|insert|update|delete|all)$/gm), ["for select", "for insert"]);
@@ -237,6 +282,7 @@ function testApart() {
 (async () => {
   testReader();
   testStats();
+  testFriends();
   await testStorage();
   testApart();
   console.log("online-game-data.test.cjs passed");

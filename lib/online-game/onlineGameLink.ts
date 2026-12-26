@@ -10,11 +10,16 @@ export type OnlineGameLink = {
 const GAME_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // The table's codes leave out 0, 1, I, L and O.
+const TABLE_CODE_PATTERN = /^[2-9A-HJKMNP-Z]{8}$/;
 const TABLE_LINK_PATTERN = new RegExp(
   `^https://${ONLINE_TABLE_HOST.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}/t/([2-9A-HJKMNP-Z]{8})/?(?:\\?([^#]*))?(?:#.*)?$`,
   "i",
 );
 const MAX_TEXT_LENGTH = 2000;
+
+export function isOnlineTableCode(value: unknown): value is string {
+  return typeof value === "string" && TABLE_CODE_PATTERN.test(value);
+}
 
 export function isOnlineGameId(value: unknown): value is string {
   return typeof value === "string" && GAME_ID_PATTERN.test(value);
@@ -49,6 +54,11 @@ export function parseOnlineGameLink(text: string | null | undefined): OnlineGame
 
 export function buildOnlineGameLink({ code, gameId }: OnlineGameLink) {
   return `https://${ONLINE_TABLE_HOST}/t/${code}${gameId ? `?game=${gameId}` : ""}`;
+}
+
+/** Opens a finished game move by move. */
+export function buildOnlineReplayLink({ code, gameId }: { code: string; gameId: string }) {
+  return `${buildOnlineGameLink({ code, gameId })}&replay=1`;
 }
 
 export function buildOnlineGameResultUrl({ code, gameId }: OnlineGameLink) {

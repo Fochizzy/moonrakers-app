@@ -10,6 +10,8 @@ export type OnlineDataGame = {
   /** The signed-in player's seat, or -1. */
   mySeat: number;
   seats: OnlineDataSeat[];
+  /** Prestige at the end, by seat. */
+  prestige: number[];
   log: OnlineGameLog;
 };
 
@@ -116,7 +118,10 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
         line.offered += 1;
         if (card.place) places.get(card.place).offered += 1;
       }
-      for (const seat of mission.refused) person(seat).refused += 1;
+      // A contest has rivals instead of helpers, and a leader who gives up a deal said no to nobody.
+      const helpers = mission.contest ? [] : mission.crew.slice(1);
+      const refused = mission.contest ? [] : mission.refused.filter((seat) => seat !== mission.leader);
+      for (const seat of refused) person(seat).refused += 1;
       if (mission.outcome === "called-off") {
         calledOff += 1;
         continue;
@@ -132,7 +137,7 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
         place.won += won;
       }
       person(mission.leader).led += 1;
-      for (const helper of mission.crew.slice(1)) {
+      for (const helper of helpers) {
         const assist = person(helper.seat);
         assist.helped += 1;
         assist.helpedWon += won;
