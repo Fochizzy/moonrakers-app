@@ -79,6 +79,7 @@ import LastGameCoachLink from "@/components/home/LastGameCoachLink";
 import OnlineGameCard from "@/components/online-game/OnlineGameCard";
 import { PlayerSelectionCard } from "@/components/home/PlayerSelectionCard";
 import type { PlayerLike, GroupLike, GameLike } from "@/components/home/homeTypes";
+import { useImportOnlineGames } from "@/lib/online-game/useImportOnlineGames";
 import { useResumeGameLink } from "@/lib/online-game/useResumeGameLink";
 import { canResumeDraft } from "@/lib/game-draft/phase";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
@@ -99,6 +100,7 @@ import { colors as themeColors, palette as themePalette } from '@/theme/colors';
 export default function HomeScreen() {
   const router = useRouter();
   useResumeGameLink();
+  useImportOnlineGames();
   const params = useLocalSearchParams<{ initialTab?: string }>();
 
   const authBootstrapStatus = useAuthBootstrapStatus();

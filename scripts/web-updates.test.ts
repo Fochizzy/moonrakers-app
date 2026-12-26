@@ -149,6 +149,7 @@ for (const route of [
   "/add-players",
   "/data-backup",
   "/online-game",
+  "/connect-online",
   "/manage-players-groups",
   "/playersx",
   "/stats-old",

@@ -21,6 +21,19 @@ export async function takePendingGameLink(now = Date.now()): Promise<string | nu
   return now - pending.savedAt < PENDING_LINK_LIFETIME_MS ? pending.link : null;
 }
 
+/** The same for a visitor who came to connect the online table. */
+export function savePendingConnect(back: string, now = Date.now()) {
+  return update((stored) => ({ ...stored, pendingConnect: { back, savedAt: now } }));
+}
+
+/** Where on the table to go back to, "" for its first screen, or null. */
+export async function takePendingConnect(now = Date.now()): Promise<string | null> {
+  const pending = (await load("onlineGame", null))?.pendingConnect;
+  if (!pending) return null;
+  await update((stored) => ({ ...stored, pendingConnect: null }));
+  return now - pending.savedAt < PENDING_LINK_LIFETIME_MS ? pending.back : null;
+}
+
 export async function loadPlayerChoices(profileId: string): Promise<Record<string, string>> {
   return (await load("onlineGame", null))?.playerChoices?.[profileId] ?? {};
 }
