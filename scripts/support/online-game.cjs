@@ -47,7 +47,9 @@ function buildResult({ names = ["Iris", "Theo"], ai = {}, aiTurns = {}, firstSea
       color: COLORS[seat],
       ai: Boolean(ai[seat]),
       aiTurns: aiTurns[seat] ?? 0,
-      aiLevel: ai[seat] ?? null,
+      // The table sends Legendary crew as "hard" with a mark beside it.
+      aiLevel: ai[seat] === "legend" ? "hard" : ai[seat] ?? null,
+      ...(ai[seat] === "legend" ? { aiStrength: "legend" } : {}),
       finalPrestige: totals[seat],
       credits: 3,
       netWorth: 10 + seat,

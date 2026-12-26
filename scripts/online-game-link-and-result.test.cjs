@@ -104,6 +104,16 @@ const noContractsLeft = buildResult({ names: ["Iris", "Theo", "Zoe"], turns: [{ 
 noContractsLeft.winner = 0;
 assert.equal(readOnlineGameResult(noContractsLeft, link).winner, 0, "every contract completed: most prestige wins");
 
+// --- Legendary crew: kept as the table sends it, so older app versions can read it too -----
+const legendary = buildResult({ ai: { 1: "legend" }, names: ["Iris", "Tansy"], turns: [{ seat: 0, prestige: 10 }] });
+const readLegendary = readOnlineGameResult(legendary, link);
+assert.deepEqual([readLegendary.players[1].aiLevel, readLegendary.players[1].aiStrength], ["hard", "legend"]);
+assert.ok(!("aiStrength" in readLegendary.players[0]));
+assert.deepEqual(readOnlineGameResult(structuredClone(readLegendary), link), readLegendary, "a saved game reads the same again");
+legendary.players[1].aiStrength = "something newer";
+legendary.players[0].aiStrength = "legend";
+assert.ok(readOnlineGameResult(legendary, link).players.every((player) => !("aiStrength" in player)));
+
 // --- anything off is refused, never guessed ---------------------------------------------
 const wrong = {
   "another kind": (r) => { r.kind = "x"; },
