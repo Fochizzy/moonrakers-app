@@ -12,7 +12,7 @@ const {
 } = require("@/lib/online-game/onlineProfile");
 
 const [me, mate, other] = [0, 1, 2].map(profileId);
-const table = "https://moonrakers-table.fochizzy.workers.dev";
+const table = "https://play.moonrakersapp.org";
 const KEY = `${me}.${"k".repeat(32)}`;
 
 async function withFetch(answers, run) {

@@ -1,5 +1,7 @@
 /** The one place that names the online table's host. */
-export const ONLINE_TABLE_HOST = "moonrakers-table.fochizzy.workers.dev";
+export const ONLINE_TABLE_HOST = "play.moonrakersapp.org";
+/** Its first address, still found in links people shared. It serves the same tables. */
+export const FORMER_ONLINE_TABLE_HOST = "moonrakers-table.fochizzy.workers.dev";
 
 export type OnlineGameLink = {
   code: string;
@@ -11,8 +13,11 @@ const GAME_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // The table's codes leave out 0, 1, I, L and O.
 const TABLE_CODE_PATTERN = /^[2-9A-HJKMNP-Z]{8}$/;
+const TABLE_HOSTS = [ONLINE_TABLE_HOST, FORMER_ONLINE_TABLE_HOST]
+  .map((host) => host.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"))
+  .join("|");
 const TABLE_LINK_PATTERN = new RegExp(
-  `^https://${ONLINE_TABLE_HOST.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}/t/([2-9A-HJKMNP-Z]{8})/?(?:\\?([^#]*))?(?:#.*)?$`,
+  `^https://(?:${TABLE_HOSTS})/t/([2-9A-HJKMNP-Z]{8})/?(?:\\?([^#]*))?(?:#.*)?$`,
   "i",
 );
 const MAX_TEXT_LENGTH = 2000;
@@ -27,7 +32,7 @@ export function isOnlineGameId(value: unknown): value is string {
 
 /**
  * Reads the table link out of what was pasted, which may be a whole message.
- * Returns null for anything but an https link on the table's own host with a
+ * Returns null for anything but an https link on one of the table's hosts with a
  * valid code and, when one is given, a valid game id.
  */
 export function parseOnlineGameLink(text: string | null | undefined): OnlineGameLink | null {

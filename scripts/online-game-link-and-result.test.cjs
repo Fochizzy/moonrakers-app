@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { GAME_ID, buildResult } = require("./support/online-game.cjs");
 const {
+  FORMER_ONLINE_TABLE_HOST,
   ONLINE_TABLE_HOST,
   buildOnlineGameLink,
   buildOnlineGameResultUrl,
@@ -15,6 +16,7 @@ const {
 } = require("@/lib/online-game/onlineGameResult");
 
 const base = `https://${ONLINE_TABLE_HOST}/t/ABCD2345`;
+const formerBase = `https://${FORMER_ONLINE_TABLE_HOST}/t/ABCD2345`;
 const link = { code: "ABCD2345", gameId: GAME_ID };
 
 // --- links that count -----------------------------------------------------------
@@ -26,6 +28,8 @@ for (const [text, expected] of [
   [base.replace("ABCD2345", "abcd2345"), { code: "ABCD2345", gameId: null }],
   [`${base}?utm=x&game=${GAME_ID}#end`, link],
   [`We finished! ${base}?game=${GAME_ID}. Good game`, link],
+  [formerBase, { code: "ABCD2345", gameId: null }],
+  [`${formerBase}?game=${GAME_ID}`, link],
 ]) {
   assert.deepEqual(parseOnlineGameLink(text), expected, text);
 }
@@ -45,6 +49,9 @@ for (const text of [
   `https://${ONLINE_TABLE_HOST}:8443/t/ABCD2345`,
   `https://evil.example/?next=${base}`,
   `https://moonrakers-tablexfochizzy.workers.dev/t/ABCD2345`,
+  `https://playxmoonrakersapp.org/t/ABCD2345`,
+  `https://www.moonrakersapp.org/t/ABCD2345`,
+  `https://${FORMER_ONLINE_TABLE_HOST}.evil.example/t/ABCD2345`,
   base.slice(0, -1),
   `${base}6`,
   base.replace("ABCD2345", "ABCD2341"),
