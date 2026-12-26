@@ -11,7 +11,7 @@ const GAME_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // The table's codes leave out 0, 1, I, L and O.
 const TABLE_LINK_PATTERN = new RegExp(
-  `^https://${ONLINE_TABLE_HOST.replace(/\./g, "\\.")}/t/([2-9A-HJKMNP-Z]{8})/?(?:\\?([^#]*))?(?:#.*)?$`,
+  `^https://${ONLINE_TABLE_HOST.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}/t/([2-9A-HJKMNP-Z]{8})/?(?:\\?([^#]*))?(?:#.*)?$`,
   "i",
 );
 const MAX_TEXT_LENGTH = 2000;
