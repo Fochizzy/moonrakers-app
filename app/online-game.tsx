@@ -10,7 +10,7 @@ import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
-import { AI_CREW_LEVEL_LABELS } from "@/lib/ai-crew-games/aiCrewRecord";
+import { describeSeatAi } from "@/lib/ai-crew-games/aiCrewRecord";
 import { addAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
 import { createGuestProfile, verifyPlayerForGame } from "@/lib/cloud/playerAccess";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
@@ -346,9 +346,8 @@ export default function OnlineGameScreen() {
           prestige: player.finalPrestige,
           won: player.seat === result.winner,
         };
-        if (player.aiLevel) {
-          return { ...row, detail: `AI crew, ${AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase()}` };
-        }
+        const ai = describeSeatAi(player);
+        if (ai) return { ...row, detail: ai };
         const isMe = player.seat === mySeat;
         if (isAiGame) {
           return {

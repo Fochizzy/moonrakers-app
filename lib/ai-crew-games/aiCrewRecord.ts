@@ -24,9 +24,10 @@ export function toAiCrewDataGame(
     seats: game.players.map((player) => {
       if (player.seat === game.seat) return { key: "me", name: "You" };
       if (bySeat) return { key: `seat-${player.seat}`, name: player.name };
-      if (!player.aiLevel) return { key: `name:${player.name}`, name: player.name };
-      const level = AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase();
-      return { key: `ai-${player.aiLevel}`, name: `AI crew, ${level}` };
+      const ai = describeSeatAi(player);
+      return ai
+        ? { key: `ai-${getSeatAiLevel(player)}`, name: ai }
+        : { key: `name:${player.name}`, name: player.name };
     }),
     prestige: [...game.players].sort((a, b) => a.seat - b.seat).map((player) => player.finalPrestige),
     log,
@@ -44,19 +45,34 @@ export type AiCrewGameSummary = {
   players: OnlineGamePlayer[];
 };
 
-export type AiCrewLevel = AiLevel | "mixed" | "stand-in";
+type SeatAiLevel = AiLevel | "legend";
+export type AiCrewLevel = SeatAiLevel | "mixed" | "stand-in";
 
 export const AI_CREW_LEVEL_LABELS: Record<AiCrewLevel, string> = {
   easy: "Easy",
   normal: "Normal",
   hard: "Hard",
+  legend: "Legendary",
   mixed: "Mixed",
   // No AI crew at the start: an AI took over for somebody who left.
   "stand-in": "Stand-in",
 };
 
+/** How strong the AI in this seat was, or null for a person. */
+export function getSeatAiLevel(
+  player: Pick<OnlineGamePlayer, "aiLevel" | "aiStrength">,
+): SeatAiLevel | null {
+  return player.aiLevel && player.aiStrength === "legend" ? "legend" : player.aiLevel;
+}
+
+/** "AI crew, legendary", or null for a person. */
+export function describeSeatAi(player: Pick<OnlineGamePlayer, "aiLevel" | "aiStrength">) {
+  const level = getSeatAiLevel(player);
+  return level && `AI crew, ${AI_CREW_LEVEL_LABELS[level].toLowerCase()}`;
+}
+
 export function getAiCrewLevel(players: readonly OnlineGamePlayer[]): AiCrewLevel {
-  const levels = new Set(players.flatMap((player) => (player.aiLevel ? [player.aiLevel] : [])));
+  const levels = new Set(players.flatMap((player) => getSeatAiLevel(player) ?? []));
   if (levels.size > 1) return "mixed";
   return [...levels][0] ?? "stand-in";
 }

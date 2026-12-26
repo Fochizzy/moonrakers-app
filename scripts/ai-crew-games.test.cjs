@@ -87,6 +87,12 @@ function testRecord() {
   assert.equal(record.getYourFinish(lost), 3);
   assert.deepEqual([won, lost, mixed, standIn].map((game) => record.getAiCrewLevel(game.players)),
     ["hard", "easy", "mixed", "stand-in"]);
+  const legendary = summary(6, 0, { ai: { 1: "legend", 2: "legend" } });
+  assert.equal(record.getAiCrewLevel(legendary.players), "legend");
+  assert.equal(record.getAiCrewLevel(summary(7, 0, { ai: { 1: "legend", 2: "hard" } }).players), "mixed");
+  assert.deepEqual([0, 1].map((seat) => record.describeSeatAi(legendary.players[seat])), [null, "AI crew, legendary"]);
+  assert.deepEqual(record.buildAiCrewRecord([legendary, won]).levels.map((line) => line.label), ["Hard", "Legendary"]);
+  assert.deepEqual(record.toAiCrewDataGame(legendary, null).seats[1], { key: "ai-legend", name: "AI crew, legendary" });
   // Tied on prestige, the table's winner is first.
   const tied = summary(5, 0, { winner: 1, turns: [{ seat: 0, prestige: 10, helpers: [[1, 10]] }] });
   assert.equal(record.getYourFinish(tied), 2);

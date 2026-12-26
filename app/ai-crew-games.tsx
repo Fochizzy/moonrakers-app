@@ -21,7 +21,9 @@ import {
   AI_CREW_LEVEL_LABELS,
   buildAiCrewRecord,
   describeAiCrewTurn,
+  describeSeatAi,
   getAiCrewLevel,
+  getSeatAiLevel,
   getYourFinish,
   rankSeats,
   toAiCrewDataGame,
@@ -53,9 +55,10 @@ function describeFinish(game: AiCrewGameSummary) {
 function describeTable(game: AiCrewGameSummary) {
   return game.players
     .filter((player) => player.seat !== game.seat)
-    .map((player) =>
-      player.aiLevel ? `${player.name} (AI, ${AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase()})` : player.name,
-    )
+    .map((player) => {
+      const level = getSeatAiLevel(player);
+      return level ? `${player.name} (AI, ${AI_CREW_LEVEL_LABELS[level].toLowerCase()})` : player.name;
+    })
     .join(", ");
 }
 
@@ -110,12 +113,12 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
             color: player.color,
             prestige: player.finalPrestige,
             won: player.seat === game.winner,
-            detail: player.aiLevel
-              ? `AI crew, ${AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase()}`
-              : [
-                  player.seat === game.seat ? "You" : "Player",
-                  ...(player.aiTurns ? [`AI played ${countTurns(player.aiTurns)}`] : []),
-                ].join(", "),
+            detail:
+              describeSeatAi(player) ??
+              [
+                player.seat === game.seat ? "You" : "Player",
+                ...(player.aiTurns ? [`AI played ${countTurns(player.aiTurns)}`] : []),
+              ].join(", "),
           }))}
         />
       </SectionCard>

@@ -17,6 +17,11 @@ export type OnlineGamePlayer = {
   /** Turns the AI played for an absent person. */
   aiTurns: number;
   aiLevel: AiLevel | null;
+  /**
+   * Legendary crew. The table sends it beside `aiLevel: "hard"`, and it is saved
+   * that way, so app versions that only know three levels can still open the game.
+   */
+  aiStrength?: "legend";
   finalPrestige: number;
   credits: number;
   netWorth: number;
@@ -138,6 +143,7 @@ function readPlayer(value: unknown, seat: number): OnlineGamePlayer {
     ai: raw.ai,
     aiTurns: readAmount(raw.aiTurns, MAX_TURNS),
     aiLevel: raw.ai ? (raw.aiLevel as AiLevel) : null,
+    ...(raw.ai && raw.aiStrength === "legend" ? { aiStrength: "legend" as const } : {}),
     finalPrestige: readAmount(raw.finalPrestige),
     credits: readAmount(raw.credits),
     netWorth: readAmount(raw.netWorth, MAX_AMOUNT * 10),
