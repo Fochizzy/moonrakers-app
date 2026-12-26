@@ -105,6 +105,7 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
       APP_ROUTES.stats,
       APP_ROUTES.elo,
       APP_ROUTES.quarterlyTrends,
+      APP_ROUTES.gameCoach,
       APP_ROUTES.insights,
     ]
   );
@@ -114,10 +115,10 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   );
   assert.deepEqual(
     analyticsCards.map((card) => card.iconKey),
-    ["compare", "charts", "statistics", "elo", "missionHub", "ships"]
+    ["compare", "charts", "statistics", "elo", "missionHub", undefined, "ships"]
   );
   assert.deepEqual(analyticsCards.map((card) => card.title), [
-    "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Performance Insights",
+    "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Game Coach", "Performance Insights",
   ]);
 
   const playersHubCards = getPlayersHubCards();

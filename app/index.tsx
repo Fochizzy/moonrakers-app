@@ -75,6 +75,7 @@ import { CREDIT_LINE_PREFIX } from "@/utils/siteCredits";
 
 import { GroupSelectionCard } from "@/components/home/GroupSelectionCard";
 import { HomeLeaderboardTab } from "@/components/home/HomeLeaderboardTab";
+import LastGameCoachLink from "@/components/home/LastGameCoachLink";
 import { PlayerSelectionCard } from "@/components/home/PlayerSelectionCard";
 import type { PlayerLike, GroupLike, GameLike } from "@/components/home/homeTypes";
 import { canResumeDraft } from "@/lib/game-draft/phase";
@@ -1011,7 +1012,7 @@ export default function HomeScreen() {
                     />
                   </View>
                 </SectionCard>
-              ) : null}
+              ) : <LastGameCoachLink />}
                 <SectionCard
                   eyebrow="Current Game"
                   title="Players in this game"

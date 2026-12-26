@@ -55,3 +55,4 @@ recovered-*.xml
 play-service-account*.json
 *-service-account*.json
 credentials/
+scripts/coach/acceptance/oracle_pool.json

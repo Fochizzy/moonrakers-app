@@ -56,6 +56,8 @@ export function resolveDefinitionsBackFallback(
     case "Summary":
       // A summary needs its game id, which the label doesn't carry.
       return buildHistoryRoute();
+    case "Game Coach":
+      return APP_ROUTES.gameCoach;
     case "Compare":
       return APP_ROUTES.compare;
     case "Charts":

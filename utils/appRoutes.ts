@@ -30,6 +30,7 @@ export const APP_ROUTES = {
   gameSetup: "/game-setup",
   summary: "/summary",
   gameTrends: "/game-trends",
+  gameCoach: "/game-coach",
   replay: "/charts/replay",
 } as const;
 
@@ -210,6 +211,7 @@ export function resolveDefinitionSourceLabel(pathname: string | null | undefined
   if (normalized.startsWith("/player-cards")) return "Player Cards";
   if (normalized.startsWith("/player-profile")) return "Player Profile";
   if (normalized.startsWith("/summary")) return "Summary";
+  if (normalized.startsWith("/game-coach")) return "Game Coach";
   if (normalized.startsWith("/charts/compare")) return "Compare";
   if (normalized.startsWith("/charts")) return "Charts";
   if (normalized.startsWith("/players")) return "Players";
