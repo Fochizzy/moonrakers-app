@@ -13,13 +13,9 @@ const GAME_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // The table's codes leave out 0, 1, I, L and O.
 const TABLE_CODE_PATTERN = /^[2-9A-HJKMNP-Z]{8}$/;
-const TABLE_HOSTS = [ONLINE_TABLE_HOST, FORMER_ONLINE_TABLE_HOST]
-  .map((host) => host.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&"))
-  .join("|");
-const TABLE_LINK_PATTERN = new RegExp(
-  `^https://(?:${TABLE_HOSTS})/t/([2-9A-HJKMNP-Z]{8})/?(?:\\?([^#]*))?(?:#.*)?$`,
-  "i",
-);
+const TABLE_HOSTS: readonly string[] = [ONLINE_TABLE_HOST, FORMER_ONLINE_TABLE_HOST];
+const TABLE_LINK_PATTERN =
+  /^https:\/\/([^/]+)\/t\/([2-9A-HJKMNP-Z]{8})\/?(?:\?([^#]*))?(?:#.*)?$/i;
 const MAX_TEXT_LENGTH = 2000;
 
 export function isOnlineTableCode(value: unknown): value is string {
@@ -44,10 +40,11 @@ export function parseOnlineGameLink(text: string | null | undefined): OnlineGame
   // Two links leave no way to tell which game was meant.
   if (!link || another) return null;
   const match = TABLE_LINK_PATTERN.exec(link.replace(/[.,;:!)\]]+$/, ""));
-  const code = match?.[1];
-  if (!match || !code) return null;
+  const host = match?.[1]?.toLowerCase();
+  const code = match?.[2];
+  if (!match || !code || !host || !TABLE_HOSTS.includes(host)) return null;
 
-  const gameIds = (match[2] ?? "")
+  const gameIds = (match[3] ?? "")
     .split("&")
     .filter((part) => part.split("=")[0] === "game")
     .map((part) => part.slice("game=".length));
