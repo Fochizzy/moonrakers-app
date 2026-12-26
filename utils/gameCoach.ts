@@ -14,6 +14,12 @@ export const MAX_TURNING_POINTS = 3;
 export const MEASURED_GAP = 0.09;
 /** Swings smaller than this many points are not worth calling a turning point. */
 export const MIN_TURNING_POINT_COST = 1;
+/**
+ * A game's list holds only swings a reader would call deciding, plus the largest.
+ * Two blind raters backed most larger swings and few smaller ones.
+ */
+const DECIDING_COST = 12;
+const DECIDING_GAIN = 8;
 
 export type CoachStatus = "ready" | "no_turn_prestige" | "no_turns" | "unsupported";
 
@@ -76,7 +82,7 @@ export type CoachReport = {
   playedPastTargetSteps: number[];
   steps: CoachStep[];
   turningPoints: Record<string, TurningPoint[]>;
-  /** The turns, by anyone, that cost the player who took them the most. */
+  /** The losers' costliest turns, or anyone's while no winner is known. */
   gameTurningPoints: TurningPoint[];
   /** The winner's turns that gained the most, or anyone's while no winner is known. Cost is negative. */
   gameBigTurns: TurningPoint[];
@@ -382,14 +388,16 @@ export function* analyzeGameSteps(input: CoachInput): Generator<number, CoachRep
         .slice(0, MAX_TURNING_POINTS),
     ])),
     gameTurningPoints: allPoints
-      .filter((point) => point.cost >= MIN_TURNING_POINT_COST)
+      .filter((point) => point.cost >= MIN_TURNING_POINT_COST && point.actorId !== winnerId)
       .sort((a, b) => b.cost - a.cost)
+      .filter((point, index) => index === 0 || point.cost >= DECIDING_COST)
       .slice(0, MAX_TURNING_POINTS),
     // The turn that ended the game always gains, so it says nothing new.
     gameBigTurns: allPoints
       .filter((point) => point.cost <= -MIN_TURNING_POINT_COST && !(settledId && point.step === lastTurnIndex + 1))
       .filter((point) => !winnerId || point.actorId === winnerId)
       .sort((a, b) => a.cost - b.cost)
+      .filter((point, index) => index === 0 || -point.cost >= DECIDING_GAIN)
       .slice(0, MAX_TURNING_POINTS),
     rivalAssists: rivalAssists.sort((a, b) => b.gift - a.gift),
   };

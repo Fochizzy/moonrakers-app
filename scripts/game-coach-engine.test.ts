@@ -33,7 +33,9 @@ assert.equal(costliest.turnId, "t16", "the late failure is Bo's costliest turn")
 assert.equal(costliest.kind, "lost_prestige");
 assert.ok(report.gameTurningPoints.length <= MAX_TURNING_POINTS);
 assert.equal(report.gameTurningPoints[0]!.turnId, "t16");
-assert.ok(report.gameTurningPoints.every((point) => point.cost > 0));
+assert.ok(report.gameTurningPoints.every((point) => point.actorId !== "ana"), "the winner's turns did not lose it");
+assert.ok(report.gameTurningPoints.slice(1).every((point) => point.cost >= 12), "small losses are not padding");
+assert.ok(report.gameBigTurns.slice(1).every((point) => point.cost <= -8), "small gains are not padding");
 assert.ok(report.gameBigTurns.every((point) => point.actorId === "ana"), "only the winner's turns won it");
 assert.ok(report.gameBigTurns.length > 0 && report.gameBigTurns.every((point) => point.cost < 0));
 assert.ok(
