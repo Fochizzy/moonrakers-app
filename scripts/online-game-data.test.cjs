@@ -92,7 +92,7 @@ function testReader() {
   for (const odd of [null, "ABCD2345", { code: "ABCD2345" }, { ...replay, code: "ABCD234O" }, { ...replay, gameId: "../x" }, { ...replay, code: ["ABCD2345"] }]) {
     assert.deepEqual(readOnlineGameLog({ ...buildLog(), replay: odd }, 3), log);
   }
-  assert.equal(buildOnlineReplayLink(replay), `https://moonrakers-table.fochizzy.workers.dev/t/ABCD2345?game=${GAME_ID}&replay=1`);
+  assert.equal(buildOnlineReplayLink(replay), `https://play.moonrakersapp.org/t/ABCD2345?game=${GAME_ID}&replay=1`);
   assert.deepEqual(parseOnlineGameLink(buildOnlineReplayLink(replay)), replay, "a pasted replay link still adds the game");
 
   // An odd log costs the log, never the game.
