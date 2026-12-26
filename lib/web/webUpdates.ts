@@ -149,6 +149,7 @@ export const AUTO_APPLY_ROUTES = [
   "/history",
   "/insights",
   "/leaderboard",
+  "/online-data",
   "/pace",
   "/player-profile",
   "/players",

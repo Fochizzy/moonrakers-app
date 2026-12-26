@@ -15,7 +15,7 @@ const group = { id: groupId, name: "Friday", playerIds: [host, mate] };
 const profileBySeat = [{ id: host, name: "Iris" }, { id: mate, name: "Theo" }];
 const session = { user: { id: host } };
 
-async function scenario({ saved = {}, authorized = false, saveError, saveErrorAlso, refreshError, signOutDuringSave } = {}, run) {
+async function scenario({ saved = {}, authorized = false, saveError, saveErrorAlso, refreshError, signOutDuringSave, logErrors = 0 } = {}, run) {
   const calls = [];
   const state = {
     authSession: session,
@@ -38,6 +38,13 @@ async function scenario({ saved = {}, authorized = false, saveError, saveErrorAl
   };
   await withModules({
     "@/lib/supabase": { supabase },
+    "@/lib/online-data/onlineGameLogs": {
+      saveOnlineGameLog: async (id, saved) => {
+        calls.push(["log", id, saved.log]);
+        if (logErrors-- > 0) throw new Error("log down");
+      },
+    },
+    "@/lib/online-data/useOnlineDataLink": { noteOnlineDataSaved: (id) => calls.push(["note-log", id]) },
     "@/store/useStore": { useStore: { getState: () => state } },
     "@/lib/app-status/store": { publishAppStatus: (status) => calls.push(["status", status.state]) },
     "@/lib/cloud/analytics/reconcileStaleRollup": { markRollupPossiblyStale: () => calls.push(["stale"]) },
@@ -88,6 +95,28 @@ async function main() {
     assert.deepEqual(named(calls, "hydrate"), [["hydrate", "snapshot"]]);
     assert.deepEqual(named(calls, "status"), [["status", "success"]]);
   });
+
+  // --- its missions and cards follow, and can never undo the save ---------------------
+  const log = { v: 1, from: 0, complete: true, missions: [], armory: [], gained: [], upgrades: [], cards: {} };
+  const withLog = { ...input, result: { ...result, log } };
+  await scenario({}, async ({ saveOnlineGame }, calls) => {
+    await saveOnlineGame(input);
+    assert.equal(named(calls, "log").length, 0, "an older game has none");
+  });
+  await scenario({ logErrors: 1 }, async ({ saveOnlineGame }, calls) => {
+    assert.equal((await saveOnlineGame(withLog)).status, "saved");
+    assert.deepEqual(named(calls, "log"), Array(2).fill(["log", "saved-game", log]), "one more try");
+    assert.deepEqual(named(calls, "note-log"), [["note-log", host]]);
+  });
+  const originalWarn = console.warn;
+  console.warn = () => {};
+  await scenario({ logErrors: 9 }, async ({ saveOnlineGame }, calls) => {
+    assert.equal((await saveOnlineGame(withLog)).status, "saved");
+    assert.equal(named(calls, "log").length, 2);
+    assert.equal(named(calls, "note-log").length, 0);
+    assert.deepEqual(named(calls, "status"), [["status", "success"]]);
+  });
+  console.warn = originalWarn;
 
   // --- the same game again, by anybody -----------------------------------------------
   await scenario({ saved: { [GAME_ID]: "first" } }, async ({ saveOnlineGame, findLoggedOnlineGame }, calls) => {

@@ -4,6 +4,7 @@ import {
   isOnlineGameId,
   type OnlineGameLink,
 } from "@/lib/online-game/onlineGameLink";
+import { readOnlineGameLog, type OnlineGameLog } from "@/lib/online-game/onlineGameLog";
 
 export type AiLevel = "easy" | "normal" | "hard";
 
@@ -50,6 +51,8 @@ export type OnlineGameResult = {
   firstSeat: number;
   players: OnlineGamePlayer[];
   turns: OnlineGameTurn[];
+  /** Missions, assists and cards. Older games have none. */
+  log?: OnlineGameLog;
 };
 
 export type OnlineGameErrorCode =
@@ -257,7 +260,8 @@ export function readOnlineGameResult(value: unknown, link: OnlineGameLink): Onli
   if (players.some((player) => final[player.seat] !== player.finalPrestige)) {
     throw new OnlineGameError("totals-differ");
   }
-  return result;
+  const log = readOnlineGameLog(raw.log, players.length);
+  return log ? { ...result, log } : result;
 }
 
 const FETCH_TIMEOUT_MS = 15_000;

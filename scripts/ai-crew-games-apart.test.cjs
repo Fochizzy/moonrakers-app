@@ -45,7 +45,7 @@ assert.deepEqual(mentions.sort(), [
 // Only one file talks to the table, and that file talks to nothing else.
 const api = read("lib/ai-crew-games/aiCrewGames.ts");
 assert.equal(mentions.filter((file) => /\.tsx?$/.test(file) && read(file).includes("ai_crew_games")).join(), "lib/ai-crew-games/aiCrewGames.ts");
-assert.deepEqual(api.match(/\.from\([^)]*\)/g), Array(4).fill(".from(TABLE)"));
+assert.deepEqual(api.match(/\.from\([^)]*\)/g), Array(5).fill(".from(TABLE)"));
 assert.doesNotMatch(api, /\.rpc\(/);
 
 // Sign-out only empties them.

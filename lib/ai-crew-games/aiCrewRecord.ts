@@ -1,9 +1,36 @@
+import type { OnlineDataGame } from "@/lib/online-data/onlineGameStats";
+import type { OnlineGameLog } from "@/lib/online-game/onlineGameLog";
 import type {
   AiLevel,
   OnlineGamePlayer,
   OnlineGameResult,
   OnlineGameTurn,
 } from "@/lib/online-game/onlineGameResult";
+
+/**
+ * An AI crew game for the missions and cards view. Over many games AI crew are
+ * counted by level; in one game each seat keeps its own line.
+ */
+export function toAiCrewDataGame(
+  game: AiCrewGameSummary,
+  log: OnlineGameLog,
+  bySeat = false,
+): OnlineDataGame {
+  return {
+    gameId: game.gameId,
+    finishedAt: game.finishedAt,
+    winner: game.winner,
+    mySeat: game.seat,
+    seats: game.players.map((player) => {
+      if (player.seat === game.seat) return { key: "me", name: "You" };
+      if (bySeat) return { key: `seat-${player.seat}`, name: player.name };
+      if (!player.aiLevel) return { key: `name:${player.name}`, name: player.name };
+      const level = AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase();
+      return { key: `ai-${player.aiLevel}`, name: `AI crew, ${level}` };
+    }),
+    log,
+  };
+}
 
 /** One row of the AI crew games list. The turns are read when a game is opened. */
 export type AiCrewGameSummary = {
