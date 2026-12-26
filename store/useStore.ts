@@ -1,6 +1,12 @@
 
 import { create } from 'zustand';
-import type { GameConcession, GameEndReason } from '@/engine/concessions.ts';
+import {
+  normalizeConcessions,
+  normalizeGameEndReason,
+  normalizeTargetPrestige,
+  type GameConcession,
+  type GameEndReason,
+} from '@/engine/concessions.ts';
 import type { CurrentTurnStats } from '@/engine/gameEngine';
 import { buildActiveGameProjection } from '@/lib/game-draft/buildActiveGameProjection.ts';
 import { createUuid } from '@/lib/ids/uuid.ts';
@@ -507,6 +513,13 @@ function normalizeImportedGame(rawInput: unknown): Game {
     return id && validIds.has(id) ? id : undefined;
   };
 
+  // Left off when unset, so merging an older copy of a game cannot wipe them.
+  const endReason = normalizeGameEndReason(raw.endReason);
+  const targetPrestige = normalizeTargetPrestige(raw.targetPrestige);
+  const concessions = normalizeConcessions(raw.concessions).filter(
+    (concession) => validIds.has(concession.playerId)
+  );
+
   return {
     id: normalizeId(raw.id) || `${Date.now()}-${Math.random()}`,
     hostProfileId: normalizeStringOrUndefined(raw.hostProfileId),
@@ -532,6 +545,9 @@ function normalizeImportedGame(rawInput: unknown): Game {
       typeof raw.correctedAt === 'number' && Number.isFinite(raw.correctedAt)
         ? raw.correctedAt
         : undefined,
+    ...(endReason ? { endReason } : {}),
+    ...(targetPrestige !== null ? { targetPrestige } : {}),
+    ...(concessions.length > 0 ? { concessions } : {}),
   };
 }
 
