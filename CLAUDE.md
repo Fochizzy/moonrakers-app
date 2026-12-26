@@ -44,7 +44,7 @@ Never ask for it in chat.
 
 ### Release steps
 
-1. Release from the branch the user names (normally `main`), with a clean
+1. Release from the branch the user names (normally `master`), with a clean
    working tree.
 2. Full build and submit to alpha, bumping the patch version:
 
