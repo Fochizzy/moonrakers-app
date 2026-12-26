@@ -78,6 +78,32 @@ assert.equal(
   "only known fields are kept",
 );
 
+// --- games that end below the target -----------------------------------------------------
+const byRounds = () => {
+  const r = buildResult({ names: ["Iris", "Theo"], winner: 1, turns: [{ seat: 0, prestige: 4 }, { seat: 1, prestige: 3 }] });
+  r.winner = 1;
+  r.rounds = r.target;
+  r.players[0].points = 48;
+  r.players[1].points = 51;
+  return r;
+};
+assert.equal(readOnlineGameResult(byRounds(), link).rounds, 10, "two players over rounds: points decide, not prestige");
+assert.equal(readOnlineGameResult(byRounds(), link).players[1].points, 51);
+assert.equal(read.rounds, null);
+for (const [what, change] of Object.entries({
+  "a winner with fewer points": (r) => { r.winner = 0; },
+  "rounds without points": (r) => { delete r.players[0].points; },
+  "points without rounds": (r) => { delete r.rounds; },
+  "a wrong number of rounds": (r) => { r.rounds = 12; },
+})) {
+  const r = byRounds();
+  change(r);
+  assert.throws(() => readOnlineGameResult(r, link), (error) => error.code === "wrong-shape", what);
+}
+const noContractsLeft = buildResult({ names: ["Iris", "Theo", "Zoe"], turns: [{ seat: 0, prestige: 6 }, { seat: 1, prestige: 5 }] });
+noContractsLeft.winner = 0;
+assert.equal(readOnlineGameResult(noContractsLeft, link).winner, 0, "every contract completed: most prestige wins");
+
 // --- anything off is refused, never guessed ---------------------------------------------
 const wrong = {
   "another kind": (r) => { r.kind = "x"; },

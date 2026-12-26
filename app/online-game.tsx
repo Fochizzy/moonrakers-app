@@ -437,8 +437,8 @@ export default function OnlineGameScreen() {
 
       {result && winner ? (
         <SectionCard
-          title={`${winner.name} won with ${winner.finalPrestige} prestige`}
-          subtitle={`${formatShortDate(result.finishedAt)}, ${result.turns.length} turns, played to ${result.target}`}
+          title={`${winner.name} won with ${winner.points === null ? `${winner.finalPrestige} prestige` : `${winner.points} points`}`}
+          subtitle={`${formatShortDate(result.finishedAt)}, ${result.turns.length} turns, ${result.rounds ? `played over ${result.rounds} rounds` : `played to ${result.target}`}`}
           plainTitle
         >
           <View style={styles.stack}>

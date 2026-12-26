@@ -19,6 +19,8 @@ export type OnlineGamePlayer = {
   finalPrestige: number;
   credits: number;
   netWorth: number;
+  /** Final points, only in a two-player game over a set number of rounds. */
+  points: number | null;
 };
 
 export type OnlineGameTurn = {
@@ -42,6 +44,8 @@ export type OnlineGameResult = {
   startedAt: string;
   finishedAt: string;
   target: 10 | 15;
+  /** Set when the game was played over this many rounds and won on points. */
+  rounds: 10 | 15 | null;
   winner: number;
   firstSeat: number;
   players: OnlineGamePlayer[];
@@ -134,6 +138,7 @@ function readPlayer(value: unknown, seat: number): OnlineGamePlayer {
     finalPrestige: readAmount(raw.finalPrestige),
     credits: readAmount(raw.credits),
     netWorth: readAmount(raw.netWorth, MAX_AMOUNT * 10),
+    points: raw.points == null ? null : readAmount(raw.points, MAX_AMOUNT * 10),
   };
 }
 
@@ -217,6 +222,10 @@ export function readOnlineGameResult(value: unknown, link: OnlineGameLink): Onli
   check(new Set(players.map((player) => player.color)).size === players.length);
   check(players.some((player) => !player.ai));
 
+  const rounds = raw.rounds == null ? null : raw.target;
+  check(rounds === null || (raw.rounds === rounds && players.length === 2));
+  check(players.every((player) => (player.points === null) === (rounds === null)));
+
   check(Array.isArray(raw.turns) && raw.turns.length > 0 && raw.turns.length <= MAX_TURNS);
   const result: OnlineGameResult = {
     kind: "moonrakers-table-result",
@@ -226,13 +235,23 @@ export function readOnlineGameResult(value: unknown, link: OnlineGameLink): Onli
     startedAt,
     finishedAt,
     target: raw.target,
+    rounds,
     winner: readAmount(raw.winner, players.length - 1),
     firstSeat: readAmount(raw.firstSeat, players.length - 1),
     players,
     turns: raw.turns.map((turn, index) => readTurn(turn, index, players.length)),
   };
   check(result.turns[0]?.seat === result.firstSeat);
-  check((players[result.winner]?.finalPrestige ?? 0) >= result.target);
+  // Rounds are won on points. A race is won at the target, or by the most prestige when
+  // every contract is completed first.
+  const winner = players[result.winner];
+  check(winner !== undefined);
+  check(
+    rounds !== null
+      ? players.every((player) => (player.points ?? 0) <= (winner.points ?? 0))
+      : winner.finalPrestige >= result.target ||
+          players.every((player) => player.finalPrestige <= winner.finalPrestige),
+  );
 
   const final = runOnlineGamePrestige(result).at(-1) ?? [];
   if (players.some((player) => final[player.seat] !== player.finalPrestige)) {
