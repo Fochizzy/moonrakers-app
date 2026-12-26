@@ -43,6 +43,7 @@ type LogRow = {
       profile_id: string | null;
       start_order: number;
       is_winner: boolean;
+      total_prestige: number | null;
       player_name_snapshot: string;
       display_name_snapshot: string | null;
     }[];
@@ -70,6 +71,7 @@ function readRow(row: LogRow, profileId: string): OnlineDataGame | null {
       const name = participant.display_name_snapshot || participant.player_name_snapshot;
       return { key: participant.profile_id ?? `name:${name}`, name };
     }),
+    prestige: bySeat.map((participant) => participant.total_prestige ?? 0),
     log,
   };
 }
@@ -81,7 +83,7 @@ export async function loadOnlineDataGames(profileId: string): Promise<OnlineData
     const { data, error } = await supabase
       .from(TABLE)
       .select(
-        "game_id, first_seat, log, games(created_at, finished_at, game_participants(profile_id, start_order, is_winner, player_name_snapshot, display_name_snapshot))",
+        "game_id, first_seat, log, games(created_at, finished_at, game_participants(profile_id, start_order, is_winner, total_prestige, player_name_snapshot, display_name_snapshot))",
       )
       .order("created_at", { ascending: false })
       .order("game_id")

@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import OnlineDataSections from "@/components/online-data/OnlineDataSections";
+import WatchReplayButton from "@/components/online-data/WatchReplayButton";
 import OnlineGameSeats from "@/components/online-game/OnlineGameSeats";
 import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
@@ -118,6 +119,8 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
           }))}
         />
       </SectionCard>
+
+      <WatchReplayButton log={log} />
 
       {dataGames.length ? <OnlineDataSections games={dataGames} /> : null}
 

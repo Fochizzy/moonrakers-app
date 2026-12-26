@@ -3,6 +3,8 @@
 // is extra: a missing or odd log never stops a game from being saved. Card and
 // place names come with the log; none are written down in this app.
 
+import { isOnlineGameId, isOnlineTableCode } from "@/lib/online-game/onlineGameLink";
+
 export type OnlineCard = {
   kind: "mission" | "part" | "crew";
   name: string;
@@ -23,6 +25,8 @@ export type OnlineMission = {
   crew: { seat: number; prestige: number; credits: number; hazards: number; crewCards: string[] }[];
   /** Who said no when asked. */
   refused: number[];
+  /** The others flew against the leader, so nobody helped. */
+  contest?: true;
 };
 
 export type OnlineArmoryCard = {
@@ -46,6 +50,8 @@ export type OnlineGameLog = {
   /** Upgraded action cards bought, such as "reactorPlus". */
   upgrades: { turn: number; seat: number; card: string; price: number }[];
   cards: Record<string, OnlineCard>;
+  /** Where the game can be watched again. Absent for games without a replay. */
+  replay?: { code: string; gameId: string };
 };
 
 /** Leaves room for the rest of a result in one saved row. */
@@ -90,6 +96,12 @@ function readList<T>(value: unknown, read: (entry: unknown) => T): T[] {
 
 const orNull = <T>(value: unknown, read: (entry: unknown) => T): T | null =>
   value == null ? null : read(value);
+
+/** A replay that is missing or odd only costs the button that opens it. */
+function readReplay(value: unknown): Pick<OnlineGameLog, "replay"> {
+  const { code, gameId } = (value ?? {}) as Fields;
+  return isOnlineTableCode(code) && isOnlineGameId(gameId) ? { replay: { code, gameId } } : {};
+}
 
 function readLog(value: unknown, seats: number): OnlineGameLog {
   const raw = readFields(value);
@@ -145,6 +157,7 @@ function readLog(value: unknown, seats: number): OnlineGameLog {
         offered: readList(entry.offered, readMission),
         crew,
         refused: readList(entry.refused, readSeat),
+        ...(entry.contest === true ? { contest: true as const } : {}),
       };
     }),
     armory: readList(raw.armory, (value) => {
@@ -176,6 +189,7 @@ function readLog(value: unknown, seats: number): OnlineGameLog {
       };
     }),
     cards: Object.fromEntries(cards),
+    ...readReplay(raw.replay),
   };
 }
 

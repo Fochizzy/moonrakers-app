@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 
-import ActionButton from "@/components/ui/ActionButton";
-import SectionCard from "@/components/ui/SectionCard";
+import OnlineFriends from "@/components/online-data/OnlineFriends";
+import Lines, { count, times, type Line } from "@/components/online-data/OnlineLines";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import {
@@ -17,19 +17,11 @@ import { colors as themeColors } from "@/theme/colors";
 const TABS = [
   { key: "missions", label: "Missions" },
   { key: "assists", label: "Assists" },
-  { key: "parts", label: "Ship parts" },
+  { key: "parts", label: "Parts" },
   { key: "crew", label: "Crew" },
 ] as const;
-type TabKey = (typeof TABS)[number]["key"];
-
-const FIRST_ROWS = 12;
-
-const count = (amount: number, one: string, many = `${one}s`) =>
-  `${amount} ${amount === 1 ? one : many}`;
-const times = (amount: number) =>
-  amount === 1 ? "once" : amount === 2 ? "twice" : `${amount} times`;
-
-type Line = { key: string; title: string; value: string; detail: string };
+const FRIEND_TABS = [{ key: "friends", label: "Friends" }, ...TABS] as const;
+type TabKey = (typeof FRIEND_TABS)[number]["key"];
 
 const describePlace = (line: PlaceLine, place?: string | null) =>
   [
@@ -67,43 +59,23 @@ const toCardLines = (lines: readonly ArmoryLine[]): Line[] =>
     detail: describeCard(line),
   }));
 
-function Lines({ title, lines, empty }: { title: string; lines: Line[]; empty: string }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? lines : lines.slice(0, FIRST_ROWS);
-  return (
-    <SectionCard title={title} plainTitle>
-      {lines.length ? null : <Text style={styles.detail}>{empty}</Text>}
-      {shown.map((line) => (
-        <View key={line.key} style={styles.row} accessible>
-          <View style={styles.top}>
-            <Text style={styles.name}>{line.title}</Text>
-            <Text style={styles.value}>{line.value}</Text>
-          </View>
-          {line.detail ? (
-            <Text style={styles.detail}>{line.detail.charAt(0).toUpperCase() + line.detail.slice(1)}</Text>
-          ) : null}
-        </View>
-      ))}
-      {lines.length > FIRST_ROWS ? (
-        <ActionButton
-          title={all ? "Show fewer" : `Show all ${lines.length}`}
-          variant="ghost"
-          onPress={() => setAll(!all)}
-        />
-      ) : null}
-    </SectionCard>
-  );
-}
+type OnlineDataSectionsProps = {
+  games: readonly OnlineDataGame[];
+  /** Adds the tab about the people you play with. Not for AI crew games. */
+  friends?: boolean;
+};
 
 /** Missions, assists, ship parts and crew, from one online game or from many. */
-export default function OnlineDataSections({ games }: { games: readonly OnlineDataGame[] }) {
-  const [tab, setTab] = useState<TabKey>("missions");
+export default function OnlineDataSections({ games, friends = false }: OnlineDataSectionsProps) {
+  const [tab, setTab] = useState<TabKey>(friends ? "friends" : "missions");
   const stats = useMemo(() => buildOnlineGameStats(games), [games]);
   const partial = games.filter((game) => !game.log.complete).length;
 
   return (
     <>
-      <SegmentedControl items={TABS} value={tab} onChange={setTab} />
+      <SegmentedControl items={friends ? FRIEND_TABS : TABS} value={tab} onChange={setTab} />
+
+      {tab === "friends" ? <OnlineFriends games={games} /> : null}
 
       {tab === "missions" ? (
         <>
@@ -180,30 +152,6 @@ export default function OnlineDataSections({ games }: { games: readonly OnlineDa
 }
 
 const styles = StyleSheet.create({
-  row: {
-    gap: 2,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: themeColors.border.subtle,
-  },
-  top: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: 12,
-  },
-  name: {
-    flex: 1,
-    minWidth: 0,
-    color: themeColors.text.primary,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  value: {
-    color: themeColors.text.body,
-    fontSize: 14,
-    fontVariant: ["tabular-nums"],
-  },
   detail: {
     color: themeColors.text.secondary,
     fontSize: 13,

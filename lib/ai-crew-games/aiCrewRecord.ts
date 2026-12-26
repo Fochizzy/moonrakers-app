@@ -28,6 +28,7 @@ export function toAiCrewDataGame(
       const level = AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase();
       return { key: `ai-${player.aiLevel}`, name: `AI crew, ${level}` };
     }),
+    prestige: [...game.players].sort((a, b) => a.seat - b.seat).map((player) => player.finalPrestige),
     log,
   };
 }

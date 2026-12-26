@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import OnlineDataSections from "@/components/online-data/OnlineDataSections";
+import WatchReplayButton from "@/components/online-data/WatchReplayButton";
 import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
@@ -79,6 +80,8 @@ export default function OnlineDataScreen() {
         }
       />
 
+      {game ? <WatchReplayButton log={game.log} /> : null}
+
       {!games.length ? (
         <SectionCard>
           <Text style={styles.body}>
@@ -90,7 +93,7 @@ export default function OnlineDataScreen() {
           </Text>
         </SectionCard>
       ) : (
-        <OnlineDataSections key={game?.gameId ?? "all"} games={shown} />
+        <OnlineDataSections key={game?.gameId ?? "all"} games={shown} friends />
       )}
 
       {games.length && !game ? (
