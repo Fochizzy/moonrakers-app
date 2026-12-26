@@ -31,6 +31,8 @@ export const APP_ROUTES = {
   summary: "/summary",
   gameTrends: "/game-trends",
   gameCoach: "/game-coach",
+  onlineGame: "/online-game",
+  aiCrewGames: "/ai-crew-games",
   replay: "/charts/replay",
 } as const;
 
@@ -130,6 +132,21 @@ export function buildSummaryRoute(gameId: string) {
   return {
     pathname: APP_ROUTES.summary,
     params: { gameId },
+  } as const;
+}
+
+/** The screen that logs a finished online game, filled in when given its link. */
+export function buildOnlineGameRoute(link?: string | null) {
+  return {
+    pathname: APP_ROUTES.onlineGame,
+    params: link ? { link } : undefined,
+  } as const;
+}
+
+export function buildAiCrewGamesRoute(gameId?: string | null) {
+  return {
+    pathname: APP_ROUTES.aiCrewGames,
+    params: gameId ? { gameId } : undefined,
   } as const;
 }
 

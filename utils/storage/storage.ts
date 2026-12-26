@@ -43,6 +43,8 @@ const STORAGE_KEY_BY_SCHEMA_KEY: {
   groups: STORAGE_KEYS.GROUPS,
   settings: STORAGE_KEYS.SETTINGS,
   gameDraft: STORAGE_KEYS.GAME_DRAFT,
+  onlineGame: STORAGE_KEYS.ONLINE_GAME,
+  aiCrewGames: STORAGE_KEYS.AI_CREW_GAMES,
 };
 
 function getStorageKey<K extends keyof StorageSchema>(key: K): StorageKey {

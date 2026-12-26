@@ -1,0 +1,299 @@
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+
+import OnlineGameSeats from "@/components/online-game/OnlineGameSeats";
+import ActionButton from "@/components/ui/ActionButton";
+import HeroCard from "@/components/ui/HeroCard";
+import PageShell from "@/components/ui/PageShell";
+import SectionCard from "@/components/ui/SectionCard";
+import Text from "@/components/ui/Text";
+import { AiCrewGamesUnavailableError, loadAiCrewGame } from "@/lib/ai-crew-games/aiCrewGames";
+import { removeAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
+import {
+  AI_CREW_LEVEL_LABELS,
+  buildAiCrewRecord,
+  describeAiCrewTurn,
+  getAiCrewLevel,
+  getYourFinish,
+  rankSeats,
+  type AiCrewGameSummary,
+} from "@/lib/ai-crew-games/aiCrewRecord";
+import { goBackOrReplace } from "@/lib/navigation/backNavigation";
+import type { OnlineGameResult } from "@/lib/online-game/onlineGameResult";
+import { formatSupabaseConfigError } from "@/lib/supabase";
+import { useAuthSession } from "@/store/useStore";
+import { colors as themeColors, palette as themePalette } from "@/theme/colors";
+import { buildAiCrewGamesRoute, buildHomeRoute } from "@/utils/appRoutes";
+import { formatShortDate } from "@/utils/formatters";
+
+const ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th"];
+
+const describeError = (error: unknown) =>
+  error instanceof AiCrewGamesUnavailableError ? error.message : formatSupabaseConfigError(error);
+
+const countGames = (count: number) => `${count} ${count === 1 ? "game" : "games"}`;
+const countTurns = (count: number) => `${count} ${count === 1 ? "turn" : "turns"}`;
+const countWins = (count: number) => `${count} ${count === 1 ? "win" : "wins"}`;
+
+function describeFinish(game: AiCrewGameSummary) {
+  return `You finished ${ORDINALS[getYourFinish(game)] ?? ""} of ${game.players.length}`;
+}
+
+/** Who else was at the table, with each AI crew's level. */
+function describeTable(game: AiCrewGameSummary) {
+  return game.players
+    .filter((player) => player.seat !== game.seat)
+    .map((player) =>
+      player.aiLevel ? `${player.name} (AI, ${AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase()})` : player.name,
+    )
+    .join(", ");
+}
+
+function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: string }) {
+  const router = useRouter();
+  const [result, setResult] = useState<OnlineGameResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setResult(null);
+    setError(null);
+    loadAiCrewGame(profileId, game.gameId)
+      .then((loaded) => {
+        if (!active) return;
+        if (loaded) setResult(loaded.result);
+        else setError("This game is no longer saved.");
+      })
+      .catch((loadError) => {
+        if (active) setError(describeError(loadError));
+      });
+    return () => {
+      active = false;
+    };
+  }, [game.gameId, profileId]);
+
+  const deleteGame = async () => {
+    setDeleting(true);
+    try {
+      await removeAiCrewGame(profileId, game.gameId);
+      router.setParams({ gameId: "" });
+    } catch (deleteError) {
+      setDeleting(false);
+      Alert.alert("Couldn't delete game", describeError(deleteError));
+    }
+  };
+
+  return (
+    <>
+      <SectionCard
+        title={`${game.players[game.winner]?.name ?? "Unknown player"} won`}
+        subtitle={`${formatShortDate(game.finishedAt)}, ${describeFinish(game).toLowerCase()}`}
+        plainTitle
+      >
+        <OnlineGameSeats
+          rows={rankSeats(game).map((player) => ({
+            seat: player.seat,
+            name: player.name,
+            color: player.color,
+            prestige: player.finalPrestige,
+            won: player.seat === game.winner,
+            detail: player.aiLevel
+              ? `AI crew, ${AI_CREW_LEVEL_LABELS[player.aiLevel].toLowerCase()}`
+              : [
+                  player.seat === game.seat ? "You" : "Player",
+                  ...(player.aiTurns ? [`AI played ${countTurns(player.aiTurns)}`] : []),
+                ].join(", "),
+          }))}
+        />
+      </SectionCard>
+
+      <SectionCard title="Turns" plainTitle>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {!error && !result ? <Text style={styles.body}>Getting the turns...</Text> : null}
+        {result?.turns.map((turn) => {
+          const line = describeAiCrewTurn(turn, result.players);
+          return (
+            <View key={turn.n} style={styles.turn}>
+              <Text style={styles.turnNumber}>{turn.n}</Text>
+              <View style={styles.copy}>
+                <Text style={styles.name}>{line.title}</Text>
+                <Text style={styles.body}>{line.action}</Text>
+                <Text style={styles.detail}>{line.changes}</Text>
+              </View>
+            </View>
+          );
+        })}
+      </SectionCard>
+
+      <ActionButton
+        title={deleting ? "Deleting..." : "Delete game"}
+        variant="danger"
+        disabled={deleting}
+        onPress={() =>
+          Alert.alert("Delete this game?", "It will be gone from your AI crew games for good.", [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Delete",
+              style: "destructive",
+              onPress: () => {
+                void deleteGame();
+              },
+            },
+          ])
+        }
+      />
+    </>
+  );
+}
+
+/** Games with AI crew, on their own. No rating or stat ever reads them. */
+export default function AiCrewGamesScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ gameId?: string | string[] }>();
+  const gameId = (Array.isArray(params.gameId) ? params.gameId[0] : params.gameId) ?? "";
+  const profileId = useAuthSession()?.user?.id ?? "";
+  const { games, status, error } = useAiCrewGames();
+  const game = games.find((entry) => entry.gameId === gameId);
+  const record = buildAiCrewRecord(games);
+
+  return (
+    <PageShell preset="quiet" density="compact">
+      <HeroCard
+        eyebrow="Online"
+        title="AI crew games"
+        subtitle={games.length ? "These don't count in rankings." : undefined}
+        size="compact"
+        headerAction={
+          <ActionButton
+            title={game ? "All games" : "Back"}
+            variant="ghost"
+            onPress={() =>
+              game ? router.setParams({ gameId: "" }) : goBackOrReplace(router, buildHomeRoute())
+            }
+          />
+        }
+      />
+
+      {!games.length ? (
+        <SectionCard>
+          <Text style={styles.body}>
+            {status === "failed"
+              ? describeError(error)
+              : status === "ready"
+                ? "You have no AI crew games."
+                : "Getting your games..."}
+          </Text>
+        </SectionCard>
+      ) : null}
+
+      {game ? <GameDetail key={game.gameId} game={game} profileId={profileId} /> : null}
+
+      {games.length && !game ? (
+        <>
+          <SectionCard title={`${countWins(record.wins)} in ${countGames(record.games)}`} plainTitle>
+            {record.levels.map((line) => (
+              <View key={line.level} style={styles.recordRow}>
+                <Text style={styles.name}>{line.label}</Text>
+                <Text style={styles.body}>
+                  {countWins(line.wins)} in {countGames(line.games)}
+                </Text>
+              </View>
+            ))}
+          </SectionCard>
+
+          <SectionCard title="Games" plainTitle>
+            {games.map((entry) => (
+              <Pressable
+                key={entry.id}
+                accessibilityRole="button"
+                onPress={() => router.setParams(buildAiCrewGamesRoute(entry.gameId).params ?? {})}
+                style={({ pressed }) => [styles.gameRow, pressed && styles.pressed]}
+              >
+                <View style={styles.copy}>
+                  <Text style={styles.name}>
+                    {entry.winner === entry.seat
+                      ? "You won"
+                      : `${entry.players[entry.winner]?.name ?? "Unknown player"} won`}
+                  </Text>
+                  <Text style={styles.body}>
+                    {entry.winner === entry.seat ? "" : `${describeFinish(entry)}. `}
+                    Against {describeTable(entry)}
+                  </Text>
+                </View>
+                <View style={styles.meta}>
+                  <Text style={styles.detail}>{formatShortDate(entry.finishedAt)}</Text>
+                  <Text style={styles.detail}>{AI_CREW_LEVEL_LABELS[getAiCrewLevel(entry.players)]}</Text>
+                </View>
+              </Pressable>
+            ))}
+          </SectionCard>
+        </>
+      ) : null}
+    </PageShell>
+  );
+}
+
+const styles = StyleSheet.create({
+  copy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  name: {
+    color: themeColors.text.primary,
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  body: {
+    color: themeColors.text.body,
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  detail: {
+    color: themeColors.text.secondary,
+    fontSize: 13,
+  },
+  error: {
+    color: themePalette.red[300],
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  recordRow: {
+    minHeight: 36,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  gameRow: {
+    minHeight: 60,
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: themeColors.border.subtle,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  meta: {
+    alignItems: "flex-end",
+    gap: 2,
+  },
+  turn: {
+    flexDirection: "row",
+    gap: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: themeColors.border.subtle,
+  },
+  turnNumber: {
+    minWidth: 24,
+    color: themeColors.text.secondary,
+    fontSize: 14,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
+  },
+});

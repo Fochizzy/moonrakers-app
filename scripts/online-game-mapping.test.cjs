@@ -1,0 +1,144 @@
+// A mapped online game must be exactly what logging the same turns by hand saves.
+const assert = require("node:assert/strict");
+const { GAME_ID, buildResult, profileId } = require("./support/online-game.cjs");
+const { buildTotals } = require("@/engine/gameEngine");
+const { buildCompletedGamePayload } = require("@/lib/game-save/buildCompletedGamePayload");
+const { mapOnlineGame } = require("@/lib/online-game/mapOnlineGame");
+const { readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
+
+const link = { code: "ABCD2345", gameId: GAME_ID };
+const map = (input) => {
+  const result = readOnlineGameResult(buildResult(input), link);
+  const profiles = result.players.map((player) => ({ id: profileId(player.seat), name: `App ${player.name}` }));
+  return { result, ...mapOnlineGame(result, profiles) };
+};
+const [iris, theo, zoe] = [0, 1, 2].map(profileId);
+const pick = (round, ...keys) => Object.fromEntries(keys.map((key) => [key, round[key]]));
+
+// --- every kind of turn -----------------------------------------------------------------
+{
+  const { game, winnerId, result } = map({
+    names: ["Iris", "Theo", "Zoe"],
+    firstSeat: 1,
+    target: 15,
+    turns: [
+      // Two helpers: one nets a gain, one nets a loss.
+      { seat: 1, prestige: 5, helpers: [[2, 3], [0, 2]], losses: { 2: 1 } },
+      { seat: 2, prestige: 4, helpers: [[0, 1]], losses: { 0: 3 } },
+      // A failure that hurts the leader and a helper, with objectives for two.
+      { seat: 0, action: "fail", helpers: [[1, 0]], losses: { 1: 2 }, objectives: { 0: 2, 2: 1 } },
+      { seat: 1, action: "fail", losses: { 1: 1 } },
+      { seat: 2, action: "base", objectives: { 2: 1, 0: 1 } },
+      // A helper whose gain and loss cancel out still took part.
+      { seat: 0, prestige: 12, helpers: [[1, 1]], losses: { 1: 1 } },
+    ],
+  });
+  const mains = game.rounds.filter((round) => round.metaType === "main");
+  assert.equal(mains.length, 6);
+  assert.equal(game.roundCount, 6);
+
+  assert.deepEqual(pick(mains[0], "playerId", "prestige", "contracts", "failures", "assistRecipients", "assistPrestigeRecipients"), {
+    playerId: theo, prestige: 5, contracts: 1, failures: 0,
+    assistRecipients: { [zoe]: 1, [iris]: 1 },
+    assistPrestigeRecipients: { [zoe]: 2, [iris]: 2 },
+  });
+  assert.deepEqual(mains[1].assistRecipients, { [iris]: 1 });
+  assert.deepEqual(mains[1].assistPrestigeRecipients, {}, "a net loss is no assist prestige");
+  const lossAfter = (main) => game.rounds.filter((round) => round.metaType === "prestigeLoss" && round.linkedTurnId === main.id);
+  assert.deepEqual(lossAfter(mains[1]).map((round) => [round.playerId, round.prestige]), [[iris, -2]]);
+
+  assert.deepEqual(pick(mains[2], "prestige", "contracts", "failures", "objectiveCount"), {
+    prestige: 0, contracts: 0, failures: 1, objectiveCount: 2,
+  });
+  assert.deepEqual(lossAfter(mains[2]).map((round) => [round.playerId, round.prestige]), [[theo, -2]]);
+  assert.deepEqual(
+    game.rounds.filter((round) => round.metaType === "bonusObjective").map((round) => [round.playerId, round.objectiveCount]),
+    [[zoe, 1], [iris, 1]],
+  );
+  assert.equal(mains[3].prestige, -1, "a leader's loss is negative direct prestige");
+  assert.deepEqual(pick(mains[4], "prestige", "contracts", "failures", "assistRecipients", "objectiveCount"), {
+    prestige: 0, contracts: 0, failures: 0, assistRecipients: {}, objectiveCount: 1,
+  });
+  assert.deepEqual(mains[5].assistRecipients, { [theo]: 1 });
+  assert.deepEqual(mains[5].assistPrestigeRecipients, {});
+  assert.equal(lossAfter(mains[5]).length, 0);
+  assert.deepEqual(mains.map((round) => round.createdAt), result.turns.map((turn) => Date.parse(turn.at)));
+  assert.equal(new Set(game.rounds.map((round) => round.id)).size, game.rounds.length);
+
+  const totals = buildTotals(game.rounds, game.players);
+  for (const player of result.players) {
+    assert.equal(totals[profileId(player.seat)].totalPrestige, player.finalPrestige, player.name);
+  }
+  assert.equal(winnerId, iris);
+
+  // What reaches the server.
+  const payload = buildCompletedGamePayload({ hostProfileId: iris, activeGame: game, winnerId });
+  assert.equal(payload.client_game_id, GAME_ID);
+  assert.equal(payload.winner_profile_id, iris);
+  assert.equal(payload.target_prestige, 15);
+  assert.equal(payload.end_reason, "played_out");
+  assert.deepEqual(
+    payload.participants.map((row) => [row.profile_id, row.start_order, row.color_snapshot]),
+    [[theo, 0, "purple"], [zoe, 1, "blue"], [iris, 2, "green"]],
+    "players are listed in turn order with their table colors",
+  );
+  assert.equal(Date.parse(payload.created_at ?? result.finishedAt), Date.parse(result.finishedAt));
+}
+
+// --- losing everything stops at 0 ---------------------------------------------------------
+{
+  const { game } = map({
+    turns: [
+      { seat: 0, prestige: 1 },
+      { seat: 1, prestige: 9, helpers: [[0, 0]], losses: { 0: 1 } },
+      { seat: 0, action: "fail", objectives: { 0: 1 } },
+      { seat: 1, prestige: 1 },
+    ],
+  });
+  assert.equal(game.totals[iris].totalPrestige, 1);
+}
+
+// --- a tie on prestige goes to the table's winner -------------------------------------------
+{
+  const { winnerId, game } = map({
+    winner: 1,
+    turns: [{ seat: 0, prestige: 10, helpers: [[1, 10]] }],
+  });
+  assert.equal(game.totals[iris].totalPrestige, game.totals[theo].totalPrestige);
+  assert.equal(winnerId, theo);
+}
+
+// --- 2 to 5 players, every first seat ---------------------------------------------------------
+for (let count = 2; count <= 5; count += 1) {
+  for (let firstSeat = 0; firstSeat < count; firstSeat += 1) {
+    const { game } = map({
+      names: ["Iris", "Theo", "Zoe", "Max", "Ada"].slice(0, count),
+      firstSeat,
+      turns: Array.from({ length: count }, (_, index) => ({
+        seat: (firstSeat + index) % count,
+        prestige: index === 0 ? 10 : 1,
+        helpers: [[(firstSeat + index + 1) % count, 1]],
+      })),
+    });
+    assert.deepEqual(
+      game.players.map((player) => player.id),
+      Array.from({ length: count }, (_, index) => profileId((firstSeat + index) % count)),
+    );
+    assert.deepEqual(game.players.map((player) => player.startOrder), [...Array(count).keys()]);
+  }
+}
+
+// --- refusals -----------------------------------------------------------------------------------
+const simple = readOnlineGameResult(buildResult({ turns: [{ seat: 0, prestige: 10 }] }), link);
+const two = [{ id: iris, name: "Iris" }, { id: theo, name: "Theo" }];
+assert.throws(() => mapOnlineGame(simple, [two[0], two[0]]), /own player/);
+assert.throws(() => mapOnlineGame(simple, two.slice(0, 1)), /own player/);
+const tampered = structuredClone(simple);
+tampered.players[1].finalPrestige = 3;
+assert.throws(() => mapOnlineGame(tampered, two), (error) => error.code === "totals-differ");
+for (const extra of [{ ai: { 1: "easy" } }, { aiTurns: { 1: 2 } }]) {
+  const aiGame = readOnlineGameResult(buildResult({ ...extra, turns: [{ seat: 0, prestige: 10 }] }), link);
+  assert.throws(() => mapOnlineGame(aiGame, two), /AI crew/, "AI crew games can never become a ranked game");
+}
+
+console.log("online-game-mapping.test.cjs passed");

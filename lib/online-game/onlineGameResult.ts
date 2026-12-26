@@ -1,0 +1,282 @@
+import { PLAYER_COLOR_NAMES, type PlayerColorName } from "@/utils/playerColor";
+import {
+  buildOnlineGameResultUrl,
+  isOnlineGameId,
+  type OnlineGameLink,
+} from "@/lib/online-game/onlineGameLink";
+
+export type AiLevel = "easy" | "normal" | "hard";
+
+export type OnlineGamePlayer = {
+  seat: number;
+  name: string;
+  color: PlayerColorName;
+  /** The seat started as AI crew. */
+  ai: boolean;
+  /** Turns the AI played for an absent person. */
+  aiTurns: number;
+  aiLevel: AiLevel | null;
+  finalPrestige: number;
+  credits: number;
+  netWorth: number;
+};
+
+export type OnlineGameTurn = {
+  n: number;
+  seat: number;
+  at: string;
+  action: "success" | "fail" | "base";
+  helpers: { seat: number; prestige: number }[];
+  prestige: number;
+  /** Prestige by seat number, for objectives scored this turn. */
+  objectives: Record<string, number>;
+  /** Prestige by seat number, really lost to hazards. */
+  losses: Record<string, number>;
+};
+
+export type OnlineGameResult = {
+  kind: "moonrakers-table-result";
+  v: 1;
+  gameId: string;
+  code: string;
+  startedAt: string;
+  finishedAt: string;
+  target: 10 | 15;
+  winner: number;
+  firstSeat: number;
+  players: OnlineGamePlayer[];
+  turns: OnlineGameTurn[];
+};
+
+export type OnlineGameErrorCode =
+  | "not-a-link"
+  | "not-finished"
+  | "not-found"
+  | "no-connection"
+  | "busy"
+  | "wrong-shape"
+  | "totals-differ";
+
+export const ONLINE_GAME_ERROR_MESSAGES: Record<OnlineGameErrorCode, string> = {
+  "not-a-link": "That is not a Moonrakers game link. Copy the link shown at the end of an online game.",
+  "not-finished": "That game is still being played. Come back when it is over.",
+  "not-found": "That game could not be found. The link may be wrong, or the game may have expired.",
+  "no-connection": "No connection. Check your internet and try again.",
+  busy: "The online table is not answering right now. Try again in a minute.",
+  "wrong-shape": "That game could not be read. Update the app and try again.",
+  "totals-differ": "The turns in that game do not add up to its final score, so it was not logged.",
+};
+
+export class OnlineGameError extends Error {
+  code: OnlineGameErrorCode;
+
+  constructor(code: OnlineGameErrorCode) {
+    super(ONLINE_GAME_ERROR_MESSAGES[code]);
+    this.name = "OnlineGameError";
+    this.code = code;
+  }
+}
+
+/** Any AI play sends a game to the AI crew page and keeps it out of rankings. */
+export function isAiCrewGame(result: Pick<OnlineGameResult, "players">) {
+  return result.players.some((player) => player.ai || player.aiTurns > 0);
+}
+
+const AI_LEVELS: readonly unknown[] = ["easy", "normal", "hard"];
+const ACTIONS: readonly unknown[] = ["success", "fail", "base"];
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+const MAX_AMOUNT = 999;
+const MAX_TURNS = 1000;
+const MAX_NAME_LENGTH = 40;
+
+type Fields = Record<string, unknown>;
+
+function check(condition: boolean): asserts condition {
+  if (!condition) throw new OnlineGameError("wrong-shape");
+}
+
+function readFields(value: unknown): Fields {
+  check(typeof value === "object" && value !== null && !Array.isArray(value));
+  return value as Fields;
+}
+
+function readAmount(value: unknown, max = MAX_AMOUNT): number {
+  check(typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max);
+  return value;
+}
+
+function readDate(value: unknown): string {
+  check(typeof value === "string" && ISO_DATE_PATTERN.test(value) && !Number.isNaN(Date.parse(value)));
+  return value;
+}
+
+function readName(value: unknown): string {
+  check(typeof value === "string");
+  const name = value.trim();
+  // eslint-disable-next-line no-control-regex
+  check(name.length > 0 && name.length <= MAX_NAME_LENGTH && !/[\u0000-\u001f\u007f]/.test(name));
+  return name;
+}
+
+function readPlayer(value: unknown, seat: number): OnlineGamePlayer {
+  const raw = readFields(value);
+  check(raw.seat === seat);
+  check((PLAYER_COLOR_NAMES as readonly unknown[]).includes(raw.color));
+  check(typeof raw.ai === "boolean");
+  check(raw.ai ? AI_LEVELS.includes(raw.aiLevel) : raw.aiLevel == null);
+  return {
+    seat,
+    name: readName(raw.name),
+    color: raw.color as PlayerColorName,
+    ai: raw.ai,
+    aiTurns: readAmount(raw.aiTurns, MAX_TURNS),
+    aiLevel: raw.ai ? (raw.aiLevel as AiLevel) : null,
+    finalPrestige: readAmount(raw.finalPrestige),
+    credits: readAmount(raw.credits),
+    netWorth: readAmount(raw.netWorth, MAX_AMOUNT * 10),
+  };
+}
+
+function readSeatAmounts(value: unknown, seats: number): Record<string, number> {
+  const amounts: Record<string, number> = {};
+  for (const [key, amount] of Object.entries(readFields(value))) {
+    check(/^\d$/.test(key) && Number(key) < seats);
+    const read = readAmount(amount);
+    if (read > 0) amounts[key] = read;
+  }
+  return amounts;
+}
+
+function readTurn(value: unknown, index: number, seats: number): OnlineGameTurn {
+  const raw = readFields(value);
+  check(raw.n === index + 1);
+  const seat = readAmount(raw.seat, seats - 1);
+  check(ACTIONS.includes(raw.action));
+  const action = raw.action as OnlineGameTurn["action"];
+  check(Array.isArray(raw.helpers));
+  const helpers = raw.helpers.map((entry) => {
+    const helper = readFields(entry);
+    return { seat: readAmount(helper.seat, seats - 1), prestige: readAmount(helper.prestige) };
+  });
+  const crew = [seat, ...helpers.map((helper) => helper.seat)];
+  check(new Set(crew).size === crew.length);
+  const prestige = readAmount(raw.prestige);
+  if (action !== "success") {
+    check(prestige === 0 && helpers.every((helper) => helper.prestige === 0));
+  }
+  const losses = readSeatAmounts(raw.losses, seats);
+  if (action === "base") check(helpers.length === 0 && Object.keys(losses).length === 0);
+  // Only the people on a contract can be hurt by it.
+  check(Object.keys(losses).every((key) => crew.includes(Number(key))));
+  return {
+    n: index + 1,
+    seat,
+    at: readDate(raw.at),
+    action,
+    helpers,
+    prestige,
+    objectives: readSeatAmounts(raw.objectives, seats),
+    losses,
+  };
+}
+
+/** Everybody's prestige after each turn: gains, then losses, then objectives. */
+export function runOnlineGamePrestige(
+  result: Pick<OnlineGameResult, "players" | "turns">,
+): number[][] {
+  const totals = result.players.map(() => 0);
+  const add = (seat: number, amount: number) => {
+    totals[seat] = (totals[seat] ?? 0) + amount;
+  };
+  return result.turns.map((turn) => {
+    add(turn.seat, turn.prestige);
+    for (const helper of turn.helpers) add(helper.seat, helper.prestige);
+    for (const [seat, amount] of Object.entries(turn.losses)) add(Number(seat), -amount);
+    // A loss is what was really lost, so nobody can go below 0.
+    if (totals.some((total) => total < 0)) throw new OnlineGameError("totals-differ");
+    for (const [seat, amount] of Object.entries(turn.objectives)) add(Number(seat), amount);
+    return [...totals];
+  });
+}
+
+/** Rebuilds the result from checked fields only, or throws an OnlineGameError. */
+export function readOnlineGameResult(value: unknown, link: OnlineGameLink): OnlineGameResult {
+  const raw = readFields(value);
+  check(raw.kind === "moonrakers-table-result" && raw.v === 1);
+  check(isOnlineGameId(raw.gameId));
+  const gameId = raw.gameId.toLowerCase();
+  check(!link.gameId || link.gameId === gameId);
+  check(raw.code === link.code);
+  const startedAt = readDate(raw.startedAt);
+  const finishedAt = readDate(raw.finishedAt);
+  check(Date.parse(startedAt) <= Date.parse(finishedAt));
+  check(raw.target === 10 || raw.target === 15);
+
+  check(Array.isArray(raw.players) && raw.players.length >= 2 && raw.players.length <= 5);
+  const players = raw.players.map(readPlayer);
+  check(new Set(players.map((player) => player.color)).size === players.length);
+  check(players.some((player) => !player.ai));
+
+  check(Array.isArray(raw.turns) && raw.turns.length > 0 && raw.turns.length <= MAX_TURNS);
+  const result: OnlineGameResult = {
+    kind: "moonrakers-table-result",
+    v: 1,
+    gameId,
+    code: link.code,
+    startedAt,
+    finishedAt,
+    target: raw.target,
+    winner: readAmount(raw.winner, players.length - 1),
+    firstSeat: readAmount(raw.firstSeat, players.length - 1),
+    players,
+    turns: raw.turns.map((turn, index) => readTurn(turn, index, players.length)),
+  };
+  check(result.turns[0]?.seat === result.firstSeat);
+  check((players[result.winner]?.finalPrestige ?? 0) >= result.target);
+
+  const final = runOnlineGamePrestige(result).at(-1) ?? [];
+  if (players.some((player) => final[player.seat] !== player.finalPrestige)) {
+    throw new OnlineGameError("totals-differ");
+  }
+  return result;
+}
+
+const FETCH_TIMEOUT_MS = 15_000;
+const MAX_RESPONSE_LENGTH = 500_000;
+
+export async function fetchOnlineGameResult(
+  link: OnlineGameLink,
+  fetchImpl: typeof fetch = fetch,
+): Promise<OnlineGameResult> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  let status: number;
+  let text: string;
+  try {
+    const response = await fetchImpl(buildOnlineGameResultUrl(link), {
+      headers: { Accept: "application/json" },
+      credentials: "omit",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    status = response.status;
+    text = await response.text();
+  } catch {
+    throw new OnlineGameError("no-connection");
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (status === 404) throw new OnlineGameError("not-found");
+  if (status === 409) throw new OnlineGameError("not-finished");
+  if (status === 429 || status >= 500) throw new OnlineGameError("busy");
+  if (status !== 200 || text.length > MAX_RESPONSE_LENGTH) throw new OnlineGameError("wrong-shape");
+
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new OnlineGameError("wrong-shape");
+  }
+  return readOnlineGameResult(body, link);
+}

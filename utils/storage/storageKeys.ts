@@ -1,3 +1,4 @@
+import type { AiCrewGameSummary } from "@/lib/ai-crew-games/aiCrewRecord";
 import type { CurrentTurnStats } from "@/engine/gameEngine";
 // storageKeys.ts
 
@@ -15,6 +16,8 @@ export const STORAGE_KEYS = {
   GROUPS: createKey('groups'),
   SETTINGS: createKey('settings'),
   GAME_DRAFT: createKey('game-draft'),
+  ONLINE_GAME: createKey('online-game'),
+  AI_CREW_GAMES: createKey('ai-crew-games'),
 } as const;
 
 export type StorageKey = typeof STORAGE_KEYS[keyof typeof STORAGE_KEYS];
@@ -166,10 +169,25 @@ export type StoredGameDraftShadow = {
   lastSyncedAt?: number | null;
 };
 
+export type StoredOnlineGame = {
+  /** A game link opened while signed out, picked up again after signing in. */
+  pendingLink?: { link: string; savedAt: number } | null;
+  /** Who a table name turned out to be, by account and then by name. */
+  playerChoices?: Record<string, Record<string, string>>;
+};
+
+/** The signed-in player's AI crew games. Never mixed with `games`. */
+export type StoredAiCrewGames = {
+  profileId: string;
+  games: AiCrewGameSummary[];
+};
+
 export type StorageSchema = {
   players: StoredPlayer[];
   games: StoredGame[];
   groups: StoredGroup[];
   settings: StoredSettings;
   gameDraft: StoredGameDraftShadow;
+  onlineGame: StoredOnlineGame;
+  aiCrewGames: StoredAiCrewGames;
 };

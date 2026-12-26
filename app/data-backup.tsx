@@ -22,7 +22,7 @@ import { buildPlayersCsv, exportGamesToCSV } from "@/utils/csv/exportCSV";
 import { shareTextFile } from "@/utils/files/textFiles";
 import { supabase } from "@/lib/supabase";
 import { commitFeedback, warningFeedback } from "@/utils/haptics";
-import { buildHomeRoute } from "@/utils/appRoutes";
+import { buildHomeRoute, buildOnlineGameRoute } from "@/utils/appRoutes";
 import { coerceUuid } from "@/lib/ids/uuid";
 
 import { palette as themePalette } from '@/theme/colors';
@@ -326,6 +326,13 @@ export default function DataBackupScreen() {
             onPress={() => {
               void handleImportBackup();
             }}
+          />
+          <ActionButton
+            title="Paste game link"
+            subtitle="Log a finished online game"
+            variant="ghost"
+            disabled={busy !== null || !canImport}
+            onPress={() => router.push(buildOnlineGameRoute())}
           />
         </View>
       </SectionCard>

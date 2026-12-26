@@ -23,6 +23,7 @@ import {
   useHydrateCloudSnapshot,
   useStore,
 } from '@/store/useStore';
+import OnlineGameCard from "@/components/online-game/OnlineGameCard";
 import ActionButton from '@/components/ui/ActionButton';
 import EmptyStateCard from '@/components/ui/EmptyStateCard';
 import HeroCard from '@/components/ui/HeroCard';
@@ -689,6 +690,8 @@ export default function HistoryScreen() {
         status={historyStatus}
         onDismiss={historyStatus ? clearHistoryStatus : null}
       />
+
+      <OnlineGameCard />
 
       <SectionCard title="Archive Controls" subtitle={`${displayedGames.length} visible`}>
         <View style={styles.archiveControlGroup}>
