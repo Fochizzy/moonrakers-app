@@ -26,16 +26,25 @@ export function isOnlineGameId(value: unknown): value is string {
   return typeof value === "string" && GAME_ID_PATTERN.test(value);
 }
 
+/** The table's lobby and some address bars show the link without its "https://". */
+function bareTableLinks(text: string) {
+  return text
+    .split(/[\s<>"'(]+/)
+    .filter((word) => TABLE_HOSTS.includes(word.split("/")[0]?.toLowerCase() ?? ""))
+    .map((word) => `https://${word}`);
+}
+
 /**
  * Reads the table link out of what was pasted, which may be a whole message.
- * Returns null for anything but an https link on one of the table's hosts with a
- * valid code and, when one is given, a valid game id.
+ * Returns null for anything but a link on one of the table's hosts, https or with
+ * nothing in front, with a valid code and, when one is given, a valid game id.
  */
 export function parseOnlineGameLink(text: string | null | undefined): OnlineGameLink | null {
   const pasted = String(text ?? "").trim();
   if (!pasted || pasted.length > MAX_TEXT_LENGTH) return null;
 
-  const links = pasted.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+  const full = pasted.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+  const links = full.length ? full : bareTableLinks(pasted);
   const [link, another] = links;
   // Two links leave no way to tell which game was meant.
   if (!link || another) return null;
