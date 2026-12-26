@@ -172,6 +172,8 @@ export type StoredGameDraftShadow = {
 export type StoredOnlineGame = {
   /** A game link opened while signed out, picked up again after signing in. */
   pendingLink?: { link: string; savedAt: number } | null;
+  /** The online table asked to be connected while signed out. */
+  pendingConnect?: { back: string; savedAt: number } | null;
   /** Who a table name turned out to be, by account and then by name. */
   playerChoices?: Record<string, Record<string, string>>;
 };

@@ -32,6 +32,8 @@ export const APP_ROUTES = {
   gameTrends: "/game-trends",
   gameCoach: "/game-coach",
   onlineGame: "/online-game",
+  /** Opens the online table signed in to this account. */
+  connectOnline: "/connect-online",
   aiCrewGames: "/ai-crew-games",
   onlineData: "/online-data",
   replay: "/charts/replay",
@@ -141,6 +143,14 @@ export function buildOnlineGameRoute(link?: string | null) {
   return {
     pathname: APP_ROUTES.onlineGame,
     params: link ? { link } : undefined,
+  } as const;
+}
+
+/** Connects the online table, then goes back to the table it was asked from. */
+export function buildConnectOnlineRoute(back?: string | null) {
+  return {
+    pathname: APP_ROUTES.connectOnline,
+    params: back ? { back } : undefined,
   } as const;
 }
 

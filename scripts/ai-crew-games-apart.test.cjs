@@ -29,6 +29,7 @@ assert.deepEqual(mentions.sort(), [
   "app/ai-crew-games.tsx",
   "app/online-game.tsx",
   "components/online-game/AiCrewGamesLink.tsx",
+  "lib/online-game/importOnlineGames.ts",
   "components/online-game/OnlineGameCard.tsx",
   "lib/ai-crew-games/aiCrewGames.ts",
   "lib/ai-crew-games/aiCrewGamesStore.ts",
@@ -90,6 +91,7 @@ assert.match(read("components/online-game/AiCrewGamesLink.tsx"), /if \(!games\.l
 assert.equal(
   mentions.filter((file) => /\.tsx$/.test(file) && /buildAiCrewGamesRoute\(\)/.test(read(file))).join(),
   "components/online-game/AiCrewGamesLink.tsx",
+  "lib/online-game/importOnlineGames.ts",
   "the only door to the page is the one that hides",
 );
 assert.doesNotMatch(read("utils/appHubs.ts"), /crew/i);

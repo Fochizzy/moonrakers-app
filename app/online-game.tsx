@@ -14,6 +14,7 @@ import { AI_CREW_LEVEL_LABELS } from "@/lib/ai-crew-games/aiCrewRecord";
 import { addAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
 import { createGuestProfile, verifyPlayerForGame } from "@/lib/cloud/playerAccess";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
+import { noteOnlineGameAdded } from "@/lib/online-game/importOnlineGames";
 import { matchOnlinePlayers } from "@/lib/online-game/matchOnlinePlayers";
 import { buildOnlineGameLink, parseOnlineGameLink } from "@/lib/online-game/onlineGameLink";
 import {
@@ -201,6 +202,11 @@ export default function OnlineGameScreen() {
   const loggedGameId = loaded.status === "ready" ? loaded.loggedGameId : null;
   const alreadyLogged = loggedAiGame || Boolean(loggedGameId);
 
+  // Home stops asking about a game once it is in.
+  useEffect(() => {
+    if (result && alreadyLogged) noteOnlineGameAdded(result.gameId);
+  }, [alreadyLogged, result]);
+
   const pasteLink = async () => {
     setClipboardError(null);
     try {
@@ -260,6 +266,7 @@ export default function OnlineGameScreen() {
         verifiedIds: verifiedIds.current,
         groups: myGroups,
       });
+      if (outcome.status !== "signed-out") noteOnlineGameAdded(result.gameId);
       if (outcome.status === "already-logged") {
         setLoaded((current) =>
           current.status === "ready" ? { ...current, loggedGameId: outcome.gameId } : current,
