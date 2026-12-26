@@ -1,14 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import OnlineDataSections from "@/components/online-data/OnlineDataSections";
 import OnlineGameSeats from "@/components/online-game/OnlineGameSeats";
 import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
-import { AiCrewGamesUnavailableError, loadAiCrewGame } from "@/lib/ai-crew-games/aiCrewGames";
+import {
+  AiCrewGamesUnavailableError,
+  listAiCrewDataGames,
+  loadAiCrewGame,
+} from "@/lib/ai-crew-games/aiCrewGames";
 import { removeAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
 import {
   AI_CREW_LEVEL_LABELS,
@@ -17,9 +23,11 @@ import {
   getAiCrewLevel,
   getYourFinish,
   rankSeats,
+  toAiCrewDataGame,
   type AiCrewGameSummary,
 } from "@/lib/ai-crew-games/aiCrewRecord";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
+import type { OnlineDataGame } from "@/lib/online-data/onlineGameStats";
 import type { OnlineGameResult } from "@/lib/online-game/onlineGameResult";
 import { formatSupabaseConfigError } from "@/lib/supabase";
 import { useAuthSession } from "@/store/useStore";
@@ -55,6 +63,8 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
   const [result, setResult] = useState<OnlineGameResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const log = result?.log;
+  const dataGames = useMemo(() => (log ? [toAiCrewDataGame(game, log, true)] : []), [game, log]);
 
   useEffect(() => {
     let active = true;
@@ -109,6 +119,8 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
         />
       </SectionCard>
 
+      {dataGames.length ? <OnlineDataSections games={dataGames} /> : null}
+
       <SectionCard title="Turns" plainTitle>
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {!error && !result ? <Text style={styles.body}>Getting the turns...</Text> : null}
@@ -148,6 +160,41 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
   );
 }
 
+/** Missions, assists and cards over all AI crew games. */
+function AllGamesData({ games, profileId }: { games: AiCrewGameSummary[]; profileId: string }) {
+  const [found, setFound] = useState<OnlineDataGame[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setError(null);
+    listAiCrewDataGames(profileId, games)
+      .then((loaded) => {
+        if (active) setFound(loaded);
+      })
+      .catch((loadError) => {
+        if (active) setError(describeError(loadError));
+      });
+    return () => {
+      active = false;
+    };
+  }, [games, profileId]);
+
+  if (found?.length) return <OnlineDataSections games={found} />;
+  return (
+    <SectionCard>
+      <Text style={styles.body}>
+        {error ?? (found ? "Your saved games don't have this yet. New ones will." : "Getting your games...")}
+      </Text>
+    </SectionCard>
+  );
+}
+
+const VIEWS = [
+  { key: "games", label: "Games" },
+  { key: "data", label: "Missions and cards" },
+] as const;
+
 /** Games with AI crew, on their own. No rating or stat ever reads them. */
 export default function AiCrewGamesScreen() {
   const router = useRouter();
@@ -157,6 +204,7 @@ export default function AiCrewGamesScreen() {
   const { games, status, error } = useAiCrewGames();
   const game = games.find((entry) => entry.gameId === gameId);
   const record = buildAiCrewRecord(games);
+  const [view, setView] = useState<(typeof VIEWS)[number]["key"]>("games");
 
   return (
     <PageShell preset="quiet" density="compact">
@@ -191,6 +239,14 @@ export default function AiCrewGamesScreen() {
       {game ? <GameDetail key={game.gameId} game={game} profileId={profileId} /> : null}
 
       {games.length && !game ? (
+        <SegmentedControl items={VIEWS} value={view} onChange={setView} />
+      ) : null}
+
+      {games.length && !game && view === "data" ? (
+        <AllGamesData games={games} profileId={profileId} />
+      ) : null}
+
+      {games.length && !game && view === "games" ? (
         <>
           <SectionCard title={`${countWins(record.wins)} in ${countGames(record.games)}`} plainTitle>
             {record.levels.map((line) => (

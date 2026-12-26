@@ -1,4 +1,6 @@
-import { toAiCrewSummary, type AiCrewGameSummary } from "@/lib/ai-crew-games/aiCrewRecord";
+import { toAiCrewDataGame, toAiCrewSummary, type AiCrewGameSummary } from "@/lib/ai-crew-games/aiCrewRecord";
+import type { OnlineDataGame } from "@/lib/online-data/onlineGameStats";
+import { readOnlineGameLog } from "@/lib/online-game/onlineGameLog";
 import { isAiCrewGame, readOnlineGameResult, type OnlineGameResult } from "@/lib/online-game/onlineGameResult";
 import { supabase } from "@/lib/supabase";
 
@@ -56,6 +58,34 @@ export async function loadAiCrewGame(profileId: string, gameId: string) {
   const code = String((data.result as { code?: unknown } | null)?.code ?? "");
   const result = readOnlineGameResult(data.result, { code, gameId });
   return { ...toAiCrewSummary(String(data.id), Number(data.seat), result), result };
+}
+
+const LOG_PAGE_SIZE = 50;
+
+/** The missions and cards of every AI crew game that has them. Only their own page asks. */
+export async function listAiCrewDataGames(
+  profileId: string,
+  games: readonly AiCrewGameSummary[],
+): Promise<OnlineDataGame[]> {
+  const byId = new Map(games.map((game) => [game.gameId, game]));
+  const found: OnlineDataGame[] = [];
+  for (let from = 0; ; from += LOG_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("game_id, log:result->log")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + LOG_PAGE_SIZE - 1);
+    if (error) throw toError(error);
+    const rows = (data ?? []) as unknown as { game_id: string; log: unknown }[];
+    for (const row of rows) {
+      const game = byId.get(String(row.game_id));
+      const log = game ? readOnlineGameLog(row.log, game.players.length) : null;
+      if (game && log) found.push(toAiCrewDataGame(game, log));
+    }
+    if (rows.length < LOG_PAGE_SIZE) return found;
+  }
 }
 
 /** Saving the same game twice keeps the first one. */

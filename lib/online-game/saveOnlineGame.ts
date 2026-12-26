@@ -5,6 +5,8 @@ import { authorizeSharedGroupForFastSetup, isGroupFastSetupAuthorized } from "@/
 import { refreshFinishedGameCloudState } from "@/lib/game-save/refreshFinishedGameCloudState";
 import { resolveCloudGameSaveState } from "@/lib/game-save/resolveCloudGameSave";
 import { saveCompletedGame } from "@/lib/game-save/saveCompletedGame";
+import { saveOnlineGameLog } from "@/lib/online-data/onlineGameLogs";
+import { noteOnlineDataSaved } from "@/lib/online-data/useOnlineDataLink";
 import { mapOnlineGame, type OnlineGameProfile } from "@/lib/online-game/mapOnlineGame";
 import { findRosterGroup } from "@/lib/online-game/matchOnlinePlayers";
 import type { OnlineGameResult } from "@/lib/online-game/onlineGameResult";
@@ -46,6 +48,20 @@ export async function listPlayersNeedingPasscode(input: {
 export type OnlineGameSaveOutcome =
   | { status: "saved" | "already-logged"; gameId: string }
   | { status: "signed-out" };
+
+/**
+ * Adds the game's missions and cards. They are extra, so the saved game stands
+ * whatever happens here; one more try covers a brief loss of signal.
+ */
+async function keepOnlineGameLog(profileId: string, gameId: string, result: OnlineGameResult) {
+  if (!result.log) return;
+  try {
+    await saveOnlineGameLog(gameId, result).catch(() => saveOnlineGameLog(gameId, result));
+    noteOnlineDataSaved(profileId);
+  } catch (error) {
+    console.warn("Saving the online game's missions and cards failed:", error);
+  }
+}
 
 const isRepeatedGame = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === "23505";
@@ -107,6 +123,9 @@ export async function saveOnlineGame(input: {
     if (!existing) throw error;
     return { status: "already-logged", gameId: existing };
   }
+
+  if (!stillSignedIn()) return { status: "signed-out" };
+  await keepOnlineGameLog(profileId, gameId, result);
 
   let refreshError: unknown;
   try {

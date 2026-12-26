@@ -33,6 +33,7 @@ export const APP_ROUTES = {
   gameCoach: "/game-coach",
   onlineGame: "/online-game",
   aiCrewGames: "/ai-crew-games",
+  onlineData: "/online-data",
   replay: "/charts/replay",
 } as const;
 
@@ -140,6 +141,14 @@ export function buildOnlineGameRoute(link?: string | null) {
   return {
     pathname: APP_ROUTES.onlineGame,
     params: link ? { link } : undefined,
+  } as const;
+}
+
+/** Missions, assists and cards from online games: all of them, or one. */
+export function buildOnlineDataRoute(gameId?: string | null) {
+  return {
+    pathname: APP_ROUTES.onlineData,
+    params: gameId ? { gameId } : undefined,
   } as const;
 }
 
