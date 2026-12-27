@@ -318,7 +318,11 @@ begin
     or (select count(*) from private.table_statistics_missions) <> 17
     or (select count(*) from private.table_statistics_negotiations) <> 13
     or (select count(*) from private.table_statistics_hazards) <> 7
-    or (select count(*) from private.table_statistics_events) <> 16
+    or (select count(*) from private.table_statistics_events) <> 20
+    or not exists (select 1 from private.table_statistics_events where game_id=partial_game
+                   and source='destination:henko' and seat=0 and kind='decision' and card_id='')
+    or not exists (select 1 from private.table_statistics_events where game_id=partial_game
+                   and source='mission:credits' and seat=0 and kind='decision' and card_id='c-x')
     or (select count(*) from private.table_statistics_balances) <> 8
     or (select count(*) from private.table_statistics_decks) <> 10
     then raise exception 'Partial rows persisted after failure'; end if;
