@@ -52,7 +52,7 @@ export async function refreshAiCrewGames(profileId: string) {
   if (state.profileId !== profileId) {
     const cached = await load("aiCrewGames", null);
     if (!isLatest()) return;
-    if (cached?.profileId === profileId) useAiCrewGamesStore.setState({ games: cached.games });
+    if (cached?.profileId === profileId) useAiCrewGamesStore.setState({ games: sortAiCrewGames(cached.games) });
   }
 
   try {

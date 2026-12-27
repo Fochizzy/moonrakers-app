@@ -10,12 +10,12 @@ import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
-import { describeSeatAi } from "@/lib/ai-crew-games/aiCrewRecord";
+import { concessionAt, describeSeatAi, replacementName, winningName } from "@/lib/ai-crew-games/aiCrewRecord";
 import { addAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
 import { createGuestProfile, verifyPlayerForGame } from "@/lib/cloud/playerAccess";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { noteOnlineGameAdded } from "@/lib/online-game/importOnlineGames";
-import { matchOnlinePlayers } from "@/lib/online-game/matchOnlinePlayers";
+import { linkedProfilesForGame, matchOnlinePlayers } from "@/lib/online-game/matchOnlinePlayers";
 import { buildOnlineGameLink, parseOnlineGameLink } from "@/lib/online-game/onlineGameLink";
 import {
   loadPlayerChoices,
@@ -29,12 +29,13 @@ import {
   OnlineGameError,
   type OnlineGameResult,
 } from "@/lib/online-game/onlineGameResult";
+import { listWaitingOnlineGames } from "@/lib/online-game/onlineProfile";
 import {
   findLoggedOnlineGame,
   listPlayersNeedingPasscode,
   saveOnlineGame,
 } from "@/lib/online-game/saveOnlineGame";
-import { formatSupabaseConfigError } from "@/lib/supabase";
+import { formatSupabaseConfigError, supabase } from "@/lib/supabase";
 import {
   useAuthBootstrapStatus,
   useAuthProfile,
@@ -63,6 +64,7 @@ type Loaded =
       /** The saved game, when somebody has already logged this one. */
       loggedGameId: string | null;
       remembered: Record<string, string>;
+      profileIdBySeat: (string | null)[];
     };
 
 const describeError = (error: unknown) =>
@@ -121,6 +123,8 @@ export default function OnlineGameScreen() {
     setPicked({});
     setChangingSeat(null);
     setSaveError(null);
+    setAccessMode(null);
+    setAccessQueue([]);
     verifiedIds.current = new Set();
     const parsed = parseOnlineGameLink(linkKey);
     if (!parsed || !profileId) {
@@ -133,12 +137,19 @@ export default function OnlineGameScreen() {
     void (async () => {
       try {
         const result = await fetchOnlineGameResult(parsed);
-        const [loggedGameId, remembered] = await Promise.all([
+        const { data } = await supabase.auth.getSession();
+        if (!data.session || data.session.user.id !== profileId) throw new Error("Sign in again to add this game.");
+        const [loggedGameId, remembered, waiting] = await Promise.all([
           // Saving checks again, so a failed look here only skips the early notice.
           isAiCrewGame(result) ? null : findLoggedOnlineGame(result.gameId).catch(() => null),
           loadPlayerChoices(profileId),
+          listWaitingOnlineGames(data.session.access_token),
         ]);
-        if (active) setLoaded({ status: "ready", result, loggedGameId, remembered });
+        const profileIdBySeat = linkedProfilesForGame(waiting, result, profileId);
+        if (active) {
+          verifiedIds.current = new Set(profileIdBySeat.filter((id) => id !== null));
+          setLoaded({ status: "ready", result, loggedGameId, remembered, profileIdBySeat });
+        }
       } catch (error) {
         if (active) setLoaded({ status: "failed", message: describeError(error) });
       }
@@ -150,7 +161,9 @@ export default function OnlineGameScreen() {
 
   const result = loaded.status === "ready" ? loaded.result : null;
   const remembered = loaded.status === "ready" ? loaded.remembered : undefined;
+  const linked = loaded.status === "ready" ? loaded.profileIdBySeat : undefined;
   const isAiGame = result ? isAiCrewGame(result) : false;
+  const loggedAiGame = isAiGame ? aiCrewGames.find((game) => game.gameId === result?.gameId) : undefined;
   const me = useMemo(() => {
     const known = players.find((player) => player.id === profileId);
     return {
@@ -171,22 +184,19 @@ export default function OnlineGameScreen() {
       players: isAiGame ? [] : players,
       groupMemberIds: new Set(myGroups.flatMap((group) => group.playerIds ?? [])),
       remembered,
+      profileIdBySeat: linked,
+      picked,
     });
     if (isAiGame) {
-      const choices = Object.keys(picked);
-      const mySeat = choices.length
-        ? Number(choices[0])
-        : people.length === 1
+      const mySeat = linked?.includes(profileId)
+        ? linked.indexOf(profileId)
+        : loggedAiGame?.seat ?? (people.length === 1
           ? people[0]?.seat
-          : people.find((player) => matched[player.seat] === profileId)?.seat;
+          : people.find((player) => matched[player.seat] === profileId)?.seat);
       return result.players.map((player) => (player.seat === mySeat ? profileId : null));
     }
-    // An answer given here takes that player away from any other seat.
-    const answers = Object.values(picked);
-    return result.players.map(
-      ({ seat }) => picked[seat] ?? (answers.includes(matched[seat] ?? "") ? null : (matched[seat] ?? null)),
-    );
-  }, [isAiGame, me, myGroups, picked, players, profileId, remembered, result]);
+    return matched;
+  }, [isAiGame, linked, loggedAiGame, me, myGroups, picked, players, profileId, remembered, result]);
 
   const mySeat = playerIdBySeat.indexOf(profileId);
   const findPlayer = useCallback(
@@ -198,9 +208,8 @@ export default function OnlineGameScreen() {
     ? null
     : (changingSeat ?? result.players.find(({ seat }) => !playerIdBySeat[seat])?.seat ?? null);
   const everyoneKnown = isAiGame ? mySeat >= 0 : playerIdBySeat.every(Boolean);
-  const loggedAiGame = isAiGame && aiCrewGames.some((game) => game.gameId === result?.gameId);
   const loggedGameId = loaded.status === "ready" ? loaded.loggedGameId : null;
-  const alreadyLogged = loggedAiGame || Boolean(loggedGameId);
+  const alreadyLogged = Boolean(loggedAiGame || loggedGameId);
 
   // Home stops asking about a game once it is in.
   useEffect(() => {
@@ -219,6 +228,7 @@ export default function OnlineGameScreen() {
   };
 
   const pickPlayer = (seat: number, playerId: string) => {
+    if (linked?.[seat] || linked?.includes(playerId)) return;
     const name = result?.players[seat]?.name ?? "";
     setPicked((current) => ({
       ...Object.fromEntries(Object.entries(current).filter(([, id]) => id !== playerId)),
@@ -231,7 +241,7 @@ export default function OnlineGameScreen() {
   };
 
   const save = async (skipPasscodes = false) => {
-    if (!result || !session || saving) return;
+    if (!result || !session || saving || !everyoneKnown || mySeat < 0) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -241,8 +251,10 @@ export default function OnlineGameScreen() {
         return;
       }
 
-      const profileBySeat = playerIdBySeat.flatMap((id) => {
+      const profileBySeat = playerIdBySeat.flatMap((id, seat) => {
         const player = findPlayer(id);
+        // A connected friend may not have reached the local directory yet.
+        if (!player && id && linked?.[seat] === id) return [{ id, name: result.players[seat]!.name }];
         return player ? [{ ...player, name: player.name ?? "" }] : [];
       });
       if (!skipPasscodes) {
@@ -349,17 +361,28 @@ export default function OnlineGameScreen() {
         const ai = describeSeatAi(player);
         if (ai) return { ...row, detail: ai };
         const isMe = player.seat === mySeat;
+        const change = concessionAt(result, player.seat);
+        const linkedSeat = Boolean(linked?.[player.seat]);
         if (isAiGame) {
+          if (change) {
+            return {
+              ...row,
+              name: change.mode === "ai" ? replacementName(result, player.seat) : player.name,
+              detail: `${isMe ? "You" : player.name} conceded with ${change.prestige} prestige`,
+            };
+          }
           return {
             ...row,
             detail: isMe ? "You" : player.aiTurns ? `AI played ${player.aiTurns} of their turns` : "Player",
           };
         }
+        const identity = isMe ? "You" : matched ? `${resolvePlayerDisplayName(matched)} in the app`
+          : linkedSeat ? "Linked account" : "Choose who this is";
         return {
           ...row,
-          detail: isMe ? "You" : matched ? `${resolvePlayerDisplayName(matched)} in the app` : "Choose who this is",
-          waiting: !matched,
-          ...(alreadyLogged
+          detail: change ? `${identity} · Conceded` : identity,
+          waiting: !linkedSeat && !matched,
+          ...(alreadyLogged || linkedSeat
             ? {}
             : {
                 onPress: () => {
@@ -443,7 +466,7 @@ export default function OnlineGameScreen() {
 
       {result && winner ? (
         <SectionCard
-          title={`${winner.name} won with ${winner.points === null ? `${winner.finalPrestige} prestige` : `${winner.points} points`}`}
+          title={`${winningName(result)} won with ${winner.points === null ? `${winner.finalPrestige} prestige` : `${winner.points} points`}`}
           subtitle={`${formatShortDate(result.finishedAt)}, ${result.turns.length} turns, ${result.rounds ? `played over ${result.rounds} rounds` : `played to ${result.target}`}`}
           plainTitle
         >

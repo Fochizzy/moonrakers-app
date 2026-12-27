@@ -108,6 +108,16 @@ export function isAiCrewGame(result: Pick<OnlineGameResult, "players" | "concess
     || (result.concessions?.some((concession) => concession.mode === "ai") ?? false);
 }
 
+/** Only games that reached a normal finish with a human still playing count. */
+export function isCompletedOnlineGame(result: {
+  players: OnlineGamePlayer[];
+  concessions?: OnlineGameConcession[] | null;
+  endReason?: OnlineGameResult["endReason"] | null;
+}) {
+  return result.endReason !== "last_standing" &&
+    result.players.some(({ ai, seat }) => !ai && !result.concessions?.some((entry) => entry.seat === seat));
+}
+
 const AI_LEVELS: readonly unknown[] = ["easy", "normal", "hard"];
 const ACTIONS: readonly unknown[] = ["success", "fail", "base"];
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
@@ -353,5 +363,9 @@ export async function fetchOnlineGameResult(
   } catch {
     throw new OnlineGameError("wrong-shape");
   }
-  return readOnlineGameResult(body, link);
+  const result = readOnlineGameResult(body, link);
+  // Older tables also published games cut short or finished entirely by AI.
+  // Retire such imports just like a 404, without hiding previously saved games.
+  if (!isCompletedOnlineGame(result)) throw new OnlineGameError("not-found");
+  return result;
 }

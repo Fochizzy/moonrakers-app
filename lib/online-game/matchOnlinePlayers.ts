@@ -1,3 +1,6 @@
+import { OnlineGameError, type OnlineGameResult } from "@/lib/online-game/onlineGameResult";
+import type { WaitingOnlineGame } from "@/lib/online-game/onlineProfile";
+
 export type MatchablePlayer = { id: string; name?: string | null; displayName?: string | null };
 
 type MatchInput = {
@@ -9,7 +12,32 @@ type MatchInput = {
   groupMemberIds: ReadonlySet<string>;
   /** Earlier answers on this device: name key to player id. */
   remembered?: Readonly<Record<string, string>>;
+  /** Account links from the signed-in player's private queue. */
+  profileIdBySeat?: readonly (string | null)[];
+  /** Answers on the manual import screen for unlinked seats. */
+  picked?: Readonly<Record<number, string>>;
 };
+
+/** A table link can resolve to a rematch. Only the exact result owns these links. */
+export function linkedProfilesForGame(
+  games: readonly WaitingOnlineGame[],
+  result: OnlineGameResult,
+  profileId: string,
+): (string | null)[] {
+  const entry = games.find(({ code, gameId }) => code === result.code && gameId === result.gameId);
+  if (!entry) return [];
+  const ids = entry.profileIdBySeat;
+  const linked = ids.filter((id) => id !== null);
+  if (
+    ids.length !== result.players.length ||
+    !linked.includes(profileId) ||
+    new Set(linked).size !== linked.length ||
+    result.players.some(({ seat, ai }) => ai && ids[seat])
+  ) {
+    throw new OnlineGameError("wrong-shape");
+  }
+  return ids;
+}
 
 /** Case and spaces never tell two people apart. */
 export function toPlayerNameKey(name: string | null | undefined) {
@@ -40,7 +68,14 @@ export function matchOnlinePlayers(input: MatchInput): (string | null)[] {
   known.set(input.me.id, input.me);
   const everyone = [...known.values()];
   const groupMembers = everyone.filter((player) => input.groupMemberIds.has(player.id));
-  const keys = input.seats.map((seat) => toPlayerNameKey(seat.name));
+  // Reserve accounts before trying nicknames. An alias or an earlier answer
+  // can neither move a linked player nor claim their account a second time.
+  const linked = input.profileIdBySeat ?? [];
+  const fixed = input.seats.map(({ seat }) => {
+    const picked = input.picked?.[seat];
+    return linked[seat] ?? (picked && !linked.includes(picked) ? picked : null);
+  });
+  const keys = input.seats.map((seat, index) => fixed[index] ? "" : toPlayerNameKey(seat.name));
 
   const matches = keys.map((key) => {
     if (!key || keys.filter((other) => other === key).length > 1) return null;
@@ -52,8 +87,8 @@ export function matchOnlinePlayers(input: MatchInput): (string | null)[] {
       findSingle(key, everyone)
     );
   });
-  return matches.map((id) =>
-    id && matches.filter((other) => other === id).length === 1 ? id : null,
+  return matches.map((id, index) =>
+    fixed[index] ?? (id && !fixed.includes(id) && matches.filter((other) => other === id).length === 1 ? id : null),
   );
 }
 

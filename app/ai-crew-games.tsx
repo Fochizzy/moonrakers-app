@@ -20,6 +20,10 @@ import { removeAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGame
 import {
   AI_CREW_LEVEL_LABELS,
   buildAiCrewRecord,
+  concessionAt,
+  didYouWin,
+  replacementName,
+  winningName,
   describeAiCrewTurn,
   describeSeatAi,
   getAiCrewLevel,
@@ -48,7 +52,9 @@ const countTurns = (count: number) => `${count} ${count === 1 ? "turn" : "turns"
 const countWins = (count: number) => `${count} ${count === 1 ? "win" : "wins"}`;
 
 function describeFinish(game: AiCrewGameSummary) {
-  return `You finished ${ORDINALS[getYourFinish(game)] ?? ""} of ${game.players.length}`;
+  const concession = concessionAt(game, game.seat);
+  if (concession) return `You conceded after ${countTurns(concession.turnsPlayed)} with ${concession.prestige} prestige`;
+  return `You finished ${ORDINALS[getYourFinish(game) ?? 0] ?? ""} of ${game.players.length}`;
 }
 
 /** Who else was at the table, with each AI crew's level. */
@@ -102,24 +108,29 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
   return (
     <>
       <SectionCard
-        title={`${game.players[game.winner]?.name ?? "Unknown player"} won`}
+        title={`${winningName(game)} won`}
         subtitle={`${formatShortDate(game.finishedAt)}, ${describeFinish(game).toLowerCase()}`}
         plainTitle
       >
         <OnlineGameSeats
-          rows={rankSeats(game).map((player) => ({
-            seat: player.seat,
-            name: player.name,
-            color: player.color,
-            prestige: player.finalPrestige,
-            won: player.seat === game.winner,
-            detail:
-              describeSeatAi(player) ??
-              [
-                player.seat === game.seat ? "You" : "Player",
-                ...(player.aiTurns ? [`AI played ${countTurns(player.aiTurns)}`] : []),
-              ].join(", "),
-          }))}
+          rows={rankSeats(game).map((player) => {
+            const change = concessionAt(game, player.seat);
+            const replaced = change?.mode === "ai";
+            const who = player.seat === game.seat ? "You" : player.name;
+            return {
+              seat: player.seat,
+              name: replaced ? replacementName(game, player.seat) : player.name,
+              color: player.color,
+              prestige: player.finalPrestige,
+              won: player.seat === game.winner,
+              detail: change
+                ? `${who} conceded after ${countTurns(change.turnsPlayed)} with ${change.prestige} prestige`
+                : describeSeatAi(player) ?? [
+                    player.seat === game.seat ? "You" : "Player",
+                    ...(player.aiTurns ? [`AI played ${countTurns(player.aiTurns)}`] : []),
+                  ].join(", "),
+            };
+          })}
         />
       </SectionCard>
 
@@ -131,7 +142,7 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {!error && !result ? <Text style={styles.body}>Getting the turns...</Text> : null}
         {result?.turns.map((turn) => {
-          const line = describeAiCrewTurn(turn, result.players);
+          const line = describeAiCrewTurn(turn, result.players, result.concessions);
           return (
             <View key={turn.n} style={styles.turn}>
               <Text style={styles.turnNumber}>{turn.n}</Text>
@@ -275,12 +286,12 @@ export default function AiCrewGamesScreen() {
               >
                 <View style={styles.copy}>
                   <Text style={styles.name}>
-                    {entry.winner === entry.seat
+                    {didYouWin(entry)
                       ? "You won"
-                      : `${entry.players[entry.winner]?.name ?? "Unknown player"} won`}
+                      : `${winningName(entry)} won`}
                   </Text>
                   <Text style={styles.body}>
-                    {entry.winner === entry.seat ? "" : `${describeFinish(entry)}. `}
+                    {didYouWin(entry) ? "" : `${describeFinish(entry)}. `}
                     Against {describeTable(entry)}
                   </Text>
                 </View>

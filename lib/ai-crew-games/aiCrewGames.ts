@@ -1,7 +1,7 @@
 import { toAiCrewDataGame, toAiCrewSummary, type AiCrewGameSummary } from "@/lib/ai-crew-games/aiCrewRecord";
 import type { OnlineDataGame } from "@/lib/online-data/onlineGameStats";
 import { readOnlineGameLog } from "@/lib/online-game/onlineGameLog";
-import { isAiCrewGame, readOnlineGameResult, type OnlineGameResult } from "@/lib/online-game/onlineGameResult";
+import { isCompletedOnlineGame, isAiCrewGame, readOnlineGameResult, type OnlineGameResult } from "@/lib/online-game/onlineGameResult";
 import { supabase } from "@/lib/supabase";
 
 // Games with AI crew live in a table of their own. Nothing here touches saved
@@ -34,14 +34,14 @@ export async function listAiCrewGames(profileId: string): Promise<AiCrewGameSumm
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from(TABLE)
-      .select("id, game_id, seat, finishedAt:result->>finishedAt, winner:result->winner, players:result->players")
+      .select("id, game_id, seat, finishedAt:result->>finishedAt, winner:result->winner, players:result->players, concessions:result->concessions, endReason:result->>endReason")
       .eq("profile_id", profileId)
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw toError(error);
     const rows = (data ?? []) as unknown as (Omit<AiCrewGameSummary, "gameId"> & { game_id: string })[];
-    games.push(...rows.map(({ game_id: gameId, ...row }) => ({ ...row, gameId })));
+    games.push(...rows.filter(isCompletedOnlineGame).map(({ game_id: gameId, ...row }) => ({ ...row, gameId })));
     if (rows.length < PAGE_SIZE) return games;
   }
 }
@@ -94,6 +94,7 @@ export async function saveAiCrewGame(
   seat: number,
   result: OnlineGameResult,
 ): Promise<{ status: "saved"; game: AiCrewGameSummary } | { status: "already-logged" }> {
+  if (!isCompletedOnlineGame(result)) throw new Error("Only finished games can be added.");
   if (!isAiCrewGame(result)) throw new Error("Only games with AI crew belong here.");
   const { data, error } = await supabase
     .from(TABLE)

@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
 const React = require("react");
 const { GAME_ID, buildResult, createStorage, profileId, withModules } = require("./support/online-game.cjs");
-const { readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
+const { isCompletedOnlineGame, readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
 const record = require("@/lib/ai-crew-games/aiCrewRecord");
 
 const gameId = (index) => `${GAME_ID.slice(0, -1)}${index}`;
@@ -55,6 +55,7 @@ function createSupabase() {
         return {
           data: visible.slice(range[0], range[1] + 1).map((entry) => ({
             ...entry, finishedAt: entry.result.finishedAt, winner: entry.result.winner, players: entry.result.players,
+            concessions: entry.result.concessions, endReason: entry.result.endReason,
           })),
           error: null,
         };
@@ -108,6 +109,36 @@ function testRecord() {
   });
   assert.deepEqual(record.buildAiCrewRecord([]), { games: 0, wins: 0, levels: [] });
   assert.deepEqual(record.sortAiCrewGames([won, standIn, lost]).map((game) => game.id), ["r4", "r2", "r1"]);
+
+  // An AI win remains in the game ledger, but never becomes its predecessor's win.
+  const change = { seat: 0, turn: 2, turnsPlayed: 1, mode: "ai", prestige: 3, at: "2026-12-20T18:01:00.000Z" };
+  const replacementWin = summary(8, 0, {
+    ai: {}, concessions: [change], turns: [
+      { seat: 0, prestige: 3 }, { seat: 1, prestige: 6 }, { seat: 0, prestige: 7 },
+    ],
+  });
+  assert.equal(record.getYourFinish(replacementWin), null);
+  assert.match(record.winningName(replacementWin), /AI.*Iris/);
+  assert.equal(record.buildAiCrewRecord([replacementWin]).games, 1);
+  assert.equal(record.buildAiCrewRecord([replacementWin]).wins, 0);
+  const finisher = { ...replacementWin, seat: 1 };
+  assert.equal(record.getYourFinish(finisher), 2);
+  assert.equal(record.concessionAt(finisher, 1), undefined);
+  assert.equal(record.buildAiCrewRecord([{ ...finisher, winner: 1 }]).wins, 1);
+  const log = {
+    missions: [{ turn: 3, leader: 0, crew: [{ seat: 0 }, { seat: 1 }], refused: [2] }],
+    armory: [{ seat: 0, to: 1 }, { seat: 0, to: 3 }], gained: [], upgrades: [{ seat: 0, turn: 3 }],
+  };
+  const stats = record.toAiCrewDataGame(replacementWin, log);
+  assert.equal(stats.prestige[stats.mySeat], 3);
+  assert.equal(stats.prestige[stats.winner], 10);
+  assert.equal(stats.log.missions[0].leader, stats.winner);
+  assert.deepEqual(stats.log.armory.map((entry) => entry.seat), [stats.mySeat, stats.winner]);
+  assert.equal(stats.log.upgrades[0].seat, stats.winner);
+  assert.equal(record.toAiCrewDataGame(finisher, log).prestige[1], 6);
+  assert.equal(log.missions[0].leader, 0, "the original replay keeps the seat");
+  assert.equal(record.sortAiCrewGames([{ ...won, endReason: "last_standing" }]).length, 0);
+  assert.equal(isCompletedOnlineGame({ ...legendary, concessions: [change] }), false);
 
   const { players } = won;
   assert.deepEqual(

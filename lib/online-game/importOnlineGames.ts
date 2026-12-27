@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { addAiCrewGame } from "@/lib/ai-crew-games/aiCrewGamesStore";
-import { matchOnlinePlayers, type MatchablePlayer } from "@/lib/online-game/matchOnlinePlayers";
+import { linkedProfilesForGame, matchOnlinePlayers, type MatchablePlayer } from "@/lib/online-game/matchOnlinePlayers";
 import { loadPlayerChoices } from "@/lib/online-game/onlineGameMemory";
 import {
   fetchOnlineGameResult,
@@ -51,11 +51,12 @@ export type OnlineImportInput = {
 async function addGame(game: WaitingOnlineGame, input: OnlineImportInput): Promise<boolean> {
   const { session, me, players, groups } = input;
   const profileId = session.user.id;
-  const mySeat = game.profileIdBySeat.indexOf(profileId);
   const result = await fetchOnlineGameResult(game);
+  const profileIdBySeat = linkedProfilesForGame([game], result, profileId);
+  const mySeat = profileIdBySeat.indexOf(profileId);
+  if (mySeat < 0) return false;
 
   if (isAiCrewGame(result)) {
-    if (mySeat < 0 || result.players[mySeat]?.ai) return false;
     await addAiCrewGame(profileId, mySeat, result);
     return true;
   }
@@ -65,21 +66,16 @@ async function addGame(game: WaitingOnlineGame, input: OnlineImportInput): Promi
 
   const known = new Map(players.map((player) => [player.id, player]));
   known.set(me.id, me);
-  const matched = matchOnlinePlayers({
+  const playerIds = matchOnlinePlayers({
     seats: result.players,
+    profileIdBySeat,
     me,
     players,
     groupMemberIds: new Set(groups.flatMap((group) => group.playerIds ?? [])),
     remembered: await loadPlayerChoices(profileId),
   });
   // Whoever connected their own account needs no matching and no passcode.
-  const connected = new Set(game.profileIdBySeat.filter((id) => id !== null));
-  const playerIds = result.players.map(({ seat }) => {
-    const id = game.profileIdBySeat[seat];
-    if (id) return id;
-    const match = matched[seat];
-    return match && !connected.has(match) ? match : null;
-  });
+  const connected = new Set(profileIdBySeat.filter((id) => id !== null));
   const profileBySeat = playerIds.flatMap((id) => {
     const player = id ? known.get(id) : undefined;
     return player

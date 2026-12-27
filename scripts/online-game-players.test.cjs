@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const { createStorage, withModules } = require("./support/online-game.cjs");
-const { findRosterGroup, matchOnlinePlayers, toPlayerNameKey } = require("@/lib/online-game/matchOnlinePlayers");
+const { buildResult, createStorage, withModules } = require("./support/online-game.cjs");
+const { findRosterGroup, linkedProfilesForGame, matchOnlinePlayers, toPlayerNameKey } = require("@/lib/online-game/matchOnlinePlayers");
 
 const me = { id: "me", name: "Iris", displayName: "Captain Iris" };
 const players = [
@@ -36,6 +36,36 @@ assert.deepEqual(
   ["me", "theo"],
   "the signed-in player comes first for their own name",
 );
+
+// A pasted link, including a bare table code, resolves to one exact result.
+const result = buildResult({ names: ["Theo", "Iris", "Zed"], turns: [{ seat: 0, prestige: 10 }] });
+const queued = { code: result.code, gameId: result.gameId, profileIdBySeat: ["me", "theo", null] };
+const others = [
+  { ...queued, gameId: "8d3c1f0e-5a4b-4c8d-9e2f-1a2b3c4d5e6f", profileIdBySeat: ["theo", "me", null] },
+  { ...queued, code: "WXYZ2345", profileIdBySeat: ["theo", "me", null] },
+];
+const links = linkedProfilesForGame([...others, queued], result, me.id);
+assert.deepEqual(links, queued.profileIdBySeat);
+assert.deepEqual(linkedProfilesForGame(others, result, me.id), [], "a rematch never supplies another game's links");
+assert.deepEqual(match(["Theo", "Iris", "Zed"], {
+  profileIdBySeat: links,
+  remembered: { theo: "theo", iris: "me", zed: "me" },
+  picked: { 0: "theo", 1: "me", 2: "me" },
+}), ["me", "theo", null], "names, memory and manual picks cannot displace or duplicate a verified account");
+assert.deepEqual(match(["Theo", "Iris", "Zed"], {
+  profileIdBySeat: links, picked: { 2: "ada" },
+}), ["me", "theo", "ada"], "the unlinked seat can still be filled by hand");
+assert.deepEqual(match(["Iris", "Theo"], {
+  profileIdBySeat: [], picked: { 1: "me" },
+}), [null, "me"], "a manual answer on an unlinked table supersedes the name suggestion");
+for (const ids of [["me"], ["me", "me", null], [null, "theo", null]]) {
+  assert.throws(() => linkedProfilesForGame([{ ...queued, profileIdBySeat: ids }], result, me.id),
+    (error) => error.code === "wrong-shape", "inconsistent links cannot grant verification");
+}
+const withBot = structuredClone(result);
+withBot.players[1].ai = true;
+assert.throws(() => linkedProfilesForGame([queued], withBot, me.id),
+  (error) => error.code === "wrong-shape", "an original AI seat cannot own an account");
 
 const groups = [
   { id: "g1", playerIds: ["me", "theo"] },
