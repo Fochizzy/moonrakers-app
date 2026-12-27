@@ -203,3 +203,30 @@ for (const extra of [{ ai: { 1: "easy" } }, { aiTurns: { 1: 2 } }]) {
 }
 
 console.log("online-game-mapping.test.cjs passed");
+
+// --- games not won by reaching a prestige target ----------------------------------------
+// The server refuses a played-out game whose winner is below the target it is sent.
+{
+  const save = (raw) => {
+    const result = readOnlineGameResult(raw, link);
+    const profiles = result.players.map((player) => ({ id: profileId(player.seat), name: player.name }));
+    const { game, winnerId } = mapOnlineGame(result, profiles);
+    return buildCompletedGamePayload({ hostProfileId: iris, activeGame: game, winnerId });
+  };
+  const turns = [{ seat: 0, prestige: 2 }, { seat: 1, prestige: 4 }];
+
+  const byRounds = buildResult({ target: 10, winner: 0, turns });
+  byRounds.rounds = 10;
+  byRounds.players[0].points = 9;
+  byRounds.players[1].points = 5;
+  const rounds = save(byRounds);
+  assert.equal(rounds.winner_profile_id, iris, "points decide a game over rounds");
+  assert.equal("target_prestige" in rounds, false, "a round count is not a prestige target");
+
+  const outOfContracts = save(buildResult({ target: 10, winner: 1, turns }));
+  assert.equal(outOfContracts.winner_profile_id, theo);
+  assert.equal("target_prestige" in outOfContracts, false);
+
+  const race = save(buildResult({ target: 10, winner: 1, turns: [turns[0], { seat: 1, prestige: 10 }] }));
+  assert.equal(race.target_prestige, 10, "a race that reached its target keeps it");
+}

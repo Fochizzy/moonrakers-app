@@ -118,14 +118,20 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
     reason: "conceded" as const,
     createdAt: Date.parse(entry.at),
   }));
+  // A game over a set number of rounds has no prestige target (its number is the round count), and a race
+  // can end below the target when the contracts run out. The server refuses a target the winner missed.
+  const endReason = result.endReason ?? "played_out";
+  const missedTarget = (result.players[result.winner]?.finalPrestige ?? 0) < result.target;
+  const targetPrestige =
+    result.rounds !== null || (endReason === "played_out" && missedTarget) ? null : result.target;
   const { winnerId, cloudGame } = prepareFinishGameState({
     activeGame: {
       // The table's game id doubles as the app's, so one game is never saved twice.
       id: result.gameId,
       createdAt: Date.parse(result.finishedAt),
-      targetPrestige: result.target,
+      targetPrestige,
       concessions,
-      endReason: result.endReason ?? "played_out",
+      endReason,
     },
     players,
     rounds,
