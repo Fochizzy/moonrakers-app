@@ -1,10 +1,8 @@
 import { publishAppStatus } from "@/lib/app-status/store";
 import { markRollupPossiblyStale } from "@/lib/cloud/analytics/reconcileStaleRollup";
 import { loadHydratedCloudState } from "@/lib/cloud/loadHydratedCloudState";
-import { refreshFinishedGameCloudState } from "@/lib/game-save/refreshFinishedGameCloudState";
+import { buildCompletedGamePayload } from "@/lib/game-save/buildCompletedGamePayload";
 import { resolveCloudGameSaveState } from "@/lib/game-save/resolveCloudGameSave";
-import { saveCompletedGame } from "@/lib/game-save/saveCompletedGame";
-import { saveOnlineGameLog } from "@/lib/online-data/onlineGameLogs";
 import { noteOnlineDataSaved } from "@/lib/online-data/useOnlineDataLink";
 import { mapOnlineGame, type OnlineGameProfile } from "@/lib/online-game/mapOnlineGame";
 import { findRosterGroup } from "@/lib/online-game/matchOnlinePlayers";
@@ -62,22 +60,15 @@ export async function listPlayersNeedingPasscode(input: {
  * before acknowledging its queue, including after a lost save response. */
 export async function refreshLoggedOnlineGame(
   session: NonNullable<AuthSession>,
-  { gameId, hostId, participantProfileIds }: LoggedGame,
+  _logged: LoggedGame,
   result: OnlineGameResult,
-  serverRegistered = false,
+  _serverRegistered = false,
 ) {
   const profileId = session.user.id;
   if (useStore.getState().authSession?.user?.id !== profileId) return false;
-  // An app can close after commit but before the log and participant rollups.
-  // Only the original host is allowed to rebuild these. Use the actual saved
-  // roster, including guests chosen before that device closed.
-  if (serverRegistered) {
-    if (result.log) noteOnlineDataSaved(profileId);
-  } else if (hostId === profileId) {
-    await keepOnlineGameLog(profileId, gameId, result);
-    await refreshFinishedGameCloudState({ gameId, participantProfileIds });
-    if (useStore.getState().authSession?.user?.id !== profileId) return false;
-  }
+  // Both registration and uploads commit the log and rollups with the game.
+  // A replay of the request only reads the saved result, including corrections.
+  if (result.log) noteOnlineDataSaved(profileId);
   const snapshot = await loadHydratedCloudState(session);
   if (useStore.getState().authSession?.user?.id !== profileId) return false;
   useStore.getState().hydrateCloudSnapshot(snapshot);
@@ -90,25 +81,11 @@ export type OnlineGameSaveOutcome =
   | { status: "roster-changed" }
   | { status: "signed-out" };
 
-/**
- * Adds the game's missions and cards. They are extra, so the saved game stands
- * whatever happens here; one more try covers a brief loss of signal.
- */
-async function keepOnlineGameLog(profileId: string, gameId: string, result: OnlineGameResult) {
-  if (!result.log) return;
-  try {
-    await saveOnlineGameLog(gameId, result).catch(() => saveOnlineGameLog(gameId, result));
-    noteOnlineDataSaved(profileId);
-  } catch (error) {
-    console.warn("Saving the online game's missions and cards failed:", error);
-  }
-}
-
 const isRepeatedGame = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === "23505";
 
 /** The server verifies connected seats. Only entirely unlinked games use the
- * ordinary hand-logged path. A rejected verification never falls back. */
+ * passcode-authorized upload. A rejected verification never falls back. */
 export async function saveOnlineGame(input: {
   session: NonNullable<AuthSession>;
   result: OnlineGameResult;
@@ -193,11 +170,28 @@ export async function saveOnlineGame(input: {
         (player, i) => player.id !== mapped.game.players[i]?.id,
       )) throw new Error("The online game roster changed. Check each seat again.");
       try {
-        gameId = String(await saveCompletedGame({
+        const payload = buildCompletedGamePayload({
           hostProfileId: profileId,
           activeGame: cloudSave.activeGame,
           winnerId: cloudSave.winnerId,
-        }));
+        });
+        const { data, error } = await supabase.rpc("save_online_game_upload", {
+          payload: { ...payload, created_at: result.startedAt, finished_at: result.finishedAt },
+          p_first_seat: result.firstSeat,
+          p_log: result.log ?? null,
+        });
+        if (error) throw error;
+        if (!isOnlineGameId(data?.gameId) || typeof data.alreadyLogged !== "boolean") {
+          throw new Error("The upload could not be confirmed. Try again.");
+        }
+        gameId = data.gameId;
+        if (data.alreadyLogged) {
+          const existing = await findExisting();
+          if (!existing || existing.gameId !== gameId) throw new Error("Could not confirm the saved players.");
+          return await refreshLoggedOnlineGame(session, existing, result)
+            ? { status: "already-logged", gameId }
+            : { status: "signed-out" };
+        }
       } catch (error) {
         const message = (error as { message?: unknown } | null)?.message;
         if (typeof message === "string" && /^Player authorization expired\b/i.test(message)) {
@@ -217,18 +211,7 @@ export async function saveOnlineGame(input: {
 
   if (!stillSignedIn()) return { status: "signed-out" };
   let refreshError: unknown;
-  if (links.length) {
-    // The registration RPC has already persisted the log and refreshed all
-    // participant rollups, even when the person reopening is not the host.
-    if (result.log) noteOnlineDataSaved(profileId);
-  } else {
-    await keepOnlineGameLog(profileId, gameId, result);
-    try {
-      await refreshFinishedGameCloudState({ gameId, participantProfileIds: playerIds });
-    } catch (error) {
-      refreshError = error;
-    }
-  }
+  if (result.log) noteOnlineDataSaved(profileId);
   if (!stillSignedIn()) return { status: "signed-out" };
   try {
     const snapshot = await loadHydratedCloudState(session);

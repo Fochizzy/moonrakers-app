@@ -36,6 +36,8 @@ export type OnlineGameTurn = {
   action: "success" | "fail" | "base";
   /** The game closed this turn without taking the listed action. */
   interrupted?: true;
+  /** Official prizes for a settled head-to-head. Zero tallies earn no place. */
+  contest?: { first: number | null; second: number | null };
   helpers: { seat: number; prestige: number }[];
   prestige: number;
   /** Prestige by seat number, for objectives scored this turn. */
@@ -209,12 +211,28 @@ function readTurn(value: unknown, index: number, seats: number): OnlineGameTurn 
   if (action === "base") check(helpers.length === 0 && Object.keys(losses).length === 0);
   // Only the people on a contract can be hurt by it.
   check(Object.keys(losses).every((key) => crew.includes(Number(key))));
+  let contest: OnlineGameTurn["contest"];
+  if (raw.contest !== undefined) {
+    check(action !== "base" && !raw.interrupted);
+    const places = readFields(raw.contest);
+    const first = places.first === null ? null : readAmount(places.first, seats - 1);
+    const second = places.second === null ? null : readAmount(places.second, seats - 1);
+    if (first === null) {
+      check(second === null && action === "fail");
+    } else {
+      const prize = first === seat ? prestige : helpers.find(h => h.seat === first)?.prestige;
+      check(action === "success" && (prize ?? 0) > 0);
+      check(second === null || (second !== first && crew.includes(second)));
+    }
+    contest = { first, second };
+  }
   return {
     n: index + 1,
     seat,
     at: readDate(raw.at),
     action,
     ...(raw.interrupted === true ? { interrupted: true as const } : {}),
+    ...(contest && { contest }),
     helpers,
     prestige,
     objectives: readSeatAmounts(raw.objectives, seats),

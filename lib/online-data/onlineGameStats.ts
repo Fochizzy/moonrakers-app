@@ -84,6 +84,14 @@ function createLines<T>(create: (name: string) => T) {
 
 type PaidLine = Omit<ArmoryLine, "price"> & { paid: number; paidTimes: number };
 
+// The log has no within-turn ordering. Once an AI takes a seat, only earlier
+// turns are certain to belong to the original player. The Armory's "to"
+// records the acquisition (the "from" turn is when the card first appeared).
+export function belongsToPlayer(log: OnlineGameLog, seat: number, turn: number | null): boolean {
+  const replacement = log.concessions?.find((change) => change.seat === seat && change.mode === "ai");
+  return !replacement || (turn !== null && turn < replacement.turn);
+}
+
 /** Everything the page shows, for one game or for many. Pure, and never part of any ranking. */
 export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGameStats {
   const places = createLines<PlaceLine>((name) => ({ name, flown: 0, won: 0, offered: 0 }));
@@ -121,7 +129,7 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
       // A contest has rivals instead of helpers, and a leader who gives up a deal said no to nobody.
       const helpers = mission.contest ? [] : mission.crew.slice(1);
       const refused = mission.contest ? [] : mission.refused.filter((seat) => seat !== mission.leader);
-      for (const seat of refused) person(seat).refused += 1;
+      for (const seat of refused) if (belongsToPlayer(log, seat, mission.turn)) person(seat).refused += 1;
       if (mission.outcome === "called-off") {
         calledOff += 1;
         continue;
@@ -136,8 +144,9 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
         place.flown += 1;
         place.won += won;
       }
-      person(mission.leader).led += 1;
+      if (belongsToPlayer(log, mission.leader, mission.turn)) person(mission.leader).led += 1;
       for (const helper of helpers) {
+        if (!belongsToPlayer(log, helper.seat, mission.turn)) continue;
         const assist = person(helper.seat);
         assist.helped += 1;
         assist.helpedWon += won;
@@ -158,7 +167,7 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
     for (const entry of log.armory) {
       const line = getLine(entry.card);
       line.seen += 1;
-      if (entry.seat === null) continue;
+      if (entry.seat === null || !belongsToPlayer(log, entry.seat, entry.to)) continue;
       own(entry.card, entry.seat);
       if (entry.outcome === "gained") {
         line.gained += 1;
@@ -172,6 +181,7 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
       }
     }
     for (const entry of log.gained) {
+      if (!belongsToPlayer(log, entry.seat, entry.turn)) continue;
       getLine(entry.card).gained += 1;
       own(entry.card, entry.seat);
     }
@@ -181,6 +191,7 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
       if (seats.has(winner)) line.ownersWon += 1;
     }
     for (const entry of log.upgrades) {
+      if (!belongsToPlayer(log, entry.seat, entry.turn)) continue;
       const line = upgrades.get(entry.card, getUpgradeName(entry.card));
       line.bought += 1;
       if (entry.seat === mySeat) line.boughtByMe += 1;

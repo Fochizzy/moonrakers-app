@@ -15,13 +15,22 @@ const group = { id: groupId, name: "Friday", playerIds: [host, mate] };
 const profileBySeat = [{ id: host, name: "Iris" }, { id: mate, name: "Theo" }];
 const session = { user: { id: host } };
 
-async function scenario({ saved = {}, authorized = false, saveError, saveErrorAlso, refreshError, signOutDuringSave, logErrors = 0, edge, current = true } = {}, run) {
+async function scenario({ saved = {}, authorized = false, saveError, saveErrorAlso, hydrateError, signOutDuringSave, upload, edge, current = true } = {}, run) {
   const calls = [];
   const state = {
     authSession: session,
     hydrateCloudSnapshot: (snapshot) => calls.push(["hydrate", snapshot]),
   };
   const supabase = {
+    rpc: async (method, args) => {
+      assert.equal(method, "save_online_game_upload");
+      calls.push(["save", args]);
+      if (signOutDuringSave) state.authSession = null;
+      if (saveErrorAlso) Object.assign(saved, saveErrorAlso);
+      if (saveError) return { error: saveError };
+      if (upload?.alreadyLogged) saved[GAME_ID] = upload.gameId;
+      return { data: upload ?? { gameId: profileId(6), alreadyLogged: false } };
+    },
     auth: { getSession: async () => ({ data: { session: { ...session, access_token: "test-token" } } }) },
     functions: {
       invoke: async (name, options) => {
@@ -54,17 +63,14 @@ async function scenario({ saved = {}, authorized = false, saveError, saveErrorAl
         return current;
       },
     },
-    "@/lib/online-data/onlineGameLogs": {
-      saveOnlineGameLog: async (id, saved) => {
-        calls.push(["log", id, saved.log]);
-        if (logErrors-- > 0) throw new Error("log down");
-      },
-    },
     "@/lib/online-data/useOnlineDataLink": { noteOnlineDataSaved: (id) => calls.push(["note-log", id]) },
     "@/store/useStore": { useStore: { getState: () => state } },
     "@/lib/app-status/store": { publishAppStatus: (status) => calls.push(["status", status.state]) },
     "@/lib/cloud/analytics/reconcileStaleRollup": { markRollupPossiblyStale: () => calls.push(["stale"]) },
-    "@/lib/cloud/loadHydratedCloudState": { loadHydratedCloudState: async () => "snapshot" },
+    "@/lib/cloud/loadHydratedCloudState": { loadHydratedCloudState: async () => {
+      if (hydrateError) throw hydrateError;
+      return "snapshot";
+    } },
     "@/lib/cloud/sharedGroups": {
       isGroupFastSetupAuthorized: async (id) => { calls.push(["check-group", id]); return authorized; },
       authorizeSharedGroupForFastSetup: async (input) => { calls.push(["authorize-group", input]); },
@@ -72,17 +78,10 @@ async function scenario({ saved = {}, authorized = false, saveError, saveErrorAl
     "@/lib/game-save/refreshFinishedGameCloudState": {
       refreshFinishedGameCloudState: async (input) => {
         calls.push(["refresh", input]);
-        if (refreshError) throw refreshError;
       },
     },
     "@/lib/game-save/saveCompletedGame": {
-      saveCompletedGame: async (input) => {
-        calls.push(["save", input]);
-        if (signOutDuringSave) state.authSession = null;
-        if (saveErrorAlso) Object.assign(saved, saveErrorAlso);
-        if (saveError) throw saveError;
-        return "saved-game";
-      },
+      saveCompletedGame: () => assert.fail("the ordinary save cannot retain Table timestamps"),
     },
   }, async () => {
     const file = require.resolve("@/lib/online-game/saveOnlineGame");
@@ -156,39 +155,45 @@ async function main() {
 
   // --- a plain save ---------------------------------------------------------------
   await scenario({}, async ({ saveOnlineGame }, calls) => {
-    assert.deepEqual(await saveOnlineGame(input), { status: "saved", gameId: "saved-game" });
+    assert.deepEqual(await saveOnlineGame(input), { status: "saved", gameId: id });
     const [, sent] = named(calls, "save")[0];
-    assert.equal(sent.hostProfileId, host);
-    assert.equal(sent.winnerId, host);
-    assert.equal(sent.activeGame.id, GAME_ID);
-    assert.equal(sent.activeGame.groupId, undefined);
-    assert.deepEqual(sent.activeGame.players.map((player) => player.id), [mate, host]);
-    assert.deepEqual(named(calls, "refresh")[0][1], { gameId: "saved-game", participantProfileIds: [host, mate] });
+    assert.equal(sent.payload.host_profile_id, host);
+    assert.equal(sent.payload.winner_profile_id, host);
+    assert.equal(sent.payload.client_game_id, GAME_ID);
+    assert.equal(sent.payload.group_id, null);
+    assert.equal(sent.p_first_seat, 1);
+    assert.equal(sent.p_log, null);
+    assert.equal(sent.payload.created_at, result.startedAt);
+    assert.equal(sent.payload.finished_at, result.finishedAt);
+    assert.deepEqual(sent.payload.rounds.map(r => r.created_at), result.turns.map(t => t.at));
+    assert.deepEqual(sent.payload.participants.map(p => p.profile_id), [mate, host]);
+    assert.equal(named(calls, "refresh").length, 0, "refresh is part of the upload");
     assert.deepEqual(named(calls, "hydrate"), [["hydrate", "snapshot"]]);
     assert.deepEqual(named(calls, "status"), [["status", "success"]]);
   });
 
-  // --- its missions and cards follow, and can never undo the save ---------------------
+  // --- missions, dates, and rollups are in one transaction ---------------------------
   const log = { v: 1, from: 0, complete: true, missions: [], armory: [], gained: [], upgrades: [], cards: {} };
   const withLog = { ...input, result: { ...result, log } };
   await scenario({}, async ({ saveOnlineGame }, calls) => {
-    await saveOnlineGame(input);
-    assert.equal(named(calls, "log").length, 0, "an older game has none");
-  });
-  await scenario({ logErrors: 1 }, async ({ saveOnlineGame }, calls) => {
     assert.equal((await saveOnlineGame(withLog)).status, "saved");
-    assert.deepEqual(named(calls, "log"), Array(2).fill(["log", "saved-game", log]), "one more try");
+    assert.deepEqual(named(calls, "save")[0][1].p_log, log);
     assert.deepEqual(named(calls, "note-log"), [["note-log", host]]);
   });
-  const originalWarn = console.warn;
-  console.warn = () => {};
-  await scenario({ logErrors: 9 }, async ({ saveOnlineGame }, calls) => {
-    assert.equal((await saveOnlineGame(withLog)).status, "saved");
-    assert.equal(named(calls, "log").length, 2);
+  await scenario({ saveError: new Error("log rejected") }, async ({ saveOnlineGame }, calls) => {
+    await assert.rejects(saveOnlineGame(withLog), /log rejected/);
+    assert.equal(named(calls, "save").length, 1);
     assert.equal(named(calls, "note-log").length, 0);
-    assert.deepEqual(named(calls, "status"), [["status", "success"]]);
+    assert.equal(named(calls, "status").length, 0);
   });
-  console.warn = originalWarn;
+  await scenario({ upload: { gameId: id, alreadyLogged: true } }, async ({ saveOnlineGame }, calls) => {
+    assert.deepEqual(await saveOnlineGame(withLog), { status: "already-logged", gameId: id });
+    assert.equal(named(calls, "save").length, 1);
+    assert.equal(named(calls, "refresh").length, 0);
+  });
+  await scenario({ upload: {} }, async ({ saveOnlineGame }) => {
+    await assert.rejects(saveOnlineGame(withLog), /could not be confirmed/);
+  });
 
   // --- the same game again, by anybody -----------------------------------------------
   await scenario({ saved: { [GAME_ID]: "first" } }, async ({ saveOnlineGame, findLoggedOnlineGame }, calls) => {
@@ -228,7 +233,8 @@ async function main() {
   await scenario({}, async (module, calls) => {
     await module.saveOnlineGame({ ...input, groups: [group] });
     assert.equal(named(calls, "authorize-group").length, 0, "a single game must not grant permanent group access");
-    assert.equal(named(calls, "save")[0][1].activeGame.groupId, groupId);
+    assert.equal(named(calls, "save")[0][1].payload.group_id, groupId);
+    assert.equal(named(calls, "save")[0][1].payload.group_name_snapshot, group.name);
   });
   // The server can require per-game approval only for a manual seat.
   await scenario({ saveError: new Error("Player authorization expired.") }, async ({ saveOnlineGame }, calls) => {
@@ -247,11 +253,11 @@ async function main() {
   // --- after the save --------------------------------------------------------------------------
   const originalError = console.error;
   console.error = () => {};
-  await scenario({ refreshError: new Error("slow") }, async ({ saveOnlineGame }, calls) => {
-    assert.deepEqual(await saveOnlineGame(input), { status: "saved", gameId: "saved-game", refreshPending: true },
-      "a failed refresh keeps the save and requests a retry");
+  await scenario({ hydrateError: new Error("slow") }, async ({ saveOnlineGame }, calls) => {
+    assert.deepEqual(await saveOnlineGame(input), { status: "saved", gameId: id, refreshPending: true },
+      "a failed local hydration keeps the save and requests a retry");
     assert.equal(named(calls, "stale").length, 1);
-    assert.equal(named(calls, "hydrate").length, 1);
+    assert.equal(named(calls, "hydrate").length, 0);
     assert.deepEqual(named(calls, "status"), [["status", "success_with_warning"]]);
   });
   console.error = originalError;

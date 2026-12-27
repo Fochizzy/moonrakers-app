@@ -1,4 +1,4 @@
-import type { OnlineDataGame, OnlineDataSeat } from "@/lib/online-data/onlineGameStats";
+import { belongsToPlayer, type OnlineDataGame, type OnlineDataSeat } from "@/lib/online-data/onlineGameStats";
 
 /** One player asked for help by another, over many games. */
 export type HelpLine = {
@@ -50,11 +50,11 @@ export function buildOnlineFriendStats(games: readonly OnlineDataGame[]): Online
   for (const { seats, log, mySeat, prestige, winner } of games) {
     for (const mission of log.missions) {
       const leader = seats[mission.leader];
-      if (!leader || mission.contest) continue;
+      if (!leader || mission.contest || !belongsToPlayer(log, mission.leader, mission.turn)) continue;
       const won = mission.outcome === "success" ? 1 : 0;
       for (const member of mission.crew.slice(1)) {
         const helper = seats[member.seat];
-        if (!helper) continue;
+        if (!helper || !belongsToPlayer(log, member.seat, mission.turn)) continue;
         const line = getHelp(helper, leader);
         line.helped += 1;
         line.helpedWon += won;
@@ -64,7 +64,9 @@ export function buildOnlineFriendStats(games: readonly OnlineDataGame[]): Online
       for (const seat of mission.refused) {
         const helper = seats[seat];
         // A leader who gives up a deal said no to nobody.
-        if (helper && seat !== mission.leader) getHelp(helper, leader).refused += 1;
+        if (helper && seat !== mission.leader && belongsToPlayer(log, seat, mission.turn)) {
+          getHelp(helper, leader).refused += 1;
+        }
       }
     }
 
