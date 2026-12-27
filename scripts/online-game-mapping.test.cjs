@@ -4,7 +4,7 @@ const { GAME_ID, buildResult, profileId } = require("./support/online-game.cjs")
 const { buildTotals } = require("@/engine/gameEngine");
 const { buildCompletedGamePayload } = require("@/lib/game-save/buildCompletedGamePayload");
 const { mapOnlineGame } = require("@/lib/online-game/mapOnlineGame");
-const { readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
+const { isAiCrewGame, readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
 
 const link = { code: "ABCD2345", gameId: GAME_ID };
 const map = (input) => {
@@ -126,6 +126,67 @@ for (let count = 2; count <= 5; count += 1) {
     );
     assert.deepEqual(game.players.map((player) => player.startOrder), [...Array(count).keys()]);
   }
+}
+
+// --- concessions keep seat history while resolving the winner among active seats -------------------
+{
+  const at = "2026-12-20T18:01:00.000Z";
+  const concession = { seat: 0, turn: 2, mode: "out", turnsPlayed: 1, prestige: 8, at };
+  const input = {
+    winner: 1,
+    turns: [{ seat: 0, prestige: 8 }, { seat: 1, action: "base", objectives: { 1: 2 } }],
+    concessions: [concession],
+    endReason: "last_standing",
+  };
+  const { game, winnerId, result } = map(input);
+  assert.equal(winnerId, theo, "the last standing player wins at two prestige");
+  assert.equal(game.totals[iris].totalPrestige, 8, "the retired player keeps their earned prestige");
+  assert.equal(game.totals[theo].totalPrestige, 2);
+  assert.deepEqual(result.concessions, [concession]);
+  assert.equal(game.endReason, "last_standing");
+  assert.deepEqual(game.concessions, [{
+    playerId: iris, order: 1, turnsPlayed: 1, prestigeAtConcession: 8, reason: "conceded", createdAt: Date.parse(at),
+  }]);
+  const payload = buildCompletedGamePayload({ hostProfileId: iris, activeGame: game, winnerId });
+  assert.equal(payload.winner_profile_id, theo);
+  assert.equal(payload.end_reason, "last_standing");
+  const retired = payload.participants.find((player) => player.profile_id === iris);
+  assert.equal(retired.conceded_after_round, 1);
+  assert.equal(retired.concession_reason, "conceded");
+
+  const interrupted = buildResult({
+    ...input,
+    turns: [input.turns[0], { seat: 1, action: "fail", helpers: [[0, 0]], losses: { 0: 1 }, objectives: { 1: 2 } }],
+    concessions: [{ ...concession, prestige: 7 }],
+  });
+  interrupted.turns[1].interrupted = true;
+  const profiles = [{ id: iris, name: "Iris" }, { id: theo, name: "Theo" }];
+  const interruptedGame = mapOnlineGame(readOnlineGameResult(interrupted, link), profiles).game;
+  assert.equal(interruptedGame.totals[iris].totalPrestige, 7, "a canceled flight preserves a helper's existing prestige loss");
+  assert.equal(interruptedGame.totals[theo].failures, 0, "a canceled flight is not a failed contract");
+  assert.equal(interruptedGame.totals[theo].assists, 0);
+
+  const setup = buildResult({ ...input, turns: [{ seat: 1, action: "base" }], firstSeat: 1,
+    concessions: [{ ...concession, turn: 1, turnsPlayed: 0, prestige: 0 }] });
+  setup.turns[0].interrupted = true;
+  const setupGame = mapOnlineGame(readOnlineGameResult(setup, link), profiles).game;
+  assert.equal(setupGame.roundCount, 0, "setup concessions do not make up a played turn");
+
+  for (const mutated of [
+    { ...input, winner: 0 },
+    { ...input, concessions: [] },
+    { ...input, concessions: [concession, concession] },
+    { ...input, concessions: [{ ...concession, turnsPlayed: 2 }] },
+  ]) assert.throws(() => readOnlineGameResult(buildResult(mutated), link), (error) => error.code === "wrong-shape");
+
+  const assisted = readOnlineGameResult(buildResult({
+    winner: 1,
+    turns: [{ seat: 0, prestige: 8 }, { seat: 1, prestige: 10 }],
+    concessions: [{ ...concession, mode: "ai" }],
+  }), link);
+  assert.ok(assisted.players.every((player) => !player.ai && player.aiTurns === 0));
+  assert.equal(isAiCrewGame(assisted), true, "a permanent replacement is classified as AI even without a later led turn");
+  assert.throws(() => mapOnlineGame(assisted, profiles), /AI crew/);
 }
 
 // --- refusals -----------------------------------------------------------------------------------
