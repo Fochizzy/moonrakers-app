@@ -4,7 +4,8 @@ import {
   ONLINE_TABLE_HOST,
   type OnlineGameLink,
 } from "@/lib/online-game/onlineGameLink";
-import { OnlineGameError } from "@/lib/online-game/onlineGameResult";
+import { linkedProfilesForGame, sameSeatLinks } from "@/lib/online-game/matchOnlinePlayers";
+import { fetchOnlineGameForImport, OnlineGameError, type OnlineGameResult } from "@/lib/online-game/onlineGameResult";
 import type { PlayerColorName } from "@/utils/playerColor";
 
 /** A finished game the online table keeps for this account until it is added. */
@@ -30,6 +31,7 @@ async function askTable(path: string, accessToken: string, init: RequestInit = {
       ...init,
       headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}` },
       credentials: "omit",
+      redirect: "error",
       cache: "no-store",
       signal: controller.signal,
     });
@@ -54,22 +56,34 @@ export async function requestOnlineKey(accessToken: string): Promise<string> {
 function readWaitingGame(value: unknown): WaitingOnlineGame[] {
   const raw = (value ?? {}) as Record<string, unknown>;
   const { code, gameId, profiles } = raw;
-  if (!isOnlineTableCode(code) || !isOnlineGameId(gameId) || !Array.isArray(profiles)) return [];
-  return [
-    {
-      code,
-      gameId,
-      profileIdBySeat: profiles.map((id) =>
-        typeof id === "string" && PROFILE_ID_PATTERN.test(id) ? id : null,
-      ),
-    },
-  ];
+  if (!isOnlineTableCode(code) || !isOnlineGameId(gameId)) return [];
+  // A malformed linked ID cannot safely be treated as an unlinked seat.
+  if (!Array.isArray(profiles) || profiles.length < 2 || profiles.length > 5 ||
+    profiles.some((id) => id !== null && (typeof id !== "string" || !PROFILE_ID_PATTERN.test(id)))) {
+    throw new OnlineGameError("wrong-shape");
+  }
+  return [{ code, gameId, profileIdBySeat: profiles }];
 }
 
 /** Oldest first, so ratings follow the order the games were played in. */
 export async function listWaitingOnlineGames(accessToken: string): Promise<WaitingOnlineGame[]> {
   const body = (await askTable("/games", accessToken)) as { games?: unknown } | null;
-  return Array.isArray(body?.games) ? body.games.flatMap(readWaitingGame).reverse() : [];
+  if (!Array.isArray(body?.games)) throw new OnlineGameError("wrong-shape");
+  return body.games.flatMap(readWaitingGame).reverse();
+}
+
+/** Recheck the private seat map, then compare against the newest Table count.
+ * A late link can reach the public result before this account's queue. */
+export async function confirmOnlineRoster(
+  accessToken: string,
+  result: OnlineGameResult,
+  profileId: string,
+  expected: readonly (string | null)[],
+) {
+  const current = linkedProfilesForGame(await listWaitingOnlineGames(accessToken), result, profileId);
+  if (!sameSeatLinks(expected, current)) return false;
+  const { linkedCount, confirmedUnlinked } = await fetchOnlineGameForImport(result);
+  return current.length ? linkedCount === current.filter(Boolean).length : confirmedUnlinked;
 }
 
 /** Tells the table these games are in the app, so it stops offering them. */

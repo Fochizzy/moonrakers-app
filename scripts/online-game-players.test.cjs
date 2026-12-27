@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
 const { buildResult, createStorage, withModules } = require("./support/online-game.cjs");
-const { findRosterGroup, linkedProfilesForGame, matchOnlinePlayers, toPlayerNameKey } = require("@/lib/online-game/matchOnlinePlayers");
+const { assignedOnlineSeats, sameSeatLinks, findRosterGroup, linkedProfilesForGame, matchOnlinePlayers, toPlayerNameKey } = require("@/lib/online-game/matchOnlinePlayers");
 
 const me = { id: "me", name: "Iris", displayName: "Captain Iris" };
 const players = [
@@ -45,6 +45,12 @@ const others = [
   { ...queued, code: "WXYZ2345", profileIdBySeat: ["theo", "me", null] },
 ];
 const links = linkedProfilesForGame([...others, queued], result, me.id);
+assert.deepEqual(assignedOnlineSeats(result, []), [null, null, null], "nicknames never select accounts");
+assert.deepEqual(assignedOnlineSeats(result, links, { 0: "ada", 1: "me", 2: "theo" }), ["me", "theo", null]);
+assert.deepEqual(assignedOnlineSeats(result, links, { 2: "guest" }), ["me", "theo", "guest"]);
+assert.equal(sameSeatLinks(links, ["me", "theo", "late"]), false, "recheck before submitting after a late link");
+assert.equal(sameSeatLinks(links, []), false, "a missing verification cannot unlock an occupied seat");
+assert.equal(sameSeatLinks(links, [...links]), true);
 assert.deepEqual(links, queued.profileIdBySeat);
 assert.deepEqual(linkedProfilesForGame(others, result, me.id), [], "a rematch never supplies another game's links");
 assert.deepEqual(match(["Theo", "Iris", "Zed"], {

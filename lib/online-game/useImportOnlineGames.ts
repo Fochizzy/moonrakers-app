@@ -1,6 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useMemo } from "react";
+import { useFocusEffect } from "expo-router";
+import { AppState } from "react-native";
 
-import { useAnalyticsRefreshTick } from "@/lib/cloud/analytics/useAnalyticsRefreshTick";
 import { importOnlineGames } from "@/lib/online-game/importOnlineGames";
 import { supabase } from "@/lib/supabase";
 import {
@@ -15,7 +16,6 @@ import { filterGroupsForSignedInPlayer } from "@/utils/homeCommandSelection";
 import { buildCloudPlayableCommandDirectory } from "@/utils/registeredProfilePlayer";
 
 const MIN_WAIT_MS = 30_000;
-let lastLook = { profileId: "", at: 0 };
 
 /**
  * Brings in games finished on the online table by this account, whenever Home
@@ -25,7 +25,6 @@ export function useImportOnlineGames() {
   const session = useAuthSession();
   const profile = useAuthProfile();
   const ready = useAuthBootstrapStatus() === "ready" && Boolean(profile?.player_name);
-  const tick = useAnalyticsRefreshTick();
   const rawPlayers = usePlayers();
   const rawGroups = useGroups();
   const directory = useMemo(
@@ -33,24 +32,35 @@ export function useImportOnlineGames() {
     [rawPlayers, rawGroups],
   );
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     if (!ready || !session || !profile) return;
     const profileId = session.user.id;
-    if (lastLook.profileId === profileId && Date.now() - lastLook.at < MIN_WAIT_MS) return;
-    lastLook = { profileId, at: Date.now() };
-    void (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!data.session || data.session.user.id !== profileId) return;
-      await importOnlineGames({
-        session,
-        accessToken: data.session.access_token,
-        me: { id: profileId, name: profile.player_name, displayName: profile.display_name },
-        players: directory.players,
-        groups: filterGroupsForSignedInPlayer(directory.groups, profileId),
+    let active = true;
+    const check = () => {
+      if (AppState.currentState !== "active") return;
+      void (async () => {
+        const { data } = await supabase.auth.getSession();
+        if (!active || !data.session || data.session.user.id !== profileId) return;
+        await importOnlineGames({
+          session,
+          accessToken: data.session.access_token,
+          me: { id: profileId, name: profile.player_name, displayName: profile.display_name },
+          players: directory.players,
+          groups: filterGroupsForSignedInPlayer(directory.groups, profileId),
+        });
+      })().catch((error) => {
+        console.warn("Looking for online games failed:", error);
       });
-    })().catch((error) => {
-      // Nothing is lost: the table keeps the games for the next look.
-      console.warn("Looking for online games failed:", error);
+    };
+    check();
+    const timer = setInterval(check, MIN_WAIT_MS);
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") check();
     });
-  }, [directory, profile, ready, session, tick]);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [directory, profile, ready, session]));
 }

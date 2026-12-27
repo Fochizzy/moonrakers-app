@@ -1,10 +1,9 @@
 import { create } from "zustand";
 
 import { addAiCrewGame } from "@/lib/ai-crew-games/aiCrewGamesStore";
-import { linkedProfilesForGame, matchOnlinePlayers, type MatchablePlayer } from "@/lib/online-game/matchOnlinePlayers";
-import { loadPlayerChoices } from "@/lib/online-game/onlineGameMemory";
+import { linkedProfilesForGame, type MatchablePlayer } from "@/lib/online-game/matchOnlinePlayers";
 import {
-  fetchOnlineGameResult,
+  fetchOnlineGameForImport,
   isAiCrewGame,
   OnlineGameError,
 } from "@/lib/online-game/onlineGameResult";
@@ -15,7 +14,7 @@ import {
 } from "@/lib/online-game/onlineProfile";
 import {
   findLoggedOnlineGame,
-  listPlayersNeedingPasscode,
+  refreshLoggedOnlineGame,
   saveOnlineGame,
 } from "@/lib/online-game/saveOnlineGame";
 import type { AuthSession, Group } from "@/store/useStore";
@@ -47,91 +46,105 @@ export type OnlineImportInput = {
   groups: Group[];
 };
 
-/** Adds one game when nothing has to be asked. False leaves it for the player. */
-async function addGame(game: WaitingOnlineGame, input: OnlineImportInput): Promise<boolean> {
+/** Never assign an unlinked account from a nickname, remembered answer or group. */
+async function addGame(game: WaitingOnlineGame, input: OnlineImportInput) {
   const { session, me, players, groups } = input;
   const profileId = session.user.id;
-  const result = await fetchOnlineGameResult(game);
+  const { result, linkedCount } = await fetchOnlineGameForImport(game);
   const profileIdBySeat = linkedProfilesForGame([game], result, profileId);
+  if (linkedCount !== profileIdBySeat.filter(Boolean).length) throw new OnlineGameError("busy");
   const mySeat = profileIdBySeat.indexOf(profileId);
-  if (mySeat < 0) return false;
+  if (mySeat < 0) return "waiting";
 
   if (isAiCrewGame(result)) {
-    await addAiCrewGame(profileId, mySeat, result);
-    return true;
+    const outcome = await addAiCrewGame(profileId, mySeat, result);
+    return outcome.status;
   }
 
   // A friend may have added it, with the players already chosen.
-  if (await findLoggedOnlineGame(result.gameId)) return true;
+  const logged = await findLoggedOnlineGame(result, profileId, profileIdBySeat);
+  if (logged) {
+    return await refreshLoggedOnlineGame(session, logged, result) ? "already-logged" : "signed-out";
+  }
+  if (profileIdBySeat.includes(null)) return "waiting";
 
   const known = new Map(players.map((player) => [player.id, player]));
   known.set(me.id, me);
-  const playerIds = matchOnlinePlayers({
-    seats: result.players,
-    profileIdBySeat,
-    me,
-    players,
-    groupMemberIds: new Set(groups.flatMap((group) => group.playerIds ?? [])),
-    remembered: await loadPlayerChoices(profileId),
-  });
-  // Whoever connected their own account needs no matching and no passcode.
   const connected = new Set(profileIdBySeat.filter((id) => id !== null));
-  const profileBySeat = playerIds.flatMap((id) => {
-    const player = id ? known.get(id) : undefined;
-    return player
-      ? [{ id: player.id, name: player.name ?? "", displayName: player.displayName ?? undefined }]
-      : [];
+  const profileBySeat = result.players.map(({ seat, name }) => {
+    const id = profileIdBySeat[seat]!;
+    const player = known.get(id);
+    // The verified ID, not the directory's freshness, establishes ownership.
+    return { id, name: player?.name || name, displayName: player?.displayName ?? undefined };
   });
-  if (profileBySeat.length !== result.players.length) return false;
-
-  const waiting = await listPlayersNeedingPasscode({
-    profileId,
-    playerIds: profileBySeat.map((player) => player.id),
-    verifiedIds: connected,
-    groups,
+  const outcome = await saveOnlineGame({
+    session, result, profileBySeat, verifiedIds: connected, groups, profileIdBySeat,
   });
-  if (waiting.length) return false;
-
-  const outcome = await saveOnlineGame({ session, result, profileBySeat, verifiedIds: connected, groups });
-  return outcome.status !== "signed-out";
+  if (outcome.status === "needs-passcodes" || outcome.status === "roster-changed") return "waiting";
+  if (outcome.status === "saved" && outcome.refreshPending) return "refresh-pending";
+  return outcome.status;
 }
 
-let running: Promise<void> | null = null;
+const running = new Map<string, Promise<void>>();
+let latestProfile = "";
 
 async function run(input: OnlineImportInput) {
   const { accessToken } = input;
   const { user } = input.session;
   const games = await listWaitingOnlineGames(accessToken);
   const added: string[] = [];
-  const gone: string[] = [];
+  const acknowledged: string[] = [];
   const waiting: WaitingOnlineGame[] = [];
 
-  for (const game of games) {
+  // Newest roster wins if a late link was delivered twice.
+  for (const game of new Map(games.map((entry) => [entry.gameId, entry])).values()) {
+    if (latestProfile !== user.id) return;
     try {
-      if (await addGame(game, input)) added.push(game.gameId);
-      else waiting.push(game);
+      const status = await addGame(game, input);
+      if (status === "signed-out") return;
+      if (status === "waiting") waiting.push(game);
+      else {
+        if (status === "saved" || status === "refresh-pending") added.push(game.gameId);
+        if (status !== "refresh-pending") acknowledged.push(game.gameId);
+      }
     } catch (error) {
-      if (error instanceof OnlineGameError && error.code === "not-found") gone.push(game.gameId);
+      if (error instanceof OnlineGameError && error.code === "not-found") acknowledged.push(game.gameId);
       else {
         // The table keeps the game, so the next look tries again.
         console.warn("Adding an online game failed:", error);
-        if (error instanceof OnlineGameError && error.code === "no-connection") break;
+        const previous = useOnlineImportStore.getState();
+        if (previous.profileId === user.id && previous.waiting.some((item) => item.gameId === game.gameId)) {
+          waiting.push(game);
+        }
+        if (error instanceof OnlineGameError && error.code === "no-connection") {
+          if (previous.profileId === user.id) {
+            waiting.push(...previous.waiting.filter((item) =>
+              !acknowledged.includes(item.gameId) && !waiting.some((entry) => entry.gameId === item.gameId)));
+          }
+          break;
+        }
       }
     }
   }
-  await markOnlineGamesAdded(accessToken, [...added, ...gone]);
+  if (latestProfile !== user.id) return;
 
   useOnlineImportStore.setState((state) => ({
     profileId: user.id,
     added: (state.profileId === user.id ? state.added : 0) + added.length,
     waiting,
   }));
+  // Network failure here leaves durable rows in place. The next pass will
+  // hydrate the existing game without adding or counting it a second time.
+  await markOnlineGamesAdded(accessToken, acknowledged);
 }
 
 /** Adds this account's finished online games. One look at a time. */
 export function importOnlineGames(input: OnlineImportInput): Promise<void> {
-  running ??= run(input).finally(() => {
-    running = null;
-  });
-  return running;
+  const id = input.session.user.id;
+  latestProfile = id;
+  const active = running.get(id);
+  if (active) return active;
+  const request = run(input).finally(() => { running.delete(id); });
+  running.set(id, request);
+  return request;
 }

@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { Headers, Response } = globalThis;
 const { GAME_ID, buildResult } = require("./support/online-game.cjs");
 const {
   FORMER_ONLINE_TABLE_HOST,
@@ -10,6 +11,7 @@ const {
 const {
   ONLINE_GAME_ERROR_MESSAGES,
   OnlineGameError,
+  fetchOnlineGameForImport,
   fetchOnlineGameResult,
   isAiCrewGame,
   readOnlineGameResult,
@@ -199,6 +201,14 @@ const answer = (status, body) => async (url, options) => {
 
 async function main() {
   assert.equal((await fetchOnlineGameResult(link, answer(200, good()))).gameId, GAME_ID);
+  for (const [header, count] of [[null, null], ["0", null], ["0", "0"], ["1", "1"], ["0", "1"], ["unknown", "0"]]) {
+    const headers = new Headers();
+    if (header !== null) headers.set("X-Moonrakers-Linked", header);
+    if (count !== null) headers.set("X-Moonrakers-Linked-Count", count);
+    const { result, confirmedUnlinked } = await fetchOnlineGameForImport(link, async () => Response.json(good(), { headers }));
+    assert.equal(confirmedUnlinked, header === "0" && count === "0", "only an explicit unlinked game permits a manual roster");
+    assert.ok(!("confirmedUnlinked" in result), "the result format stays unchanged");
+  }
   for (const [fetchImpl, code] of [
     [answer(404, { error: "not-found" }), "not-found"],
     [answer(409, { error: "not-finished" }), "not-finished"],

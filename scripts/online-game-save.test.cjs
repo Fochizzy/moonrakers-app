@@ -15,13 +15,21 @@ const group = { id: groupId, name: "Friday", playerIds: [host, mate] };
 const profileBySeat = [{ id: host, name: "Iris" }, { id: mate, name: "Theo" }];
 const session = { user: { id: host } };
 
-async function scenario({ saved = {}, authorized = false, saveError, saveErrorAlso, refreshError, signOutDuringSave, logErrors = 0 } = {}, run) {
+async function scenario({ saved = {}, authorized = false, saveError, saveErrorAlso, refreshError, signOutDuringSave, logErrors = 0, edge, current = true } = {}, run) {
   const calls = [];
   const state = {
     authSession: session,
     hydrateCloudSnapshot: (snapshot) => calls.push(["hydrate", snapshot]),
   };
   const supabase = {
+    auth: { getSession: async () => ({ data: { session: { ...session, access_token: "test-token" } } }) },
+    functions: {
+      invoke: async (name, options) => {
+        calls.push(["edge", name, options.body]);
+        if (edge?.data?.alreadyLogged) saved[GAME_ID] = edge.data.gameId;
+        return edge;
+      },
+    },
     from(table) {
       assert.equal(table, "games");
       const filters = {};
@@ -30,7 +38,9 @@ async function scenario({ saved = {}, authorized = false, saveError, saveErrorAl
         eq: (column, value) => { filters[column] = value; return query; },
         maybeSingle: async () => {
           const id = saved[filters.client_game_id];
-          return { data: id ? { id } : null, error: null };
+          return { data: id ? { id, host_profile_id: mate, game_participants: [
+            { profile_id: mate, start_order: 0 }, { profile_id: host, start_order: 1 },
+          ] } : null, error: null };
         },
       };
       return query;
@@ -38,6 +48,12 @@ async function scenario({ saved = {}, authorized = false, saveError, saveErrorAl
   };
   await withModules({
     "@/lib/supabase": { supabase },
+    "@/lib/online-game/onlineProfile": {
+      confirmOnlineRoster: async (token, game, owner, links) => {
+        calls.push(["confirm", token, game.gameId, owner, links]);
+        return current;
+      },
+    },
     "@/lib/online-data/onlineGameLogs": {
       saveOnlineGameLog: async (id, saved) => {
         calls.push(["log", id, saved.log]);
@@ -71,8 +87,16 @@ async function scenario({ saved = {}, authorized = false, saveError, saveErrorAl
   }, async () => {
     const file = require.resolve("@/lib/online-game/saveOnlineGame");
     delete require.cache[file];
-    await run(require(file), calls);
-    delete require.cache[file];
+    const original = process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT;
+    if (edge) process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT = "1";
+    else delete process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT;
+    try {
+      await run(require(file), calls);
+    } finally {
+      if (original === undefined) delete process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT;
+      else process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT = original;
+      delete require.cache[file];
+    }
   });
 }
 
@@ -80,7 +104,59 @@ const named = (calls, name) => calls.filter((call) => call[0] === name);
 
 async function main() {
   const everyone = new Set([mate]);
-  const input = { session, result, profileBySeat, verifiedIds: everyone, groups: [] };
+  const input = { session, result, profileBySeat, verifiedIds: everyone, groups: [], confirmedUnlinked: true };
+  await scenario({}, async ({ saveOnlineGame }, calls) => {
+    await assert.rejects(saveOnlineGame({ ...input, confirmedUnlinked: false }), /connected participants/);
+    assert.equal(named(calls, "save").length, 0);
+  });
+
+  const queued = { ...input, profileIdBySeat: [host, mate] };
+  await scenario({ authorized: true }, async ({ saveOnlineGame }, calls) => {
+    assert.equal((await saveOnlineGame({ ...queued, groups: [group] })).status, "saved");
+    assert.deepEqual(named(calls, "confirm"), [["confirm", "test-token", GAME_ID, host, [host, mate]]]);
+    assert.equal(named(calls, "save")[0][1].activeGame.groupId, group.id);
+    assert.equal(named(calls, "edge").length, 0);
+    assert.equal(named(calls, "authorize-group").length, 0);
+  });
+  for (const choice of [queued, input, { ...queued, profileIdBySeat: [host, null] }]) {
+    await scenario({ current: false }, async ({ saveOnlineGame }, calls) => {
+      assert.equal((await saveOnlineGame(choice)).status, "roster-changed");
+      assert.equal(named(calls, "save").length, 0);
+      assert.equal(named(calls, "edge").length, 0);
+    });
+  }
+  await scenario({}, async ({ saveOnlineGame }, calls) => {
+    await assert.rejects(saveOnlineGame({ ...queued, profileIdBySeat: [mate, host] }), /connected participants/);
+    await assert.rejects(saveOnlineGame({
+      ...queued, profileIdBySeat: [host, null], groups: [group], verifiedIds: new Set(),
+    }), /passcode/);
+    assert.equal(named(calls, "save").length, 0);
+  });
+  const id = profileId(6);
+  const edge = { data: { gameId: id, alreadyLogged: false } };
+  await scenario({ edge }, async ({ saveOnlineGame }, calls) => {
+    assert.deepEqual(await saveOnlineGame(queued), { status: "saved", gameId: id });
+    assert.deepEqual(named(calls, "edge"), [["edge", "register-online-game", { ...link, choices: [null, null] }]]);
+    assert.equal(named(calls, "save").length, 0);
+    assert.deepEqual(named(calls, "refresh")[0][1], { gameId: id, participantProfileIds: [host, mate] });
+  });
+  await scenario({ edge: { data: { gameId: id, alreadyLogged: true } } }, async ({ saveOnlineGame }, calls) => {
+    const mixed = { ...queued, profileIdBySeat: [host, null] };
+    await assert.rejects(saveOnlineGame({ ...mixed, verifiedIds: new Set() }), /passcode/);
+    await assert.rejects(saveOnlineGame({ ...queued, profileIdBySeat: [mate, host] }), /connected participants/);
+    assert.equal(named(calls, "edge").length, 0);
+    assert.deepEqual(await saveOnlineGame(mixed), { status: "already-logged", gameId: id });
+    assert.deepEqual(named(calls, "edge"), [["edge", "register-online-game", { ...link, choices: [null, mate] }]]);
+    assert.deepEqual(named(calls, "hydrate"), [["hydrate", "snapshot"]]);
+    assert.equal(named(calls, "save").length, 0);
+  });
+  for (const invalid of [{ error: new Error("not authorized") }, { data: {} }, { data: { gameId: id } }]) {
+    await scenario({ edge: invalid }, async ({ saveOnlineGame }, calls) => {
+      await assert.rejects(saveOnlineGame(queued), /could not be verified/);
+      assert.equal(named(calls, "save").length, 0, "no fallback to the client-authored payload");
+      assert.equal(named(calls, "refresh").length, 0);
+    });
+  }
 
   // --- a plain save ---------------------------------------------------------------
   await scenario({}, async ({ saveOnlineGame }, calls) => {
@@ -120,7 +196,9 @@ async function main() {
 
   // --- the same game again, by anybody -----------------------------------------------
   await scenario({ saved: { [GAME_ID]: "first" } }, async ({ saveOnlineGame, findLoggedOnlineGame }, calls) => {
-    assert.equal(await findLoggedOnlineGame(GAME_ID), "first");
+    assert.equal((await findLoggedOnlineGame(result, host, [host, mate])).gameId, "first");
+    await assert.rejects(findLoggedOnlineGame(result, host, [mate, host]), /different players/);
+    await assert.rejects(findLoggedOnlineGame(result, profileId(7)), /different players/);
     assert.deepEqual(await saveOnlineGame(input), { status: "already-logged", gameId: "first" });
     assert.equal(named(calls, "save").length, 0);
   });
@@ -144,26 +222,31 @@ async function main() {
     assert.deepEqual(await ask(module, { groups: [group] }), [mate], "a group not yet verified still asks");
   });
   await scenario({ authorized: true }, async (module, calls) => {
-    assert.deepEqual(await ask(module, { groups: [group] }), [], "a verified group is not asked again");
-    await module.saveOnlineGame({ ...input, verifiedIds: new Set(), groups: [group] });
+    assert.deepEqual(await ask(module, { groups: [group] }), [mate], "saved groups cannot authorize an unlinked seat");
+    await assert.rejects(module.saveOnlineGame({ ...input, verifiedIds: new Set(), groups: [group] }), /passcode/);
+    assert.equal(named(calls, "save").length, 0);
     assert.equal(named(calls, "authorize-group").length, 0);
-    assert.equal(named(calls, "save")[0][1].activeGame.groupId, groupId);
   });
   await scenario({}, async (module, calls) => {
     await module.saveOnlineGame({ ...input, groups: [group] });
-    assert.deepEqual(named(calls, "authorize-group")[0][1], { groupId, draftId: GAME_ID });
+    assert.equal(named(calls, "authorize-group").length, 0, "a single game must not grant permanent group access");
+    assert.equal(named(calls, "save")[0][1].activeGame.groupId, groupId);
   });
-  // The server has the last word: its refusal is passed on.
+  // The server can require per-game approval, including for linked seats.
   await scenario({ saveError: new Error("Player authorization expired.") }, async ({ saveOnlineGame }, calls) => {
-    await assert.rejects(saveOnlineGame({ ...input, verifiedIds: new Set() }), /authorization expired/);
+    for (const choice of [input, queued]) {
+      assert.deepEqual(await saveOnlineGame(choice), { status: "needs-passcodes", playerIds: [mate] });
+    }
     assert.equal(named(calls, "refresh").length, 0);
+    assert.equal(named(calls, "authorize-group").length, 0);
   });
 
   // --- after the save --------------------------------------------------------------------------
   const originalError = console.error;
   console.error = () => {};
   await scenario({ refreshError: new Error("slow") }, async ({ saveOnlineGame }, calls) => {
-    assert.equal((await saveOnlineGame(input)).status, "saved", "a failed refresh does not undo a save");
+    assert.deepEqual(await saveOnlineGame(input), { status: "saved", gameId: "saved-game", refreshPending: true },
+      "a failed refresh keeps the save and requests a retry");
     assert.equal(named(calls, "stale").length, 1);
     assert.equal(named(calls, "hydrate").length, 1);
     assert.deepEqual(named(calls, "status"), [["status", "success_with_warning"]]);

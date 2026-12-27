@@ -39,6 +39,36 @@ export function linkedProfilesForGame(
   return ids;
 }
 
+/**
+ * Names can order the suggestions, but never decide who owns a result.
+ * Reserve linked seats first, even if their profiles aren't in the directory.
+ */
+export function assignedOnlineSeats(
+  result: OnlineGameResult,
+  links: readonly (string | null)[],
+  picked: Readonly<Record<number, string>> = {},
+): (string | null)[] {
+  const reserved = new Set(links);
+  const used = new Set<string>();
+  return result.players.map(({ seat, ai }) => {
+    if (ai) return null;
+    const verified = links[seat];
+    if (verified) return verified;
+    const choice = picked[seat];
+    if (!choice || reserved.has(choice) || used.has(choice)) return null;
+    used.add(choice);
+    return choice;
+  });
+}
+
+/** New links may fill gaps. A verified seat must never be dropped or moved. */
+export function sameSeatLinks(
+  previous: readonly (string | null)[],
+  current: readonly (string | null)[],
+) {
+  return previous.length === current.length && previous.every((id, index) => id === current[index]);
+}
+
 /** Case and spaces never tell two people apart. */
 export function toPlayerNameKey(name: string | null | undefined) {
   return String(name ?? "").toLowerCase().replace(/\s+/g, "");
@@ -60,8 +90,8 @@ function findSingle(key: string, players: readonly MatchablePlayer[]) {
 }
 
 /**
- * The app player in each seat, or null where someone has to be asked: no single
- * match, or a match that two seats would share.
+ * A suggestion for the picker only. Import ownership comes from verified
+ * links or deliberate selection in assignedOnlineSeats.
  */
 export function matchOnlinePlayers(input: MatchInput): (string | null)[] {
   const known = new Map(input.players.map((player) => [player.id, player]));

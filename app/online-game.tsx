@@ -15,7 +15,12 @@ import { addAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesSt
 import { createGuestProfile, verifyPlayerForGame } from "@/lib/cloud/playerAccess";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { noteOnlineGameAdded } from "@/lib/online-game/importOnlineGames";
-import { linkedProfilesForGame, matchOnlinePlayers } from "@/lib/online-game/matchOnlinePlayers";
+import {
+  assignedOnlineSeats,
+  linkedProfilesForGame,
+  matchOnlinePlayers,
+  sameSeatLinks,
+} from "@/lib/online-game/matchOnlinePlayers";
 import { buildOnlineGameLink, parseOnlineGameLink } from "@/lib/online-game/onlineGameLink";
 import {
   loadPlayerChoices,
@@ -23,7 +28,7 @@ import {
   savePendingGameLink,
 } from "@/lib/online-game/onlineGameMemory";
 import {
-  fetchOnlineGameResult,
+  fetchOnlineGameForImport,
   isAiCrewGame,
   ONLINE_GAME_ERROR_MESSAGES,
   OnlineGameError,
@@ -61,6 +66,7 @@ type Loaded =
   | {
       status: "ready";
       result: OnlineGameResult;
+      confirmedUnlinked: boolean;
       /** The saved game, when somebody has already logged this one. */
       loggedGameId: string | null;
       remembered: Record<string, string>;
@@ -125,6 +131,7 @@ export default function OnlineGameScreen() {
     setSaveError(null);
     setAccessMode(null);
     setAccessQueue([]);
+    setCreatedGuest(null);
     verifiedIds.current = new Set();
     const parsed = parseOnlineGameLink(linkKey);
     if (!parsed || !profileId) {
@@ -136,19 +143,21 @@ export default function OnlineGameScreen() {
     setLoaded({ status: "loading" });
     void (async () => {
       try {
-        const result = await fetchOnlineGameResult(parsed);
+        const { result, confirmedUnlinked, linkedCount } = await fetchOnlineGameForImport(parsed);
         const { data } = await supabase.auth.getSession();
         if (!data.session || data.session.user.id !== profileId) throw new Error("Sign in again to add this game.");
-        const [loggedGameId, remembered, waiting] = await Promise.all([
-          // Saving checks again, so a failed look here only skips the early notice.
-          isAiCrewGame(result) ? null : findLoggedOnlineGame(result.gameId).catch(() => null),
+        const [remembered, waiting] = await Promise.all([
           loadPlayerChoices(profileId),
           listWaitingOnlineGames(data.session.access_token),
         ]);
         const profileIdBySeat = linkedProfilesForGame(waiting, result, profileId);
+        const loggedGameId = isAiCrewGame(result) ? null :
+          (await findLoggedOnlineGame(result, profileId, profileIdBySeat))?.gameId ?? null;
+        if (!loggedGameId && profileIdBySeat.length && linkedCount !== profileIdBySeat.filter(Boolean).length) {
+          throw new OnlineGameError("busy");
+        }
         if (active) {
-          verifiedIds.current = new Set(profileIdBySeat.filter((id) => id !== null));
-          setLoaded({ status: "ready", result, loggedGameId, remembered, profileIdBySeat });
+          setLoaded({ status: "ready", result, loggedGameId, remembered, profileIdBySeat, confirmedUnlinked });
         }
       } catch (error) {
         if (active) setLoaded({ status: "failed", message: describeError(error) });
@@ -174,31 +183,19 @@ export default function OnlineGameScreen() {
     };
   }, [players, profile?.display_name, profile?.player_name, profileId]);
 
-  /** The app player in each seat, or null. Friends stay names in an AI crew game. */
-  const playerIdBySeat = useMemo<(string | null)[]>(() => {
-    if (!result) return [];
-    const people = result.players.filter((player) => !player.ai);
-    const matched = matchOnlinePlayers({
-      seats: result.players,
-      me,
-      players: isAiGame ? [] : players,
-      groupMemberIds: new Set(myGroups.flatMap((group) => group.playerIds ?? [])),
-      remembered,
-      profileIdBySeat: linked,
-      picked,
-    });
-    if (isAiGame) {
-      const mySeat = linked?.includes(profileId)
-        ? linked.indexOf(profileId)
-        : loggedAiGame?.seat ?? (people.length === 1
-          ? people[0]?.seat
-          : people.find((player) => matched[player.seat] === profileId)?.seat);
-      return result.players.map((player) => (player.seat === mySeat ? profileId : null));
-    }
-    return matched;
-  }, [isAiGame, linked, loggedAiGame, me, myGroups, picked, players, profileId, remembered, result]);
+  // Name matches only affect the order of suggestions, never the selected account.
+  const suggestions = useMemo(() => result ? matchOnlinePlayers({
+    seats: result.players,
+    me,
+    players,
+    groupMemberIds: new Set(myGroups.flatMap((group) => group.playerIds ?? [])),
+    remembered,
+    profileIdBySeat: linked,
+    picked,
+  }) : [], [linked, me, myGroups, picked, players, remembered, result]);
+  const playerIdBySeat = result ? assignedOnlineSeats(result, linked ?? [], picked) : [];
 
-  const mySeat = playerIdBySeat.indexOf(profileId);
+  const mySeat = loggedAiGame?.seat ?? playerIdBySeat.indexOf(profileId);
   const findPlayer = useCallback(
     (id: string | null | undefined) =>
       id === profileId ? me : players.find((player) => player.id === id),
@@ -210,6 +207,8 @@ export default function OnlineGameScreen() {
   const everyoneKnown = isAiGame ? mySeat >= 0 : playerIdBySeat.every(Boolean);
   const loggedGameId = loaded.status === "ready" ? loaded.loggedGameId : null;
   const alreadyLogged = Boolean(loggedAiGame || loggedGameId);
+  const needsLinkedAccount = loaded.status === "ready" && !loaded.confirmedUnlinked &&
+    !loaded.profileIdBySeat.length && !alreadyLogged;
 
   // Home stops asking about a game once it is in.
   useEffect(() => {
@@ -240,11 +239,31 @@ export default function OnlineGameScreen() {
     void rememberPlayerChoice(profileId, name, playerId);
   };
 
-  const save = async (skipPasscodes = false) => {
-    if (!result || !session || saving || !everyoneKnown || mySeat < 0) return;
+  const save = async () => {
+    if (!result || !session || saving || !everyoneKnown || mySeat < 0 || needsLinkedAccount) return;
     setSaving(true);
     setSaveError(null);
     try {
+      // Someone may have linked their seat while the picker or passcode prompt was open.
+      const { data } = await supabase.auth.getSession();
+      if (!data.session || data.session.user.id !== profileId) throw new Error("Sign in again to add this game.");
+      const current = linkedProfilesForGame(
+        await listWaitingOnlineGames(data.session.access_token), result, profileId,
+      );
+      const { confirmedUnlinked, linkedCount } = await fetchOnlineGameForImport(result);
+      if (current.length ? linkedCount !== current.filter(Boolean).length : !confirmedUnlinked) {
+        setSaveError("The table is updating its connected seats. Try saving again in a moment.");
+        return;
+      }
+      if (!sameSeatLinks(linked ?? [], current)) {
+        // Keep intentional choices for seats that are still free. The renderer
+        // reserves every newly connected player before applying those choices.
+        setLoaded((prior) => prior.status === "ready" && prior.result.gameId === result.gameId
+          ? { ...prior, profileIdBySeat: current, confirmedUnlinked } : prior);
+        setChangingSeat(null);
+        setSaveError("A player connected while this game was open. Check the updated seats and save again.");
+        return;
+      }
       if (isAiGame) {
         await addAiCrewGame(profileId, mySeat, result);
         router.replace(buildAiCrewGamesRoute(result.gameId));
@@ -257,27 +276,42 @@ export default function OnlineGameScreen() {
         if (!player && id && linked?.[seat] === id) return [{ id, name: result.players[seat]!.name }];
         return player ? [{ ...player, name: player.name ?? "" }] : [];
       });
-      if (!skipPasscodes) {
-        const waiting = await listPlayersNeedingPasscode({
-          profileId,
-          playerIds: profileBySeat.map((player) => player.id),
-          verifiedIds: verifiedIds.current,
-          groups: myGroups,
-        });
-        if (waiting.length) {
-          setAccessQueue(waiting);
-          setAccessError(null);
-          setAccessMode("passcode");
-          return;
-        }
+      if (profileBySeat.length !== result.players.length) throw new Error("Check the players in each seat.");
+      const verified = new Set([...verifiedIds.current, ...current.filter((id) => id !== null)]);
+      const waiting = await listPlayersNeedingPasscode({
+        profileId,
+        playerIds: profileBySeat.map((player) => player.id),
+        verifiedIds: verified,
+        groups: myGroups,
+      });
+      if (waiting.length) {
+        setAccessQueue(waiting);
+        setAccessError(null);
+        setAccessMode("passcode");
+        return;
       }
       const outcome = await saveOnlineGame({
         session,
         result,
         profileBySeat,
-        verifiedIds: verifiedIds.current,
+        verifiedIds: verified,
         groups: myGroups,
+        profileIdBySeat: current,
+        confirmedUnlinked,
       });
+      if (outcome.status === "roster-changed") {
+        setSaveError("The table updated its connected seats. Try saving again to check the players.");
+        return;
+      }
+      if (outcome.status === "needs-passcodes") {
+        const missing = outcome.playerIds.filter((id) => !verifiedIds.current.has(id));
+        if (!missing.length) verifiedIds.current.clear();
+        setAccessQueue(missing.length ? missing : outcome.playerIds);
+        setAccessError(null);
+        setAccessMode("passcode");
+        setSaveError("The players are still selected. Their passcodes are needed to approve this game.");
+        return;
+      }
       if (outcome.status !== "signed-out") noteOnlineGameAdded(result.gameId);
       if (outcome.status === "already-logged") {
         setLoaded((current) =>
@@ -287,6 +321,8 @@ export default function OnlineGameScreen() {
         router.replace(buildSummaryRoute(outcome.gameId));
       }
     } catch (error) {
+      // The database can expire a passcode approval while the form is open.
+      verifiedIds.current = new Set();
       console.error("Saving the online game failed:", error);
       setSaveError(describeError(error));
     } finally {
@@ -299,16 +335,18 @@ export default function OnlineGameScreen() {
     if (!result || !playerId || accessBusy) return;
     setAccessBusy(true);
     setAccessError(null);
+    const approvals = verifiedIds.current;
     try {
       if (!(await verifyPlayerForGame({ draftId: result.gameId, profileId: playerId, passcode }))) {
         setAccessError("Incorrect passcode.");
         return;
       }
-      verifiedIds.current.add(playerId);
+      if (verifiedIds.current !== approvals) return;
+      approvals.add(playerId);
       setAccessQueue(rest);
       if (!rest.length) {
         setAccessMode(null);
-        void save(true);
+        void save();
       }
     } catch (error) {
       setAccessError(formatSupabaseConfigError(error));
@@ -321,6 +359,7 @@ export default function OnlineGameScreen() {
     if (!result || askingSeat === null || accessBusy) return;
     setAccessBusy(true);
     setAccessError(null);
+    const approvals = verifiedIds.current;
     try {
       const guest = await createGuestProfile(input);
       const verified = await verifyPlayerForGame({
@@ -328,7 +367,8 @@ export default function OnlineGameScreen() {
         profileId: guest.id,
         passcode: input.passcode,
       });
-      if (verified) verifiedIds.current.add(guest.id);
+      if (verifiedIds.current !== approvals) return;
+      if (verified) approvals.add(guest.id);
       upsertRegisteredProfile({
         id: guest.id,
         name: guest.player_name,
@@ -405,12 +445,15 @@ export default function OnlineGameScreen() {
           return seat < 0 || seat === askingSeat;
         })
         .filter((player) => matchesPlayerNameQuery(player, query))
-        .sort((a, b) => Number(groupMemberIds.has(b.id)) - Number(groupMemberIds.has(a.id)))
+        .sort((a, b) => Number(suggestions[askingSeat] === b.id) - Number(suggestions[askingSeat] === a.id)
+          || Number(groupMemberIds.has(b.id)) - Number(groupMemberIds.has(a.id)))
         .slice(0, MAX_PICKER_ROWS);
   const people = result?.players.filter((player) => !player.ai) ?? [];
   const winner = result?.players[result.winner];
   const linkError = text.trim() && !link ? ONLINE_GAME_ERROR_MESSAGES["not-a-link"] : null;
   const notAPlayer = Boolean(result) && !isAiGame && everyoneKnown && mySeat < 0;
+  const pendingId = accessQueue[0];
+  const pendingSeat = pendingId ? playerIdBySeat.indexOf(pendingId) : -1;
 
   return (
     <PageShell preset="quiet" density="compact">
@@ -451,9 +494,12 @@ export default function OnlineGameScreen() {
           {clipboardError ? <Text style={styles.error}>{clipboardError}</Text> : null}
           {linkError ? <Text style={styles.error}>{linkError}</Text> : null}
           {loaded.status === "loading" ? <Text style={styles.body}>Getting the game...</Text> : null}
-          {loaded.status === "failed" ? (
+          {loaded.status === "failed" || needsLinkedAccount ? (
             <>
-              <Text style={styles.error}>{loaded.message}</Text>
+              <Text style={styles.error}>
+                {loaded.status === "failed" ? loaded.message :
+                  "This game needs a connected player to verify the seats. Sign in with the account you used at the table, then try again."}
+              </Text>
               <ActionButton
                 title="Try again"
                 variant="secondary"
@@ -464,7 +510,7 @@ export default function OnlineGameScreen() {
         </View>
       </SectionCard>
 
-      {result && winner ? (
+      {result && winner && !needsLinkedAccount ? (
         <SectionCard
           title={`${winningName(result)} won with ${winner.points === null ? `${winner.finalPrestige} prestige` : `${winner.points} points`}`}
           subtitle={`${formatShortDate(result.finishedAt)}, ${result.turns.length} turns, ${result.rounds ? `played over ${result.rounds} rounds` : `played to ${result.target}`}`}
@@ -510,6 +556,7 @@ export default function OnlineGameScreen() {
                   inactiveLabel="Choose"
                   variant="list"
                 />
+                <Text style={styles.body}>A guest can keep this game without creating a login. Keep the guest name and passcode to claim the history later.</Text>
                 <ActionButton
                   title="New guest"
                   variant="ghost"
@@ -561,7 +608,8 @@ export default function OnlineGameScreen() {
       <PlayerAccessModal
         mode={accessMode}
         candidates={[]}
-        pendingPlayer={findPlayer(accessQueue[0]) ?? null}
+        pendingPlayer={findPlayer(pendingId) ?? (pendingId && pendingSeat >= 0
+          ? { id: pendingId, name: `connected player in seat ${pendingSeat + 1}` } : null)}
         createdGuest={createdGuest}
         busy={accessBusy}
         error={accessError}

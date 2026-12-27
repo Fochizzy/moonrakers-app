@@ -1,10 +1,12 @@
 // Games finished on the online table by a connected account come into the app
 // by themselves, but only when nothing has to be asked first.
 const assert = require("node:assert/strict");
+const { Headers } = globalThis;
 const { GAME_ID, buildResult, createStorage, profileId, withModules } = require("./support/online-game.cjs");
 const { OnlineGameError } = require("@/lib/online-game/onlineGameResult");
 const {
   buildConnectedTableUrl,
+  confirmOnlineRoster,
   listWaitingOnlineGames,
   markOnlineGamesAdded,
   readTableCode,
@@ -22,8 +24,8 @@ async function withFetch(answers, run) {
     calls.push({ url: String(url), method: init.method ?? "GET", auth: init.headers?.Authorization, body: init.body });
     const answer = answers(String(url), init);
     if (answer instanceof Error) throw answer;
-    const [status, body] = answer;
-    return { status, json: async () => body, text: async () => JSON.stringify(body) };
+    const [status, body, headers] = answer;
+    return { status, headers: new Headers(headers), json: async () => body, text: async () => JSON.stringify(body) };
   };
   try {
     return { calls, value: await run() };
@@ -36,12 +38,15 @@ const isError = (code) => (error) => error instanceof OnlineGameError && error.c
 const waitingGame = (profiles, gameId = GAME_ID) => ({ code: "ABCD2345", gameId, finishedAt: "2026-12-26T10:00:00.000Z", profiles });
 
 /** Runs one import with stand-ins for everything that saves. */
-async function importOnce({ games, results = {}, logged = [], needsPasscode = [], choices = {} , fetchError }) {
+async function importOnce({ games, results = {}, logged = [], needsPasscode = [], choices = {}, fetchError, refreshPending, linkedCount }) {
   const events = [];
   let state;
   await withModules({
     "@/lib/ai-crew-games/aiCrewGamesStore": {
-      addAiCrewGame: async (profile, seat, result) => events.push(["ai", profile, seat, result.gameId]),
+      addAiCrewGame: async (profile, seat, result) => {
+        events.push(["ai", profile, seat, result.gameId]);
+        return { status: "saved" };
+      },
     },
     "@/lib/online-game/onlineGameMemory": { loadPlayerChoices: async () => choices },
     "@/lib/online-game/onlineProfile": {
@@ -49,12 +54,13 @@ async function importOnce({ games, results = {}, logged = [], needsPasscode = []
       markOnlineGamesAdded: async (token, ids) => events.push(["mark", ids]),
     },
     "@/lib/online-game/saveOnlineGame": {
-      findLoggedOnlineGame: async (id) => (logged.includes(id) ? "saved-id" : null),
+      findLoggedOnlineGame: async ({ gameId }) => (logged.includes(gameId) ? { gameId: "saved-id" } : null),
+      refreshLoggedOnlineGame: async (session) => { events.push(["refresh", session.user.id]); return true; },
       listPlayersNeedingPasscode: async ({ playerIds, verifiedIds }) =>
         playerIds.filter((id) => needsPasscode.includes(id) && !verifiedIds.has(id)),
       saveOnlineGame: async (input) => {
         events.push(["save", input.profileBySeat.map((player) => player.id), [...input.verifiedIds]]);
-        return { status: "saved", gameId: "new" };
+        return { status: "saved", gameId: "new", refreshPending };
       },
     },
   }, async () => {
@@ -67,7 +73,8 @@ async function importOnce({ games, results = {}, logged = [], needsPasscode = []
       await withFetch((url) => {
         if (fetchError) return fetchError;
         const id = new URL(url).searchParams.get("game") ?? Object.keys(results).find((key) => url.includes(key));
-        return results[id] ? [200, results[id]] : [404, {}];
+        const count = linkedCount ?? games.findLast((game) => game.gameId === id)?.profileIdBySeat.filter(Boolean).length;
+        return results[id] ? [200, results[id], { "X-Moonrakers-Linked-Count": String(count) }] : [404, {}];
       }, () => importOnlineGames({
         session: { user: { id: me } },
         accessToken: "token",
@@ -115,17 +122,39 @@ async function main() {
 
   const second = "8d3c1f0e-5a4b-4c8d-9e2f-1a2b3c4d5e6f";
   const list = await withFetch(
-    () => [200, { games: [waitingGame([me, null]), waitingGame([me, "x"], second), { code: "??" }, null] }],
+    () => [200, { games: [waitingGame([me, null]), waitingGame([me, mate], second), { code: "??" }, null] }],
     () => listWaitingOnlineGames("token"),
   );
   assert.deepEqual(list.value, [
-    { code: "ABCD2345", gameId: second, profileIdBySeat: [me, null] },
+    { code: "ABCD2345", gameId: second, profileIdBySeat: [me, mate] },
     { code: "ABCD2345", gameId: GAME_ID, profileIdBySeat: [me, null] },
   ], "oldest first, and anything unreadable is left out");
+  for (const bad of [{}, { games: [waitingGame([me, "wrong"])] }, { games: [waitingGame([])] }]) {
+    await withFetch(() => [200, bad], () => assert.rejects(listWaitingOnlineGames("token"), isError("wrong-shape")));
+  }
   const none = await withFetch(() => [200, {}], () => markOnlineGamesAdded("token", []));
   assert.equal(none.calls.length, 0);
   const mark = await withFetch(() => [200, {}], () => markOnlineGamesAdded("token", [GAME_ID]));
   assert.deepEqual(JSON.parse(mark.calls[0].body), { added: [GAME_ID] });
+
+  // Re-read both sources when saving. The second result can be ahead of the
+  // private queue if a player connected while a passcode prompt was open.
+  for (const [expected, current, count, ok] of [
+    [[], [], 0, true],
+    [[], [], 1, false],
+    [[], [me, null], 1, false],
+    [[me, null], [me, null], 1, true],
+    [[me, null], [me, null], 2, false],
+    [[me, null], [me, mate], 2, false],
+    [[me, mate], [mate, me], 2, false],
+    [[me, mate], [me, mate], 2, true],
+  ]) {
+    const refreshed = await withFetch((url) => url === table + "/api/games"
+      ? [200, { games: current.length ? [waitingGame(current)] : [] }]
+      : [200, result(), { "X-Moonrakers-Linked": count ? "1" : "0", "X-Moonrakers-Linked-Count": String(count) }],
+    () => confirmOnlineRoster("token", result(), me, expected));
+    assert.equal(refreshed.value, ok, JSON.stringify({ expected, current, count }));
+  }
 
   // --- games that come in by themselves -------------------------------------------
   const ai = await importOnce({ games: [entry([me, null])], results: { [GAME_ID]: result({ ai: { 1: "hard" } }) } });
@@ -165,7 +194,29 @@ async function main() {
     "signed-in seats win over names and saved choices that point the other way");
 
   const twice = await importOnce({ games: [entry([me, mate])], results: { [GAME_ID]: result() }, logged: [GAME_ID] });
-  assert.deepEqual(twice.events, [["mark", [GAME_ID]]], "a game a friend already added is not saved again");
+  assert.deepEqual(twice.events, [["refresh", me], ["mark", [GAME_ID]]], "a peer save is hydrated before acknowledgment");
+  assert.equal(twice.state.added, 0);
+  const delayed = await importOnce({
+    games: [entry([me, null])], results: { [GAME_ID]: result() }, logged: [GAME_ID], linkedCount: 2,
+  });
+  assert.deepEqual(delayed.events, [["mark", []]], "a late connection is still being delivered, so hold the receipt");
+  const pendingRefresh = await importOnce({
+    games: [entry([me, mate])], results: { [GAME_ID]: result() }, refreshPending: true,
+  });
+  assert.deepEqual(pendingRefresh.events, [["save", [me, mate], [me, mate]], ["mark", []]],
+    "retain the host queue if refresh is interrupted after a successful save");
+  assert.equal(pendingRefresh.state.added, 1);
+  const late = await importOnce({
+    games: [entry([me, null]), entry([me, profileId(4)]), entry([me, profileId(4)])],
+    results: { [GAME_ID]: result({ firstSeat: 1, turns: [{ seat: 1, prestige: 10 }] }) },
+  });
+  assert.deepEqual(late.events, [["save", [me, profileId(4)], [me, profileId(4)]], ["mark", [GAME_ID]]],
+    "a late connection outside the directory is imported once by seat, regardless of start order");
+  const alias = await importOnce({
+    games: [entry([me, null])], choices: { theo: mate }, results: { [GAME_ID]: result() },
+  });
+  assert.deepEqual(alias.events, [["mark", []]], "neither an exact nickname nor a previous choice assigns an unlinked seat");
+  assert.equal(alias.state.waiting.length, 1);
 
   const gone = await importOnce({ games: [entry([me, mate])] });
   assert.deepEqual(gone.events, [["mark", [GAME_ID]]], "a deleted table stops being offered");

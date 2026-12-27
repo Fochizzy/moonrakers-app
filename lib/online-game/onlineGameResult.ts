@@ -333,18 +333,33 @@ export async function fetchOnlineGameResult(
   link: OnlineGameLink,
   fetchImpl: typeof fetch = fetch,
 ): Promise<OnlineGameResult> {
+  return (await fetchOnlineGameForImport(link, fetchImpl)).result;
+}
+
+/** Keep the ownership hint outside the versioned, replayable game record.
+ * Only an explicit zero allows manual selection without the caller's queue. */
+export async function fetchOnlineGameForImport(
+  link: OnlineGameLink,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ result: OnlineGameResult; confirmedUnlinked: boolean; linkedCount: number | null }> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   let status: number;
   let text: string;
+  let confirmedUnlinked: boolean;
+  let linkedCount: number | null;
   try {
     const response = await fetchImpl(buildOnlineGameResultUrl(link), {
       headers: { Accept: "application/json" },
       credentials: "omit",
       cache: "no-store",
+      redirect: "error",
       signal: controller.signal,
     });
     status = response.status;
+    const count = response.headers?.get("X-Moonrakers-Linked-Count");
+    linkedCount = count && /^[0-5]$/.test(count) ? Number(count) : null;
+    confirmedUnlinked = response.headers?.get("X-Moonrakers-Linked") === "0" && linkedCount === 0;
     text = await response.text();
   } catch {
     throw new OnlineGameError("no-connection");
@@ -367,5 +382,5 @@ export async function fetchOnlineGameResult(
   // Older tables also published games cut short or finished entirely by AI.
   // Retire such imports just like a 404, without hiding previously saved games.
   if (!isCompletedOnlineGame(result)) throw new OnlineGameError("not-found");
-  return result;
+  return { result, confirmedUnlinked, linkedCount };
 }

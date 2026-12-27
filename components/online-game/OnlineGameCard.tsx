@@ -36,7 +36,7 @@ export default function OnlineGameCard() {
         {next ? (
           <>
             <Text style={styles.note}>
-              {`${countGames(waiting.length)} ${waiting.length === 1 ? "needs" : "need"} you to say who played.`}
+              {`${countGames(waiting.length)} ${waiting.length === 1 ? "needs" : "need"} player details or passcode approval.`}
             </Text>
             <ActionButton
               title="Finish adding"
