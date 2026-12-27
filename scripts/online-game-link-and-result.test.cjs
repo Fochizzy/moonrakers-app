@@ -30,6 +30,10 @@ for (const [text, expected] of [
   [`We finished! ${base}?game=${GAME_ID}. Good game`, link],
   [formerBase, { code: "ABCD2345", gameId: null }],
   [`${formerBase}?game=${GAME_ID}`, link],
+  // as the lobby and some address bars show it
+  [base.replace("https://", ""), { code: "ABCD2345", gameId: null }],
+  [`Our game (Play.MoonrakersApp.org/t/ABCD2345?game=${GAME_ID}), good fun`, link],
+  [`${formerBase.replace("https://", "")}?game=${GAME_ID}`, link],
 ]) {
   assert.deepEqual(parseOnlineGameLink(text), expected, text);
 }
@@ -41,7 +45,12 @@ assert.equal(buildOnlineGameResultUrl({ code: "ABCD2345", gameId: null }), `${ba
 for (const text of [
   "", "   ", null, undefined, "ABCD2345", "hello",
   base.replace("https", "http"),
-  base.replace("https://", ""),
+  `evil.example/${ONLINE_TABLE_HOST}/t/ABCD2345`,
+  `user@${ONLINE_TABLE_HOST}/t/ABCD2345`,
+  `${ONLINE_TABLE_HOST}.evil.example/t/ABCD2345`,
+  `${ONLINE_TABLE_HOST}`,
+  `https://evil.example ${base.replace("https://", "")}`,
+  `${base.replace("https://", "")} ${base.replace("https://", "")}`,
   `https://evil.example/t/ABCD2345`,
   `https://${ONLINE_TABLE_HOST}.evil.example/t/ABCD2345`,
   `https://${ONLINE_TABLE_HOST}@evil.example/t/ABCD2345`,
