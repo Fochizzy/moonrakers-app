@@ -1,5 +1,10 @@
 import { resolveCalledGameStandings } from "@/engine/concessions.ts";
 import {
+  HEAD_TO_HEAD_CURRENT_TURN_FIRST_PLACE_SCORE_BONUS,
+  HEAD_TO_HEAD_OTHER_PLAYER_FIRST_PLACE_SCORE_BONUS,
+  HEAD_TO_HEAD_SECOND_PLACE_SCORE_BONUS,
+} from "@/utils/headToHeadMission";
+import {
   buildSubmitRoundCandidate,
   createPrestigeLossRounds,
   prepareFinishGameState,
@@ -20,6 +25,22 @@ export type OnlineGameProfile = {
   displayName?: string;
   assignedCardArtIndex?: number | null;
 };
+
+// Before placement snapshots the public mission record included the actual
+// prizes. Never infer a placement from balances after shopping or hazards.
+function contestPlaces(turn: OnlineGameTurn, result: OnlineGameResult) {
+  if (turn.contest) return turn.contest;
+  if (turn.interrupted || turn.action === "base") return;
+  const mission = result.log?.missions.find(m => m.turn === turn.n && m.leader === turn.seat &&
+    m.contest && m.outcome !== "called-off");
+  if (!mission) return;
+  const winner = mission.crew.find(p => p.prestige === 1 && p.credits === 5);
+  const runnerUp = mission.crew.find(p => p.prestige === 0 && p.credits === 3);
+  const paid = (seat: number) => seat === turn.seat ? turn.prestige : turn.helpers.find(h => h.seat === seat)?.prestige;
+  const first = winner && paid(winner.seat) ? winner.seat : null;
+  const second = first !== null && runnerUp && paid(runnerUp.seat) !== undefined ? runnerUp.seat : null;
+  return { first, second };
+}
 
 /** What the end of a turn records in a hand-logged game: one net number each. */
 function buildTurnInputs(turn: OnlineGameTurn, idOf: (seat: number) => string): SessionTurnState {
@@ -117,9 +138,31 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
         if (delta < 0) current.prestigeLossByPlayer![id] = -delta;
       }
     }
+    const contest = contestPlaces(turn, result);
+    if (contest) {
+      // The Table keeps contestants in the old helpers ledger for replay.
+      // Hand entry awards the winner's one prestige in a linked placement.
+      const human = (seat: number | null) => seat !== null && !retired.some(change => change.seat === seat)
+        ? idOf(seat) : null;
+      const first = current.headToHeadFirstPlaceId = human(contest.first);
+      current.headToHeadSecondPlaceId = human(contest.second);
+      current.contracts = current.failures = 0;
+      current.assistRecipients = {};
+      if (first === idOf(turn.seat)) current.prestige--;
+      else if (first) {
+        if (current.assistPrestigeRecipients[first]) current.assistPrestigeRecipients[first]--;
+        else current.prestigeLossByPlayer![first] = (current.prestigeLossByPlayer![first] ?? 0) + 1;
+      }
+      // Non-prize card gains use the Table's other bonus prestige category.
+      for (const [id, amount] of Object.entries(current.assistPrestigeRecipients)) {
+        if (amount) current.objectiveAwardsByPlayer![id] = (current.objectiveAwardsByPlayer![id] ?? 0) + amount;
+      }
+      current.assistPrestigeRecipients = {};
+    }
     // Omit AI-only turns. Keep a neutral row when other players still
     // earned rewards or took losses, with no assist points for the AI.
-    if (ledByReplacement && !current.prestige && !Object.keys(current.assistPrestigeRecipients).length &&
+    if (ledByReplacement && !current.headToHeadFirstPlaceId && !current.headToHeadSecondPlaceId &&
+        !current.prestige && !Object.keys(current.assistPrestigeRecipients).length &&
         !Object.keys(current.prestigeLossByPlayer ?? {}).length &&
         !Object.keys(current.objectiveAwardsByPlayer ?? {}).length) continue;
     const now = () => Date.parse(turn.at);
@@ -132,13 +175,29 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
       createRoundId,
     });
     rounds = nextRounds;
+    // The manual form requires both places. The Table can have one eligible
+    // scorer or one human prize alongside a permanent AI replacement.
+    const first = current.headToHeadFirstPlaceId, second = current.headToHeadSecondPlaceId;
+    if (Boolean(first) !== Boolean(second)) {
+      const playerId = (first || second)!;
+      rounds.push({
+        ...mainRound,
+        id: createRoundId(playerId + (first ? "-head-to-head-first" : "-head-to-head-second")),
+        playerId, prestige: first ? 1 : 0, objectiveCount: 0, objectivePrestige: 0,
+        metaType: first ? "headToHeadFirstPlace" : "headToHeadSecondPlace",
+        linkedTurnId: mainRound.id,
+        headToHeadScoreBonus: !first ? HEAD_TO_HEAD_SECOND_PLACE_SCORE_BONUS :
+          first === mainRound.playerId ? HEAD_TO_HEAD_CURRENT_TURN_FIRST_PLACE_SCORE_BONUS :
+            HEAD_TO_HEAD_OTHER_PLAYER_FIRST_PLACE_SCORE_BONUS,
+      });
+    }
     if (retired.length) {
       if (ledByReplacement) mainRound.assistRecipients = {};
       mainRound.assistPrestigeRecipients = { ...current.assistPrestigeRecipients };
     }
     // Preserve real losses on an interrupted flight or a replacement's
     // mission even when no human leader has a contract or failure.
-    if (turn.interrupted || retired.length) {
+    if (turn.interrupted || retired.length || contest) {
       const missing = Object.fromEntries(Object.entries(current.prestigeLossByPlayer ?? {}).filter(
         ([id]) => !rounds.some((r) => r.linkedTurnId === mainRound.id && r.playerId === id && r.metaType === "prestigeLoss"),
       ));

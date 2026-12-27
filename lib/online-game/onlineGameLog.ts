@@ -49,6 +49,8 @@ export type OnlineGameLog = {
   gained: { turn: number; seat: number; card: string }[];
   /** Upgraded action cards bought, such as "reactorPlus". */
   upgrades: { turn: number; seat: number; card: string; price: number }[];
+  /** Permanent changes of control. Older logs can omit these. */
+  concessions?: { turn: number; seat: number; mode: "ai" | "out" }[];
   cards: Record<string, OnlineCard>;
   /** Where the game can be watched again. Absent for games without a replay. */
   replay?: { code: string; gameId: string };
@@ -127,11 +129,21 @@ function readLog(value: unknown, seats: number): OnlineGameLog {
   };
   const readMission = readCard(["mission"]);
   const readBuy = readCard(["part", "crew"]);
+  const changed = new Set<number>();
+  const concessions = raw.concessions === undefined ? undefined : readList(raw.concessions, (entry) => {
+    const fields = readFields(entry);
+    const seat = readSeat(fields.seat);
+    const turn = readNumber(fields.turn);
+    check(turn > 0 && !changed.has(seat));
+    changed.add(seat);
+    return { turn, seat, mode: readOneOf(fields.mode, ["ai", "out"]) };
+  });
 
   return {
     v: 1,
     from: readNumber(raw.from),
     complete: raw.complete,
+    ...(concessions ? { concessions } : {}),
     missions: readList(raw.missions, (value) => {
       const entry = readFields(value);
       const outcome = readOneOf(entry.outcome, ["success", "fail", "called-off"]);
