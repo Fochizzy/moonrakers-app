@@ -207,6 +207,7 @@ export default function OnlineGameScreen() {
   const everyoneKnown = isAiGame ? mySeat >= 0 : playerIdBySeat.every(Boolean);
   const loggedGameId = loaded.status === "ready" ? loaded.loggedGameId : null;
   const alreadyLogged = Boolean(loggedAiGame || loggedGameId);
+  const automatic = Boolean(linked?.includes(profileId) && (isAiGame || !linked.includes(null)));
   const needsLinkedAccount = loaded.status === "ready" && !loaded.confirmedUnlinked &&
     !loaded.profileIdBySeat.length && !alreadyLogged;
 
@@ -277,11 +278,12 @@ export default function OnlineGameScreen() {
         return player ? [{ ...player, name: player.name ?? "" }] : [];
       });
       if (profileBySeat.length !== result.players.length) throw new Error("Check the players in each seat.");
-      const verified = new Set([...verifiedIds.current, ...current.filter((id) => id !== null)]);
+      const verified = new Set(verifiedIds.current);
       const waiting = await listPlayersNeedingPasscode({
         profileId,
         playerIds: profileBySeat.map((player) => player.id),
         verifiedIds: verified,
+        profileIdBySeat: current,
         groups: myGroups,
       });
       if (waiting.length) {
@@ -304,12 +306,14 @@ export default function OnlineGameScreen() {
         return;
       }
       if (outcome.status === "needs-passcodes") {
-        const missing = outcome.playerIds.filter((id) => !verifiedIds.current.has(id));
+        const unlinked = outcome.playerIds.filter((id) => !current.includes(id));
+        if (!unlinked.length) throw new Error("The game is still syncing. Try again in a moment.");
+        const missing = unlinked.filter((id) => !verifiedIds.current.has(id));
         if (!missing.length) verifiedIds.current.clear();
-        setAccessQueue(missing.length ? missing : outcome.playerIds);
+        setAccessQueue(missing.length ? missing : unlinked);
         setAccessError(null);
         setAccessMode("passcode");
-        setSaveError("The players are still selected. Their passcodes are needed to approve this game.");
+        setSaveError("Only manually added players need to approve this game with their passcodes.");
         return;
       }
       if (outcome.status !== "signed-out") noteOnlineGameAdded(result.gameId);
@@ -329,6 +333,21 @@ export default function OnlineGameScreen() {
       setSaving(false);
     }
   };
+
+  // A connected account can open a result link before Home has synced.
+  // Retry in the background, without ever asking it to claim a seat.
+  const autoAttempt = useRef("");
+  useEffect(() => {
+    if (!result) {
+      autoAttempt.current = "";
+      return;
+    }
+    if (!automatic || alreadyLogged || saving) return;
+    const key = profileId + "/" + result.gameId;
+    if (autoAttempt.current === key) return;
+    autoAttempt.current = key;
+    void save();
+  }, [alreadyLogged, automatic, profileId, result, save, saving]);
 
   const verifyPlayer = async (passcode: string) => {
     const [playerId, ...rest] = accessQueue;
@@ -592,13 +611,17 @@ export default function OnlineGameScreen() {
                   <Text style={styles.error}>Only someone who played in this game can log it.</Text>
                 ) : null}
                 {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
-                <ActionButton
-                  title={saving ? "Saving..." : "Save"}
-                  disabled={saving || !everyoneKnown || notAPlayer}
-                  onPress={() => {
-                    void save();
-                  }}
-                />
+                {automatic && !saveError ? (
+                  <Text style={styles.body}>Syncing your game automatically…</Text>
+                ) : (
+                  <ActionButton
+                    title={automatic ? "Retry sync" : saving ? "Saving..." : "Save"}
+                    disabled={saving || !everyoneKnown || notAPlayer}
+                    onPress={() => {
+                      void save();
+                    }}
+                  />
+                )}
               </>
             )}
           </View>

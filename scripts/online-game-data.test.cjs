@@ -266,9 +266,14 @@ function testApart() {
     "lib/online-game/saveOnlineGame.ts",
     "lib/web/webUpdates.ts",
     "supabase/migrations/20261226180000_moonrakers_online_game_logs.sql",
+    "supabase/migrations/20261227224000_moonrakers_register_table_game.sql",
     "supabase/tests/online_game_logs.test.sql",
     "utils/appRoutes.ts",
   ].sort(), "no stats, history, coach, export, dashboard or other SQL file may use this data");
+  const registration = read("supabase/migrations/20261227224000_moonrakers_register_table_game.sql");
+  assert.equal(registration.match(/public\.online_game_logs/g)?.length, 1, "registration only writes the log");
+  assert.match(registration, /insert into public\.online_game_logs\(game_id, first_seat, log\)\s+values \(game_key, first_seat, p_result->'log'\)/);
+  assert.ok(registration.indexOf("insert into public.online_game_logs") > registration.indexOf("insert into public.games("));
   assert.doesNotMatch(read("app/online-data.tsx"), /ai-crew|AiCrew/, "AI crew games stay on their own page");
   assert.doesNotMatch(read("app/ai-crew-games.tsx"), /<OnlineDataSections[^>]*friends/, "and are never counted among friends");
 

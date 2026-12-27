@@ -64,13 +64,12 @@ async function addGame(game: WaitingOnlineGame, input: OnlineImportInput) {
   // A friend may have added it, with the players already chosen.
   const logged = await findLoggedOnlineGame(result, profileId, profileIdBySeat);
   if (logged) {
-    return await refreshLoggedOnlineGame(session, logged, result) ? "already-logged" : "signed-out";
+    return await refreshLoggedOnlineGame(session, logged, result, true) ? "already-logged" : "signed-out";
   }
   if (profileIdBySeat.includes(null)) return "waiting";
 
   const known = new Map(players.map((player) => [player.id, player]));
   known.set(me.id, me);
-  const connected = new Set(profileIdBySeat.filter((id) => id !== null));
   const profileBySeat = result.players.map(({ seat, name }) => {
     const id = profileIdBySeat[seat]!;
     const player = known.get(id);
@@ -78,9 +77,12 @@ async function addGame(game: WaitingOnlineGame, input: OnlineImportInput) {
     return { id, name: player?.name || name, displayName: player?.displayName ?? undefined };
   });
   const outcome = await saveOnlineGame({
-    session, result, profileBySeat, verifiedIds: connected, groups, profileIdBySeat,
+    session, result, profileBySeat, verifiedIds: new Set(), groups, profileIdBySeat,
   });
-  if (outcome.status === "needs-passcodes" || outcome.status === "roster-changed") return "waiting";
+  if (outcome.status === "needs-passcodes" || outcome.status === "roster-changed") {
+    // This branch has no manual seats. Retry delivery without prompting.
+    throw new OnlineGameError("busy");
+  }
   if (outcome.status === "saved" && outcome.refreshPending) return "refresh-pending";
   return outcome.status;
 }

@@ -182,7 +182,7 @@ async function main() {
     results: { [GAME_ID]: result({ names: ["Somebody", "Nobody"] }) },
     needsPasscode: [mate],
   });
-  assert.deepEqual(friends.events, [["save", [me, mate], [me, mate]], ["mark", [GAME_ID]]],
+  assert.deepEqual(friends.events, [["save", [me, mate], []], ["mark", [GAME_ID]]],
     "two connected players need no names to match and no passcode");
   const reversed = await importOnce({
     games: [entry([mate, me])],
@@ -190,7 +190,7 @@ async function main() {
     choices: { iris: me, theo: mate },
     needsPasscode: [mate],
   });
-  assert.deepEqual(reversed.events, [["save", [mate, me], [mate, me]], ["mark", [GAME_ID]]],
+  assert.deepEqual(reversed.events, [["save", [mate, me], []], ["mark", [GAME_ID]]],
     "signed-in seats win over names and saved choices that point the other way");
 
   const twice = await importOnce({ games: [entry([me, mate])], results: { [GAME_ID]: result() }, logged: [GAME_ID] });
@@ -203,14 +203,14 @@ async function main() {
   const pendingRefresh = await importOnce({
     games: [entry([me, mate])], results: { [GAME_ID]: result() }, refreshPending: true,
   });
-  assert.deepEqual(pendingRefresh.events, [["save", [me, mate], [me, mate]], ["mark", []]],
+  assert.deepEqual(pendingRefresh.events, [["save", [me, mate], []], ["mark", []]],
     "retain the host queue if refresh is interrupted after a successful save");
   assert.equal(pendingRefresh.state.added, 1);
   const late = await importOnce({
     games: [entry([me, null]), entry([me, profileId(4)]), entry([me, profileId(4)])],
     results: { [GAME_ID]: result({ firstSeat: 1, turns: [{ seat: 1, prestige: 10 }] }) },
   });
-  assert.deepEqual(late.events, [["save", [me, profileId(4)], [me, profileId(4)]], ["mark", [GAME_ID]]],
+  assert.deepEqual(late.events, [["save", [me, profileId(4)], []], ["mark", [GAME_ID]]],
     "a late connection outside the directory is imported once by seat, regardless of start order");
   const alias = await importOnce({
     games: [entry([me, null])], choices: { theo: mate }, results: { [GAME_ID]: result() },

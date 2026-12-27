@@ -16,10 +16,6 @@ import { useStore, type AuthSession, type Group } from "@/store/useStore";
 
 type LoggedGame = { gameId: string; hostId: string; participantProfileIds: string[] };
 
-// Enable only in a build targeting a project with the verified import backend.
-// An Edge rejection never falls through to the ordinary save path.
-const useVerifiedImport = process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT === "1";
-
 /** A visible game ID alone doesn't establish participation or seat ownership. */
 export async function findLoggedOnlineGame(
   result: OnlineGameResult,
@@ -54,10 +50,11 @@ export async function listPlayersNeedingPasscode(input: {
   profileId: string;
   playerIds: string[];
   verifiedIds: ReadonlySet<string>;
+  profileIdBySeat?: readonly (string | null)[];
   groups: Group[];
 }): Promise<string[]> {
   return input.playerIds.filter(
-    (id) => id !== input.profileId && !input.verifiedIds.has(id),
+    (id, seat) => id !== input.profileId && id !== input.profileIdBySeat?.[seat] && !input.verifiedIds.has(id),
   );
 }
 
@@ -67,13 +64,16 @@ export async function refreshLoggedOnlineGame(
   session: NonNullable<AuthSession>,
   { gameId, hostId, participantProfileIds }: LoggedGame,
   result: OnlineGameResult,
+  serverRegistered = false,
 ) {
   const profileId = session.user.id;
   if (useStore.getState().authSession?.user?.id !== profileId) return false;
   // An app can close after commit but before the log and participant rollups.
   // Only the original host is allowed to rebuild these. Use the actual saved
   // roster, including guests chosen before that device closed.
-  if (hostId === profileId) {
+  if (serverRegistered) {
+    if (result.log) noteOnlineDataSaved(profileId);
+  } else if (hostId === profileId) {
     await keepOnlineGameLog(profileId, gameId, result);
     await refreshFinishedGameCloudState({ gameId, participantProfileIds });
     if (useStore.getState().authSession?.user?.id !== profileId) return false;
@@ -107,7 +107,8 @@ async function keepOnlineGameLog(profileId: string, gameId: string, result: Onli
 const isRepeatedGame = (error: unknown) =>
   (error as { code?: unknown } | null)?.code === "23505";
 
-/** Saves through the same path as a game logged by hand, then refreshes alike. */
+/** The server verifies connected seats. Only entirely unlinked games use the
+ * ordinary hand-logged path. A rejected verification never falls back. */
 export async function saveOnlineGame(input: {
   session: NonNullable<AuthSession>;
   result: OnlineGameResult;
@@ -124,63 +125,48 @@ export async function saveOnlineGame(input: {
   const stillSignedIn = () => useStore.getState().authSession?.user?.id === profileId;
   const mapped = mapOnlineGame(result, profileBySeat);
   const playerIds = profileBySeat.map((profile) => profile.id);
+  const links = input.profileIdBySeat ?? [];
 
   const findExisting = () => findLoggedOnlineGame(result, profileId, input.profileIdBySeat);
   const logged = await findExisting();
   if (!stillSignedIn()) return { status: "signed-out" };
-  if (logged) return await refreshLoggedOnlineGame(session, logged, result)
+  if (logged) return await refreshLoggedOnlineGame(session, logged, result, links.length > 0)
     ? { status: "already-logged", gameId: logged.gameId }
     : { status: "signed-out" };
 
-  const group = findRosterGroup(playerIds, groups);
-  if (!playerIds.includes(profileId) || playerIds.some((id) => id !== profileId && !input.verifiedIds.has(id))) {
+  if (links.length && (!links.includes(profileId) || links.length !== playerIds.length ||
+    links.some((id, seat) => id !== null && id !== playerIds[seat]))) {
+    throw new Error("Check the connected participants again.");
+  }
+  if (!links.length && !input.confirmedUnlinked) throw new Error("Check the connected participants again.");
+  const manualIds = playerIds.filter((id, seat) => id !== profileId && !links[seat]);
+  if (!playerIds.includes(profileId) || manualIds.some((id) => !input.verifiedIds.has(id))) {
     throw new Error("Verify each unlinked player with their passcode before saving.");
-  }
-
-  const cloudSave = resolveCloudGameSaveState({
-    activeGame: {
-      ...mapped.game,
-      ...(group ? { groupId: group.id, groupName: group.name } : {}),
-    } as unknown as Parameters<typeof resolveCloudGameSaveState>[0]["activeGame"],
-    winnerId: mapped.winnerId,
-    playerDirectory: profileBySeat,
-    groupDirectory: groups,
-  });
-  if (cloudSave.unresolvedPlayerNames.length) {
-    throw new Error(`${cloudSave.unresolvedPlayerNames.join(", ")} could not be matched to a player.`);
-  }
-  if (cloudSave.activeGame.players.some((player, i) => player.id !== mapped.game.players[i]?.id)) {
-    throw new Error("The online game roster changed. Check each seat again.");
   }
 
   if (!stillSignedIn()) return { status: "signed-out" };
   let gameId: string;
-  const links = input.profileIdBySeat ?? [];
   try {
-    if (links.length) {
-      if (!links.includes(profileId) || links.length !== playerIds.length ||
-        links.some((id, seat) => id !== null && id !== playerIds[seat])) {
-        throw new Error("Check the connected participants again.");
-      }
-    } else if (!input.confirmedUnlinked) {
-      throw new Error("Check the connected participants again.");
-    }
     const { data: auth } = await supabase.auth.getSession();
     if (!auth.session || auth.session.user.id !== profileId) return { status: "signed-out" };
     if (!await confirmOnlineRoster(auth.session.access_token, result, profileId, links)) {
       return { status: "roster-changed" };
     }
     if (!stillSignedIn()) return { status: "signed-out" };
-    if (links.length && useVerifiedImport) {
+    if (links.length) {
       // Linked accounts are verified independently by the Edge function.
       // Send only explicit picks for unlinked seats, never scores or approvals.
-      const { data, error } = await supabase.functions.invoke("register-online-game", {
+      const { data, error } = await supabase.functions.invoke("register-table-game", {
         body: {
           code: result.code,
           gameId: result.gameId,
           choices: links.map((id, seat) => id === null ? playerIds[seat] : null),
         },
       });
+      if (error && manualIds.length && error.context?.status === 403) {
+        const response = await error.context.json().catch(() => null);
+        if (response?.error === "passcode_required") return { status: "needs-passcodes", playerIds: manualIds };
+      }
       if (error || !isOnlineGameId(data?.gameId) || typeof data.alreadyLogged !== "boolean") {
         throw new Error("The game could not be verified. Check your connection and the players, then try again.");
       }
@@ -188,13 +174,24 @@ export async function saveOnlineGame(input: {
       if (data.alreadyLogged) {
         const existing = await findExisting();
         if (!existing || existing.gameId !== gameId) throw new Error("Could not confirm the saved players.");
-        return await refreshLoggedOnlineGame(session, existing, result)
+        return await refreshLoggedOnlineGame(session, existing, result, true)
           ? { status: "already-logged", gameId }
           : { status: "signed-out" };
       }
     } else {
-      // Table ownership locks seats, but grants no database privileges. The
-      // existing RPC accepts an authorized exact group or game-scoped approvals.
+      const group = findRosterGroup(playerIds, groups);
+      const cloudSave = resolveCloudGameSaveState({
+        activeGame: {
+          ...mapped.game,
+          ...(group ? { groupId: group.id, groupName: group.name } : {}),
+        } as unknown as Parameters<typeof resolveCloudGameSaveState>[0]["activeGame"],
+        winnerId: mapped.winnerId,
+        playerDirectory: profileBySeat,
+        groupDirectory: groups,
+      });
+      if (cloudSave.unresolvedPlayerNames.length || cloudSave.activeGame.players.some(
+        (player, i) => player.id !== mapped.game.players[i]?.id,
+      )) throw new Error("The online game roster changed. Check each seat again.");
       try {
         gameId = String(await saveCompletedGame({
           hostProfileId: profileId,
@@ -204,7 +201,7 @@ export async function saveOnlineGame(input: {
       } catch (error) {
         const message = (error as { message?: unknown } | null)?.message;
         if (typeof message === "string" && /^Player authorization expired\b/i.test(message)) {
-          return { status: "needs-passcodes", playerIds: playerIds.filter((id) => id !== profileId) };
+          return { status: "needs-passcodes", playerIds: manualIds };
         }
         throw error;
       }
@@ -213,19 +210,24 @@ export async function saveOnlineGame(input: {
     // A friend logged it a moment earlier.
     const existing = isRepeatedGame(error) ? await findExisting() : null;
     if (!existing) throw error;
-    return await refreshLoggedOnlineGame(session, existing, result)
+    return await refreshLoggedOnlineGame(session, existing, result, links.length > 0)
       ? { status: "already-logged", gameId: existing.gameId }
       : { status: "signed-out" };
   }
 
   if (!stillSignedIn()) return { status: "signed-out" };
-  await keepOnlineGameLog(profileId, gameId, result);
-
   let refreshError: unknown;
-  try {
-    await refreshFinishedGameCloudState({ gameId, participantProfileIds: playerIds });
-  } catch (error) {
-    refreshError = error;
+  if (links.length) {
+    // The registration RPC has already persisted the log and refreshed all
+    // participant rollups, even when the person reopening is not the host.
+    if (result.log) noteOnlineDataSaved(profileId);
+  } else {
+    await keepOnlineGameLog(profileId, gameId, result);
+    try {
+      await refreshFinishedGameCloudState({ gameId, participantProfileIds: playerIds });
+    } catch (error) {
+      refreshError = error;
+    }
   }
   if (!stillSignedIn()) return { status: "signed-out" };
   try {
