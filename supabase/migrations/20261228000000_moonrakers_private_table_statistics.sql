@@ -2,6 +2,7 @@
 -- A seat is the original Table coordinate. No names, account links, raw JSON,
 -- device keys, private hands or draw order are stored in these tables.
 create table private.table_statistics_games (
+  origin text not null default 'live' check (origin in ('live','archived_replay')),
   game_id uuid primary key,
   version smallint not null check (version = 1),
   started_at timestamptz not null,
@@ -335,7 +336,8 @@ begin
     seat_no := private.table_stat_integer(row_data->2,-1,seats-1);
     amount_value := private.table_stat_integer(row_data->4,-1000000,1000000);
     if (turn_id = baseline and kind_value <> 'stock')
-      or (kind_value not in ('earn','spend','stock') and row_data->>3 = '')
+      or (kind_value not in ('earn','spend','stock') and row_data->>3 = ''
+          and not (kind_value = 'decision' and seat_no >= 0 and row_data->>5 ~ '^destination:[a-zA-Z0-9_-]{1,45}$'))
       or (kind_value in ('earn','played') and amount_value <= 0)
       or (kind_value = 'spend' and amount_value >= 0)
       or (kind_value in ('bought','decision') and amount_value < 0)

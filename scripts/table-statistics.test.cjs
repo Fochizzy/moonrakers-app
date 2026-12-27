@@ -1,5 +1,6 @@
 // Synthetic callbacks only. No live network, accounts or service credentials.
 const assert = require("node:assert/strict");
+const { Request, Response, Headers } = globalThis;
 require("./support/ts-require.cjs");
 const { recordTableStatistics } = require("../supabase/functions/record-table-statistics/handler.ts");
 const gameId = "11111111-2222-4333-8444-555555555555";

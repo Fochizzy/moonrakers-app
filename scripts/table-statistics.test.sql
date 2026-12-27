@@ -50,7 +50,8 @@ declare
              [1,2,{"reactor":2,"crew-12":1}],[2,0,{"reactor":1}],[2,2,{}]]
   }';
   partial_report jsonb := '{"v":1,"from":4,"through":8,"seats":2,"complete":false,
-    "opening":[0,7],"turns":[[4,0,0,0,7]],"events":[[3,"stock",-1,"",40,"deck:crew",false]],
+    "opening":[0,7],"turns":[[4,0,0,0,7]],"events":[[3,"stock",-1,"",40,"deck:crew",false],
+      [4,"decision",0,"",1,"destination:henko",false],[4,"decision",0,"c-x",1,"mission:credits",false]],
     "missions":[[4,7,"c-early",0,"chosen",[]],[4,7,"c-early",0,"success",[]],[5,8,"c-cut",1,"chosen",[]]],
     "negotiations":[[5,8,1,0,"offer",10000,0,0,0,0,0,false]],"hazards":[[4,7,1,"final",2,2,0,false]],
     "decks":[[3,0,{}],[3,1,{"pilot":1}]]}';
