@@ -1,8 +1,11 @@
 // End-to-end import against in-memory Table, auth and database responses.
 // No network access. PostgreSQL authorization and storage need separate testing.
 const assert = require("node:assert/strict");
-const { Headers, Response } = globalThis;
+const { Headers, Request, Response } = globalThis;
 const { GAME_ID, buildResult, profileId, withModules } = require("./support/online-game.cjs");
+const { registerTableGame } = require("../supabase/functions/register-table-game/handler.ts");
+const register = globalThis.__testTableArtifact ?? registerTableGame;
+const env = { url: "https://db.example", anonKey: "anonymous", serviceKey: "service" };
 const [iris, theo, guest, saved] = [0, 1, 2, 4].map(profileId);
 const table = "https://play.moonrakersapp.org";
 const game = { code: "ABCD2345", gameId: GAME_ID };
@@ -17,13 +20,31 @@ async function main() {
   const refreshes = [];
   const state = { authSession: null, hydrateCloudSnapshot: (id) => hydrated.push(id) };
   let profiles = [iris, null];
-  let approval = false;
   let commits = 0;
   let offline = false;
   let loseAck = true;
   const request = async (url, init) => {
     const token = new Headers(init.headers).get("Authorization")?.slice(7);
     if (offline) throw new Error("disconnected");
+    if (url === table + "/api/registration") {
+      assert.equal(state.authSession, null, "the app is closed");
+      assert.ok(!token);
+      return Response.json({ result, profiles });
+    }
+    if (url === env.url + "/rest/v1/rpc/register_table_game") {
+      const { p_payload: payload, p_actor: actor, p_profiles: links } = JSON.parse(init.body);
+      assert.equal(state.authSession, null);
+      assert.equal(actor, null);
+      assert.deepEqual(links, profiles);
+      assert.equal(payload.client_game_id, GAME_ID);
+      const alreadyLogged = history.has(GAME_ID);
+      if (!alreadyLogged) {
+        history.set(GAME_ID, payload);
+        refreshes.push(...links);
+        commits++;
+      }
+      return Response.json({ gameId: saved, alreadyLogged });
+    }
     if (url === table + "/api/games") {
       if (init.method === "POST") {
         const { added } = JSON.parse(init.body);
@@ -58,28 +79,10 @@ async function main() {
       };
       return q;
     },
-    functions: { invoke: () => assert.fail("the default release must use the existing save RPC") },
-    async rpc(name, params) {
-      if (name === "verify_player_passcode") {
-        assert.equal(params.p_draft_id, GAME_ID);
-        assert.equal(params.p_profile_id, theo);
-        approval = params.p_passcode === "demo";
-        return { data: approval };
-      }
-      if (name === "save_completed_game_v2") {
-        if (!approval) return { error: { message: "Player authorization expired. Re-enter the player passcode" } };
-        assert.equal(params.payload.client_game_id, GAME_ID);
-        history.set(GAME_ID, params.payload);
-        commits++;
-        return { data: saved };
-      }
-      if (name === "refresh_completed_game_participant_rollup") refreshes.push(params.target_profile_id);
-      return { error: null };
-    },
+    functions: { invoke: () => assert.fail("a saved game must only need hydration") },
+    rpc: () => assert.fail("reopening must not need a password, save or rollup RPC"),
   };
   const originalFetch = globalThis.fetch;
-  const originalFlag = process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT;
-  delete process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT;
   globalThis.fetch = request;
   try {
     await withModules({
@@ -108,16 +111,19 @@ async function main() {
       await assert.rejects(reopen(iris), { code: "no-connection" });
       assert.equal(useOnlineImportStore.getState().waiting.length, 1, "the pending decision survives a disconnect");
       offline = false;
+      state.authSession = null;
       profiles = [iris, theo];
       pending.add(theo);
-      await reopen(iris);
-      assert.equal(history.size, 0, "linking seats alone does not authorize a database write");
-      assert.equal(useOnlineImportStore.getState().waiting.length, 1, "passcode approval stays on Home");
+      for (const token of ["a", "b"]) {
+        const response = await register(new Request("https://edge.example", {
+          method: "POST", headers: { apikey: "public" },
+          body: JSON.stringify({ ...game, receipt: token.repeat(64) }),
+        }), env, request);
+        assert.deepEqual(await response.json(), { registered: true, gameId: GAME_ID });
+      }
+      assert.equal(history.size, 1, "durable save finished while both apps were closed");
+      assert.equal(commits, 1);
       assert.equal(pending.size, 2);
-      const { verifyPlayerForGame } = require("@/lib/cloud/playerAccess");
-      const forGame = { draftId: GAME_ID, profileId: theo };
-      assert.equal(await verifyPlayerForGame({ ...forGame, passcode: "nope" }), false);
-      assert.equal(await verifyPlayerForGame({ ...forGame, passcode: "demo" }), true);
       const first = reopen(iris);
       assert.equal(first, reopen(iris), "focus plus resume shares one pending operation");
       await assert.rejects(first, { code: "no-connection" });
@@ -126,9 +132,9 @@ async function main() {
       assert.equal(history.get(GAME_ID).winner_profile_id, theo);
       assert.deepEqual(history.get(GAME_ID).participants.map((p) => p.profile_id), [theo, iris]);
       assert.deepEqual(refreshes, [iris, theo], "refresh every participant");
-      assert.equal(useOnlineImportStore.getState().added, 1);
+      assert.equal(useOnlineImportStore.getState().added, 0);
       await reopen(iris);
-      assert.equal(useOnlineImportStore.getState().added, 1, "lost ack retry is not counted twice");
+      assert.equal(useOnlineImportStore.getState().added, 0, "lost ack retry is not counted twice");
       assert.deepEqual([...pending], [theo]);
       // An authenticated reader can see other games. The id alone is no proof.
       const record = history.get(GAME_ID);
@@ -152,13 +158,11 @@ async function main() {
       assert.equal(useOnlineImportStore.getState().added, 0);
       assert.equal(pending.size, 0);
       assert.equal(commits, 1);
-      assert.deepEqual(refreshes, [iris, theo, theo, iris], "only the original host repairs any missing rollups on retry");
+      assert.deepEqual(refreshes, [iris, theo], "the app did not repeat the server rollups");
       assert.deepEqual(hydrated, [iris, iris, theo], "both participants hydrate the same save on reopening");
     });
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalFlag === undefined) delete process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT;
-    else process.env.EXPO_PUBLIC_VERIFIED_ONLINE_IMPORT = originalFlag;
   }
   console.log("online-game-recovery.test.cjs passed");
 }

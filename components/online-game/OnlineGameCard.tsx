@@ -36,10 +36,10 @@ export default function OnlineGameCard() {
         {next ? (
           <>
             <Text style={styles.note}>
-              {`${countGames(waiting.length)} ${waiting.length === 1 ? "needs" : "need"} player details or passcode approval.`}
+              {`${countGames(waiting.length)} ${waiting.length === 1 ? "has" : "have"} unlinked players. Only players you add manually need a passcode.`}
             </Text>
             <ActionButton
-              title="Finish adding"
+              title="Choose unlinked players"
               onPress={() => router.push(buildOnlineGameRoute(buildOnlineGameLink(next)))}
             />
           </>

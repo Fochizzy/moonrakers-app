@@ -162,12 +162,25 @@ async function main() {
   assert.equal(ai.state.added, 1);
 
   const change = { seat: 0, turn: 2, mode: "ai", turnsPlayed: 1, prestige: 3, at: "2026-12-20T18:01:00.000Z" };
-  const completed = result({ names: ["Theo", "Iris"], concessions: [change] });
-  for (const [seat, links] of [[0, [me, mate]], [1, [mate, me]]]) {
+  const completed = result({
+    names: ["Theo", "Iris"], concessions: [change], aiTurns: { 0: 1 },
+    turns: [{ seat: 0, prestige: 3 }, { seat: 1, prestige: 6 }, { seat: 0, prestige: 7 }],
+  });
+  for (const links of [[me, mate], [mate, me]]) {
     const added = await importOnce({ games: [entry(links)], results: { [GAME_ID]: completed } });
-    assert.deepEqual(added.events, [["ai", me, seat, GAME_ID], ["mark", [GAME_ID]]],
-      "a finished game with a replacement keeps both original account seats");
+    assert.deepEqual(added.events, [["save", links, []], ["mark", [GAME_ID]]],
+      "a concession to AI stays ranked for both linked accounts without requesting a passcode");
   }
+  const manualDropout = await importOnce({ games: [entry([null, me])], results: { [GAME_ID]: completed } });
+  assert.equal(manualDropout.state.waiting.length, 1, "a conceded person still needs an identity if unlinked");
+  assert.deepEqual(manualDropout.events, [["mark", []]]);
+  const standIn = await importOnce({
+    games: [entry([me, mate])], results: { [GAME_ID]: { ...completed,
+      players: completed.players.map((p) => ({ ...p, aiTurns: 1 })),
+    } },
+  });
+  assert.deepEqual(standIn.events, [["ai", me, 0, GAME_ID], ["mark", [GAME_ID]]],
+    "independent AI cover in another seat still keeps the game out of rankings");
   for (const incomplete of [
     result({ concessions: [{ ...change, mode: "out" }], endReason: "last_standing" }),
     result({ concessions: [change], ai: { 1: "hard" } }),
@@ -182,7 +195,7 @@ async function main() {
     results: { [GAME_ID]: result({ names: ["Somebody", "Nobody"] }) },
     needsPasscode: [mate],
   });
-  assert.deepEqual(friends.events, [["save", [me, mate], [me, mate]], ["mark", [GAME_ID]]],
+  assert.deepEqual(friends.events, [["save", [me, mate], []], ["mark", [GAME_ID]]],
     "two connected players need no names to match and no passcode");
   const reversed = await importOnce({
     games: [entry([mate, me])],
@@ -190,7 +203,7 @@ async function main() {
     choices: { iris: me, theo: mate },
     needsPasscode: [mate],
   });
-  assert.deepEqual(reversed.events, [["save", [mate, me], [mate, me]], ["mark", [GAME_ID]]],
+  assert.deepEqual(reversed.events, [["save", [mate, me], []], ["mark", [GAME_ID]]],
     "signed-in seats win over names and saved choices that point the other way");
 
   const twice = await importOnce({ games: [entry([me, mate])], results: { [GAME_ID]: result() }, logged: [GAME_ID] });
@@ -203,14 +216,14 @@ async function main() {
   const pendingRefresh = await importOnce({
     games: [entry([me, mate])], results: { [GAME_ID]: result() }, refreshPending: true,
   });
-  assert.deepEqual(pendingRefresh.events, [["save", [me, mate], [me, mate]], ["mark", []]],
+  assert.deepEqual(pendingRefresh.events, [["save", [me, mate], []], ["mark", []]],
     "retain the host queue if refresh is interrupted after a successful save");
   assert.equal(pendingRefresh.state.added, 1);
   const late = await importOnce({
     games: [entry([me, null]), entry([me, profileId(4)]), entry([me, profileId(4)])],
     results: { [GAME_ID]: result({ firstSeat: 1, turns: [{ seat: 1, prestige: 10 }] }) },
   });
-  assert.deepEqual(late.events, [["save", [me, profileId(4)], [me, profileId(4)]], ["mark", [GAME_ID]]],
+  assert.deepEqual(late.events, [["save", [me, profileId(4)], []], ["mark", [GAME_ID]]],
     "a late connection outside the directory is imported once by seat, regardless of start order");
   const alias = await importOnce({
     games: [entry([me, null])], choices: { theo: mate }, results: { [GAME_ID]: result() },

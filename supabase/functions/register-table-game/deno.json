@@ -1,0 +1,18 @@
+{
+  "imports": {
+    "@/engine/gameEngine": "../../../engine/gameEngine.ts",
+    "@/engine/concessions.ts": "../../../engine/concessions.ts",
+    "@/utils/headToHeadMission": "../../../utils/headToHeadMission.ts",
+    "@/utils/numbers": "../../../utils/numbers.ts",
+    "@/utils/roundReplay": "../../../utils/roundReplay.ts",
+    "@/utils/playerColor": "../../../utils/playerColor.ts",
+    "@/theme/colors": "../../../theme/colors.ts",
+    "@/lib/ids/uuid.ts": "../../../lib/ids/uuid.ts",
+    "@/lib/game-session/gameSessionController": "../../../lib/game-session/gameSessionController.ts",
+    "@/lib/game-save/buildCompletedGamePayload": "../../../lib/game-save/buildCompletedGamePayload.ts",
+    "@/lib/online-game/onlineGameLink": "../../../lib/online-game/onlineGameLink.ts",
+    "@/lib/online-game/onlineGameResult": "../../../lib/online-game/onlineGameResult.ts",
+    "@/lib/online-game/onlineGameLog": "../../../lib/online-game/onlineGameLog.ts",
+    "@/lib/online-game/mapOnlineGame": "../../../lib/online-game/mapOnlineGame.ts"
+  }
+}

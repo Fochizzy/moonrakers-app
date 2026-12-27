@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { GAME_ID, buildResult, profileId } = require("./support/online-game.cjs");
 const { buildTotals } = require("@/engine/gameEngine");
 const { buildCompletedGamePayload } = require("@/lib/game-save/buildCompletedGamePayload");
-const { mapOnlineGame } = require("@/lib/online-game/mapOnlineGame");
+const { mapOnlineGame, rankedWinnerSeat } = require("@/lib/online-game/mapOnlineGame");
 const { isAiCrewGame, readOnlineGameResult } = require("@/lib/online-game/onlineGameResult");
 
 const link = { code: "ABCD2345", gameId: GAME_ID };
@@ -185,8 +185,60 @@ for (let count = 2; count <= 5; count += 1) {
     concessions: [{ ...concession, mode: "ai" }],
   }), link);
   assert.ok(assisted.players.every((player) => !player.ai && player.aiTurns === 0));
-  assert.equal(isAiCrewGame(assisted), true, "a permanent replacement is classified as AI even without a later led turn");
-  assert.throws(() => mapOnlineGame(assisted, profiles), /AI crew/);
+  assert.equal(isAiCrewGame(assisted), false, "a permanent replacement is a ranked concession");
+  assert.equal(mapOnlineGame(assisted, profiles).game.concessions[0].prestigeAtConcession, 8);
+}
+
+// A takeover never transfers the AI's score, win, turns or contracts to the leaver.
+{
+  const change = { seat: 0, turn: 3, mode: "ai", turnsPlayed: 1, prestige: 3, at: "2026-12-20T18:02:00.000Z" };
+  const raw = {
+    names: ["Iris", "Theo", "Zoe"], firstSeat: 2, winner: 0, aiTurns: { 0: 2 },
+    concessions: [change],
+    turns: [
+      { seat: 2, prestige: 4 }, { seat: 0, prestige: 3 },
+      { seat: 1, prestige: 4, helpers: [[0, 2]] },
+      { seat: 0, prestige: 2, helpers: [[1, 2], [2, 0]], losses: { 2: 1 }, objectives: { 0: 2, 2: 1 } },
+      { seat: 0, prestige: 3 },
+    ],
+  };
+  const { game, result, winnerId } = map(raw);
+  assert.equal(result.players[0].finalPrestige, 12, "the raw replay is unchanged");
+  assert.equal(rankedWinnerSeat(result), 1);
+  assert.equal(winnerId, theo);
+  assert.equal(game.targetPrestige, null);
+  assert.equal(game.totals[iris].totalPrestige, 3);
+  assert.equal(game.totals[iris].contracts, 1);
+  assert.equal(game.totals[iris].assists, 0);
+  assert.equal(game.totals[iris].score, buildTotals(game.rounds.slice(0, 2), game.players)[iris].score);
+  assert.equal(game.totals[theo].totalPrestige, 6, "a human keeps rewards on an AI-led flight");
+  assert.equal(game.totals[zoe].totalPrestige, 4, "the human's hazard and objective both count");
+  const payload = buildCompletedGamePayload({ hostProfileId: zoe, activeGame: game, winnerId });
+  assert.equal(payload.participants[1].conceded_after_round, 1);
+  assert.equal(payload.participants[1].concession_order, 1);
+  assert.equal(payload.participants[1].concession_reason, "conceded");
+  assert.equal(payload.winner_profile_id, theo);
+  assert.equal(payload.rounds.filter((r) => r.participant_id === iris && r.contracts).length, 1);
+  const tied = { ...raw, turns: [...raw.turns.slice(0, 3), { seat: 0, prestige: 6 }] };
+  assert.equal(map(tied).winnerId, zoe, "a tie goes to the first active player in turn order");
+  const early = { ...change, turn: 1, turnsPlayed: 0, prestige: 0 };
+  const setup = map({ winner: 0, aiTurns: { 0: 1 }, turns: [{ seat: 0, prestige: 10 }], concessions: [early] });
+  assert.equal(setup.winnerId, theo);
+  assert.equal(setup.game.endReason, "last_standing");
+  assert.equal(setup.game.rounds.length, 0);
+  const mid = map({ winner: 0, aiTurns: { 0: 1 }, turns: [{ seat: 0, prestige: 10 }],
+    concessions: [{ ...early, prestige: 2 }] });
+  assert.equal(mid.game.totals[iris].totalPrestige, 2);
+  assert.equal(mid.game.totals[iris].contracts, 0);
+  assert.equal(mid.game.concessions[0].turnsPlayed, 0);
+  const midHelp = map({ winner: 1, firstSeat: 1, turns: [{ seat: 1, prestige: 10, helpers: [[0, 3]] }],
+    concessions: [{ ...early, prestige: 1 }] });
+  assert.equal(midHelp.game.totals[iris].totalPrestige, 1);
+  assert.equal(midHelp.winnerId, theo);
+  const originalBot = buildResult({ ...raw, ai: { 1: "easy" } });
+  assert.equal(isAiCrewGame(readOnlineGameResult(originalBot, link)), true);
+  const covered = buildResult({ ...raw, aiTurns: { 0: 2, 1: 1 } });
+  assert.equal(isAiCrewGame(readOnlineGameResult(covered, link)), true);
 }
 
 // --- refusals -----------------------------------------------------------------------------------

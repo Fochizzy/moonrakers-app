@@ -8,6 +8,8 @@ const path = require("node:path");
 const { projectRoot } = require("./support/ts-require.cjs");
 const read = (file) => fs.readFileSync(path.join(projectRoot, file), "utf8").replace(/\r\n/g, "\n");
 const MIGRATION = "supabase/migrations/20261226120000_moonrakers_ai_crew_games.sql";
+const REGISTRATION = "supabase/migrations/20261227224000_moonrakers_register_table_game.sql";
+const RANK_CONCESSIONS = "supabase/migrations/20261227231500_moonrakers_rank_table_concessions.sql";
 
 function listFiles(dir) {
   const full = path.join(projectRoot, dir);
@@ -37,11 +39,35 @@ assert.deepEqual(mentions.sort(), [
   "lib/auth/useSharedCloudBootstrap.ts",
   "lib/web/webUpdates.ts",
   MIGRATION,
+  REGISTRATION,
+  RANK_CONCESSIONS,
   "supabase/tests/ai_crew_games.test.sql",
   "utils/appRoutes.ts",
   "utils/storage/storage.ts",
   "utils/storage/storageKeys.ts",
-].sort(), "no stats, history, coach, export, dashboard or SQL file may use AI crew games");
+].sort(), "AI games stay apart from stats, history, coach, exports and the dashboard");
+
+// Trusted delivery writes a separate owner record and returns before any
+// human game, ranked log or rating can be written.
+for (const file of [REGISTRATION, RANK_CONCESSIONS]) {
+  const registration = read(file);
+  const aiStart = registration.lastIndexOf("if has_ai then");
+  const rankedStart = registration.indexOf("insert into public.games(");
+  assert.ok(aiStart > 0 && rankedStart > aiStart);
+  const aiDelivery = registration.slice(aiStart, rankedStart);
+  assert.match(aiDelivery, /insert into public\.ai_crew_games\(profile_id, game_id, seat, result\)/);
+  assert.match(aiDelivery, /on conflict \(profile_id, game_id\) do nothing;/);
+  assert.match(aiDelivery, /return jsonb_build_object\('gameId', table_id, 'alreadyLogged', added = 0\);\s+end if;/);
+  assert.doesNotMatch(aiDelivery, /online_game_logs|refresh_all_elo_snapshots|admin_refresh_analytics/);
+  assert.doesNotMatch(registration.slice(rankedStart), /ai_crew_games/);
+}
+const update = read(RANK_CONCESSIONS);
+assert.match(update, /create or replace function private\.persist_table_game\(/);
+assert.match(update, /revoke all on function private\.persist_table_game\([^)]+\)\s+from public, anon, authenticated, service_role;/);
+assert.doesNotMatch(update, /^grant\b/im);
+const registration = read(REGISTRATION);
+assert.match(registration, /revoke all on function public\.register_table_game\([^)]+\)\s+from public, anon, authenticated;/);
+assert.match(registration, /grant execute on function public\.register_table_game\([^)]+\)\s+to service_role;/);
 
 // Only one file talks to the table, and that file talks to nothing else.
 const api = read("lib/ai-crew-games/aiCrewGames.ts");

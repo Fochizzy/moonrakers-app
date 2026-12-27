@@ -104,8 +104,10 @@ export class OnlineGameError extends Error {
 
 /** Any AI play sends a game to the AI crew page and keeps it out of rankings. */
 export function isAiCrewGame(result: Pick<OnlineGameResult, "players" | "concessions">) {
-  return result.players.some((player) => player.ai || player.aiTurns > 0)
-    || (result.concessions?.some((concession) => concession.mode === "ai") ?? false);
+  // A permanent handoff is a dropout by the original human. Native AI and
+  // temporary cover without a recorded concession still belong in AI Crew.
+  return result.players.some((player, index) => player.ai || (player.aiTurns > 0 &&
+    !result.concessions?.some((change) => change.seat === (player.seat ?? index) && change.mode === "ai")));
 }
 
 /** Only games that reached a normal finish with a human still playing count. */
