@@ -1,5 +1,6 @@
 import {
   buildSubmitRoundCandidate,
+  createPrestigeLossRounds,
   prepareFinishGameState,
   type SessionRound,
   type SessionTurnState,
@@ -28,7 +29,7 @@ function buildTurnInputs(turn: OnlineGameTurn, idOf: (seat: number) => string): 
   for (const helper of turn.helpers) {
     const id = idOf(helper.seat);
     const net = helper.prestige - lossOf(helper.seat);
-    assistRecipients[id] = 1;
+    if (!turn.interrupted) assistRecipients[id] = 1;
     if (net > 0) assistPrestigeRecipients[id] = net;
     if (net < 0) prestigeLossByPlayer[id] = -net;
   }
@@ -41,8 +42,8 @@ function buildTurnInputs(turn: OnlineGameTurn, idOf: (seat: number) => string): 
   return {
     prestige: turn.prestige - lossOf(turn.seat),
     contracts: turn.action === "success" ? 1 : 0,
-    failures: turn.action === "fail" ? 1 : 0,
-    stayAtBase: turn.action === "base",
+    failures: turn.action === "fail" && !turn.interrupted ? 1 : 0,
+    stayAtBase: turn.action === "base" && !turn.interrupted,
     assistRecipients,
     assistPrestigeRecipients,
     prestigeLossByPlayer,
@@ -86,23 +87,45 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
 
   let rounds: SessionRound[] = [];
   for (const turn of result.turns) {
-    rounds = buildSubmitRoundCandidate({
+    if (turn.interrupted && !Object.keys(turn.losses).length && !Object.keys(turn.objectives).length) continue;
+    const current = buildTurnInputs(turn, idOf);
+    const now = () => Date.parse(turn.at);
+    const createRoundId = (playerId: string) => `online-${turn.n}-${playerId}`;
+    const { mainRound, nextRounds } = buildSubmitRoundCandidate({
       activeTurnPlayerId: idOf(turn.seat),
-      current: buildTurnInputs(turn, idOf),
+      current,
       existingRounds: rounds,
-      now: () => Date.parse(turn.at),
-      createRoundId: (playerId) => `online-${turn.n}-${playerId}`,
-    }).nextRounds;
+      now,
+      createRoundId,
+    });
+    rounds = nextRounds;
+    // An interrupted flight can retain a card's prestige cost without recording a failed mission.
+    if (turn.interrupted) rounds.push(...createPrestigeLossRounds({
+      linkedTurnId: mainRound.id,
+      activeTurnPlayerId: idOf(turn.seat),
+      missionPlayerIds: Object.fromEntries(turn.helpers.map((helper) => [idOf(helper.seat), 1])),
+      prestigeLossByPlayer: current.prestigeLossByPlayer,
+      now,
+      createRoundId,
+    }));
   }
 
+  const concessions = (result.concessions ?? []).filter((entry) => entry.mode === "out").map((entry, index) => ({
+    playerId: idOf(entry.seat),
+    order: index + 1,
+    turnsPlayed: entry.turnsPlayed,
+    prestigeAtConcession: entry.prestige,
+    reason: "conceded" as const,
+    createdAt: Date.parse(entry.at),
+  }));
   const { winnerId, cloudGame } = prepareFinishGameState({
     activeGame: {
       // The table's game id doubles as the app's, so one game is never saved twice.
       id: result.gameId,
       createdAt: Date.parse(result.finishedAt),
       targetPrestige: result.target,
-      concessions: [],
-      endReason: "played_out",
+      concessions,
+      endReason: result.endReason ?? "played_out",
     },
     players,
     rounds,

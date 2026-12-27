@@ -34,12 +34,23 @@ export type OnlineGameTurn = {
   seat: number;
   at: string;
   action: "success" | "fail" | "base";
+  /** The game closed this turn without taking the listed action. */
+  interrupted?: true;
   helpers: { seat: number; prestige: number }[];
   prestige: number;
   /** Prestige by seat number, for objectives scored this turn. */
   objectives: Record<string, number>;
   /** Prestige by seat number, really lost to hazards. */
   losses: Record<string, number>;
+};
+
+export type OnlineGameConcession = {
+  seat: number;
+  turn: number;
+  mode: "out" | "ai";
+  turnsPlayed: number;
+  prestige: number;
+  at: string;
 };
 
 export type OnlineGameResult = {
@@ -56,6 +67,8 @@ export type OnlineGameResult = {
   firstSeat: number;
   players: OnlineGamePlayer[];
   turns: OnlineGameTurn[];
+  concessions?: OnlineGameConcession[];
+  endReason?: "last_standing";
   /** Missions, assists and cards. Older games have none. */
   log?: OnlineGameLog;
 };
@@ -90,8 +103,9 @@ export class OnlineGameError extends Error {
 }
 
 /** Any AI play sends a game to the AI crew page and keeps it out of rankings. */
-export function isAiCrewGame(result: Pick<OnlineGameResult, "players">) {
-  return result.players.some((player) => player.ai || player.aiTurns > 0);
+export function isAiCrewGame(result: Pick<OnlineGameResult, "players" | "concessions">) {
+  return result.players.some((player) => player.ai || player.aiTurns > 0)
+    || (result.concessions?.some((concession) => concession.mode === "ai") ?? false);
 }
 
 const AI_LEVELS: readonly unknown[] = ["easy", "normal", "hard"];
@@ -167,6 +181,7 @@ function readTurn(value: unknown, index: number, seats: number): OnlineGameTurn 
   const seat = readAmount(raw.seat, seats - 1);
   check(ACTIONS.includes(raw.action));
   const action = raw.action as OnlineGameTurn["action"];
+  check(raw.interrupted === undefined || (raw.interrupted === true && action !== "success"));
   check(Array.isArray(raw.helpers));
   const helpers = raw.helpers.map((entry) => {
     const helper = readFields(entry);
@@ -187,11 +202,34 @@ function readTurn(value: unknown, index: number, seats: number): OnlineGameTurn 
     seat,
     at: readDate(raw.at),
     action,
+    ...(raw.interrupted === true ? { interrupted: true as const } : {}),
     helpers,
     prestige,
     objectives: readSeatAmounts(raw.objectives, seats),
     losses,
   };
+}
+
+function readConcessions(value: unknown, result: OnlineGameResult): OnlineGameConcession[] {
+  if (value === undefined) return [];
+  check(Array.isArray(value) && value.length <= result.players.length);
+  const seen = new Set<number>();
+  let lastAt = Date.parse(result.startedAt);
+  return value.map((entry) => {
+    const raw = readFields(entry);
+    const seat = readAmount(raw.seat, result.players.length - 1);
+    check(!seen.has(seat));
+    seen.add(seat);
+    const turn = readAmount(raw.turn, result.turns.length);
+    check(turn > 0);
+    const turnsPlayed = readAmount(raw.turnsPlayed, turn - 1);
+    check(raw.mode === "out" || raw.mode === "ai");
+    const at = readDate(raw.at);
+    const time = Date.parse(at);
+    check(time >= lastAt && time <= Date.parse(result.finishedAt));
+    lastAt = time;
+    return { seat, turn, mode: raw.mode, turnsPlayed, prestige: readAmount(raw.prestige), at };
+  });
 }
 
 /** Everybody's prestige after each turn: gains, then losses, then objectives. */
@@ -251,15 +289,23 @@ export function readOnlineGameResult(value: unknown, link: OnlineGameLink): Onli
     turns: raw.turns.map((turn, index) => readTurn(turn, index, players.length)),
   };
   check(result.turns[0]?.seat === result.firstSeat);
-  // Rounds are won on points. A race is won at the target, or by the most prestige when
-  // every contract is completed first.
+  const concessions = readConcessions(raw.concessions, result);
+  if (concessions.length) result.concessions = concessions;
+  check(result.turns.every((turn) => !turn.interrupted || concessions.some((entry) => entry.turn <= turn.n)));
+  const removed = new Set(concessions.filter((entry) => entry.mode === "out").map((entry) => entry.seat));
+  const eligible = players.filter((player) => !removed.has(player.seat));
   const winner = players[result.winner];
-  check(winner !== undefined);
+  check(winner !== undefined && !removed.has(result.winner));
+  if (raw.endReason === "last_standing") {
+    check(eligible.length === 1 && rounds === null);
+    result.endReason = raw.endReason;
+  }
+  // Compare the winner's score with the seats that were still in the game.
   check(
     rounds !== null
-      ? players.every((player) => (player.points ?? 0) <= (winner.points ?? 0))
+      ? eligible.every((player) => (player.points ?? 0) <= (winner.points ?? 0))
       : winner.finalPrestige >= result.target ||
-          players.every((player) => player.finalPrestige <= winner.finalPrestige),
+          eligible.every((player) => player.finalPrestige <= winner.finalPrestige),
   );
 
   const final = runOnlineGamePrestige(result).at(-1) ?? [];
