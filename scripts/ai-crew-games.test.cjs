@@ -110,10 +110,11 @@ function testRecord() {
   assert.deepEqual(record.buildAiCrewRecord([]), { games: 0, wins: 0, levels: [] });
   assert.deepEqual(record.sortAiCrewGames([won, standIn, lost]).map((game) => game.id), ["r4", "r2", "r1"]);
 
-  // An AI win remains in the game ledger, but never becomes its predecessor's win.
+  // A game with an original AI seat belongs in the AI ledger even when a
+  // second AI later takes over a human seat. The predecessor cannot win.
   const change = { seat: 0, turn: 2, turnsPlayed: 1, mode: "ai", prestige: 3, at: "2026-12-20T18:01:00.000Z" };
   const replacementWin = summary(8, 0, {
-    ai: {}, concessions: [change], turns: [
+    ai: { 2: "hard" }, concessions: [change], turns: [
       { seat: 0, prestige: 3 }, { seat: 1, prestige: 6 }, { seat: 0, prestige: 7 },
     ],
   });
@@ -236,6 +237,11 @@ async function main() {
     assert.deepEqual(opened.result, makeResult(1), "a saved game comes back whole, turns included");
     assert.equal(await api.loadAiCrewGame(me, gameId(9)), null);
     await assert.rejects(api.saveAiCrewGame(me, 0, makeResult(3, { ai: {} })), /Only games with AI crew/);
+    await assert.rejects(api.saveAiCrewGame(me, 0, makeResult(3, {
+      ai: {}, aiTurns: { 0: 1 },
+      concessions: [{ seat: 0, turn: 2, turnsPlayed: 1, mode: "ai", prestige: 3, at: "2026-12-20T18:01:00.000Z" }],
+      turns: [{ seat: 0, prestige: 3 }, { seat: 1, prestige: 6 }, { seat: 0, prestige: 7 }],
+    })), /Only games with AI crew/, "a human concession alone stays ranked");
 
     // --- another account sees none of it --------------------------------------------------------
     await signIn(other);

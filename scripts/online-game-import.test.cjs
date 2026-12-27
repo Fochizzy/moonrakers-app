@@ -162,12 +162,25 @@ async function main() {
   assert.equal(ai.state.added, 1);
 
   const change = { seat: 0, turn: 2, mode: "ai", turnsPlayed: 1, prestige: 3, at: "2026-12-20T18:01:00.000Z" };
-  const completed = result({ names: ["Theo", "Iris"], concessions: [change] });
-  for (const [seat, links] of [[0, [me, mate]], [1, [mate, me]]]) {
+  const completed = result({
+    names: ["Theo", "Iris"], concessions: [change], aiTurns: { 0: 1 },
+    turns: [{ seat: 0, prestige: 3 }, { seat: 1, prestige: 6 }, { seat: 0, prestige: 7 }],
+  });
+  for (const links of [[me, mate], [mate, me]]) {
     const added = await importOnce({ games: [entry(links)], results: { [GAME_ID]: completed } });
-    assert.deepEqual(added.events, [["ai", me, seat, GAME_ID], ["mark", [GAME_ID]]],
-      "a finished game with a replacement keeps both original account seats");
+    assert.deepEqual(added.events, [["save", links, []], ["mark", [GAME_ID]]],
+      "a concession to AI stays ranked for both linked accounts without requesting a passcode");
   }
+  const manualDropout = await importOnce({ games: [entry([null, me])], results: { [GAME_ID]: completed } });
+  assert.equal(manualDropout.state.waiting.length, 1, "a conceded person still needs an identity if unlinked");
+  assert.deepEqual(manualDropout.events, [["mark", []]]);
+  const standIn = await importOnce({
+    games: [entry([me, mate])], results: { [GAME_ID]: { ...completed,
+      players: completed.players.map((p) => ({ ...p, aiTurns: 1 })),
+    } },
+  });
+  assert.deepEqual(standIn.events, [["ai", me, 0, GAME_ID], ["mark", [GAME_ID]]],
+    "independent AI cover in another seat still keeps the game out of rankings");
   for (const incomplete of [
     result({ concessions: [{ ...change, mode: "out" }], endReason: "last_standing" }),
     result({ concessions: [change], ai: { 1: "hard" } }),

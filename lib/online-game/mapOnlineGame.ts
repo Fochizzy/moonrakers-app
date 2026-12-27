@@ -1,3 +1,4 @@
+import { resolveCalledGameStandings } from "@/engine/concessions.ts";
 import {
   buildSubmitRoundCandidate,
   createPrestigeLossRounds,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/game-session/gameSessionController";
 import {
   isAiCrewGame,
+  runOnlineGamePrestige,
   OnlineGameError,
   type OnlineGameResult,
   type OnlineGameTurn,
@@ -85,10 +87,41 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
     };
   });
 
+  const replacements = (result.concessions ?? []).filter((entry) => entry.mode === "ai");
+  const ledger = replacements.length ? runOnlineGamePrestige(result) : [];
   let rounds: SessionRound[] = [];
   for (const turn of result.turns) {
     if (turn.interrupted && !Object.keys(turn.losses).length && !Object.keys(turn.objectives).length) continue;
+    const retired = replacements.filter((change) => change.turn <= turn.n);
+    const ledByReplacement = retired.some((change) => change.seat === turn.seat);
     const current = buildTurnInputs(turn, idOf);
+    // A handoff can happen mid-mission. The snapshot at that instant is
+    // authoritative, even when the same seat earns or loses more this turn.
+    for (const change of retired) {
+      const id = idOf(change.seat);
+      const delta = change.turn === turn.n
+        ? change.prestige - (ledger[turn.n - 2]?.[change.seat] ?? 0) : 0;
+      if (change.seat === turn.seat) {
+        current.prestige = delta;
+        current.contracts = current.failures = current.objectiveCount = 0;
+      } else {
+        delete current.assistRecipients[id];
+        delete current.assistPrestigeRecipients[id];
+        delete current.prestigeLossByPlayer?.[id];
+        delete current.objectiveAwardsByPlayer?.[id];
+        if (delta > 0) {
+          const objectives = Math.min(delta, turn.objectives[change.seat] ?? 0);
+          if (objectives) current.objectiveAwardsByPlayer![id] = objectives;
+          if (delta > objectives) current.assistPrestigeRecipients[id] = delta - objectives;
+        }
+        if (delta < 0) current.prestigeLossByPlayer![id] = -delta;
+      }
+    }
+    // Omit AI-only turns. Keep a neutral row when other players still
+    // earned rewards or took losses, with no assist points for the AI.
+    if (ledByReplacement && !current.prestige && !Object.keys(current.assistPrestigeRecipients).length &&
+        !Object.keys(current.prestigeLossByPlayer ?? {}).length &&
+        !Object.keys(current.objectiveAwardsByPlayer ?? {}).length) continue;
     const now = () => Date.parse(turn.at);
     const createRoundId = (playerId: string) => `online-${turn.n}-${playerId}`;
     const { mainRound, nextRounds } = buildSubmitRoundCandidate({
@@ -99,18 +132,28 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
       createRoundId,
     });
     rounds = nextRounds;
-    // An interrupted flight can retain a card's prestige cost without recording a failed mission.
-    if (turn.interrupted) rounds.push(...createPrestigeLossRounds({
-      linkedTurnId: mainRound.id,
-      activeTurnPlayerId: idOf(turn.seat),
-      missionPlayerIds: Object.fromEntries(turn.helpers.map((helper) => [idOf(helper.seat), 1])),
-      prestigeLossByPlayer: current.prestigeLossByPlayer,
-      now,
-      createRoundId,
-    }));
+    if (retired.length) {
+      if (ledByReplacement) mainRound.assistRecipients = {};
+      mainRound.assistPrestigeRecipients = { ...current.assistPrestigeRecipients };
+    }
+    // Preserve real losses on an interrupted flight or a replacement's
+    // mission even when no human leader has a contract or failure.
+    if (turn.interrupted || retired.length) {
+      const missing = Object.fromEntries(Object.entries(current.prestigeLossByPlayer ?? {}).filter(
+        ([id]) => !rounds.some((r) => r.linkedTurnId === mainRound.id && r.playerId === id && r.metaType === "prestigeLoss"),
+      ));
+      rounds.push(...createPrestigeLossRounds({
+        linkedTurnId: mainRound.id,
+        activeTurnPlayerId: idOf(turn.seat),
+        missionPlayerIds: Object.fromEntries(Object.keys(missing).map((id) => [id, 1])),
+        prestigeLossByPlayer: missing,
+        now,
+        createRoundId,
+      }));
+    }
   }
 
-  const concessions = (result.concessions ?? []).filter((entry) => entry.mode === "out").map((entry, index) => ({
+  const concessions = (result.concessions ?? []).map((entry, index) => ({
     playerId: idOf(entry.seat),
     order: index + 1,
     turnsPlayed: entry.turnsPlayed,
@@ -120,11 +163,13 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
   }));
   // A game over a set number of rounds has no prestige target (its number is the round count), and a race
   // can end below the target when the contracts run out. The server refuses a target the winner missed.
-  const endReason = result.endReason ?? "played_out";
+  const active = players.filter((player) => !concessions.some((c) => c.playerId === player.id));
+  if (!active.length) throw new OnlineGameError("wrong-shape");
+  const endReason = replacements.length && active.length === 1 ? "last_standing" : result.endReason ?? "played_out";
   const missedTarget = (result.players[result.winner]?.finalPrestige ?? 0) < result.target;
   const targetPrestige =
     result.rounds !== null || (endReason === "played_out" && missedTarget) ? null : result.target;
-  const { winnerId, cloudGame } = prepareFinishGameState({
+  const { cloudGame } = prepareFinishGameState({
     activeGame: {
       // The table's game id doubles as the app's, so one game is never saved twice.
       id: result.gameId,
@@ -138,9 +183,23 @@ export function mapOnlineGame(result: OnlineGameResult, profileBySeat: OnlineGam
     winnerId: idOf(result.winner),
   });
   const differs = result.players.some(
-    (player) => cloudGame.totals[idOf(player.seat)]?.totalPrestige !== player.finalPrestige,
+    (player) => cloudGame.totals[idOf(player.seat)]?.totalPrestige !==
+      (replacements.find((change) => change.seat === player.seat)?.prestige ?? player.finalPrestige),
   );
   if (differs) throw new OnlineGameError("totals-differ");
 
-  return { winnerId, game: { ...cloudGame, id: result.gameId } };
+  // Retain a human winner, including a Table tiebreak. If a replacement
+  // won, rank only the humans still playing by the app's usual standings.
+  const winnerId = active.find((player) => player.id === idOf(result.winner))?.id ??
+    resolveCalledGameStandings({ totals: cloudGame.totals, activePlayerIds: active.map((p) => p.id) }).ranking[0]!;
+  const rankedTarget = endReason === "played_out" && cloudGame.totals[winnerId]!.totalPrestige < result.target
+    ? null : targetPrestige;
+  return { winnerId, game: { ...cloudGame, id: result.gameId, targetPrestige: rankedTarget } };
+}
+
+/** Match the summary to the ranked winner before any unlinked profiles are chosen. */
+export function rankedWinnerSeat(result: OnlineGameResult): number {
+  if (isAiCrewGame(result) || !result.concessions?.some((c) => c.seat === result.winner)) return result.winner;
+  const profiles = result.players.map(({ seat, name }) => ({ id: String(seat), name }));
+  return Number(mapOnlineGame(result, profiles).winnerId);
 }

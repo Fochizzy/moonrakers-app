@@ -15,6 +15,7 @@ import { addAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesSt
 import { createGuestProfile, verifyPlayerForGame } from "@/lib/cloud/playerAccess";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
 import { noteOnlineGameAdded } from "@/lib/online-game/importOnlineGames";
+import { rankedWinnerSeat } from "@/lib/online-game/mapOnlineGame";
 import {
   assignedOnlineSeats,
   linkedProfilesForGame,
@@ -30,6 +31,7 @@ import {
 import {
   fetchOnlineGameForImport,
   isAiCrewGame,
+  isCompletedOnlineGame,
   ONLINE_GAME_ERROR_MESSAGES,
   OnlineGameError,
   type OnlineGameResult,
@@ -66,6 +68,7 @@ type Loaded =
   | {
       status: "ready";
       result: OnlineGameResult;
+      winnerSeat: number;
       confirmedUnlinked: boolean;
       /** The saved game, when somebody has already logged this one. */
       loggedGameId: string | null;
@@ -144,6 +147,10 @@ export default function OnlineGameScreen() {
     void (async () => {
       try {
         const { result, confirmedUnlinked, linkedCount } = await fetchOnlineGameForImport(parsed);
+        if (!isCompletedOnlineGame(result)) throw new OnlineGameError("not-found");
+        // Resolve the app winner once, while a malformed result can still
+        // follow the normal load-error path instead of failing during render.
+        const winnerSeat = isAiCrewGame(result) ? result.winner : rankedWinnerSeat(result);
         const { data } = await supabase.auth.getSession();
         if (!data.session || data.session.user.id !== profileId) throw new Error("Sign in again to add this game.");
         const [remembered, waiting] = await Promise.all([
@@ -157,7 +164,7 @@ export default function OnlineGameScreen() {
           throw new OnlineGameError("busy");
         }
         if (active) {
-          setLoaded({ status: "ready", result, loggedGameId, remembered, profileIdBySeat, confirmedUnlinked });
+          setLoaded({ status: "ready", result, winnerSeat, loggedGameId, remembered, profileIdBySeat, confirmedUnlinked });
         }
       } catch (error) {
         if (active) setLoaded({ status: "failed", message: describeError(error) });
@@ -407,20 +414,22 @@ export default function OnlineGameScreen() {
     }
   };
 
+  const winnerSeat = loaded.status === "ready" ? loaded.winnerSeat : -1;
+  const rankedReplacement = !isAiGame && result?.concessions?.some((entry) => entry.mode === "ai");
   const seatRows = result
     ? result.players.map((player) => {
         const matched = findPlayer(playerIdBySeat[player.seat]);
+        const change = concessionAt(result, player.seat);
         const row = {
           seat: player.seat,
           name: player.name,
           color: player.color,
-          prestige: player.finalPrestige,
-          won: player.seat === result.winner,
+          prestige: !isAiGame && change ? change.prestige : player.finalPrestige,
+          won: player.seat === winnerSeat,
         };
         const ai = describeSeatAi(player);
         if (ai) return { ...row, detail: ai };
         const isMe = player.seat === mySeat;
-        const change = concessionAt(result, player.seat);
         const linkedSeat = Boolean(linked?.[player.seat]);
         if (isAiGame) {
           if (change) {
@@ -439,7 +448,7 @@ export default function OnlineGameScreen() {
           : linkedSeat ? "Linked account" : "Choose who this is";
         return {
           ...row,
-          detail: change ? `${identity} · Conceded` : identity,
+          detail: change?.mode === "ai" ? `${identity} · Conceded to AI` : change ? `${identity} · Conceded` : identity,
           waiting: !linkedSeat && !matched,
           ...(alreadyLogged || linkedSeat
             ? {}
@@ -448,7 +457,7 @@ export default function OnlineGameScreen() {
                   setQuery("");
                   setChangingSeat(player.seat);
                 },
-                pressLabel: `${player.name}, ${player.finalPrestige} prestige. Change who this is`,
+                pressLabel: `${row.name}, ${row.prestige} prestige${row.won ? ", winner" : change ? ", conceded" : ""}. Change who this is`,
               }),
         };
       })
@@ -468,7 +477,7 @@ export default function OnlineGameScreen() {
           || Number(groupMemberIds.has(b.id)) - Number(groupMemberIds.has(a.id)))
         .slice(0, MAX_PICKER_ROWS);
   const people = result?.players.filter((player) => !player.ai) ?? [];
-  const winner = result?.players[result.winner];
+  const winner = result?.players[winnerSeat];
   const linkError = text.trim() && !link ? ONLINE_GAME_ERROR_MESSAGES["not-a-link"] : null;
   const notAPlayer = Boolean(result) && !isAiGame && everyoneKnown && mySeat < 0;
   const pendingId = accessQueue[0];
@@ -531,7 +540,7 @@ export default function OnlineGameScreen() {
 
       {result && winner && !needsLinkedAccount ? (
         <SectionCard
-          title={`${winningName(result)} won with ${winner.points === null ? `${winner.finalPrestige} prestige` : `${winner.points} points`}`}
+          title={`${isAiGame ? winningName(result) : winner.name} won with ${winner.points === null ? `${winner.finalPrestige} prestige` : `${winner.points} points`}`}
           subtitle={`${formatShortDate(result.finishedAt)}, ${result.turns.length} turns, ${result.rounds ? `played over ${result.rounds} rounds` : `played to ${result.target}`}`}
           plainTitle
         >
@@ -590,7 +599,9 @@ export default function OnlineGameScreen() {
             <Text style={styles.body}>
               {isAiGame
                 ? "Goes to AI crew games. Doesn't count in rankings."
-                : "Goes to game history and counts in rankings."}
+                : rankedReplacement
+                  ? "This game counts in rankings. A player who concedes keeps their prestige at that point and cannot win through the AI."
+                  : "Goes to game history and counts in rankings."}
             </Text>
 
             {alreadyLogged ? (

@@ -94,7 +94,7 @@ async function main() {
   const change = { seat: 0, turn: 2, mode: "ai", turnsPlayed: 1, prestige: 3, at: "2026-12-20T18:01:00.000Z" };
   const plays = { firstSeat: 0, turns: [{ seat: 0, prestige: 3 }, { seat: 1, prestige: 10 }] };
   for (const extra of [
-    { ai: { 1: "hard" } }, { aiTurns: { 1: 1 } }, { ...plays, concessions: [change] },
+    { ai: { 1: "hard" } }, { aiTurns: { 1: 1 } }, { ...plays, concessions: [change], aiTurns: { 1: 1 } },
   ]) {
     const seats = extra.ai ? [owner, null, guest] : [owner, player, guest];
     const ai = await attempt(delivery, { source: canonical(extra), profiles: seats });
@@ -108,6 +108,25 @@ async function main() {
   });
   assert.equal(out.status, 200);
   assert.equal(out.rpc.p_payload.participants[0].concession_order, 1);
+  // The AI can win the replay. The human who left keeps only their own
+  // prestige, and the best remaining human wins the ranked result.
+  const replacement = canonical({
+    firstSeat: 0, aiTurns: { 0: 1 }, concessions: [change],
+    turns: [{ seat: 0, prestige: 3 }, { seat: 1, prestige: 6 }, { seat: 2, prestige: 2 }, { seat: 0, prestige: 7 }],
+  });
+  assert.equal(replacement.winner, 0);
+  const ranked = await attempt(delivery, { source: replacement });
+  assert.equal(ranked.status, 200);
+  assert.equal(ranked.rpc.p_actor, null);
+  assert.deepEqual(ranked.rpc.p_profiles, [owner, player, guest]);
+  assert.equal(ranked.rpc.p_payload.winner_profile_id, player);
+  const firstSeat = ranked.rpc.p_payload.participants[0];
+  assert.equal(firstSeat.profile_id, owner);
+  assert.equal(firstSeat.concession_order, 1);
+  assert.equal(firstSeat.conceded_after_round, 1);
+  assert.equal(firstSeat.total_prestige, 3);
+  assert.ok(!ranked.rpc.p_payload.rounds.some((round) => round.participant_id === owner && round.prestige === 7));
+  assert.equal(ranked.rpc.p_result.players[0].finalPrestige, 10, "the original result stays intact");
   for (const [body, options] of [
     [game], [{ ...game, receipt: "bad" }], [delivery, { active: false }],
     [delivery, { caller: owner }], [{ ...delivery, choices: manual.choices }],
