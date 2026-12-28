@@ -98,3 +98,18 @@ test("Draw coaching uses the selected game, separates +2 draw from +1, and retai
   const mission=sample("crewDrawMissions","Solo / 1 draw only",5,[null,0.1,null,1,1,null,5,0,1,0,5,0,1]);
   assert.equal(flightValue(mission,flightSections.find(s=>s.id==="crewDrawMissions")!.columns[0]!,0),"No failures observed");
 });
+
+test("The coach uses the selected game's draw/action balance even when the most common global balance differs", () => {
+  const actionHeavy=sample("drawBalanceWins","More action sources",1,[0,1,0,.23,.385,0,1]);
+  const drawHeavy=sample("drawBalanceWins","More draw sources",20,[7,13,.35,.5,.2,.1,9]);
+  const current=report([actionHeavy]);
+  const comparison={yours:report([actionHeavy]),global:report([drawHeavy,actionHeavy])};
+  const [item]=buildFlightCoachInsights(comparison,current);
+  assert.equal(item?.section,"drawBalanceWins");
+  assert.match(item!.thisGame!,/23% of your deck could draw cards and 38.5% could grant actions/);
+  assert.match(item!.evidence,/0 wins in 1 player finish across 1 game/);
+  assert.match(item!.guidance,/hand runs empty/);
+  const [other]=buildFlightCoachInsights({yours:report([]),global:report([drawHeavy])});
+  assert.equal(other!.thisGame,undefined);
+  assert.match(other!.guidance,/actions run out/);
+});

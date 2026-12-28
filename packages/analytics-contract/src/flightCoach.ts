@@ -1,8 +1,12 @@
 import { flightRowTitle, flightSections, pairFlightRows, type FlightComparison, type FlightReport, type FlightRow, type PairedFlightRow } from "./tableFlightStatistics.ts";
 
-export type FlightCoachInsight = {section: string; title: string; evidence: string; thisGame?:string; guidance: string; status: "Recorded pattern" | "Early observation"};
+export type FlightCoachInsight = {section: string; title: string; evidence: string; thisGame?:string; guidance: string; status: "Recorded pattern" | "Early observation" | "Deck composition"};
 const pct = (n: number | null | undefined) => n == null ? "—" : n.toLocaleString("en-US",{style:"percent",maximumFractionDigits:1});
 const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
+
+function quantity(n: number, singular: string, plural = singular + "s") {
+  return n + " " + (n === 1 ? singular : plural);
+}
 
 function compare(pair: PairedFlightRow, render: (row: FlightRow) => string) {
   return "Yours · " + (pair.yours ? render(pair.yours) : "no sample") + ". Global · " + (pair.global ? render(pair.global) : "no sample") + ".";
@@ -36,12 +40,12 @@ function compositionInsight(comparison: FlightComparison, id: string, current?: 
   const evidence = compare(pair,row => {
     const r = row.values[0];
     const shares = (mission ? "success " : "wins ") + pct(row.values[1]) + (mission ? ", failure " : ", other finishes ") + pct(row.values[2]);
-    return shares + " deck share across " + row.n + (mission ? " missions" : " player finishes") + " in " + (row.values[8] ?? 0) + (row.values[8] === 1 ? " game" : " games") + (r == null ? "" : ", r " + signed(r));
+    return shares + " deck share across " + (mission ? quantity(row.n, "mission") : quantity(row.n, "player finish", "player finishes")) + " in " + quantity(row.values[8] ?? 0, "game") + (r == null ? "" : ", r " + signed(r));
   });
   const here = currentRow(current,id,pair);
   const thisGame = !here ? undefined : mission
-    ? "Your parties averaged " + pct(here.values[1]) + " on successes and " + pct(here.values[2]) + " on failures across " + here.n + " missions."
-    : "Your midgame share was " + pct(here.values[1] ?? here.values[2]) + (here.values[1] != null ? " in your win." : " in your other finish.");
+    ? "Your parties averaged " + pct(here.values[1]) + " on successes and " + pct(here.values[2]) + " on failures across " + quantity(here.n,"mission") + "."
+    : "Your midgame share was " + pct(here.values[1] ?? here.values[2]) + (here.values[1] != null ? " in your win." : " in this loss.");
   let guidance: string;
   if (r == null || Math.abs(r) < 0.1) {
     guidance = mission ? "On your next mission with this party size, check the party’s action supply before launch. Compare the deck share again after a success and a failure." :
@@ -70,8 +74,8 @@ function marketInsight(comparison: FlightComparison, current?: FlightReport | nu
   if (!first) return;
   const {pair,id} = first;
   const here = currentRow(current,id,pair);
-  return {section:id,thisGame:here ? (here.values[0] ?? 0)+" purchases and "+(here.values[1] ?? 0)+" trade-outs of this card." : undefined,title:"Armory choice · "+pair.title,status:"Early observation",
-    evidence:compare(pair,row => (row.values[0] ?? 0)+" purchases, "+(row.values[1] ?? 0)+" trade-outs in "+row.n+" decisions ("+pct(row.values[2])+" traded out)"),
+  return {section:id,thisGame:here ? quantity(here.values[0] ?? 0,"purchase")+" and "+quantity(here.values[1] ?? 0,"trade-out")+" of this card." : undefined,title:"Armory choice · "+pair.title,status:"Early observation",
+    evidence:compare(pair,row => quantity(row.values[0] ?? 0,"purchase")+", "+quantity(row.values[1] ?? 0,"trade-out")+" in "+quantity(row.n,"decision")+" ("+pct(row.values[2])+" traded out)"),
     guidance:"Next time this card appears, compare what it adds to your current deck with the value of spending the action to clear it."};
 }
 function ratingInsight(comparison: FlightComparison, current?: FlightReport | null): FlightCoachInsight | undefined {
@@ -86,15 +90,47 @@ function ratingInsight(comparison: FlightComparison, current?: FlightReport | nu
   if (!top) return;
   const {id,pair} = top, rating = pair.yours?.values[0] ?? pair.global?.values[0];
   const here = currentRow(current,id,pair);
-  return {section:id,thisGame:here ? (here.values[4] ?? 0)+" flights while owned, "+here.n+" comparable flights." : undefined,title:(id === "crew" ? "Crew" : "Ship part")+" effectiveness · "+flightRowTitle((pair.yours ?? pair.global)!),
+  return {section:id,thisGame:here ? quantity(here.values[4] ?? 0,"flight")+" while owned, "+quantity(here.n,"comparable flight")+"." : undefined,title:(id === "crew" ? "Crew" : "Ship part")+" effectiveness · "+flightRowTitle((pair.yours ?? pair.global)!),
     status:rating == null ? "Early observation" : "Recorded pattern",
-    evidence:compare(pair,row => row.n && row.values[1] != null ? signed(row.values[1])+" net prestige per matched flight across "+row.n+" matches in "+(row.values[3] ?? 0)+(row.values[3] === 1 ? " game" : " games") : "no matched flights"),
+    evidence:compare(pair,row => row.n && row.values[1] != null ? signed(row.values[1])+" net prestige per matched flight across "+quantity(row.n,"match","matches")+" in "+quantity(row.values[3] ?? 0,"game") : "no matched flights"),
     guidance:rating == null ? "Compare its next flights with others in the same role, party size and stage before rating this purchase." :
       rating > 0 ? "Consider this card when you expect to fly the roles where it has earned prestige. Weigh the purchase price against those opportunities." :
       "Before buying this card, check whether its ability fits the role you expect to fly and the price you would pay."};
 }
+function balanceInsight(comparison: FlightComparison, current?: FlightReport | null): FlightCoachInsight | undefined {
+  const section = flightSections.find(s => s.id === "drawBalanceWins")!;
+  const pairs = pairFlightRows(comparison, section);
+  const observed = pairs.find(pair => currentRow(current, section.id, pair)?.n);
+  const mostFrequent = (scope: "yours" | "global") => pairs.filter(pair => pair[scope]?.n)
+    .sort((a,b) => b[scope]!.n - a[scope]!.n)[0];
+  const pair = observed ?? mostFrequent("yours") ?? mostFrequent("global");
+  if (!pair) return;
+  const here = currentRow(current, section.id, pair);
+  const row = here ?? pair.yours ?? pair.global;
+  const drawShare = row?.values[3], actionShare = row?.values[4];
+  if (drawShare == null || actionShare == null) return;
+
+  let guidance = "On your next mission, notice whether your hand or your actions run out first before changing this mix.";
+  if (actionShare > drawShare) {
+    guidance = "If your hand runs empty with actions left, try one more draw source. Watch whether it lets you play an additional useful card.";
+  } else if (drawShare > actionShare) {
+    guidance = "If useful cards stay in hand when your actions run out, try a crew member that returns an action. Check how many of the drawn cards you can play.";
+  }
+
+  return {
+    section: section.id,
+    title: "Balance your draw and actions",
+    status: "Deck composition",
+    thisGame: here ? "At midgame, " + pct(drawShare) + " of your deck could draw cards and " + pct(actionShare) + " could grant actions." : undefined,
+    evidence: compare(pair, sample => pair.title + ", " + pct(sample.values[3]) + " draw sources and " + pct(sample.values[4])
+      + " action sources, " + quantity(sample.values[0] ?? 0, "win") + " in " + quantity(sample.n, "player finish", "player finishes")
+      + " across " + quantity(sample.values[6] ?? 0, "game")),
+    guidance,
+  };
+}
+
 export function buildFlightCoachInsights(comparison: FlightComparison, current?: FlightReport | null): FlightCoachInsight[] {
-  return [compositionInsight(comparison,"crewActionWins",current),compositionInsight(comparison,"crewActionMissions",current),
+  return [balanceInsight(comparison,current),compositionInsight(comparison,"crewActionWins",current),compositionInsight(comparison,"crewActionMissions",current),
     compositionInsight(comparison,"crewDrawWins",current),compositionInsight(comparison,"crewDrawMissions",current),
     compositionInsight(comparison,"advancedWins",current),ratingInsight(comparison,current),marketInsight(comparison,current)]
     .filter((item): item is FlightCoachInsight => Boolean(item));
