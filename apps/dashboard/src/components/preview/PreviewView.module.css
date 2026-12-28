@@ -133,6 +133,12 @@
   margin-bottom: var(--s3);
 }
 
+.gameLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}
+
 .sampleData {
   display: grid;
   grid-template-columns: 1fr 1fr;

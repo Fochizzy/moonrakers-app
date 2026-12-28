@@ -246,7 +246,10 @@ function testApart() {
   const websiteNavigation = [
     "apps/dashboard/src/components/layout/DashboardSidebar.tsx",
     "apps/dashboard/src/components/layout/DashboardSidebar.test.tsx",
+    "apps/dashboard/src/components/preview/PreviewView.test.tsx",
+    "apps/dashboard/src/components/preview/PreviewView.tsx",
     "apps/dashboard/src/lib/hubs.ts",
+    "apps/dashboard/src/lib/preview/previewPages.ts",
   ];
   for (const file of websiteNavigation) {
     assert.doesNotMatch(read(file), /online_game_logs|from ["'][^"']*\/online-data\//);

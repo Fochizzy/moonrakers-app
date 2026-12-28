@@ -69,6 +69,7 @@ describe("PreviewView", () => {
     expect(features.getByText("Log Into Moonrakers Analytics")).toBeInTheDocument();
     expect(features.getByRole("link", { name: "Connect my profile" })).toHaveAttribute("href", "/app/connect-online");
     expect(features.getByRole("link", { name: "Open online game data" })).toHaveAttribute("href", "/app/online-data");
+    expect(features.getByRole("link", { name: "AI crew games" })).toHaveAttribute("href", "/app/ai-crew-games");
     expect(features.getByRole("link", { name: "Explore flight statistics" })).toHaveAttribute("href", "/flight-statistics");
     expect(features.getByRole("link", { name: "Open Game Coach" })).toHaveAttribute("href", "/app/game-coach");
   });

@@ -134,12 +134,11 @@ export function PreviewView({
           <div className="preview-hero__lead">
             <h1 className="preview-hero__title" id="preview-title">Play Moonrakers online</h1>
             <p className="preview-hero__copy">
-              Invite friends with a table link or code, pick your expansions, or play solo against the AI.
-              You can play a full game in your browser.
+              Choose your expansions, invite friends by link or code, or play solo against the AI.
             </p>
             <p className="preview-hero__copy preview-hero__copy--sub">
-              Connect your Moonraker&rsquo;s Analytics profile once per browser. Each online game you
-              finish is automatically added to your history with its turn-by-turn stats.
+              Connect your profile once per browser. Finished games and turn-by-turn stats are
+              automatically added to your history.
             </p>
             <div className={styles.actions}>
               <a className="btn btn--primary" href={`https://${ONLINE_TABLE_HOST}/`}>Play online</a>
@@ -168,7 +167,10 @@ export function PreviewView({
               <h3>Missions and replays</h3>
               <p>See which contracts succeeded, who helped and how the crew split the rewards.
                 Replay a finished game to watch the turn that changed the standings.</p>
-              <a className="term-link" href={companionHref(APP_ROUTES.onlineData)}>Open online game data</a>
+              <div className={styles.gameLinks}>
+                <a className="term-link" href={companionHref(APP_ROUTES.onlineData)}>Open online game data</a>
+                <a className="term-link" href={companionHref(APP_ROUTES.aiCrewGames)}>AI crew games</a>
+              </div>
             </article>
             <article>
               <h3>Your deck vs. global results</h3>
