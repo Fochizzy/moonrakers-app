@@ -271,6 +271,7 @@ function testApart() {
     "supabase/migrations/20261227231500_moonrakers_rank_table_concessions.sql",
     "supabase/migrations/20261228001000_moonrakers_online_upload_measures.sql",
     "supabase/migrations/20261228040000_moonrakers_flight_statistics.sql",
+    "supabase/migrations/20261228040500_moonrakers_deck_composition.sql",
     "supabase/tests/online_game_logs.test.sql",
     "supabase/tests/table_flight_statistics.test.sql",
     "utils/appRoutes.ts",

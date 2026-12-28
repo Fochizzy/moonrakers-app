@@ -246,6 +246,31 @@ market_choices as (
      (e.kind='discarded' and e.source in ('armory:exchange','rep:exchange')))
   group by e.card_id
 ),
+stock_changes as (
+  select e.game_id,e.card_id,e.turn_no,
+    sum(e.amount) over(partition by e.game_id,e.card_id order by e.event_index) as visible,
+    lead(e.turn_no) over(partition by e.game_id,e.card_id order by e.event_index) as through_turn
+  from events e join games g on g.game=e.game_id and g.origin='live' and g.detail_complete
+  where e.kind='stock' and e.source in ('row:crew','row:part')
+),
+market_people as (
+  select card,count(distinct profile_id) as people,count(distinct profile_id) filter(where bought) as buyers,
+    count(distinct profile_id) filter(where swapped) as traders
+  from (
+    select e.card_id as card,s.profile_id,false as bought,false as swapped
+    from stock_changes e join private.table_statistics_turns t on t.game_id=e.game_id and t.turn_no>=e.turn_no
+      and (e.through_turn is null or t.turn_no<=e.through_turn)
+    join seats s on s.game=e.game_id and s.seat=t.leader_seat
+    where e.visible>0 and (t.ai_mask & (1<<t.leader_seat))=0 and not exists(
+      select 1 from stops z where z.game=e.game_id and z.seat=t.leader_seat and z.stops<=t.turn_no)
+    union all
+    select e.card_id,s.profile_id,e.kind='bought',e.kind='discarded'
+    from events e join seats s on s.game=e.game_id and s.seat=e.seat
+    join games g on g.game=e.game_id and g.origin='live' and g.detail_complete
+    where e.kind in ('bought','gained') and e.source in ('row:crew','row:part')
+       or e.kind='discarded' and e.source in ('armory:exchange','rep:exchange')
+  ) observed group by card
+),
 card_moves as (
   select card, count(*) filter(where kind='bought') purchased,
     coalesce(sum(amount) filter(where kind='gained' and source like 'transfer:from%'),0) received,
@@ -345,9 +370,11 @@ metrics(section,label,card,n,vals) as (
       avg(case when gave is not null then (coalesce((gave->>'damage')::int,0)>0)::int end)) from deck_flights where size is not null group by 2
   union all select 'armory','',card,count(*),jsonb_build_array(count(*) filter(where outcome='bought'),count(*) filter(where outcome='gained'),
     count(*) filter(where outcome='replaced'),count(*) filter(where outcome='left'),percentile_cont(.5) within group(order by duration)) from armory group by card
-  union all select case when card like 'w-%' then 'crewMarket' else 'partMarket' end,'',card,bought+armory_swaps+rep_swaps,
-    jsonb_build_array(bought,armory_swaps+rep_swaps,(armory_swaps+rep_swaps)::numeric/nullif(bought+armory_swaps+rep_swaps,0),
-      armory_swaps,rep_swaps,free_takes) from market_choices
+  union all select case when card like 'w-%' then 'crewMarket' else 'partMarket' end,'',card,
+    coalesce(bought+armory_swaps+rep_swaps,0),jsonb_build_array(coalesce(bought,0),coalesce(armory_swaps+rep_swaps,0),
+      (armory_swaps+rep_swaps)::numeric/nullif(bought+armory_swaps+rep_swaps,0),coalesce(armory_swaps,0),
+      coalesce(rep_swaps,0),coalesce(free_takes,0),p.people,p.buyers,p.buyers::numeric/nullif(p.people,0),
+      p.traders,p.traders::numeric/nullif(p.people,0)) from market_choices full join market_people p using(card)
   union all select 'cardMoves',case when card like 'w-%' then 'Crew' else 'Ship part' end,card,
     purchased+received+gained,jsonb_build_array(purchased,received,sent,replaced,removed,gained) from card_moves
   union all select 'stock','',card_id,count(*),jsonb_build_array(percentile_cont(.5) within group(order by first_out)) from (

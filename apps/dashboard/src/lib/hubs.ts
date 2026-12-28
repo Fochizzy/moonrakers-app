@@ -6,7 +6,7 @@ export const ANALYTICS_HUB_TILES: HubTile[] = [
     key: "flight-statistics",
     eyebrow: "Online games",
     title: "Flight statistics",
-    description: "Contracts, crew and ship-part effectiveness, and decisions at the Table.",
+    description: "Explore deck composition, mission outcomes, Armory trades and card effectiveness.",
     href: "/flight-statistics",
   },
   {

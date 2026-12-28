@@ -15,7 +15,7 @@ begin
     raise exception 'Unexpected access to private data';
   end if;
   insert into public.profiles(id,player_name) values(viewer,'Flight Fixture A'),(partner,'Flight Fixture B'),(outsider,'Flight Fixture C');
-  for j in 1..4 loop
+  for j in 1..6 loop
     gid:=gen_random_uuid(); saved:=gen_random_uuid(); s0:=gen_random_uuid(); s1:=gen_random_uuid(); ix:=0;
     insert into public.games(id,host_profile_id,client_game_id,target_prestige,winner_profile_id,status,created_at,finished_at)
       values(saved,viewer,gid,10,viewer,'finished',now()-interval '1 hour',now());
@@ -24,15 +24,18 @@ begin
       values(s0,saved,viewer,1,'Flight Fixture A',true),(s1,saved,partner,0,'Flight Fixture B',false);
     insert into private.table_statistics_games(game_id,version,started_at,finished_at,seat_count,first_seat,from_turn,through_turn,complete,opening_credits,report_digest)
       values(gid,1,now()-interval '1 hour',now(),2,1,0,18,true,array[2,2],decode(repeat('00',32),'hex'));
-    insert into private.table_statistics_decks values(gid,0,0),(gid,1,0);
+    insert into private.table_statistics_decks values(gid,0,0),(gid,1,0),(gid,0,1),(gid,1,17);
     insert into private.table_statistics_deck_cards values(gid,0,0,'reactor',7),(gid,0,0,'miss',3),
-      (gid,1,0,'reactor',7),(gid,1,0,'miss',3),(gid,1,0,'w-flight-test',1);
+      (gid,1,0,'reactor',7),(gid,1,0,'miss',3),(gid,1,0,'w-flight-test',1),
+      (gid,0,1,'reactor',7),(gid,0,1,'miss',3),(gid,0,1,'w-b-ada-massa',1),(gid,0,1,'w-b-bill-bendo',1),
+      (gid,0,1,'w-st-dibla',1),(gid,0,1,'reactorPlus',2),
+      (gid,1,17,'reactor',7),(gid,1,17,'miss',3),(gid,1,17,'w-flight-test',1),(gid,1,17,'shieldX',1);
     turns:='[]'; missions:='[]';
     for t in 1..18 loop
       leadseat:=t%2;
-      party:=jsonb_build_array(jsonb_build_object('seat',leadseat,'prestige',1,'credits',2,'hazards',0,'gave',jsonb_build_object('damage',2)));
+      party:=jsonb_build_array(jsonb_build_object('seat',leadseat,'prestige',1-leadseat,'credits',2*(1-leadseat),'hazards',0,'gave',jsonb_build_object('damage',2)));
       if t=18 then party:=party||jsonb_build_array(jsonb_build_object('seat',1,'prestige',1,'credits',3,'hazards',2,'gave',jsonb_build_object('shield',1))); end if;
-      missions:=missions||jsonb_build_array(jsonb_build_object('turn',t,'leader',leadseat,'mission','c-flight-test','outcome','success','crew',party));
+      missions:=missions||jsonb_build_array(jsonb_build_object('turn',t,'leader',leadseat,'mission','c-flight-test','outcome',case when leadseat=0 then 'success' else 'fail' end,'crew',party));
       turns:=turns||jsonb_build_array(jsonb_build_object('n',t,'seat',leadseat,'action','success','prestige',1,
         'helpers',case when t=18 then '[{"seat":1,"prestige":1}]'::jsonb else '[]'::jsonb end,
         'objectives',case when t=2 then '{"0":1}'::jsonb else '{}'::jsonb end,
@@ -42,7 +45,7 @@ begin
       insert into private.table_statistics_missions(game_id,mission_index,turn_no,attempt,contract_id,leader_seat,status,play_order)
         values(gid,t*3-2,t,t,'c-flight-test',leadseat,'chosen','{}'),
           (gid,t*3-1,t,t,'c-flight-test',leadseat,'ordered',case when t=18 then array[0,1] else array[leadseat] end),
-          (gid,t*3,t,t,'c-flight-test',leadseat,'success','{}');
+          (gid,t*3,t,t,'c-flight-test',leadseat,case when leadseat=0 then 'success' else 'fail' end,'{}');
       ix:=ix+1;
       insert into private.table_statistics_events values(gid,ix,t,'decision',leadseat,'c-flight-test',1,'mission:option',false);
       if t=1 then
@@ -90,7 +93,7 @@ begin
   perform set_config('request.jwt.claim.sub',viewer::text,true);
   set local role authenticated;
   r:=public.get_table_flight_statistics(2);
-  if (r->>'games')::int<>4 or (r->>'verified')::int<>4 then raise exception 'Roster rotation or coverage failed'; end if;
+  if (r->>'games')::int<>6 or (r->>'verified')::int<>6 then raise exception 'Roster rotation or coverage failed'; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='net' and x->>'name'='Helper';
   if rowdata#>>'{values,0}' is null or (rowdata#>>'{values,0}')::numeric<>-1 then raise exception 'Net helper payout %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='parts' and x->>'card'='p-flight-test';
@@ -101,26 +104,41 @@ begin
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='purchase';
   if (rowdata#>>'{values,1}')::numeric is distinct from 1 or (rowdata#>>'{values,2}')::numeric is distinct from 1 then raise exception 'First direct use %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='hazards';
-  if rowdata->'values' is distinct from '[8,12,8,8,8,4]'::jsonb then raise exception 'First vs final hazard values %',rowdata; end if;
+  if rowdata->'values' is distinct from '[12,18,12,12,12,6]'::jsonb then raise exception 'First vs final hazard values %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='late';
-  if (rowdata->>'n')::int is distinct from 4 or (rowdata#>>'{values,0}')::numeric is distinct from 1 then raise exception 'Late assist %',rowdata; end if;
+  if (rowdata->>'n')::int is distinct from 6 or (rowdata#>>'{values,0}')::numeric is distinct from 1 then raise exception 'Late assist %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='objectives';
   if (rowdata#>>'{values,1}')::numeric is distinct from 1 then raise exception 'Objective scoring %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='decks';
   if (rowdata#>>'{values,1}')::numeric<=0 or (rowdata#>>'{values,2}')::numeric<=0 then raise exception 'Miss fraction or opening %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewMarket' and x->>'card'='w-flight-test';
-  if (rowdata->>'n')::int is distinct from 12 or (rowdata#>>'{values,0}')::int is distinct from 4
-    or (rowdata#>>'{values,1}')::int is distinct from 8 or abs((rowdata#>>'{values,2}')::numeric-2.0/3)>0.000001
-    or (rowdata#>>'{values,3}')::int is distinct from 4 or (rowdata#>>'{values,4}')::int is distinct from 4 then
+  if (rowdata->>'n')::int is distinct from 18 or (rowdata#>>'{values,0}')::int is distinct from 6
+    or (rowdata#>>'{values,1}')::int is distinct from 12 or abs((rowdata#>>'{values,2}')::numeric-2.0/3)>0.000001
+    or (rowdata#>>'{values,3}')::int is distinct from 6 or (rowdata#>>'{values,4}')::int is distinct from 6
+    or (rowdata#>>'{values,6}')::int is distinct from 2 or (rowdata#>>'{values,8}')::numeric is distinct from 0.5 then
     raise exception 'Crew purchase and swap rate %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewMarket' and x->>'card'='w-free-test';
-  if rowdata->'values' is distinct from '[0,0,null,0,0,4]'::jsonb or (rowdata->>'n')::int<>0 then raise exception 'Free take or decline counted as trade %',rowdata; end if;
+  if rowdata->'values' is distinct from '[0,0,null,0,0,6,1,0,0,0,0]'::jsonb or (rowdata->>'n')::int<>0 then raise exception 'Free take or decline counted as trade %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='partMarket' and x->>'card'='p-zero-test';
-  if rowdata->'values' is distinct from '[4,0,0,0,0,0]'::jsonb then raise exception 'Discounted purchase or installed replacement misclassified %',rowdata; end if;
+  if rowdata->'values' is distinct from '[6,0,0,0,0,0,1,1,1,0,0]'::jsonb then raise exception 'Discounted purchase or installed replacement misclassified %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='cardMoves' and x->>'card'='w-free-test';
-  if rowdata->'values' is distinct from '[0,4,4,0,4,4]'::jsonb then raise exception 'Gifts, exchanges and removals %',rowdata; end if;
+  if rowdata->'values' is distinct from '[0,6,6,0,6,6]'::jsonb then raise exception 'Gifts, exchanges and removals %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='policies' and x->>'card'='e-second-policy';
-  if rowdata->'values' is distinct from '[0,0,0,4]'::jsonb then raise exception 'Withdrawn ballots %',rowdata; end if;
+  if rowdata->'values' is distinct from '[0,0,0,6]'::jsonb then raise exception 'Withdrawn ballots %',rowdata; end if;
+  select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='advancedWins' and x->>'name'='Reactor +';
+  if (rowdata->>'n')::int is distinct from 12 or abs((rowdata#>>'{values,0}')::numeric-1)>0.000001
+    or (rowdata#>>'{values,4}')::numeric is distinct from 1 or (rowdata#>>'{values,5}')::numeric is distinct from 0
+    or abs((rowdata#>>'{values,1}')::numeric-2.0/15)>0.000001 then raise exception 'Advanced association or share %',rowdata; end if;
+  select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='advancedWins' and x->>'name' like 'Shield %' and x->>'name' not like '%+';
+  if (rowdata#>>'{values,6}')::int is distinct from 0 or rowdata#>>'{values,0}' is not null then raise exception 'Future upgrade leaked into midgame %',rowdata; end if;
+  select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='deckOutcomes' and x->>'name'='Midgame / Winners';
+  if (rowdata#>>'{values,0}')::numeric is distinct from 15 or (rowdata#>>'{values,5}')::numeric is distinct from 1
+    or (rowdata#>>'{values,7}')::numeric is distinct from 1 or (rowdata#>>'{values,9}')::numeric is distinct from 1
+    or abs((rowdata#>>'{values,11}')::numeric-2.0/3)>0.000001 then raise exception 'Crew class counts/share %',rowdata; end if;
+  select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='missionOutcomes' and x->>'name'='2-player party / Successful';
+  if (rowdata->>'n')::int is distinct from 6 or (rowdata#>>'{values,0}')::numeric is distinct from 27 then raise exception 'Pooled allied mission deck %',rowdata; end if;
+  select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='missionLinks' and x->>'name'='Solo / All action-granting crew';
+  if (rowdata#>>'{values,0}')::numeric is null or (rowdata#>>'{values,0}')::numeric<0.99 then raise exception 'Mission action crew association %',rowdata; end if;
   if jsonb_array_length(public.get_table_flight_statistics(3)->'rows')<>0 then raise exception 'Table size filter'; end if;
   reset role;
   perform set_config('request.jwt.claim.sub',partner::text,true);
