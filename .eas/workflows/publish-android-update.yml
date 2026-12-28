@@ -1,6 +1,8 @@
 name: Publish Android production update
 on:
   workflow_dispatch: {}
+  push:
+    branches: ['release/publish-combo-guides']
 jobs:
   publish_android:
     type: update
