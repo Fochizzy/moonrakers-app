@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 
 import AnalyticsStateSection from "@/components/analytics/AnalyticsStateSection";
 import AnalyticsControlRail from "@/components/analytics/AnalyticsControlRail";
+import GameOutcomeComparison from "@/components/stats/GameOutcomeComparison";
 import ConcessionStatsSection from "@/components/stats/ConcessionStatsSection";
 import PlaystyleSection from "@/components/stats/PlaystyleSection";
 import TurnOrderSummarySection from "@/components/stats/TurnOrderSummarySection";
@@ -1149,6 +1150,7 @@ export default function StatsScreen() {
         </SectionCard>
       ) : null}
 
+      {activeTab === "overview" && <GameOutcomeComparison />}
       {activeTab === "overview" && renderOverviewTab()}
       {activeTab === "players" && renderPlayersTab()}
       {activeTab === "playstyle" && renderPlaystyleTab()}

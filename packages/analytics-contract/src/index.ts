@@ -9,3 +9,5 @@ export * from "./getChartDataset.ts";
 export * from "./getEloScreen.ts";
 export * from "./getPlayerProfileScreen.ts";
 export * from "./tableFlightStatistics.ts";
+
+export * from "./flightCoach.ts";

@@ -4,7 +4,7 @@ do $fixture$
 declare
   viewer uuid := gen_random_uuid(); partner uuid := gen_random_uuid(); outsider uuid := gen_random_uuid();
   gid uuid; saved uuid; s0 uuid; s1 uuid; j int; t int; ix int; leadseat int; party jsonb; turns jsonb; missions jsonb;
-  r jsonb; rowdata jsonb; fixture_games uuid[] := '{}';
+  r jsonb; comparison jsonb; baseline jsonb; rowdata jsonb; fixture_games uuid[] := '{}';
 begin
   if current_setting('test.flight_statistics',true) is distinct from 'synthetic' then
     raise exception 'Requires a disposable flight statistics fixture';
@@ -12,6 +12,12 @@ begin
   if has_function_privilege('anon','public.get_table_flight_statistics(integer)','execute')
     or has_function_privilege('authenticated','private.flight_report(integer)','execute')
     or has_function_privilege('authenticated','private.flight_deck_metrics(integer)','execute')
+    or has_function_privilege('anon','public.get_table_flight_comparison(integer)','execute')
+    or has_function_privilege('anon','public.get_game_outcome_comparison()','execute')
+    or has_function_privilege('anon','public.get_my_game_flight_summary(uuid)','execute')
+    or has_function_privilege('authenticated','private.flight_sample(integer,text,uuid)','execute')
+    or has_function_privilege('authenticated','private.flight_report(integer,text,uuid)','execute')
+    or has_function_privilege('authenticated','private.flight_deck_metrics(integer,text,uuid)','execute')
     or has_table_privilege('authenticated','private.flight_verified_seats','select') then
     raise exception 'Unexpected access to private data';
   end if;
@@ -163,7 +169,26 @@ begin
   select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewActionMissions' and x->>'name'='2-player party / 1 action only';
   if rowdata#>>'{values,0}' is not null or (rowdata#>>'{values,9}')::int<>0 or (rowdata#>>'{values,11}')::int<>0 then raise exception 'Missing failure comparison %',rowdata; end if;
   if jsonb_array_length(public.get_table_flight_statistics(3)->'rows')<>0 then raise exception 'Table size filter'; end if;
+  comparison:=public.get_table_flight_comparison(2);
+  baseline:=comparison->'global';
+  select x into strict rowdata from jsonb_array_elements(public.get_my_game_flight_summary(fixture_games[1])->'rows') x where x->>'section'='crewActionWins' and x->>'name'='1 action only';
+  if rowdata->>'n'<>'1' or abs((rowdata#>>'{values,1}')::numeric-1.0/15)>.000001 then raise exception 'Selected game midpoint %',rowdata; end if;
+  if comparison#>>'{yours,games}'<>'6' or baseline->>'games'<>'6' then raise exception 'Personal/global coverage'; end if;
+  select x into strict rowdata from jsonb_array_elements(comparison#>'{yours,rows}') x where x->>'section'='crewActionWins' and x->>'name'='1 action only';
+  if (rowdata->>'n')::int<>6 or rowdata#>>'{values,0}' is not null or rowdata#>>'{values,11}'<>'0' then raise exception 'Other player counted in personal win share %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(comparison#>'{yours,rows}') x where x->>'section'='crewMarket' and x->>'card'='w-flight-test';
+  if (rowdata->>'n')::int<>12 or (rowdata#>>'{values,1}')::int<>6 then raise exception 'Seat-specific trade-outs %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(comparison#>'{yours,rows}') x where x->>'section'='missionOutcomes' and x->>'name'='2-player party / Successful';
+  if (rowdata->>'n')::int<>6 or (rowdata#>>'{values,0}')::numeric<>27 then raise exception 'Partner cards lost from personal party %',rowdata; end if;
+  if exists(select 1 from jsonb_array_elements(baseline->'rows') x where x->>'section'='objectives') or baseline::text like '%Flight Fixture%' then raise exception 'Identity or private draft escaped into global aggregates'; end if;
+  if public.get_game_outcome_comparison()#>>'{yours,finishes}'<>'6' or public.get_game_outcome_comparison()#>>'{global,finishes}'<>'12' then raise exception 'Wrong win-rate denominator'; end if;
   reset role;
+  perform set_config('request.jwt.claim.sub',outsider::text,true);
+  set local role authenticated;
+  comparison:=public.get_table_flight_comparison(2);
+  if (comparison#>>'{yours,games}')::int<>0 or jsonb_array_length(comparison#>'{yours,rows}')<>0 or comparison->'global' is distinct from baseline or public.get_my_game_flight_summary(fixture_games[1]) is not null then raise exception 'Global depends on audience or unrelated seats leak'; end if;
+  reset role;
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
   update private.table_statistics_games set complete=false where game_id=any(fixture_games[1:2]);
   set local role authenticated;
   select x into strict rowdata from jsonb_array_elements(public.get_table_flight_statistics(2)->'rows') x
@@ -179,4 +204,56 @@ begin
   if jsonb_array_length(public.get_table_flight_statistics(2)->'rows')<>0 then raise exception 'Unrelated viewer received data'; end if;
   reset role;
 end $fixture$;
+
+-- Ten separate three-seat games give one player five wins and five other finishes.
+-- Each game has only one personal deck. Its correlation must span comparable games.
+do $personal$
+declare
+  viewer uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid();
+  saved uuid; gid uuid; won boolean; i integer; j integer; rowdata jsonb; result jsonb;
+begin
+  insert into public.profiles(id,player_name) values(viewer,'Personal test'),(b,'Benchmark B'),(c,'Benchmark C');
+  for i in 1..10 loop
+    saved:=gen_random_uuid(); gid:=gen_random_uuid(); won:=i<=5;
+    insert into public.games(id,host_profile_id,client_game_id,target_prestige,winner_profile_id,status,created_at,finished_at)
+      values(saved,viewer,gid,10,case when won then viewer else b end,'finished',now(),now());
+    insert into public.game_participants(id,game_id,profile_id,start_order,player_name_snapshot,is_winner)
+      values(gen_random_uuid(),saved,viewer,0,'Personal test',won),(gen_random_uuid(),saved,b,1,'Benchmark B',not won),(gen_random_uuid(),saved,c,2,'Benchmark C',false);
+    insert into private.table_statistics_games(game_id,version,started_at,finished_at,seat_count,first_seat,from_turn,through_turn,complete,opening_credits,report_digest)
+      values(gid,1,now(),now(),3,0,0,10,true,array[2,2,2],decode(repeat('00',32),'hex'));
+    for j in 0..2 loop
+      insert into private.table_statistics_decks values(gid,j,0);
+      insert into private.table_statistics_deck_cards values(gid,j,0,'reactor',10);
+    end loop;
+    insert into private.table_statistics_deck_cards values
+      (gid,2,0,'thruster',1),(gid,2,0,'thrusterPlus',1),(gid,2,0,'reactorPlus',1),(gid,2,0,'reactorX',1),
+      (gid,2,0,'w-st-klar',1),(gid,2,0,'w-b-lee-van-cribb',1),(gid,2,0,'w-lee-van-cribb',1),
+      (gid,2,0,'w-st-namari',1),(gid,2,0,'w-kurt-bilar',1),(gid,2,0,'w-ov-anka-kramer',1),
+      (gid,2,0,'w-ov-io-l1-on',1),(gid,2,0,'w-in-omnitus',1),(gid,2,0,'w-sh-jes-ofra',1);
+    if won then insert into private.table_statistics_deck_cards values(gid,0,0,'w-pip-harrow',2); end if;
+    insert into public.online_game_logs(game_id,first_seat,log) values(saved,0,'{"v":1,"complete":true,"missions":[],"armory":[],"cards":{}}');
+  end loop;
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
+  set local role authenticated;
+  result:=public.get_table_flight_comparison(3);
+  select x into strict rowdata from jsonb_array_elements(result#>'{yours,rows}') x where x->>'section'='crewActionWins' and x->>'name'='1 action only';
+  if abs((rowdata#>>'{values,0}')::numeric-1)>.000001 or rowdata#>>'{values,0}' is null or rowdata->>'n'<>'10'
+    or rowdata#>>'{values,10}'<>'5' or rowdata#>>'{values,11}'<>'5' then raise exception 'Personal cross-game estimate %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(result#>'{yours,rows}') x where x->>'section'='crewDrawWins' and x->>'name'='1 draw only';
+  if rowdata#>>'{values,0}' is null or abs((rowdata#>>'{values,0}')::numeric-1)>.000001 then raise exception 'Draw in personal wins %',rowdata; end if;
+  reset role;
+  perform set_config('request.jwt.claim.sub',c::text,true);
+  set local role authenticated;
+  result:=public.get_table_flight_comparison(3);
+  for rowdata in select x from jsonb_array_elements(result#>'{yours,rows}') x where x->>'section'='crewDrawWins' loop
+    if abs((rowdata#>>'{values,2}')::numeric*23 - case rowdata->>'name'
+        when '1 draw only' then 1 when '2+ draws only' then 3 when 'Variable card draw' then 2
+        when 'Crew without card draw' then 3 when 'Crew drawing on play' then 3 when 'Conditional draw crew' then 3
+        when 'All draw-capable cards' then 9 when 'All action-granting cards' then 17
+        when 'Crew capable of actions and draw' then 2 end)>.000001 then raise exception 'Draw source classification %',rowdata; end if;
+  end loop;
+  select x into strict rowdata from jsonb_array_elements(result#>'{yours,rows}') x where x->>'section'='drawBalanceWins' and x->>'name'='More action sources';
+  if rowdata->>'n'<>'10' then raise exception 'Action and draw balance %',rowdata; end if;
+  reset role;
+end $personal$;
 rollback;

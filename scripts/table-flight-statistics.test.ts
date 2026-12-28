@@ -1,7 +1,8 @@
+import { buildFlightCoachInsights } from "../packages/analytics-contract/src/flightCoach.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  flightCoverage, flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
+  flightCoverage, getTableFlightComparison, pairFlightRows, flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
 } from "../packages/analytics-contract/src/tableFlightStatistics.ts";
 
 const sample = (section: string, name: string, n: number, values: (number | null)[]): FlightRow =>
@@ -58,4 +59,40 @@ test("Advanced cards rank by absolute published association, including negative 
   const constant = sample(section.id, "Unused", 10, [null, 0, 0, 0, null, 0, 0, 10, 3, 0]);
   assert.deepEqual(flightRows(report([positive, limited, constant, inverse]), section), [inverse, positive, limited, constant]);
   assert.deepEqual([inverse, positive, limited, constant].map(r => flightValue(r, section.columns[0]!, 0)), ["-0.8", "+0.6", "Provisional", "No variation"]);
+});
+
+test("Pairs signed-in and global rows by identity and preserves zero and missing samples", async () => {
+  const yours=sample("crewActionWins","1 action only",1,[null,0.15,null]);
+  const everyone=sample("crewActionWins","1 action only",5,[null,0.1,0.07]);
+  const other=sample("crewActionWins","2+ actions only",4,[null,0,0.1]);
+  const payload={yours:report([yours]),global:report([everyone,other])};
+  const rpc={rpc:async <T>(name:string,args:Record<string,unknown>) => {
+    assert.equal(name,"get_table_flight_comparison");assert.deepEqual(args,{p_size:3});
+    return {data:payload as T,error:null};
+  }};
+  const data=await getTableFlightComparison(rpc,3);
+  const pairs=pairFlightRows(data,flightSections.find(s=>s.id==="crewActionWins")!);
+  assert.equal(pairs.length,2);assert.equal(pairs[0]?.yours?.n,1);
+  assert.equal(pairs[1]?.yours,undefined);assert.equal(pairs[1]?.global?.values[1],0);
+});
+test("Game Coach distinguishes conflicting patterns from sparse observations and links each source", () => {
+  const mine=sample("crewActionWins","1 action only",12,[-0.6,0.02,0.11,1,0,0,8,4,12]);
+  const pool=sample("crewActionWins","1 action only",100,[0.4,0.13,0.05,1,0,0,62,38,30]);
+  const sparse=sample("crewActionMissions","Solo / 2+ actions only",3,[null,0.04,null,1,1,null,3,0,1]);
+  const items=buildFlightCoachInsights({yours:report([mine,sparse]),global:report([pool,sparse])});
+  assert.equal(items.length,2);assert.match(items[0]!.guidance,/different directions/);
+  assert.match(items[0]!.evidence,/12 player finishes/);assert.match(items[0]!.evidence,/100 player finishes/);
+  assert.equal(items[1]!.status,"Early observation");assert.match(items[1]!.evidence,/3 missions in 1 games?/);
+  assert.deepEqual(buildFlightCoachInsights({yours:report([]),global:report([])}),[]);
+});
+
+test("Draw coaching uses the selected game, separates +2 draw from +1, and retains missing failures", () => {
+  const single=sample("crewDrawWins","1 draw only",10,[null,0.1,0.1,1,0.4,0.4,8,2,5]);
+  const double=sample("crewDrawWins","2+ draws only",10,[null,0.2,0.17,2,0.4,0.3,8,2,5]);
+  const here=sample("crewDrawWins","2+ draws only",1,[null,0.25,null,2,1,null,1,0,1]);
+  const items=buildFlightCoachInsights({yours:report([single,double]),global:report([single,double])},report([here]));
+  assert.equal(items.length,1);assert.match(items[0]!.title,/2\+ draws only/);
+  assert.match(items[0]!.thisGame ?? "",/25% in your win/);assert.match(items[0]!.guidance,/still be played/);
+  const mission=sample("crewDrawMissions","Solo / 1 draw only",5,[null,0.1,null,1,1,null,5,0,1,0,5,0,1]);
+  assert.equal(flightValue(mission,flightSections.find(s=>s.id==="crewDrawMissions")!.columns[0]!,0),"No failures observed");
 });

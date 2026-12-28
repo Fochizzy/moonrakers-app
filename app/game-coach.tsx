@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import FlightCoach from "@/components/analytics/coach/FlightCoach";
 import CoachPattern from "@/components/analytics/coach/CoachPattern";
 import GameCoach from "@/components/analytics/GameCoach";
 import ActionButton from "@/components/ui/ActionButton";
@@ -161,7 +162,7 @@ export default function GameCoachScreen() {
         </SectionCard>
       )}
 
-      {game ? <GameCoach key={game.id} game={game} /> : null}
+      {game ? <GameCoach key={game.id} game={game} /> : !loading && <FlightCoach />}
       {game ? (
         <ActionButton
           title="Full game summary"
