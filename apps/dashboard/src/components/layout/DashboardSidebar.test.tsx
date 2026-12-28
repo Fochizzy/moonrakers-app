@@ -23,6 +23,7 @@ describe("DashboardSidebar", () => {
       .map((link) => link.getAttribute("href"));
 
     expect(hrefs).toEqual([
+      "https://app.moonrakersapp.org/",
       "/",
       "/analytics",
       "/history",
@@ -77,6 +78,7 @@ describe("DashboardSidebar", () => {
     const hrefFor = (label: string) =>
       screen.getByRole("link", { name: label }).getAttribute("href");
 
+    expect(hrefFor("Open full app")).toBe("https://app.moonrakersapp.org/");
     expect(hrefFor("Stats")).toBe("/stats?focusPlayerId=p1");
     expect(hrefFor("Player Cards")).toBe("/player-cards?focusPlayerId=p1");
     // History and Definitions ignore the parameter, so it is not appended.

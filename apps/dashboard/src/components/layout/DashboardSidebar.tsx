@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { FullAppLink } from "@/components/ui/FullAppLink";
+
 const navSections = [
   {
     title: "Command",
@@ -83,6 +85,8 @@ export function DashboardSidebar() {
         </p>
         <h1 className="sidebar__wordmark">Moonrakers</h1>
       </div>
+
+      <FullAppLink />
 
       <nav aria-label="Primary" className="sidebar__nav">
         {navSections.map((section) => (
