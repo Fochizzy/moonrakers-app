@@ -1,0 +1,54 @@
+"use client";
+
+import Image from "next/image";
+import {useRouter} from "next/navigation";
+import {useEffect,useMemo,useState,useTransition} from "react";
+import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
+  rankingScopeLabel,rankingStatus,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingEvidence,type RankingScope} from "@moonrakers/analytics-contract";
+import styles from "./CardRankings.module.css";
+
+export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
+  const router=useRouter(), [pending,startTransition]=useTransition();
+  const [kind,setKind]=useState<CardKind>("Crew"), [scope,setScope]=useState<RankingScope>("global");
+  const [tier,setTier]=useState("All"), [query,setQuery]=useState(""), [limit,setLimit]=useState(10);
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope]),[kind,evidence,scope]);
+  const filtered=useMemo(()=>filterRankedCards(ranked,tier,query),[ranked,tier,query]);
+  useEffect(()=>{
+    const refreshVisible=()=>{if(document.visibilityState==="visible") startTransition(()=>router.refresh());};
+    const timer=window.setInterval(refreshVisible,90_000);
+    document.addEventListener("visibilitychange",refreshVisible);
+    return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refreshVisible);};
+  },[router]);
+  return <>
+    <div className={styles.controls}>
+      <div className={styles.toggle} role="group" aria-label="Card type">{(["Crew","Ship part"] as const).map(type=>
+        <button type="button" key={type} aria-pressed={kind===type} onClick={()=>{setKind(type);setLimit(10);}}>
+          {type==="Crew"?"Crew":"Ship parts"}</button>)}</div>
+      <div className={styles.toggle} role="group" aria-label="Play data">{(["global","yours"] as const).map(value=>
+        <button type="button" key={value} aria-pressed={scope===value} onClick={()=>{setScope(value);setLimit(10);}}>
+          {rankingScopeLabel[value]}</button>)}</div>
+      <label>Tier<select className="select" value={tier} onChange={e=>{setTier(e.target.value);setLimit(10);}}>
+        <option value="All">All tiers</option>{cardTiers.map(t=><option key={t} value={t}>{t} tier</option>)}</select></label>
+      <label>Find a card<input type="search" className="select" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10);}}/></label>
+    </div>
+    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{simulationMethod}</p>
+      <p>Global uses all eligible recorded seats, including yours. Yours uses your recorded seat. Armory decisions and ability uses add context. Rankings refresh when you return and every 90 seconds while this page is open.</p></details>
+      <button className="btn" type="button" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>{pending?"Refreshing…":"Refresh play data"}</button></div>
+    {!evidence && <p role="status">Live play data is unavailable. Showing the ability and simulator grades.</p>}
+    <p className={styles.count} aria-live="polite">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</p>
+    <div className={styles.list}>{filtered.slice(0,limit).map(row=><article key={row.card.id} aria-label={row.card.name} className={styles.card}>
+      <a className={styles.art} href={row.card.art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+row.card.name+" card art"}>
+        <Image src={flightCardThumbnail(row.card.art)} unoptimized alt={row.card.name} width={140} height={192}/>
+      </a>
+      <div className={styles.info}><div className={styles.line}><span className={styles.rank}>#{row.rank}</span>
+        <span className={styles.grade} data-tier={row.tier}>{row.tier} tier</span><span>{row.score}/100</span></div>
+        <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
+        <details><summary>Grade and play evidence</summary><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
+          {rankingActivity(row.play).map(line=><p key={line}>{line}</p>)}{row.install && <p>Installing adds {row.install}.</p>}
+          <details><summary>Read card text</summary><p>{row.card.ability}</p></details>
+        </details>
+      </div></article>)}</div>
+    {!filtered.length && <p>No cards match this search and tier.</p>}
+    {filtered.length>limit && <button className="btn" type="button" onClick={()=>setLimit(n=>n+10)}>Show more cards</button>}
+  </>;
+}

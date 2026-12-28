@@ -4,6 +4,13 @@ import { APP_ROUTES, companionHref } from "./companion";
 /** Mirrors the analytics hub cards in the app's `utils/appHubs.ts`. */
 export const ANALYTICS_HUB_TILES: HubTile[] = [
   {
+    key: "card-rankings",
+    eyebrow: "Armory",
+    title: "Card Rankings",
+    description: "Crew and ship-part tiers, artwork and the evidence behind each grade.",
+    href: "/card-rankings",
+  },
+  {
     key: "flight-statistics",
     eyebrow: "Online games",
     title: "Flight statistics",

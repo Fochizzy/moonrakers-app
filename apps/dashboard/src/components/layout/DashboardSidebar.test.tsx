@@ -34,6 +34,7 @@ describe("DashboardSidebar", () => {
       "/compare",
       "/stats",
       "/flight-statistics",
+      "/card-rankings",
       "/charts",
       "/insights",
       "/elo",
@@ -55,6 +56,7 @@ describe("DashboardSidebar", () => {
     ["/summary/game-1", "History"],
     ["/game-trends/game-1", "History"],
     ["/charts/pace", "Charts"],
+    ["/card-rankings", "Card Rankings"],
   ])("marks the parent destination for %s without also highlighting Home", (path, label) => {
     usePathnameMock.mockReturnValue(path);
     render(<DashboardSidebar />);

@@ -65,7 +65,10 @@ export default function FlightStatisticsScreen() {
       .concat(section.sample + " · Yours " + (pair.yours?.n ?? "no sample") + " · Global " + (pair.global?.n ?? "no sample")).join("\n"),
   })) : [];
   return <PageShell preset="quiet" density="compact">
-    <Text variant="pageTitle" accessibilityRole="header">Flight statistics</Text>
+    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+      <Text variant="pageTitle" accessibilityRole="header">Flight statistics</Text>
+      <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
+    </View>
     <View style={{flexDirection:"row",alignItems:"flex-start",gap:6}}>
       <View style={{flex:1,minWidth:0}}><FlightPicker label="Statistic" value={section.id}
         options={flightGroups.flatMap(group => flightSections.filter(item => item.group === group).map(item => ({id:item.id,label:item.title})))}
