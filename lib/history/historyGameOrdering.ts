@@ -7,6 +7,8 @@ export type HistoryGameLike = {
   selectedWinnerId?: string;
   manualWinnerId?: string;
   roundCount?: number;
+  players?: unknown;
+  participants?: unknown;
   rounds?: unknown[];
   timeline?: unknown[];
 };
@@ -46,13 +48,20 @@ export function sortHistoryGames<T extends HistoryGameLike>(
   games: T[],
   options?: {
     sort?: HistorySort;
+    tableSize?: number | null;
     players?: HistoryPlayerLike[];
   },
 ) {
   const sort = options?.sort ?? "newest";
   const players = Array.isArray(options?.players) ? options.players : [];
 
-  return [...games].sort((left, right) => {
+  const tableSize = options?.tableSize;
+  const selected = tableSize ? games.filter((game) => {
+    const roster = game.players ?? game.participants;
+    return Array.isArray(roster) && roster.length === tableSize;
+  }) : [...games];
+
+  return selected.sort((left, right) => {
     const leftTime = getTimestamp(left);
     const rightTime = getTimestamp(right);
     const leftId = normalizeId(left?.id);
