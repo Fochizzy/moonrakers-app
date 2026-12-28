@@ -8,3 +8,4 @@ export * from "./getChartSetup.ts";
 export * from "./getChartDataset.ts";
 export * from "./getEloScreen.ts";
 export * from "./getPlayerProfileScreen.ts";
+export * from "./tableFlightStatistics.ts";
