@@ -47,40 +47,33 @@ function openSection(label: string) {
 }
 
 describe("PreviewView", () => {
-  it("says up front that no account is needed and whose games these are", () => {
+  it("leads with the playable table and explains automatic tracking", () => {
     renderPreview();
 
-    const topbar = within(screen.getByRole("banner"));
-
-    expect(topbar.getByText("Preview")).toBeInTheDocument();
-    expect(topbar.getByText(/no account needed/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /inside moonraker’s analytics/i }),
-    ).toBeInTheDocument();
-    // Said in the hero, and repeated under the chart so it travels with it.
-    expect(
-      screen.getByText(/every chart, every published metric/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/published under aliases/i).length,
-    ).toBeGreaterThan(1);
+    const banner = within(screen.getByRole("banner"));
+    expect(banner.getByText("Preview")).toBeInTheDocument();
+    expect(banner.getByText(/no account needed/i)).toBeInTheDocument();
+    const hero = within(screen.getByRole("region", { name: "Play Moonrakers online" }));
+    expect(hero.getByRole("link", { name: "Play online" })).toHaveAttribute("href", "https://play.moonrakersapp.org/");
+    expect(hero.getByText(/automatically added to your history/i)).toBeInTheDocument();
+    expect(hero.getByRole("button", { name: "Request Beta Access" })).toBeInTheDocument();
+    expect(hero.getByRole("link", { name: /Crew cards/i })).toHaveAttribute("href", "/card-guide?kind=crew");
+    expect(hero.getByRole("link", { name: /Ship parts/i })).toHaveAttribute("href", "/card-guide?kind=parts");
+    expect(screen.getAllByText(/published under aliases/i).length).toBeGreaterThan(1);
   });
 
-  // The app and the board game have similar names, and the app used to be
-  // called something else again, so the preview has to settle both.
-  it("names the app, and keeps it distinct from the board game", () => {
+  it("links the recorded game features to their actual destinations", () => {
     renderPreview();
 
-    expect(
-      within(screen.getByRole("banner")).getByText(/moonraker’s analytics/i),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/companion app for the board game moonrakers/i),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/moonrakers command/i)).not.toBeInTheDocument();
+    const features = within(screen.getByRole("region", { name: "What your online game records" }));
+    expect(features.getByText("Log Into Moonrakers Analytics")).toBeInTheDocument();
+    expect(features.getByRole("link", { name: "Connect my profile" })).toHaveAttribute("href", "/app/connect-online");
+    expect(features.getByRole("link", { name: "Open online game data" })).toHaveAttribute("href", "/app/online-data");
+    expect(features.getByRole("link", { name: "Explore flight statistics" })).toHaveAttribute("href", "/flight-statistics");
+    expect(features.getByRole("link", { name: "Open Game Coach" })).toHaveAttribute("href", "/app/game-coach");
   });
 
-  it("names the tracked league in the hero", () => {
+  it("names the tracked sample league", () => {
     renderPreview();
 
     const crew = screen.getByRole("list", { name: /the tracked league/i });

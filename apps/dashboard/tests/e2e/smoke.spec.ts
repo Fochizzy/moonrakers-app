@@ -10,11 +10,26 @@ test("the public preview renders for a visitor with no account", async ({ page }
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle(/Preview/);
   await expect(
-    page.getByRole("heading", { level: 1, name: /What.s inside Moonraker.s Analytics/ }),
+    page.getByRole("heading", { level: 1, name: "Play Moonrakers online" }),
   ).toBeVisible();
+  const play = page.getByRole("link", { name: "Play online", exact: true });
+  await expect(play).toBeInViewport();
+  await expect(play).toHaveAttribute("href", "https://play.moonrakersapp.org/");
   await expect(page.getByRole("navigation", { name: "Preview sections" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open full app" }).first())
     .toBeInViewport();
+});
+
+test("a phone visitor can find the online table, card guide and beta signup", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/preview");
+  const hero = page.getByRole("region", { name: "Play Moonrakers online" });
+  await expect(hero.getByRole("link", { name: "Play online" })).toBeInViewport();
+  const guide = hero.getByRole("navigation", { name: "Illustrated card statistics" });
+  await expect(guide.getByRole("link", { name: /Crew cards/ }).locator("img")).toBeInViewport();
+  await expect(guide.getByRole("link", { name: /Ship parts/ }).locator("img")).toBeInViewport();
+  await hero.getByRole("button", { name: "Request Beta Access" }).click();
+  await expect(page.getByRole("dialog").getByRole("textbox", { name: /Google Play email/i })).toBeVisible();
 });
 
 test("the dashboard sends a signed-out visitor to sign in", async ({ page }) => {

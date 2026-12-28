@@ -61,6 +61,18 @@ export function buildPreviewPages(
       "Final standings, winner, and margin for each one.",
       "Opens into a per-game summary and its round-by-round trend.",
     ]),
+    fromHub(ANALYTICS_HUB_TILES, "online-data", "Online play", [
+      "Mission outcomes, assists and Armory purchases from finished online games.",
+      "A turn-by-turn replay when one is available.",
+    ]),
+    fromHub(ANALYTICS_HUB_TILES, "flight-statistics", "Online play", [
+      "Your deck composition and card choices alongside global results.",
+      "Illustrated crew and ship parts with recorded examples from your games.",
+    ]),
+    fromHub(ANALYTICS_HUB_TILES, "game-coach", "Online play", [
+      "Review a recorded turn and the choices you made.",
+      "Explore how actions and card draw affected your options.",
+    ]),
     fromHub(ANALYTICS_HUB_TILES, "stats", "Analytics", [
       "Six tabs: Overview, Player, Playstyle, Correlations, Rivals, Games.",
       "League totals up top, then per-player detail for whoever is in focus.",

@@ -10,12 +10,14 @@ import {
 } from "@moonrakers/analytics-contract";
 import styles from "./FlightStatisticsView.module.css";
 
-export function FlightCardLinks({ publicGuide = false }: { publicGuide?: boolean }) {
+export function FlightCardLinks({ publicGuide = false, showCardNames = false }: { publicGuide?: boolean; showCardNames?: boolean }) {
   return <nav aria-label="Illustrated card statistics" className={styles.homeCards}>{coverCards.map(card =>
     <Link href={publicGuide ? "/card-guide?kind=" + (card.kind === "Crew" ? "crew" : "parts") :
       "/flight-statistics?stat=" + (card.kind === "Crew" ? "crewMarket" : "partMarket")} key={card.id}>
       <Image unoptimized src={flightCardThumbnail(card.art)} width={48} height={62} alt="" />
-      <strong>{card.kind === "Crew" ? "Crew cards" : "Ship parts"}</strong><span aria-hidden>›</span>
+      <strong>{card.kind === "Crew" ? "Crew cards" : "Ship parts"}</strong>
+      {showCardNames && <small>{card.name}</small>}
+      <span aria-hidden>›</span>
     </Link>)}</nav>;
 }
 
