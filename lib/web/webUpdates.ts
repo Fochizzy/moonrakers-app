@@ -14,7 +14,7 @@ export type WebBuildInfo = {
   builtAt: string;
 };
 
-export const WEB_VERSION_PATH = "/version.json";
+export const WEB_VERSION_PATH = (process.env.EXPO_BASE_URL || "") + "/version.json";
 
 /** First check after the page loads. */
 export const FIRST_CHECK_DELAY_MS = 15_000;
@@ -33,7 +33,7 @@ export const DISMISSED_BUILD_KEY = "moonrakers:web-update-dismissed";
 export const AUTO_APPLIED_BUILD_KEY = "moonrakers:web-update-auto-applied";
 
 // Same pattern scripts/build-web.mjs checks before writing version.json.
-const ENTRY_PATH_PATTERN = /^\/_expo\/static\/js\/web\/entry-[^/]+\.js$/;
+const ENTRY_PATH_PATTERN = /^(?:\/app)?\/_expo\/static\/js\/web\/entry-[^/]+\.js$/;
 
 /**
  * Reduces a script src (absolute URL or path, with or without a query) to the
@@ -164,7 +164,8 @@ function normalizeRoutePath(pathname: unknown): string | null {
   }
 
   try {
-    const path = new URL(pathname.trim(), "https://route.invalid").pathname;
+    const path = new URL(pathname.trim(), "https://route.invalid").pathname
+      .replace(/^\/app(?=\/|$)/, "") || "/";
     return path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
   } catch {
     return null;

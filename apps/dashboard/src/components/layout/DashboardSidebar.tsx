@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 
 import { FullAppLink } from "@/components/ui/FullAppLink";
+import { SiteLink } from "@/components/ui/SiteLink";
+import { APP_ROUTES, companionHref } from "@/lib/companion";
 
 const navSections = [
   {
@@ -15,13 +16,27 @@ const navSections = [
     ],
   },
   {
+    title: "Play",
+    items: [
+      [companionHref(), "Live scoring"],
+      [companionHref(APP_ROUTES.gameCoach), "Game Coach"],
+      [companionHref(APP_ROUTES.connectOnline), "Play online"],
+      [companionHref(APP_ROUTES.onlineGame), "Record an online game"],
+    ],
+  },
+  {
     title: "Analytics",
     items: [
       ["/compare", "Compare"],
       ["/stats", "Stats"],
+      ["/flight-statistics", "Flight statistics"],
       ["/charts", "Charts"],
       ["/insights", "Insights"],
       ["/elo", "ELO"],
+      [companionHref(APP_ROUTES.quarterlyTrends), "Quarterly trends"],
+      [companionHref(APP_ROUTES.pace), "Pace"],
+      [companionHref(APP_ROUTES.onlineData), "Online game data"],
+      [companionHref(APP_ROUTES.aiCrewGames), "AI crew games"],
     ],
   },
   {
@@ -31,11 +46,15 @@ const navSections = [
       ["/player-profile", "Profiles"],
       ["/player-cards", "Player Cards"],
       ["/profile", "Your Profile"],
+      [companionHref(APP_ROUTES.roster), "Account and groups"],
     ],
   },
   {
     title: "Reference",
-    items: [["/definitions", "Definitions"]],
+    items: [
+      ["/definitions", "Definitions"],
+      [companionHref(APP_ROUTES.dataBackup), "Data backup"],
+    ],
   },
 ] as const;
 
@@ -102,13 +121,13 @@ export function DashboardSidebar() {
 
                 return (
                   <li key={href}>
-                    <Link
+                    <SiteLink
                       aria-current={active ? "page" : undefined}
                       className="sidebar__link"
                       href={routeHref}
                     >
                       {label}
-                    </Link>
+                    </SiteLink>
                   </li>
                 );
               })}

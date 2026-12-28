@@ -165,7 +165,7 @@ export function PreviewView({
               </a>
             </div>
             <p className="preview-hero__cta-note">
-              Use your Moonraker&rsquo;s Analytics account in the browser app.
+              Score games and explore your statistics with one sign-in on this site.
               Beta access is for the Android app on Google Play.
             </p>
           </div>

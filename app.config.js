@@ -33,6 +33,9 @@ module.exports = {
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     scheme: 'moonrakers',
+    ...(process.env.MOONRAKERS_WEBSITE_BUILD === '1'
+      ? { experiments: { baseUrl: '/app' } }
+      : {}),
     icon: APP_ICON_PATH,
     // OTA updates: JS-only fixes ship straight to installed builds through EAS
     // Update. appVersion policy means each store release (1.0.2, 1.0.3, ...) is

@@ -287,7 +287,16 @@ assert.match(stepWith(/uses: actions\/setup-node@/), /node-version: 24\n/);
 const installStep = stepWith(/run: npm ci\n?$/);
 const buildStep = stepWith(/run: npm run web:build\n?$/);
 const masterTipStep = stepWith(/id: master-tip\n/);
-const deployStep = stepWith(/run: npx wrangler deploy\b/);
+const websiteBuild = stepWith(/run: npm run web:build:website\n?$/);
+const deployStep = stepWith(/npx wrangler deploy --message/);
+assert.ok(deploySteps.indexOf(websiteBuild) < deploySteps.indexOf(masterTipStep));
+assert.match(deployStep, /npx wrangler deploy --config wrangler\.website-app\.jsonc/);
+const website = JSON.parse(read("wrangler.website-app.jsonc"));
+assert.equal(website.assets.base_path, "/app");
+assert.equal(website.assets.not_found_handling, "single-page-application");
+assert.deepEqual(website.routes.map((route) => route.pattern), [
+  "www.moonrakersapp.org/app", "www.moonrakersapp.org/app/*",
+]);
 assert.ok(
   deploySteps.indexOf(installStep) < deploySteps.indexOf(buildStep) &&
     deploySteps.indexOf(buildStep) < deploySteps.indexOf(masterTipStep) &&

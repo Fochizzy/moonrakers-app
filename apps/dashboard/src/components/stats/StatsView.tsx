@@ -10,6 +10,7 @@ import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { APP_ROUTES, companionHref } from "@/lib/companion";
 import { formatShortDate } from "@/lib/formatDateTime";
 import {
   formatCount,
@@ -201,6 +202,7 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
   return (
     <section className="view-stack">
       <PageHeader
+        actions={<a className="btn" href={companionHref(APP_ROUTES.analytics)}>Explore all app statistics</a>}
         copy={payload.overview.hero.takeaway}
         eyebrow="Stats"
         meta={`${formatCount(payload.overview.hero.games)} games · ${formatCount(payload.overview.hero.players)} players`}

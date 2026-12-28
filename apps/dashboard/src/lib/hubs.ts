@@ -1,4 +1,5 @@
 import type { HubTile } from "@/components/ui/HubTileGrid";
+import { APP_ROUTES, companionHref } from "./companion";
 
 /** Mirrors the analytics hub cards in the app's `utils/appHubs.ts`. */
 export const ANALYTICS_HUB_TILES: HubTile[] = [
@@ -48,6 +49,31 @@ export const ANALYTICS_HUB_TILES: HubTile[] = [
     description: "Server-authored signals about how the table is trending.",
     bestFor: "signals",
     href: "/insights",
+  },
+  {
+    key: "quarterly-trends", title: "Quarterly trends", eyebrow: "Form",
+    description: "Compare a player's recent quarter with their lifetime record.",
+    href: companionHref(APP_ROUTES.quarterlyTrends),
+  },
+  {
+    key: "pace", title: "Pace", eyebrow: "Timing",
+    description: "See game lengths and median turn times by player.",
+    href: companionHref(APP_ROUTES.pace),
+  },
+  {
+    key: "game-coach", title: "Game Coach", eyebrow: "Review",
+    description: "Review the turns that decided each game.",
+    href: companionHref(APP_ROUTES.gameCoach),
+  },
+  {
+    key: "online-data", title: "Online game data", eyebrow: "Table",
+    description: "Explore your online games and their replays.",
+    href: companionHref(APP_ROUTES.onlineData),
+  },
+  {
+    key: "ai-crew", title: "AI crew games", eyebrow: "Records",
+    description: "Review results from tables that included AI crew.",
+    href: companionHref(APP_ROUTES.aiCrewGames),
   },
 ];
 

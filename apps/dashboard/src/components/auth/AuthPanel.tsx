@@ -42,7 +42,9 @@ function arrivalNotice(reason: string | undefined): Notice {
     : null;
 }
 
-export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
+export function AuthPanel({
+  arrivalReason, returnTo = "/",
+}: { arrivalReason?: string; returnTo?: string }) {
   const [mode, setMode] = useState<AuthMode>("sign-in");
   const [notice, setNotice] = useState<Notice>(() =>
     arrivalNotice(arrivalReason),
@@ -81,7 +83,7 @@ export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
         return;
       }
 
-      window.location.assign("/");
+      window.location.assign(returnTo);
     } catch (error) {
       setNotice({
         tone: "error",
@@ -139,8 +141,8 @@ export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
       </h1>
       <p className="auth-panel__copy">
         {isCreating
-          ? "Use one account for the dashboard and the full app."
-          : "Sign in here for game history and ratings. Open the full app for live scoring, Game Coach, and online play."}
+          ? "Use one account for your games and statistics."
+          : "Sign in to score games, review statistics, and play online."}
       </p>
       <FullAppLink />
 

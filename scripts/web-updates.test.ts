@@ -36,6 +36,10 @@ function buildJson(overrides: Record<string, unknown> = {}) {
 
 // --- entry parsing ----------------------------------------------------------
 assert.equal(normalizeEntryPath(ENTRY_A), ENTRY_A);
+assert.equal(normalizeEntryPath("/app" + ENTRY_A), "/app" + ENTRY_A);
+assert.equal(canAutoApplyOnRoute("/app/quarterly-trends"), canAutoApplyOnRoute("/quarterly-trends"));
+assert.equal(canAutoApplyOnRoute("/app/stats"), true);
+assert.equal(canAutoApplyOnRoute("/app/game"), false);
 assert.equal(
   normalizeEntryPath(`https://app.moonrakersapp.org${ENTRY_A}`),
   ENTRY_A,
