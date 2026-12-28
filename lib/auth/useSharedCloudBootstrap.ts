@@ -27,6 +27,8 @@ const PUBLIC_AUTH_ROUTES = new Set<string>([
   APP_ROUTES.resetPassword,
 ]);
 
+const PUBLIC_GUIDE_ROUTES = new Set<string>([APP_ROUTES.combos, APP_ROUTES.cardRankings]);
+
 export function useSharedCloudBootstrap() {
   const router = useRouter();
   const pathname = usePathname();
@@ -331,7 +333,7 @@ export function useSharedCloudBootstrap() {
       return;
     }
 
-    if (launchRoute === APP_ROUTES.login && !PUBLIC_AUTH_ROUTES.has(pathname)) {
+    if (launchRoute === APP_ROUTES.login && !PUBLIC_AUTH_ROUTES.has(pathname) && !PUBLIC_GUIDE_ROUTES.has(pathname)) {
       // A bookmarked website report should reopen after dashboard sign-in.
       if (process.env.EXPO_BASE_URL === "/app" && typeof window !== "undefined") {
         const { pathname: page, search } = window.location;

@@ -32,6 +32,7 @@ const navSections = [
       ["/stats", "Stats"],
       ["/flight-statistics", "Flight statistics"],
       ["/card-rankings", "Card Rankings"],
+      ["/combos", "Combos"],
       ["/charts", "Charts"],
       ["/insights", "Insights"],
       ["/elo", "ELO"],

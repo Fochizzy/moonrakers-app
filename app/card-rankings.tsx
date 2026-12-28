@@ -38,6 +38,7 @@ export default function CardRankingsScreen() {
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,search),[ranked,tier,search]);
   return <PageShell preset="analytics" density="compact">
     <Text variant="title" accessibilityRole="header">Card Rankings</Text>
+    <ActionButton title="Combos" variant="ghost" onPress={()=>router.push("/combos")}/>
     <ActionButton title="Compare grades across stages" variant="ghost" onPress={()=>router.push({pathname:"/strategy-charts",params:{chart:"stages",scope}})}/>
     <SegmentedControl<CardKind> items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]} value={kind} onChange={v=>{setKind(v);setLimit(10);setExpanded(null);}}/>
     <SegmentedControl<RankingScope> items={[{key:"global",label:"Global"},{key:"yours",label:"Yours"}]} value={scope} onChange={v=>{setScope(v);setLimit(10);}}/>

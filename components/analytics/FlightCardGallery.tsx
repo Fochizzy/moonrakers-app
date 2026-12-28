@@ -13,11 +13,14 @@ import { colors } from "@/theme/colors";
 
 export function FlightCardLinks({publicGuide = false}: {publicGuide?: boolean}) {
   const router = useRouter();
-  return <View style={s.homeLinks}>{coverCards.map(card => <Pressable key={card.id} style={s.homeLink} accessibilityRole="link"
+  return <View style={{gap:6}}><View style={s.homeLinks}>{coverCards.map(card => <Pressable key={card.id} style={s.homeLink} accessibilityRole="link"
     onPress={() => publicGuide ? void Linking.openURL("https://www.moonrakersapp.org/card-guide?kind="+(card.kind === "Crew" ? "crew" : "parts")) :
       router.push({pathname:"/flight-statistics",params:{stat:card.kind === "Crew" ? "crewMarket" : "partMarket"}})}>
     <Image accessibilityIgnoresInvertColors source={{uri:flightCardThumbnail(card.art)}} resizeMode="contain" style={s.homeImage} />
-    <Text variant="button" style={s.fit}>{card.kind === "Crew" ? "Crew cards" : "Ship parts"}</Text></Pressable>)}</View>;
+    <Text variant="button" style={s.fit}>{card.kind === "Crew" ? "Crew cards" : "Ship parts"}</Text></Pressable>)}</View><View style={s.actions}>
+    <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
+    <ActionButton title="Combos" variant="ghost" onPress={()=>router.push("/combos")}/>
+  </View></View>;
 }
 export function CoachExampleLink({ example, unavailable }: {example?: CardExample; unavailable?: boolean}) {
   const router = useRouter();

@@ -16,6 +16,7 @@ export type HubCard = {
 };
 
 const ANALYTICS_HUB_CARDS: HubCard[] = [
+  {key:"combos",title:"Combos",description:"Pairs, trios and four-card loadouts",route:APP_ROUTES.combos,symbol:"analytics-outline"},
   {
     key: "card-rankings",
     title: "Card Rankings",

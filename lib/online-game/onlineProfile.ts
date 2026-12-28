@@ -46,6 +46,25 @@ async function askTable(path: string, accessToken: string, init: RequestInit = {
   return body;
 }
 
+type ComboRow = {scope:"all"|"yours"|"ai"; pair:string; games:number; flights:number; successful:number; bothUsed:number; gameRates:number};
+type ComboPage = {requested:number; tables:ComboRow[][]; failed:number; next:string | null};
+
+export async function getOnlineComboSample(accessToken:string) {
+  const sample = {profile:true,requested:0,tables:[] as ComboRow[][],failed:0};
+  let after = "";
+  for (;;) {
+    const page = await askTable("/profile-combos" + (after ? "?after=" + encodeURIComponent(after) : ""),accessToken) as ComboPage;
+    if (!page || !Array.isArray(page.tables) || !Number.isSafeInteger(page.requested) || !Number.isSafeInteger(page.failed))
+      throw new OnlineGameError("busy");
+    sample.requested += page.requested;
+    sample.tables.push(...page.tables);
+    sample.failed += page.failed;
+    if (!page.next) return sample;
+    if (!isOnlineTableCode(page.next) || page.next <= after) throw new OnlineGameError("busy");
+    after = page.next;
+  }
+}
+
 /** Makes this device's key for the table. Each device gets its own. */
 export async function requestOnlineKey(accessToken: string): Promise<string> {
   const body = (await askTable("/profile", accessToken, { method: "POST" })) as { key?: unknown } | null;

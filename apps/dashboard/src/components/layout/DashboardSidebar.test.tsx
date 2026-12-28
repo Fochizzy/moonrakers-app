@@ -35,6 +35,7 @@ describe("DashboardSidebar", () => {
       "/stats",
       "/flight-statistics",
       "/card-rankings",
+      "/combos",
       "/charts",
       "/insights",
       "/elo",
