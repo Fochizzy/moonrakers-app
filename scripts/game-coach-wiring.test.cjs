@@ -24,6 +24,19 @@ assert.doesNotMatch(
   "expected chances to be worked out in the runner, not while rendering",
 );
 
+// Opening Coach from a table-size chart must not fall back to another size's latest game.
+const { sortHistoryGames } = require("@/lib/history/historyGameOrdering");
+const saved = [
+  { id: "latest-three", createdAt: 40, players: [1, 2, 3] },
+  { id: "earlier-four", createdAt: 10, players: [1, 2, 3, 4] },
+  { id: "legacy-four", createdAt: 20, participants: [1, 2, 3, 4] },
+  { id: "unknown", createdAt: 30 },
+];
+assert.deepEqual(sortHistoryGames(saved, { tableSize: 4 }).map(game => game.id), ["legacy-four", "earlier-four"]);
+assert.deepEqual(sortHistoryGames(saved, { tableSize: 5 }), []);
+assert.equal(sortHistoryGames(saved, { tableSize: null })[0].id, "latest-three");
+assert.equal(saved[0].id, "latest-three");
+
 const input = {
   players: [{ id: "iris" }, { id: "theo" }],
   rounds: [1, 2, 2, 1, 3].map((prestige, index) => ({

@@ -60,6 +60,8 @@ export type GameCoachParams = {
 export default function GameCoachView({ params = {} }: { params?: GameCoachParams }) {
   const router = useRouter();
   const routeGameId = Array.isArray(params.gameId) ? params.gameId[0] : params.gameId;
+  const requestedSize = strategyTableSize(params.size);
+  const historySize = params.view==="strategy" && !routeGameId ? requestedSize : null;
   const rawGames = useGames();
   const rawPlayers = usePlayers();
   const bootstrapStatus = useAuthBootstrapStatus();
@@ -67,8 +69,8 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
   const sessionId = useAuthSession()?.user?.id;
 
   const games = useMemo<Game[]>(
-    () => sortHistoryGames(Array.isArray(rawGames) ? rawGames : [], { sort: "newest" }),
-    [rawGames],
+    () => sortHistoryGames(Array.isArray(rawGames) ? rawGames : [], { sort: "newest", tableSize: historySize }),
+    [rawGames, historySize],
   );
   const players = useMemo(() => (Array.isArray(rawPlayers) ? rawPlayers : []), [rawPlayers]);
   const patternPlayers = useMemo(
@@ -87,7 +89,6 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
 
   const [mode,setMode]=useState<"scores"|"strategy">(params.view==="strategy"?"strategy":"scores");
   const fromCharts=params.view==="strategy" && !routeGameId && !pickedGameId && Boolean(sessionId);
-  const requestedSize=strategyTableSize(params.size);
   const entryKey=["coach-recorded-game",sessionId,requestedSize ?? "all"].join("/");
   const recorded=useLiveAnalyticsQuery({enabled:fromCharts,queryKey:entryKey,load:async()=>{
     const examples=await getCardExamples(await getDefaultAnalyticsRpcClient(),requestedSize,false);
@@ -104,6 +105,7 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
   const newer = index > 0 ? games[index - 1] : undefined;
   const older = index >= 0 ? games[index + 1] : undefined;
   const loading = findingGame || bootstrapStatus === "loading" || resolved.status === "loading";
+  const emptySize = Boolean(historySize && sessionId && !gameId && !loading);
   const requestedExample = Boolean(routeGameId && routeGameId === gameId && params.event !== undefined);
   const exampleKey = ["coach-card", sessionId, gameId, params.event, params.turn, params.card].join("/");
   const lookup = useLiveAnalyticsQuery({
@@ -133,7 +135,14 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
           </View></View> : <Text>{lookup.error ? "Recorded examples could not be loaded." :
             lookup.lastSuccessAt != null || !sessionId ? "This recorded card turn is unavailable." : "Loading the recorded turn."}</Text>}
       </SectionCard>}
-      {!game ? (
+      {emptySize ? (
+        <SectionCard title="No matching game" plainTitle>
+          <Text>No saved {historySize}-player game is available to review.</Text>
+          <ActionButton title="Review all table sizes" variant="ghost" onPress={() => router.replace({
+            pathname:"/game-coach",params:{view:"strategy"},
+          })}/>
+        </SectionCard>
+      ) : !game ? (
         <SectionCard title={loading ? "Loading games" : mode==="strategy" && gameId ? "Game scorecard" : "No game to coach"} plainTitle>
           <EmptyStateCard
             message={
@@ -200,7 +209,7 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
         </SectionCard>
       )}
 
-      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} strategyOnly={mode==="strategy"} /> : !loading && <FlightCoach gameId={gameId} size={requestedSize ?? undefined} strategyOnly={mode==="strategy"} />}
+      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} strategyOnly={mode==="strategy"} /> : !loading && !emptySize && <FlightCoach gameId={gameId} size={requestedSize ?? undefined} strategyOnly={mode==="strategy"} />}
       {game ? (
         <ActionButton
           title="Full game summary"
@@ -209,11 +218,11 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
         />
       ) : null}
 
-      <CoachPattern
+      {!emptySize && <CoachPattern
         games={games}
         players={patternPlayers}
         signedInPlayerId={profileId ?? sessionId}
-      />
+      />}
     </>
   );
 }
