@@ -38,6 +38,7 @@ import Heatmap from "@/components/charts/Heatmap";
 import LineChart, { type LineMode } from "@/components/charts/LineChart";
 import EloChart from "@/components/charts/ELO/EloChart";
 import PrestigeOverTimeChart from "@/components/charts/PrestigeOverTimeChart";
+import FlightDecisionRadar from "@/components/charts/RadarChart/FlightDecisionRadar";
 import RadarChart from "@/components/charts/RadarChart/RadarChart";
 import type { RadarStats } from "@/components/charts/RadarChart/useRadarChartModel";
 import ReplayChart from "@/components/charts/ReplayChart";
@@ -290,6 +291,7 @@ export default function ChartKeyScreen() {
   const storePlayers = usePlayers();
   const storeGames = useGames();
   const params = useLocalSearchParams<{
+    size?: string;
     chartKey?: string | string[];
     playerId?: string | string[];
     focusPlayerId?: string | string[];
@@ -1374,6 +1376,14 @@ export default function ChartKeyScreen() {
     );
   }
 
+  if (chartKey === "radar" && getParam(params.mode) === "flights") {
+    return <PageShell preset="analytics" contentContainerStyle={styles.pageContent}>
+      <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.setParams({mode:"traits"})}>
+        <Text style={styles.secondaryButtonText}>Player trait radar</Text></Pressable>
+      <FlightDecisionRadar initialSize={params.size}/>
+    </PageShell>;
+  }
+
   return (
     <PageShell preset="analytics" contentContainerStyle={styles.pageContent}>
       <HeroCard
@@ -1417,6 +1427,9 @@ export default function ChartKeyScreen() {
           </View>
         ) : null}
       </HeroCard>
+      {chartKey==="radar" && <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.setParams({mode:"flights"})}>
+        <Text style={styles.secondaryButtonText}>Flight decision radar · Yours vs Global</Text></Pressable>}
+
 
       <SectionCard style={styles.chartSection}>
         {renderDataset()}

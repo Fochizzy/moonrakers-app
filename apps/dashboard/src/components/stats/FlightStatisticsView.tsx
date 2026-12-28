@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  buildFlightChart, flightCardThumbnail, flightChartChoices, flightChartNote, flightChartOrders, flightCoverage, flightGroups,
+  decisionEmpty, buildFlightChart, flightCardThumbnail, flightChartChoices, flightChartNote, flightChartOrders, flightCoverage, flightGroups,
   comparisonChartRows, comparisonMethod, flightDescription, flightRows, flightScopeLabels, flightScopes, flightSections,
   exampleForCard, flightRowEvidence, flightValue, outcomeDots, pairFlightRows, visibleFlightChartItems, type CardExample,
   type FlightChartBar, type FlightChartOrder, type FlightComparison, type FlightReport, type FlightRow, type FlightSection,
 } from "@moonrakers/analytics-contract";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { DecisionReport } from "./DecisionReport";
 import { CoachExampleLink, FlightCardGallery } from "./FlightCardGallery";
 import styles from "./FlightStatisticsView.module.css";
 
@@ -194,10 +195,11 @@ export function FlightStatisticsView({ report, comparison, size, initialSection,
     <DashboardPanel className={styles.report}>
       <h2>{section.title}</h2>
       {comparison && <p className={"muted " + styles.secondary}>{comparisonMethod(section)}</p>}
+      {section.group === "Game review" && <Link className={styles.textButton} href={"/charts/radar?mode=flights"+(size?"&size="+size:"")}>Flight decision radar</Link>}
       <details className={styles.method + " " + styles.secondary}><summary>How this statistic is calculated</summary><p>{flightDescription(section, Boolean(comparison))}</p></details>
-      {rows.length ? <ReportChart key={section.id + "/" + size + "/" + Boolean(comparison)} section={section} rows={rows} comparison={comparison} examples={examples} /> :
+      {rows.length && section.group === "Game review" ? <DecisionReport key={section.id+"/"+size+"/"+Boolean(comparison)} section={section} rows={rows} comparing={Boolean(comparison)} /> : rows.length ? <ReportChart key={section.id + "/" + size + "/" + Boolean(comparison)} section={section} rows={rows} comparison={comparison} examples={examples} /> :
         <p className={styles.notice}>{!(report?.games ?? comparison?.global.games) ? "No saved online games match this table size." :
-          section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</p>}
+          section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</p>}
     </DashboardPanel>
   </section>;
 }

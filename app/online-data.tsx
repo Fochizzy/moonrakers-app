@@ -89,6 +89,10 @@ export default function OnlineDataScreen() {
       <OnlineDataSections key={profileId + "/" + gameId} games={shown} friends
         profileId={profileId} gameId={gameId || undefined} historyLoaded={ready} />
 
+      {games.length > 0 && <SectionCard title="Flight decisions" plainTitle>
+        <ActionButton title={game ? "Review this game’s decisions" : "Explore turn stops and mission shortfalls"} variant="ghost"
+          onPress={()=>game ? router.push({pathname:"/game-coach",params:{gameId:game.gameId}}) : router.push({pathname:"/flight-statistics",params:{stat:"turnStops"}})} />
+      </SectionCard>}
       {games.length > 0 && !gameId ? (
         <SectionCard title="Games" plainTitle>
           {games.map((entry) => (

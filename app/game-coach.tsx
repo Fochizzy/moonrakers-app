@@ -49,7 +49,7 @@ function describeGame(game: Game, nameOf: (id: string) => string | undefined) {
 
 export default function GameCoachScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ gameId?: string | string[]; turn?: string; event?: string; card?: string }>();
+  const params = useLocalSearchParams<{ gameId?: string | string[]; turn?: string; event?: string; card?: string; flightTurn?: string; chartStep?: string; stat?: string }>();
   const routeGameId = Array.isArray(params.gameId) ? params.gameId[0] : params.gameId;
   const rawGames = useGames();
   const rawPlayers = usePlayers();
@@ -78,6 +78,8 @@ export default function GameCoachScreen() {
 
   const gameId = pickedGameId ?? routeGameId ?? games[0]?.id;
   const resolved = useResolvedGame<Game>(gameId);
+  const requestedTurn = routeGameId === gameId && /^\d{1,4}$/.test(params.flightTurn ?? "") ? Number(params.flightTurn) : 0;
+  const chartStep = requestedTurn && /^\d{1,4}$/.test(params.chartStep ?? "") ? Number(params.chartStep) : undefined;
   const game = resolved.game;
   const index = games.findIndex((entry) => entry.id === gameId);
   const newer = index > 0 ? games[index - 1] : undefined;
@@ -112,7 +114,10 @@ export default function GameCoachScreen() {
         }
       />
 
-      {requestedExample && <SectionCard title={example ? "Recorded turn " + example.turn : "Recorded card example"} plainTitle>
+      {requestedTurn > 0 && game && <SectionCard title={"Recorded Table turn " + requestedTurn} plainTitle>
+          <Text>{chartStep ? "The score chart opens at this turn." : "This turn has no matching score-chart point."}</Text>
+        </SectionCard>}
+        {requestedExample && <SectionCard title={example ? "Recorded turn " + example.turn : "Recorded card example"} plainTitle>
         {example ? <View style={styles.example}>
           {card && <Image source={{uri:flightCardThumbnail(card.art)}} style={styles.exampleArt} resizeMode="contain" accessibilityLabel={card.name} />}
           <View style={styles.action}><Text variant="sectionTitle">{cardExampleName(example)}</Text>
@@ -186,7 +191,7 @@ export default function GameCoachScreen() {
         </SectionCard>
       )}
 
-      {game ? <GameCoach key={game.id + "/" + (example?.event ?? "")} game={game} initialTurn={example?.chartTurn ?? undefined} /> : !loading && <FlightCoach />}
+      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} /> : !loading && <FlightCoach />}
       {game ? (
         <ActionButton
           title="Full game summary"

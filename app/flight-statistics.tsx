@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
 import {
-  comparisonChartRows, comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightScopeLabels,
+  decisionEmpty, comparisonChartRows, comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightScopeLabels,
   flightScopes, flightSections, flightValue, getTableFlightComparison, getTableFlightStatistics, pairFlightRows,
   getCardExamples, type CardExample, type FlightComparison, type FlightReport, type FlightRow,
 } from "@moonrakers/analytics-contract";
+import DecisionReport from "@/components/analytics/DecisionReport";
 import FlightReportChart, { FlightPicker } from "@/components/analytics/FlightReportChart";
 import FlightCardGallery from "@/components/analytics/FlightCardGallery";
 import OnlineLines from "@/components/online-data/OnlineLines";
@@ -23,6 +24,7 @@ const views = [{key:"compare",label:"Yours vs Global"},{key:"tables",label:"Your
 type Data = {comparison?: FlightComparison; report?: FlightReport; examples: CardExample[] | null};
 
 export default function FlightStatisticsScreen() {
+  const router = useRouter();
   const profile = useAuthSession()?.user?.id;
   const params = useLocalSearchParams<{stat?:string; size?:string; view?:string}>();
   const initial = flightSections.find(s => s.id === params.stat);
@@ -81,12 +83,15 @@ export default function FlightStatisticsScreen() {
     </SectionCard>}
     {section.group === "Cards" && <FlightCardGallery comparison={comparison} report={report} examples={data?.examples} size={size} comparing={view === "compare"} />}
     {query.error && <SectionCard><Text>{query.error}</Text><ActionButton title="Retry" variant="ghost" onPress={query.refresh} /></SectionCard>}
-    {data && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} controls={controls} examples={data.examples} />}
-    {comparison && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
+    {data && section.group === "Game review" && chartRows.length > 0 && <DecisionReport key={key+section.id} section={section} rows={chartRows} comparing={Boolean(comparison)} />}
+    {data && section.group !== "Game review" && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} controls={controls} examples={data.examples} />}
+    {comparison && section.group !== "Game review" && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
       variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
-    {comparison && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
+    {comparison && section.group !== "Game review" && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
     {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{(report?.games ?? comparison?.global.games) === 0
-      ? "No saved online games match this table size." : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
+      ? "No saved online games match this table size." : section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
+    {section.group === "Game review" && <ActionButton title="Flight decision radar" variant="ghost" onPress={()=>router.push({
+      pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",...(size==="All"?{}:{size})}})} />}
     {!data && !query.error && <Text>{profile ? "Loading flight statistics…" : "Sign in to see your flight statistics."}</Text>}
   </PageShell>;
 }

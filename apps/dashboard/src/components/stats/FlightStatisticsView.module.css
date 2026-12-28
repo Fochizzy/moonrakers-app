@@ -147,3 +147,32 @@
   .galleryCard strong { font-size: .94rem; line-height: 1.1; }
   .matchup td, .matchup th { padding: .35rem .25rem; }
 }
+
+.decisions { display: grid; gap: .75rem; min-width: 0; }
+.decisionControls { display: flex; gap: .65rem; flex-wrap: wrap; }
+.decisionControls label { display: grid; gap: .25rem; flex: 1 1 12rem; min-width: 0; color: var(--sub); font-size: var(--t-sm); }
+.decisionControls :is(select,input) { width: 100%; min-width: 0; }
+.decisionItem { display: grid; gap: .6rem; border-top: 1px solid var(--border); padding: .8rem 0; }
+.decisionHead, .decisionTurn { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.decisionHead h3 { flex: 1 1 6rem; margin: 0; font-size: var(--t-base); }
+.decisionPicture { display: block; width: 62px; height: 78px; object-fit: contain; border-radius: .35rem; }
+.decisionDetails summary { display: block; cursor: pointer; }
+.decisionScopes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(40%,9rem),1fr)); gap: .85rem; }
+.decisionScope { display: grid; gap: .2rem; min-width: 0; align-content: start; }
+.decisionScope strong { font: 650 var(--t-lg)/1.25 var(--font-mono); }
+.decisionScope small, .decisionCaption { color: var(--sub); font-size: var(--t-sm); }
+.decisionTrack { height: .4rem; background: var(--level-3); border-radius: .3rem; overflow: hidden; }
+.decisionTrack i { height: 100%; display: block; background: var(--signal); }
+.decisionScope[data-scope="global"] i { background: #f4bd74; }
+.decisionExpand, .decisionTurn a { color: var(--signal); font-size: var(--t-sm); }
+.decisionExpand { display: block; margin-top: .45rem; text-decoration: underline; }
+.decisionCaption { margin: 0; } .decisionTurn { margin-top: .55rem; }
+
+.decisionRadar { width: 100%; max-width: 530px; margin: .3rem auto; display: block; }
+.radarLegend { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: .8rem; }
+.radarLegend span:first-child { color: var(--signal); } .radarLegend span:last-child { color: #f4bd74; }
+.radarAxes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .5rem; margin: .7rem 0; }
+.radarAxes button { display: grid; gap: .25rem; padding: .65rem; text-align: left; color: var(--text); background: var(--level-2); font: inherit; border: 1px solid var(--border); border-radius: .4rem; cursor: pointer; }
+.radarAxes button[aria-pressed="true"] { border-color: var(--signal); }
+.radarAxes span { font-size: var(--t-sm); }
+.radarEvidence h3,.radarEvidence p { margin: 0 0 .4rem; } .radarEvidence a { color: var(--signal); }

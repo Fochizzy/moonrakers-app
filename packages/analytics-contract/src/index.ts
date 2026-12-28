@@ -15,3 +15,5 @@ export * from "./flightCardExamples.ts";
 export { flightCardArtForId, flightCardThumbnail } from "./flightCardArt.ts";
 
 export * from "./flightCoach.ts";
+export * from "./flightDecisions.ts";
+export * from "./flightDecisionRadar.ts";
