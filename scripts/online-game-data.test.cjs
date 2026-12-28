@@ -347,11 +347,11 @@ function testApart() {
     "supabase/tests/graph_improvements.test.sql",
     "supabase/tests/online_game_logs.test.sql",
     "supabase/migrations/20261228063000_moonrakers_personal_global_statistics.sql",
-    "supabase/migrations/20261228233000_moonrakers_graph_improvements.sql",
+    "supabase/migrations/20261228231718_moonrakers_graph_improvements.sql",
     "supabase/tests/table_flight_statistics.test.sql",
     "utils/appRoutes.ts",
   ].sort(), "raw online logs stay within the online-game features and the statistics functions with restricted aggregate outputs");
-  const graphs = read("supabase/migrations/20261228233000_moonrakers_graph_improvements.sql");
+  const graphs = read("supabase/migrations/20261228231718_moonrakers_graph_improvements.sql");
   assert.doesNotMatch(graphs, /grant[^;]*\bto\b[^;]*\b(?:anon|public)\b\s*;/i, "graph reports stay behind sign-in");
   assert.match(graphs, /auth\.uid\(\)/, "game timelines and turn lists follow the signed-in player");
   const flights = read("supabase/migrations/20261228040000_moonrakers_flight_statistics.sql");
