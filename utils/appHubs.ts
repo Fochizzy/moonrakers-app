@@ -17,6 +17,13 @@ export type HubCard = {
 
 const ANALYTICS_HUB_CARDS: HubCard[] = [
   {
+    key: "flight-statistics",
+    title: "Flight statistics",
+    description: "Contracts, trades and card ratings",
+    route: APP_ROUTES.flightStatistics,
+    symbol: "analytics-outline",
+  },
+  {
     key: "compare",
     title: "Compare",
     description: "Rivalries",

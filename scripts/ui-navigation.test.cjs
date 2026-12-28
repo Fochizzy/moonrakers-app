@@ -66,6 +66,7 @@ run("UI refresh introduces canonical route helpers", () => {
   } = require("../utils/appRoutes.ts");
 
   assert.equal(APP_ROUTES.compare, "/charts/compare");
+  assert.equal(APP_ROUTES.flightStatistics, "/flight-statistics");
   assert.equal(APP_ROUTES.analytics, "/analytics");
   assert.equal(APP_ROUTES.roster, "/add-players");
   assert.equal(APP_ROUTES.playerDirectory, "/player-profile");
@@ -100,6 +101,7 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   assert.deepEqual(
     analyticsCards.map((card) => card.route),
     [
+      APP_ROUTES.flightStatistics,
       APP_ROUTES.compare,
       APP_ROUTES.charts,
       APP_ROUTES.stats,
@@ -115,10 +117,10 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   );
   assert.deepEqual(
     analyticsCards.map((card) => card.iconKey),
-    ["compare", "charts", "statistics", "elo", "missionHub", undefined, "ships"]
+    [undefined, "compare", "charts", "statistics", "elo", "missionHub", undefined, "ships"]
   );
   assert.deepEqual(analyticsCards.map((card) => card.title), [
-    "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Game Coach", "Performance Insights",
+    "Flight statistics", "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Game Coach", "Performance Insights",
   ]);
 
   const playersHubCards = getPlayersHubCards();

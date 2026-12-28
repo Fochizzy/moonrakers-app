@@ -3,6 +3,13 @@ import type { HubTile } from "@/components/ui/HubTileGrid";
 /** Mirrors the analytics hub cards in the app's `utils/appHubs.ts`. */
 export const ANALYTICS_HUB_TILES: HubTile[] = [
   {
+    key: "flight-statistics",
+    eyebrow: "Online games",
+    title: "Flight statistics",
+    description: "Explore deck composition, mission outcomes, Armory trades and card effectiveness.",
+    href: "/flight-statistics",
+  },
+  {
     key: "compare",
     eyebrow: "Matchup",
     title: "Compare",
