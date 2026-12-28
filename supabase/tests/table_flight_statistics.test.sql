@@ -263,6 +263,9 @@ begin
   end loop;
   select x into strict rowdata from jsonb_array_elements(result#>'{yours,rows}') x where x->>'section'='drawBalanceWins' and x->>'name'='More action sources';
   if rowdata->>'n'<>'10' then raise exception 'Action and draw balance %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(result#>'{yours,rows}') x
+    where x->>'section'='strategyEngineGame' and x->>'name'='1/2';
+  if rowdata->>'n'<>'10' or rowdata->'values'<>'[1,2,0,10]'::jsonb then raise exception 'Same-deck action/draw pair %',rowdata; end if;
   reset role;
 end $personal$;
 do $decisions$
@@ -317,6 +320,36 @@ begin
   if radar#>'{yours,hand}'<>'[1,1,1]'::jsonb or radar#>'{yours,drawn}'<>'[1,2,1]'::jsonb or (radar->'yours')?'short'
     or radar#>'{global,short}'<>'[1,1,1]'::jsonb then raise exception 'Radar scopes %',radar; end if;
   reset role;
+  if private.flight_share_band(0,10)<>0 or private.flight_share_band(1,10)<>1 or private.flight_share_band(2,10)<>2
+    or private.flight_share_band(3,10)<>3 or has_function_privilege('authenticated','private.flight_share_band(numeric,numeric)','execute')
+    then raise exception 'Share bin bounds or privileges'; end if;
+  insert into private.table_statistics_events values
+    (gid,15200,5,'decision',1,'c-flight-test',1,'short:shield',false),
+    (gid,15201,5,'decision',1,'c-flight-test',1,'short:damage',false),
+    (gid,15202,7,'decision',1,'c-flight-test',2,'short:shield',false),
+    (gid,15203,9,'decision',1,'c-flight-test',1,'short:shield',false),
+    (gid,15204,6,'bought',0,'w-b-ada-massa',6,'row:crew',false),
+    (gid,15205,7,'bought',0,'w-b-ada-massa',6,'row:crew',false),
+    (gid,15206,12,'bought',1,'w-b-ada-massa',6,'row:crew',false),
+    (gid,15207,13,'bought',1,'w-b-ada-massa',6,'row:crew',false),
+    (gid,15208,18,'gained',0,'w-b-ada-massa',1,'row:crew',false);
+  j:=private.flight_decision_rows(null,'yours',saved); g:=private.flight_decision_rows(null,'global',saved);
+  select x into strict r from jsonb_array_elements(g) x where x->>'section'='strategyShortParty' and x->>'name'='1';
+  if r->>'n'<>'4' then raise exception 'Every measured failure is in the denominator %',r; end if;
+  select x into strict r from jsonb_array_elements(g) x where x->>'section'='strategyShortContract' and x->>'name'='shield';
+  if r->>'n'<>'1' or r->>'card'<>'c-flight-test' or r->'values'<>'[1]'::jsonb then raise exception 'Exact one shield and contract %',r; end if;
+  if exists(select from jsonb_array_elements(j) x where x->>'section' in ('strategyShortContract','strategyShortParty')
+      or (x->>'section'='strategyPaid' and x->>'card'='w-b-ada-massa' and x->>'name'='2')) then raise exception 'Other seat or free gain counted'; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='strategyStageCoverage' and x->>'name'='2';
+  if r->>'n'<>'1' then raise exception 'Covered stage with no personal purchase %',r; end if;
+  select x into strict r from jsonb_array_elements(g) x where x->>'section'='strategyPaid' and x->>'card'='w-b-ada-massa' and x->>'name'='1';
+  if r->>'n'<>'2' then raise exception 'Middle-stage purchases %',r; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='strategyPaid' and x->>'card'='w-b-ada-massa' and x->>'name'='0';
+  if r->>'n'<>'1' then raise exception 'Inclusive stage boundary %',r; end if;
+  j:=private.flight_deck_metrics(null,'yours',saved); g:=private.flight_deck_metrics(null,'global',saved);
+  if (select sum((x->>'n')::int) from jsonb_array_elements(j) x where x->>'section'='strategyEngineMission')<>9
+    or (select sum((x->>'n')::int) from jsonb_array_elements(g) x where x->>'section'='strategyEngineMission')<>18
+    then raise exception 'One pre-launch party per mission'; end if;
 end $decisions$;
 
 rollback;

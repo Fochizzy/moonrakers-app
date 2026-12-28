@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
@@ -21,6 +22,7 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
     return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refreshVisible);};
   },[router]);
   return <>
+    <div><Link className="btn" href={"/strategy-charts?chart=stages&scope="+scope}>Compare grades across stages</Link></div>
     <div className={styles.controls}>
       <div className={styles.toggle} role="group" aria-label="Card type">{(["Crew","Ship part"] as const).map(type=>
         <button type="button" key={type} aria-pressed={kind===type} onClick={()=>{setKind(type);setLimit(10);}}>
@@ -47,7 +49,7 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
         <span className={styles.grade} data-tier={row.tier}>{row.tier} tier</span><span>{row.score}/100</span></div>
         <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p>
         <p className={styles.timing}><strong>{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</strong><br/>{row.timing}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
-        <details><summary>Grade and play evidence</summary><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
+        <details><summary>Grade and play evidence</summary><Link href={"/strategy-charts?card="+row.card.id+"&scope="+scope}>Stage chart for {row.card.name}</Link><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
           {rankingActivity(row.play).map(line=><p key={line}>{line}</p>)}{row.install && <p>Installing adds {row.install}.</p>}
           <details><summary>Read card text</summary><p>{row.card.ability}</p></details>
         </details>

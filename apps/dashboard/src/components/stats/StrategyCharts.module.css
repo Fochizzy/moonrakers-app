@@ -1,0 +1,39 @@
+.root {display:grid;gap:1rem;min-width:0}
+.root h2,.root h3,.root h4,.root p {margin:0}
+.root h2 {font-size:var(--t-xl)}
+.root p {line-height:1.5;max-width:74ch}
+.controls,.related {display:flex;align-items:end;flex-wrap:wrap;gap:.65rem 1rem}
+.controls label {display:grid;gap:.2rem}
+.choices {display:inline-flex;justify-self:start;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--border);border-radius:.55rem}
+.choices button,.matrix button {font:inherit;color:var(--text);cursor:pointer}
+.choices button {min-height:42px;background:var(--level-2);border:0;border-radius:.35rem;padding:.35rem .7rem}
+.choices button[aria-pressed="true"] {background:var(--signal);color:#13212a;font-weight:700}
+.cards {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,25rem),1fr));gap:1rem}
+.card,.matrixPanel,.detail {border:1px solid var(--border);border-radius:.75rem;background:var(--level-1);padding:.85rem;min-width:0}
+.cardTitle {display:flex;align-items:flex-start;gap:.75rem}
+.cardTitle img {object-fit:contain;display:block}
+.cardTitle h3,.detail h3 {font-size:1.05rem}
+.cardTitle strong,.related a {color:var(--signal)}
+.cardTitle strong,.cardTitle p,.detail p {font-size:.9rem}
+.plot {width:100%;height:auto;aspect-ratio:300/88;display:block;color:var(--text);margin-top:.3rem}
+.points {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:.2rem}
+.points>div {display:grid;gap:.1rem;font-size:.81rem}
+.points b {font-size:1.05rem}
+.points small,.legend {color:var(--text);font-size:.78rem}
+.matrixPanel,.detail {width:100%;max-width:52rem}
+.matrix {width:100%;table-layout:fixed;border-spacing:3px;font-variant-numeric:tabular-nums}
+.matrix caption {font-weight:650;text-align:center;margin-bottom:.3rem}
+.matrix th {line-height:1.18;font-size:.81rem;font-weight:600}
+.matrix th:first-child {text-align:start;width:17%}
+.matrix button {width:100%;min-height:46px;border:1px solid transparent;border-radius:.35rem;padding:0;color:#fff;font-weight:650}
+.matrix button[data-empty="true"] {border:1px dashed var(--border);color:var(--text)}
+.matrix button[aria-pressed="true"] {outline:2px solid var(--signal);outline-offset:-2px}
+.matrixPanel .legend {margin-top:.45rem}
+.detail {display:grid;gap:.35rem}
+.detail h4 {margin-top:.4rem}
+.detail ul {margin:0;padding:0;list-style:none;display:grid;gap:.45rem}
+.detail li {display:flex;align-items:center;gap:.55rem}
+.detail li img {object-fit:contain}
+.detail li b {margin-left:auto;font-size:.85rem}
+.related {border-top:1px solid var(--border);padding-top:.75rem}
+@media(max-width:500px){.matrixPanel{padding:.45rem}.matrix{border-spacing:2px}.matrix th{font-size:.74rem}.matrix button{font-size:.78rem}.choices button{padding:.3rem .5rem}.cardTitle img{width:56px;height:auto}.controls input{min-width:0;max-width:100%}}

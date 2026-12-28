@@ -18,3 +18,4 @@ export * from "./flightCoach.ts";
 export * from "./flightDecisions.ts";
 export * from "./flightDecisionRadar.ts";
 export * from "./cardRankings.ts";
+export * from "./strategyCharts.ts";

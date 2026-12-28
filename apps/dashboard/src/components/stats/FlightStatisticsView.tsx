@@ -169,7 +169,7 @@ export function FlightStatisticsView({ report, comparison, size, initialSection,
   return <section className={"view-stack " + styles.flightView} data-filters={showFilters}>
     <PageHeader title="Flight statistics" copy={comparison ? "Compare your results with all recorded Table games." : "Explore your most recent 100 saved human Table games."}
       eyebrow="Online games" meta={report ? flightCoverage(report) : undefined}
-      actions={<><Link className="btn" href="/card-rankings">Card Rankings</Link><Link className="btn" href="/app/game-coach">Game Coach</Link></>} />
+      actions={<><Link className="btn" href="/strategy-charts?chart=engine">Strategy charts</Link><Link className="btn" href="/card-rankings">Card Rankings</Link><Link className="btn" href="/app/game-coach">Game Coach</Link></>} />
     <DashboardPanel className={styles.filterPanel}>
       <div className={styles.groups} role="group" aria-label="Report category">{flightGroups.map(group =>
         <button type="button" key={group} aria-pressed={section.group === group}

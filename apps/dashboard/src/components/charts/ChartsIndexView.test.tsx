@@ -17,6 +17,7 @@ describe("ChartsIndexView", () => {
 
   it("renders plain chart links when no focus player is selected", () => {
     render(<ChartsIndexView />);
+    expect(screen.getByRole("link", {name:"Strategy charts"})).toHaveAttribute("href", "/strategy-charts");
 
     for (const link of screen.getAllByRole("link")) {
       expect(link.getAttribute("href")).not.toContain("focusPlayerId=");

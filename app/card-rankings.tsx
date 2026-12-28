@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {AppState,Image,Linking,Pressable,StyleSheet,TextInput,View} from "react-native";
-import {useFocusEffect} from "expo-router";
+import {useFocusEffect,useRouter} from "expo-router";
 import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
   rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingScope} from "@moonrakers/analytics-contract";
 import PageShell from "@/components/ui/PageShell";
@@ -15,6 +15,7 @@ import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
 import {colors} from "@/theme/colors";
 
 export default function CardRankingsScreen() {
+  const router=useRouter();
   const profile=useAuthSession()?.user?.id;
   const [focused,setFocused]=useState(false);
   useFocusEffect(useCallback(()=>{setFocused(true);return ()=>setFocused(false);},[]));
@@ -37,6 +38,7 @@ export default function CardRankingsScreen() {
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,search),[ranked,tier,search]);
   return <PageShell preset="analytics" density="compact">
     <Text variant="title" accessibilityRole="header">Card Rankings</Text>
+    <ActionButton title="Compare grades across stages" variant="ghost" onPress={()=>router.push({pathname:"/strategy-charts",params:{chart:"stages",scope}})}/>
     <SegmentedControl<CardKind> items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]} value={kind} onChange={v=>{setKind(v);setLimit(10);setExpanded(null);}}/>
     <SegmentedControl<RankingScope> items={[{key:"global",label:"Global"},{key:"yours",label:"Yours"}]} value={scope} onChange={v=>{setScope(v);setLimit(10);}}/>
     <View style={styles.filters}><TextInput style={styles.search} accessibilityLabel="Find a card" placeholder="Find a card" placeholderTextColor={colors.text.muted}
@@ -61,7 +63,8 @@ export default function CardRankingsScreen() {
           <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
       <Pressable accessibilityRole="button" accessibilityLabel={"Grade and play evidence for "+row.card.name} accessibilityState={{expanded:expanded===row.card.id}}
         onPress={()=>setExpanded(expanded===row.card.id?null:row.card.id)}><Text variant="button">Grade and play evidence</Text></Pressable>
-      {expanded===row.card.id && <View style={styles.content}><Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
+      {expanded===row.card.id && <View style={styles.content}><ActionButton title={"Stage chart for "+row.card.name} variant="ghost"
+        onPress={()=>router.push({pathname:"/strategy-charts",params:{card:row.card.id,scope}})}/><Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
         {rankingActivity(row.play).map(line=><Text variant="caption" key={line}>{line}</Text>)}
         {row.install && <Text variant="caption">Installing adds {row.install}.</Text>}
         <Text variant="caption" accessibilityLabel={"Card text: "+row.card.ability}>{row.card.ability}</Text></View>}

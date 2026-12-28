@@ -17,6 +17,7 @@ import {
 } from "@/components/charts/ChartSetupGuidedRail";
 import ChartSetupHeroBar from "@/components/charts/ChartSetupHeroBar";
 import EmptyStateCard from "@/components/ui/EmptyStateCard";
+import ActionButton from "@/components/ui/ActionButton";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
@@ -1733,6 +1734,7 @@ export default function ChartsIndexScreen() {
           />
         </View>
 
+        <ActionButton title="Strategy charts" variant="ghost" onPress={()=>router.push("/strategy-charts")}/>
         {setupOpen ? (
           <SectionCard
             title={`Adjust ${selectedChart.title}`}
