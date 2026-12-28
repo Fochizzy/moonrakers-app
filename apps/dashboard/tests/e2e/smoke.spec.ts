@@ -30,7 +30,7 @@ test("the dashboard sends a signed-out visitor to sign in", async ({ page }) => 
   await expect(page.getByLabel("Password")).toBeVisible();
   const fullApp = page.getByRole("link", { name: "Open full app" });
   await expect(fullApp).toBeInViewport();
-  await expect(fullApp).toHaveAttribute("href", "https://app.moonrakersapp.org/");
+  await expect(fullApp).toHaveAttribute("href", "/app/");
 });
 
 test("a reset link without a recovery session asks for a new link", async ({ page }) => {

@@ -332,6 +332,15 @@ export function useSharedCloudBootstrap() {
     }
 
     if (launchRoute === APP_ROUTES.login && !PUBLIC_AUTH_ROUTES.has(pathname)) {
+      // A bookmarked website report should reopen after dashboard sign-in.
+      if (process.env.EXPO_BASE_URL === "/app" && typeof window !== "undefined") {
+        const { pathname: page, search } = window.location;
+        if (page.startsWith("/app/") && page !== "/app/") {
+          const params = new URLSearchParams({ reason: "sign-in-required", next: page + search });
+          window.location.replace("/auth?" + params.toString());
+          return;
+        }
+      }
       router.replace(APP_ROUTES.login);
     }
   }, [

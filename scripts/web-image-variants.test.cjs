@@ -75,6 +75,6 @@ assert.ok(!loginSource.includes('require("@/assets/icon.png")'));
 assert.ok(!headerSource.includes('require("../../assets/Header_2.png")'));
 
 const buildScript = fs.readFileSync(path.join(root, "scripts/build-web.mjs"), "utf8");
-assert.match(buildScript, /"--output-dir",\s*OUTPUT_DIR,\s*"--clear",/, "web builds start from a clean Metro cache");
+assert.match(buildScript, /"--output-dir",\s*outputName,\s*"--clear",/, "both web builds start from a clean Metro cache");
 
 console.log("web-image-variants.test.cjs passed");

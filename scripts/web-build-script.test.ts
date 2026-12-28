@@ -18,6 +18,7 @@ const ENTRY = "/_expo/static/js/web/entry-af4c7cf5c08110d1af4b4dbdd875fabe.js";
 const SHA = "0a2013d476f1b32619602861ee2f6c426eb7db62";
 
 assert.equal(OUTPUT_DIR, "dist-web", "wrangler.jsonc serves ./dist-web");
+assert.equal(findEntryScriptPath(`<script src="/app${ENTRY}"></script>`), "/app" + ENTRY);
 
 // --- toUrlPath ------------------------------------------------------------------
 assert.equal(toUrlPath(ENTRY), ENTRY);

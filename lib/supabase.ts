@@ -260,6 +260,9 @@ export function buildSupabaseRedirectUrl(
     ? `${browserOrigin}/auth/callback`
     : `${scheme}://auth/callback`;
   const queryParams = new URLSearchParams();
+  if (browserOrigin && process.env.EXPO_BASE_URL === "/app" && params.type !== "recovery") {
+    queryParams.set("next", "/app/");
+  }
 
   if (params.type) {
     queryParams.set("type", params.type);
@@ -292,6 +295,12 @@ export function createSupabaseClient(
   source?: SupabaseEnvSource,
 ) {
   const env = readSupabaseEnv(source);
+  // The dashboard's browser and server clients use the same host-only cookies.
+  // Keep standalone web sessions in their original browser storage.
+  if (isBrowserRuntime() && process.env.EXPO_BASE_URL === "/app") {
+    const { createBrowserClient } = require("@supabase/ssr") as typeof import("@supabase/ssr");
+    return createBrowserClient(env.url, env.publishableKey, { auth: { detectSessionInUrl: false } });
+  }
   const nativeBindings = loadNativeBindings();
 
   const client = createClient(env.url, env.publishableKey, {

@@ -23,20 +23,30 @@ describe("DashboardSidebar", () => {
       .map((link) => link.getAttribute("href"));
 
     expect(hrefs).toEqual([
-      "https://app.moonrakersapp.org/",
+      "/app/",
       "/",
       "/analytics",
       "/history",
+      "/app/",
+      "/app/game-coach",
+      "/app/connect-online",
+      "/app/online-game",
       "/compare",
       "/stats",
       "/charts",
       "/insights",
       "/elo",
+      "/app/quarterly-trends",
+      "/app/pace",
+      "/app/online-data",
+      "/app/ai-crew-games",
       "/players",
       "/player-profile",
       "/player-cards",
       "/profile",
+      "/app/add-players",
       "/definitions",
+      "/app/data-backup",
     ]);
   });
 
@@ -78,7 +88,7 @@ describe("DashboardSidebar", () => {
     const hrefFor = (label: string) =>
       screen.getByRole("link", { name: label }).getAttribute("href");
 
-    expect(hrefFor("Open full app")).toBe("https://app.moonrakersapp.org/");
+    expect(hrefFor("Open full app")).toBe("/app/");
     expect(hrefFor("Stats")).toBe("/stats?focusPlayerId=p1");
     expect(hrefFor("Player Cards")).toBe("/player-cards?focusPlayerId=p1");
     // History and Definitions ignore the parameter, so it is not appended.

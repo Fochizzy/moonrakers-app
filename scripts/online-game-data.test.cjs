@@ -243,6 +243,14 @@ async function testStorage() {
 
 function testApart() {
   const MENTION = /online_game_logs|online-data|onlineData|OnlineData/;
+  const websiteNavigation = [
+    "apps/dashboard/src/components/layout/DashboardSidebar.tsx",
+    "apps/dashboard/src/components/layout/DashboardSidebar.test.tsx",
+    "apps/dashboard/src/lib/hubs.ts",
+  ];
+  for (const file of websiteNavigation) {
+    assert.doesNotMatch(read(file), /online_game_logs|from ["'][^"']*\/online-data\//);
+  }
   const listFiles = (dir) => fs.readdirSync(path.join(projectRoot, dir), { withFileTypes: true }).flatMap((entry) => {
     const name = `${dir}/${entry.name}`;
     if (["node_modules", ".next", ".open-next", "dist"].includes(entry.name)) return [];
@@ -253,6 +261,7 @@ function testApart() {
     .filter((dir) => fs.existsSync(path.join(projectRoot, dir))).flatMap(listFiles).sort(), [
     "app/ai-crew-games.tsx",
     "app/online-data.tsx",
+    ...websiteNavigation,
     "components/online-data/OnlineDataSections.tsx",
     "components/online-data/OnlineFriends.tsx",
     "components/online-game/OnlineDataLink.tsx",

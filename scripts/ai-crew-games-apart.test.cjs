@@ -24,11 +24,20 @@ function listFiles(dir) {
 
 // --- who may name them ----------------------------------------------------------
 const MENTION = /ai[_-]?crew[_-]?games|aiCrewRecord/i;
+const websiteNavigation = [
+  "apps/dashboard/src/components/layout/DashboardSidebar.tsx",
+  "apps/dashboard/src/components/layout/DashboardSidebar.test.tsx",
+  "apps/dashboard/src/lib/hubs.ts",
+];
+for (const file of websiteNavigation) {
+  assert.doesNotMatch(read(file), /ai_crew_games|aiCrewRecord|from ["'][^"']*\/ai-crew-games\//i);
+}
 const mentions = ["app", "components", "engine", "lib", "store", "theme", "utils", "apps", "packages", "supabase"]
   .flatMap(listFiles)
   .filter((file) => MENTION.test(read(file)));
 assert.deepEqual(mentions.sort(), [
   "app/ai-crew-games.tsx",
+  ...websiteNavigation,
   "app/online-game.tsx",
   "components/online-game/AiCrewGamesLink.tsx",
   "lib/online-game/importOnlineGames.ts",
@@ -45,7 +54,7 @@ assert.deepEqual(mentions.sort(), [
   "utils/appRoutes.ts",
   "utils/storage/storage.ts",
   "utils/storage/storageKeys.ts",
-].sort(), "AI games stay apart from stats, history, coach, exports and the dashboard");
+].sort(), "AI crew records stay separate from ranked data; dashboard navigation can link to the records");
 
 // Trusted delivery writes a separate owner record and returns before any
 // human game, ranked log or rating can be written.

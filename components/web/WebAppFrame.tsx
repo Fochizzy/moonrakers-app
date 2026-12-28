@@ -39,6 +39,14 @@ function WebColumn({ children }: Props) {
   return (
     <View style={styles.frame}>
       <View ref={columnRef} style={[styles.column, framed && styles.framed]}>
+        {process.env.EXPO_BASE_URL === "/app" && (
+          <a href="/" style={{
+            alignSelf: "flex-start", color: MOONRAKERS_PALETTE.text,
+            fontFamily: "system-ui, sans-serif", fontSize: 14, padding: "10px 16px",
+          }}>
+            Back to dashboard
+          </a>
+        )}
         {children}
       </View>
     </View>

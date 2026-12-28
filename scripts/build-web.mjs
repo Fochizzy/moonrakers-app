@@ -14,6 +14,7 @@ import process from "node:process";
 import { URL, fileURLToPath } from "node:url";
 
 export const OUTPUT_DIR = "dist-web";
+const WEBSITE_BASE = "/app";
 
 const projectRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -22,7 +23,7 @@ const projectRoot = path.resolve(
 
 // Expo's hashed entry bundle. version.json carries this path, and the update
 // checker compares it with the script the open tab is running.
-const ENTRY_PATH_PATTERN = /^\/_expo\/static\/js\/web\/entry-[^/]+\.js$/;
+const ENTRY_PATH_PATTERN = /^(?:\/app)?\/_expo\/static\/js\/web\/entry-[^/]+\.js$/;
 
 const GIT_SHA_PATTERN = /^[0-9a-f]{7,64}$/;
 
@@ -97,8 +98,8 @@ export function findLinkedFiles(html) {
 }
 
 /** Every file the deploy needs besides the bundle, as URL paths. */
-export function listRequiredFiles(html, manifest) {
-  const files = new Set(["/index.html", "/_headers", ...findLinkedFiles(html)]);
+export function listRequiredFiles(html, manifest, basePath = "") {
+  const files = new Set([basePath + "/index.html", basePath + "/_headers", ...findLinkedFiles(html)]);
   for (const icon of manifest?.icons ?? []) {
     files.add(toUrlPath(icon.src));
   }
@@ -161,9 +162,32 @@ function fail(message) {
   process.exit(1);
 }
 
+// Expo prefixes generated bundle and asset URLs. The install links and cache
+// rules in public/ are copied verbatim and must use the same public path.
+export function mountWebsiteFiles(outputDir) {
+  const read = (name) => fs.readFileSync(path.join(outputDir, name), "utf8");
+  const write = (name, contents) => fs.writeFileSync(path.join(outputDir, name), contents);
+  const atMount = (value) => WEBSITE_BASE + value;
+  const html = read("index.html").replace(
+    /(<link\b[^>]*?\bhref=")(\/(?!\/|app\/)[^"]*)"/gi,
+    (_match, attribute, href) => attribute + atMount(href) + '"',
+  );
+  write("index.html", html);
+  const manifest = JSON.parse(read("manifest.webmanifest"));
+  for (const field of ["id", "scope", "start_url"]) {
+    manifest[field] = atMount(manifest[field]);
+  }
+  for (const icon of manifest.icons) icon.src = atMount(icon.src);
+  write("manifest.webmanifest", JSON.stringify(manifest, null, 2) + "\n");
+  write("_headers", read("_headers").replace(/^\/\S*/gm, atMount));
+}
+
 function main() {
   const require = createRequire(import.meta.url);
-  const outputDir = path.join(projectRoot, OUTPUT_DIR);
+  const website = process.argv.includes("--website");
+  const basePath = website ? WEBSITE_BASE : "";
+  const outputName = website ? "dist-website-app" : OUTPUT_DIR;
+  const outputDir = path.join(projectRoot, outputName);
 
   // Node plus the CLI's own JS file instead of `npx expo`: on Windows,
   // spawning the npx/expo .cmd shims without a shell fails.
@@ -178,10 +202,14 @@ function main() {
       "--platform",
       "web",
       "--output-dir",
-      OUTPUT_DIR,
+      outputName,
       "--clear",
     ],
-    { cwd: projectRoot, stdio: "inherit" },
+    {
+      cwd: projectRoot,
+      stdio: "inherit",
+      env: { ...process.env, MOONRAKERS_WEBSITE_BUILD: website ? "1" : "0" },
+    },
   );
   if (exportResult.error) {
     fail(`could not start the Expo CLI: ${exportResult.error.message}`);
@@ -192,10 +220,12 @@ function main() {
     );
   }
 
+  if (website) mountWebsiteFiles(outputDir);
   const readOutput = (urlPath) =>
     fs.readFileSync(path.join(outputDir, ...urlPath.split("/")), "utf8");
   const outputHas = (urlPath) =>
-    fs.existsSync(path.join(outputDir, ...urlPath.split("/")));
+    urlPath.startsWith(basePath + "/") &&
+    fs.existsSync(path.join(outputDir, urlPath.slice(basePath.length + 1)));
 
   const html = readOutput("/index.html");
   const entry = findEntryScriptPath(html);
@@ -203,19 +233,19 @@ function main() {
     fail(`index.html loads ${entry}, which the export did not write.`);
   }
 
-  if (!findLinkedFiles(html).includes("/manifest.webmanifest")) {
-    fail("index.html does not link /manifest.webmanifest (public/index.html).");
+  if (!findLinkedFiles(html).includes(basePath + "/manifest.webmanifest")) {
+    fail("index.html does not link the exported web manifest.");
   }
-  if (!outputHas("/manifest.webmanifest")) {
+  if (!outputHas(basePath + "/manifest.webmanifest")) {
     fail("public/manifest.webmanifest was not copied into the export.");
   }
   const manifest = JSON.parse(readOutput("/manifest.webmanifest"));
 
-  const missing = listRequiredFiles(html, manifest).filter(
+  const missing = listRequiredFiles(html, manifest, basePath).filter(
     (urlPath) => !outputHas(urlPath),
   );
   if (missing.length) {
-    fail(`missing from ${OUTPUT_DIR}/: ${missing.join(", ")}`);
+    fail(`missing from ${outputName}/: ${missing.join(", ")}`);
   }
 
   const pkg = JSON.parse(
@@ -233,7 +263,7 @@ function main() {
   );
 
   process.stdout.write(
-    `\nbuild-web: ${OUTPUT_DIR}/ is ready.\n` +
+    `\nbuild-web: ${outputName}/ is ready.\n` +
       `  entry   ${buildInfo.entry}\n` +
       `  version ${buildInfo.version}\n` +
       `  commit  ${buildInfo.commit ?? "unknown"}\n`,
