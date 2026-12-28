@@ -11,14 +11,14 @@ import {
 import styles from "./FlightStatisticsView.module.css";
 
 export function FlightCardLinks({ publicGuide = false, showCardNames = false }: { publicGuide?: boolean; showCardNames?: boolean }) {
-  return <nav aria-label="Illustrated card statistics" className={styles.homeCards}>{coverCards.map(card =>
+  return <><nav aria-label="Illustrated card statistics" className={styles.homeCards}>{coverCards.map(card =>
     <Link href={publicGuide ? "/card-guide?kind=" + (card.kind === "Crew" ? "crew" : "parts") :
       "/flight-statistics?stat=" + (card.kind === "Crew" ? "crewMarket" : "partMarket")} key={card.id}>
       <Image unoptimized src={flightCardThumbnail(card.art)} width={48} height={62} alt="" />
       <strong>{card.kind === "Crew" ? "Crew cards" : "Ship parts"}</strong>
       {showCardNames && <small>{card.name}</small>}
       <span aria-hidden>›</span>
-    </Link>)}</nav>;
+    </Link>)}</nav><nav aria-label="Strategy guides" className="actions"><Link className="btn" href={publicGuide ? "/app/card-rankings" : "/card-rankings"}>Card Rankings</Link> <Link className="btn" href="/combos">Combos</Link></nav></>;
 }
 
 export function CoachExampleLink({ example, unavailable = false }: { example?: CardExample; unavailable?: boolean }) {

@@ -44,6 +44,7 @@
     "release:android": "npm run release:patch && eas build -p android --profile production --auto-submit-with-profile alpha --non-interactive"
   },
   "dependencies": {
+    "@expo/dom-webview": "57.0.1",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-google-signin/google-signin": "^16.1.2",
