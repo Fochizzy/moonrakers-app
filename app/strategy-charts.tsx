@@ -16,7 +16,7 @@ import Text from "@/components/ui/Text";
 import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
 import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import {useAuthSession} from "@/store/useStore";
-import {colors} from "@/theme/colors";
+import {colors,palette} from "@/theme/colors";
 
 function StageFigure({line}:{line:StageLine}) {
   const points=stageCoordinates(line.points);
@@ -66,7 +66,7 @@ function MatrixFigure({view,data,scope}:{view:"engine"|"shortfalls";data:Strateg
         {row.cells.map(cell=><Pressable key={cell.key} accessibilityRole="button" accessibilityState={{selected:matrix.selection===cell.key}}
           accessibilityLabel={cell.label+", "+sampleDetail(cell.sample,matrix.unit)} onPress={()=>setSelected(cell.key)}
           style={[styles.cell,{backgroundColor:cellColor(cell.sample)},!cell.sample && styles.empty,matrix.selection===cell.key && styles.selected]}>
-          <Text style={[styles.cellText,cell.sample && {color:"#ffffff"}]}>{sampleRate(cell.sample)}</Text></Pressable>)}</View>)}
+          <Text style={[styles.cellText,cell.sample && {color:palette.white}]}>{sampleRate(cell.sample)}</Text></Pressable>)}</View>)}
       <Text variant="caption">— No sample · Select a cell for counts{engine?"":" and contracts"}.</Text></View>
     <SectionCard><Text variant="sectionTitle" accessibilityLiveRegion="polite">{matrix.heading}</Text>
       {strategyScopes.map(s=><Text key={s.key}>{s.label} · {sampleDetail(matrix.detail[s.key],matrix.unit)}</Text>)}
