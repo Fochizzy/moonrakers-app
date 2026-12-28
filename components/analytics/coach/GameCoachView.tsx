@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native";
 import { useRouter } from "expo-router";
 import { cardExampleName, flightCardById, flightCardThumbnail, getCardExamples, strategyTableSize } from "@moonrakers/analytics-contract";
 import { getDefaultAnalyticsRpcClient } from "@/lib/cloud/analytics/types";
@@ -7,6 +7,8 @@ import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQue
 
 import FlightCoach from "@/components/analytics/coach/FlightCoach";
 import CoachPattern from "@/components/analytics/coach/CoachPattern";
+import { WIDE_SCREEN_MIN_WIDTH } from "@/components/web/WebAppFrame";
+import DeckTimeline from "@/components/analytics/insights/DeckTimeline";
 import GameCoach from "@/components/analytics/GameCoach";
 import ActionButton from "@/components/ui/ActionButton";
 import EmptyStateCard from "@/components/ui/EmptyStateCard";
@@ -45,6 +47,12 @@ function describeGame(game: Game, nameOf: (id: string) => string | undefined) {
   };
 }
 
+/** A computer window gets the game list beside the review. Phones and tablets keep one column. */
+export function useWideCoach() {
+  const { width } = useWindowDimensions();
+  return Platform.OS === "web" && width >= WIDE_SCREEN_MIN_WIDTH;
+}
+
 export type GameCoachParams = {
   view?:string;
   size?:string;
@@ -59,6 +67,7 @@ export type GameCoachParams = {
 
 export default function GameCoachView({ params = {} }: { params?: GameCoachParams }) {
   const router = useRouter();
+  const wide = useWideCoach();
   const routeGameId = Array.isArray(params.gameId) ? params.gameId[0] : params.gameId;
   const requestedSize = strategyTableSize(params.size);
   const historySize = params.view==="strategy" && !routeGameId ? requestedSize : null;
@@ -119,7 +128,7 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
   const example = requestedExample && sessionId && lookup.queryKey === exampleKey ? lookup.payload : null;
   const card = example && flightCardById.get(example.card);
 
-  return (
+  const notices = (
     <>
       {requestedTurn > 0 && game && (
         <SectionCard title={"Recorded Table turn " + requestedTurn} plainTitle>
@@ -135,6 +144,10 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
           </View></View> : <Text>{lookup.error ? "Recorded examples could not be loaded." :
             lookup.lastSuccessAt != null || !sessionId ? "This recorded card turn is unavailable." : "Loading the recorded turn."}</Text>}
       </SectionCard>}
+    </>
+  );
+  const picker = (
+    <>
       {emptySize ? (
         <SectionCard title="No matching game" plainTitle>
           <Text>No saved {historySize}-player game is available to review.</Text>
@@ -159,7 +172,8 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
         </SectionCard>
       ) : (
         <SectionCard title="Game" plainTitle subtitle={index >= 0 ? `${index + 1} of ${games.length}, newest first` : undefined}>
-          <GameRow {...describeGame(game, nameOf)} selected />
+          {/* The open list already marks this game. */}
+          {wide && index >= 0 && index < visibleCount ? null : <GameRow {...describeGame(game, nameOf)} selected />}
           <View style={styles.actions}>
             <ActionButton
               title="Newer"
@@ -175,16 +189,16 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
               onPress={() => { if (older) setPickedGameId(older.id); }}
               style={styles.action}
             />
-            <ActionButton
+            {wide ? null : <ActionButton
               title={choosing ? "Close" : "Browse"}
               variant="secondary"
               onPress={() => setChoosing(!choosing)}
               style={styles.action}
-            />
+            />}
           </View>
           <SegmentedControl items={[{key:"scores",label:"Score review"},{key:"strategy",label:"Strategy review"}]}
             value={mode} onChange={setMode}/>
-          {choosing ? (
+          {choosing || wide ? (
             <View style={styles.list}>
               {games.slice(0, visibleCount).map((entry) => (
                 <GameRow
@@ -209,7 +223,18 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
         </SectionCard>
       )}
 
-      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} strategyOnly={mode==="strategy"} /> : !loading && !emptySize && <FlightCoach gameId={gameId} size={requestedSize ?? undefined} strategyOnly={mode==="strategy"} />}
+    </>
+  );
+  const timeline = emptySize ? null : <DeckTimeline gameId={gameId} turn={requestedTurn || undefined} />;
+  const review = (
+    <>
+      {mode === "strategy" || wide ? timeline : null}
+      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} strategyOnly={mode==="strategy"} wide={wide} /> : !loading && !emptySize && <FlightCoach gameId={gameId} size={requestedSize ?? undefined} strategyOnly={mode==="strategy"} />}
+      {mode === "strategy" || wide ? null : timeline}
+    </>
+  );
+  const more = (
+    <>
       {game ? (
         <ActionButton
           title="Full game summary"
@@ -223,6 +248,29 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
         players={patternPlayers}
         signedInPlayerId={profileId ?? sessionId}
       />}
+    </>
+  );
+
+  if (wide) {
+    return (
+      <View style={styles.wide}>
+        <ScrollView style={[styles.rail, stickyRail]} contentContainerStyle={styles.railContent}>
+          {picker}
+          {more}
+        </ScrollView>
+        <View style={styles.main}>
+          {notices}
+          {review}
+        </View>
+      </View>
+    );
+  }
+  return (
+    <>
+      {notices}
+      {picker}
+      {review}
+      {more}
     </>
   );
 }
@@ -267,7 +315,14 @@ function GameRow({
   );
 }
 
+// React Native has no type for these browser-only values. The rail is only used on the web.
+const stickyRail = { position: "sticky", top: 16, maxHeight: "calc(100vh - 32px)" } as unknown as ViewStyle;
+
 const styles = StyleSheet.create({
+  wide: { flexDirection: "row", alignItems: "flex-start", gap: 18 },
+  rail: { width: 330, flexGrow: 0, flexShrink: 0 },
+  railContent: { gap: 14 },
+  main: { flex: 1, minWidth: 0, gap: 16 },
   example: { flexDirection: "row", gap: 10, alignItems: "center" },
   exampleArt: { width: 70, height: 88 },
   actions: {

@@ -2,7 +2,7 @@ import React,{useState} from "react";
 import {StyleSheet,View} from "react-native";
 import {useRouter} from "expo-router";
 import {
-  decisionTurnParams,engineRules,gapAdvice,sampleDetail,strategyOutcomes,
+  decisionTurnParams,graphParams,engineRules,gapAdvice,sampleDetail,strategyOutcomes,
   type DecisionTurn,type GameStrategyReview as Review,type ReviewedGap,type ReviewedPurchase,type ReviewSample,
   type StagePoint,type StrategyOutcome,
 } from "@moonrakers/analytics-contract";
@@ -104,12 +104,13 @@ function GapReview({review,open}:{review:Review;open:OpenChart}) {
 
 export default function GameStrategyReview({review,size,gameId}:{review:Review|null;size:number|null;gameId?:string}) {
   const router=useRouter(),[view,setView]=useState<ReviewView>("mix");
-  const open:OpenChart=target=>router.push({pathname:"/strategy-charts",params:{...target,scope:"yours",...(size?{size:String(size)}:{})}});
+  const open:OpenChart=target=>router.push({pathname:"/strategy-charts",params:graphParams({...target,scope:"yours",size,gameId})});
   return <SectionCard title="Strategy review" plainTitle>
     {!review ? <Text>This game has no saved Table strategy report for your seat.</Text> : <>
       <Text variant="caption">{size?size+"-player tables":"All table sizes"} · Yours and Global include this game wherever it qualifies.</Text>
       <SegmentedControl items={reviewViews} value={view} onChange={setView}/>
       {view==="mix"?<MixReview review={review} open={open}/>:view==="buys"?<PurchaseReview review={review} open={open}/>:<GapReview review={review} open={open}/>}
+      <ActionButton title="See what my contracts earn" variant="ghost" onPress={()=>router.push({pathname:"/strategy-charts",params:graphParams({chart:"returns",scope:"yours",size,gameId})})}/>
       {gameId && <ActionButton title="Open this game on the radar" variant="ghost" onPress={()=>router.push({
         pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",gameId,...(size?{size:String(size)}:{})},
       })}/>}

@@ -142,6 +142,7 @@ button:active {
 }
 
 .view-stack {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: var(--s5);
   align-content: start;
@@ -1119,7 +1120,7 @@ a.tile:hover {
 
 .sidebar__nav {
   display: grid;
-  gap: var(--s4);
+  gap: var(--s2);
 }
 
 .sidebar__group {
@@ -1127,13 +1128,45 @@ a.tile:hover {
   gap: 0.3rem;
 }
 
-.sidebar__group-label {
-  margin: 0 0 0.15rem;
-  color: var(--muted);
-  font-size: var(--t-micro);
+.sidebar__search {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.sidebar__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: var(--t-base);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar__toggle:hover {
+  color: var(--accent);
+}
+
+.sidebar__list[hidden] {
+  display: none;
+}
+
+.sidebar__group .sidebar__list {
+  padding-left: 0.75rem;
+}
+
+.sidebar__none {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--t-sm);
 }
 
 .sidebar__list {
@@ -2711,10 +2744,6 @@ a.tile:hover {
     min-height: 0;
   }
 
-  .sidebar__nav {
-    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
-  }
-
   /* The hero's aside needs its own full width before the copy beside it starts
      breaking into two- and three-word lines. */
   .preview-hero {
@@ -2756,7 +2785,8 @@ a.tile:hover {
   .sidebar__brand .eyebrow { display: none; }
   .sidebar .sidebar__wordmark { font-size: clamp(.95rem, 4vw, 1.35rem); }
   .sidebar > .btn { padding-inline: .65rem; white-space: nowrap; }
-  .sidebar .sidebar__nav { grid-column: 1/-1; }
+  .sidebar .sidebar__nav { grid-column: 1/-1; gap: .35rem; }
+  .sidebar .sidebar__list--main { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
   .sidebar[data-menu-open="false"] .sidebar__nav { display: none; }
   .sidebar .sidebar__foot { display: none; }
 }
@@ -2764,26 +2794,6 @@ a.tile:hover {
   .sidebar {
     gap: var(--s3);
     padding: var(--s3);
-  }
-
-  .sidebar__nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-  }
-
-  .sidebar__group {
-    display: contents;
-  }
-
-  .sidebar__group-label {
-    display: none;
-  }
-
-  .sidebar__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
   }
 
   .sidebar__foot {

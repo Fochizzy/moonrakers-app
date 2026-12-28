@@ -5,12 +5,14 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
-  rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingEvidence,type RankingScope} from "@moonrakers/analytics-contract";
+  rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingEvidence,type RankingScope,
+  graphParams,payoffCaption,payoffMethod,type PayoffData} from "@moonrakers/analytics-contract";
+import {PayoffChart} from "./insights/PayoffChart";
 import styles from "./CardRankings.module.css";
 
-export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
+export function CardRankings({evidence,payoff=null,size=null,initialScope="global"}:{evidence:RankingEvidence|null;payoff?:PayoffData|null;size?:number|null;initialScope?:RankingScope}) {
   const router=useRouter(), [pending,startTransition]=useTransition();
-  const [kind,setKind]=useState<CardKind>("Crew"), [scope,setScope]=useState<RankingScope>("global");
+  const [kind,setKind]=useState<CardKind>("Crew"), [scope,setScope]=useState<RankingScope>(initialScope);
   const [stage,setStage]=useState<RankingStage>("Overall");
   const [tier,setTier]=useState("All"), [query,setQuery]=useState(""), [limit,setLimit]=useState(10);
   const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage),[kind,evidence,scope,stage]);
@@ -21,8 +23,14 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
     document.addEventListener("visibilitychange",refreshVisible);
     return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refreshVisible);};
   },[router]);
+  function chooseSize(value:string) {
+    const url=new URL(window.location.href);
+    if(value) url.searchParams.set("size",value); else url.searchParams.delete("size");
+    startTransition(()=>router.replace(url.pathname+url.search,{scroll:false}));
+  }
+  const chartHref=(params:Record<string,string>)=>"/strategy-charts?"+new URLSearchParams(graphParams({...params,scope,size}));
   return <>
-    <div><Link className="btn" href={"/strategy-charts?chart=stages&scope="+scope}>Compare grades across stages</Link></div>
+    <div><Link className="btn" href={chartHref({chart:"stages"})}>Compare grades across stages</Link></div>
     <div className={styles.controls}>
       <div className={styles.toggle} role="group" aria-label="Card type">{(["Crew","Ship part"] as const).map(type=>
         <button type="button" key={type} aria-pressed={kind===type} onClick={()=>{setKind(type);setLimit(10);}}>
@@ -30,17 +38,20 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
       <div className={styles.toggle} role="group" aria-label="Play data">{(["global","yours"] as const).map(value=>
         <button type="button" key={value} aria-pressed={scope===value} onClick={()=>{setScope(value);setLimit(10);}}>
           {rankingScopeLabel[value]}</button>)}</div>
+      <label>Players at the table<select className="select" disabled={pending} value={String(size ?? "")} onChange={e=>chooseSize(e.target.value)}>
+        <option value="">All table sizes</option>{[2,3,4,5].map(n=><option key={n} value={n}>{n}-player tables</option>)}</select></label>
       <label>Game stage<select className="select" value={stage} onChange={e=>{setStage(e.target.value as RankingStage);setLimit(10);}}>
         {rankingStages.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
       <label>Tier<select className="select" value={tier} onChange={e=>{setTier(e.target.value);setLimit(10);}}>
         <option value="All">All tiers</option>{cardTiers.map(t=><option key={t} value={t}>{t} tier</option>)}</select></label>
       <label>Find a card<input type="search" className="select" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10);}}/></label>
     </div>
-    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{simulationMethod}</p><p>{recruitmentMethod}</p>
+    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{simulationMethod}</p><p>{recruitmentMethod}</p><p>{payoffMethod}</p>
       <p>Global uses all eligible recorded seats, including yours. Yours uses your recorded seat. Armory decisions and ability uses add context. Rankings refresh when you return and every 90 seconds while this page is open.</p></details>
       <button className="btn" type="button" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>{pending?"Refreshing…":"Refresh play data"}</button></div>
     {!evidence && <p role="status">Live play data is unavailable. Showing the ability and simulator grades.</p>}
     <p className={styles.count} aria-live="polite">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</p>
+    <p className={styles.count}>{payoffCaption}</p>
     <div className={styles.list}>{filtered.slice(0,limit).map(row=><article key={row.card.id} aria-label={row.card.name} className={styles.card}>
       <a className={styles.art} href={row.card.art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+row.card.name+" card art"}>
         <Image src={flightCardThumbnail(row.card.art)} unoptimized alt={row.card.name} width={140} height={192}/>
@@ -49,7 +60,8 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
         <span className={styles.grade} data-tier={row.tier}>{row.tier} tier</span><span>{row.score}/100</span></div>
         <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p>
         <p className={styles.timing}><strong>{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</strong><br/>{row.timing}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
-        <details><summary>Grade and play evidence</summary><Link href={"/strategy-charts?card="+row.card.id+"&scope="+scope}>Stage chart for {row.card.name}</Link><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
+        {payoff ? <PayoffChart data={payoff} scope={scope} cardId={row.card.id}/> : <p>Purchase results are unavailable.</p>}
+        <details><summary>Grade and play evidence</summary><Link href={chartHref({card:row.card.id})}>Stage chart for {row.card.name}</Link><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
           {rankingActivity(row.play).map(line=><p key={line}>{line}</p>)}{row.install && <p>Installing adds {row.install}.</p>}
           <details><summary>Read card text</summary><p>{row.card.ability}</p></details>
         </details>

@@ -1,13 +1,15 @@
 import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {AppState,Image,Linking,Pressable,StyleSheet,TextInput,View} from "react-native";
-import {useFocusEffect,useRouter} from "expo-router";
+import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
-  rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingScope} from "@moonrakers/analytics-contract";
+  rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingScope,
+  getFlightPayoff,graphParams,payoffCaption,payoffMethod,strategyTableSize} from "@moonrakers/analytics-contract";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import ActionButton from "@/components/ui/ActionButton";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
+import PayoffChart from "@/components/analytics/insights/PayoffChart";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import {useAuthSession} from "@/store/useStore";
 import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
@@ -15,16 +17,19 @@ import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
 import {colors} from "@/theme/colors";
 
 export default function CardRankingsScreen() {
-  const router=useRouter();
+  const router=useRouter(),params=useLocalSearchParams<{size?:string;scope?:string}>();
   const profile=useAuthSession()?.user?.id;
   const [focused,setFocused]=useState(false);
   useFocusEffect(useCallback(()=>{setFocused(true);return ()=>setFocused(false);},[]));
-  const [kind,setKind]=useState<CardKind>("Crew"),[scope,setScope]=useState<RankingScope>("global");
+  const [kind,setKind]=useState<CardKind>("Crew"),[scope,setScope]=useState<RankingScope>(params.scope==="yours"?"yours":"global");
+  const [size,setSize]=useState<number|null>(()=>strategyTableSize(params.size));
   const [stage,setStage]=useState<RankingStage>("Overall");
   const [tier,setTier]=useState("All"),[search,setSearch]=useState(""),[limit,setLimit]=useState(10);
   const [expanded,setExpanded]=useState<string|null>(null),[method,setMethod]=useState(false);
-  const key="card-rankings/"+(profile ?? "");
-  const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getCardRankingEvidence(await getDefaultAnalyticsRpcClient())});
+  const key="card-rankings/"+(profile ?? "")+"/"+(size ?? "all");
+  const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getCardRankingEvidence(await getDefaultAnalyticsRpcClient(),size)});
+  const payoffKey=key+"/payoff",payoff=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:payoffKey,load:async()=>getFlightPayoff(await getDefaultAnalyticsRpcClient(),size)});
+  const payoffData=payoff.queryKey===payoffKey?payoff.payload:null;
   const refresh=query.refresh;
   useEffect(()=>{
     if(!focused || !profile)return;
@@ -38,10 +43,12 @@ export default function CardRankingsScreen() {
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,search),[ranked,tier,search]);
   return <PageShell preset="analytics" density="compact">
     <Text variant="title" accessibilityRole="header">Card Rankings</Text>
-    <ActionButton title="Combos" variant="ghost" onPress={()=>router.push("/combos")}/>
-    <ActionButton title="Compare grades across stages" variant="ghost" onPress={()=>router.push({pathname:"/strategy-charts",params:{chart:"stages",scope}})}/>
+    <ActionButton title="Combos" variant="ghost" onPress={()=>router.push({pathname:"/combos",params:graphParams({view:"steps",size,scope})})}/>
+    <ActionButton title="Compare grades across stages" variant="ghost" onPress={()=>router.push({pathname:"/strategy-charts",params:graphParams({chart:"stages",scope,size})})}/>
     <SegmentedControl<CardKind> items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]} value={kind} onChange={v=>{setKind(v);setLimit(10);setExpanded(null);}}/>
     <SegmentedControl<RankingScope> items={[{key:"global",label:"Global"},{key:"yours",label:"Yours"}]} value={scope} onChange={v=>{setScope(v);setLimit(10);}}/>
+    <FlightPicker label="Players at the table" value={String(size ?? "all")} onChoose={v=>setSize(strategyTableSize(v))}
+      options={[{id:"all",label:"All table sizes"},...[2,3,4,5].map(n=>({id:String(n),label:n+"-player tables"}))]}/>
     <View style={styles.filters}><TextInput style={styles.search} accessibilityLabel="Find a card" placeholder="Find a card" placeholderTextColor={colors.text.muted}
       value={search} onChangeText={v=>{setSearch(v);setLimit(10);}}/>
       <View style={styles.picker}><FlightPicker label="Game stage" value={stage} onChoose={v=>{setStage(v as RankingStage);setLimit(10);}}
@@ -49,12 +56,13 @@ export default function CardRankingsScreen() {
       <View style={styles.picker}><FlightPicker label="Tier" value={tier} onChoose={v=>{setTier(v);setLimit(10);}}
         options={["All",...cardTiers].map(t=>({id:t,label:t==="All"?"All tiers":t+" tier"}))}/></View></View>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:method}} onPress={()=>setMethod(!method)}><Text variant="button">How grades change</Text></Pressable>
-    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text>
+    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text><Text variant="caption">{payoffMethod}</Text>
       <Text variant="caption">Global includes all eligible seats, including yours. Yours uses your own seat. New results refresh when you return and every 90 seconds while open.</Text>
-      {!!profile && <ActionButton title="Refresh play data" variant="ghost" onPress={refresh}/>}</SectionCard>}
+      {!!profile && <ActionButton title="Refresh play data" variant="ghost" onPress={()=>{refresh();payoff.refresh();}}/>}</SectionCard>}
     {!profile ? <Text variant="caption">Sign in to include your recorded play.</Text> : query.error ? <View><Text>Live play data is unavailable.</Text>
       <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View> : !evidence && <Text variant="caption">Loading recorded play…</Text>}
     <Text variant="caption">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</Text>
+    <Text variant="caption">{payoffCaption}</Text>
     {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>
       <View style={styles.main}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
         <Image source={{uri:flightCardThumbnail(row.card.art)}} accessibilityLabel={row.card.name} resizeMode="contain" style={styles.image}/></Pressable>
@@ -62,10 +70,11 @@ export default function CardRankingsScreen() {
           <Text variant="sectionTitle" accessibilityRole="header">{row.card.name}</Text><Text>{row.why}</Text>
           <Text variant="button">{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</Text><Text>{row.timing}</Text>
           <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
+      {payoffData ? <PayoffChart data={payoffData} scope={scope} cardId={row.card.id}/> : !!profile && <Text variant="caption">{payoff.error?"Purchase results could not be loaded.":"Loading purchase results."}</Text>}
       <Pressable accessibilityRole="button" accessibilityLabel={"Grade and play evidence for "+row.card.name} accessibilityState={{expanded:expanded===row.card.id}}
         onPress={()=>setExpanded(expanded===row.card.id?null:row.card.id)}><Text variant="button">Grade and play evidence</Text></Pressable>
       {expanded===row.card.id && <View style={styles.content}><ActionButton title={"Stage chart for "+row.card.name} variant="ghost"
-        onPress={()=>router.push({pathname:"/strategy-charts",params:{card:row.card.id,scope}})}/><Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
+        onPress={()=>router.push({pathname:"/strategy-charts",params:graphParams({card:row.card.id,scope,size})})}/><Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
         {rankingActivity(row.play).map(line=><Text variant="caption" key={line}>{line}</Text>)}
         {row.install && <Text variant="caption">Installing adds {row.install}.</Text>}
         <Text variant="caption" accessibilityLabel={"Card text: "+row.card.ability}>{row.card.ability}</Text></View>}

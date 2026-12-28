@@ -36,16 +36,18 @@ type Props = {
   game: unknown;
   initialTurn?: number;
   strategyOnly?:boolean;
+  /** Set the chart and the turn list side by side on a computer. */
+  wide?:boolean;
 };
 
 /** Win chances through one saved game, and the turns that decided it. */
-export default function GameCoach({ game, initialTurn, strategyOnly=false }: Props) {
+export default function GameCoach({ game, initialTurn, strategyOnly=false, wide=false }: Props) {
   const raw = game as {players?:unknown; participants?:unknown; id?:string} | null;
   const roster = raw?.players ?? raw?.participants;
-  return <>{!strategyOnly && <TurnCoach game={game} initialTurn={initialTurn} />}<FlightCoach strategyOnly={strategyOnly} gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
+  return <>{!strategyOnly && <TurnCoach game={game} initialTurn={initialTurn} wide={wide} />}<FlightCoach strategyOnly={strategyOnly} gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
 }
 
-function TurnCoach({ game, initialTurn }: Props) {
+function TurnCoach({ game, initialTurn, wide=false }: Props) {
   const directory = usePlayers();
   const coachGame = useMemo(
     () => buildCoachGame(game, Array.isArray(directory) ? directory : []),
@@ -81,10 +83,10 @@ function TurnCoach({ game, initialTurn }: Props) {
       </SectionCard>
     );
   }
-  return <CoachReportView key={coachGame.id} game={coachGame} report={state.report} initialTurn={initialTurn} />;
+  return <CoachReportView key={coachGame.id} game={coachGame} report={state.report} initialTurn={initialTurn} wide={wide} />;
 }
 
-function CoachReportView({ game, report, initialTurn }: { game: CoachGame; report: CoachReport; initialTurn?: number }) {
+function CoachReportView({ game, report, initialTurn, wide }: { game: CoachGame; report: CoachReport; initialTurn?: number; wide: boolean }) {
   const profileId = useAuthProfile()?.id;
   const sessionId = useAuthSession()?.user?.id;
   const nameOf = useMemo(() => makeNameOf(game.players), [game.players]);
@@ -113,8 +115,9 @@ function CoachReportView({ game, report, initialTurn }: { game: CoachGame; repor
   } Use the turn buttons below to step through it.`;
 
   return (
-    <>
+    <View style={wide ? styles.wide : styles.stacked}>
       <SectionCard
+        style={wide && styles.wideChart}
         title={TITLE}
         plainTitle
         subtitle={`Estimated win chance after every turn, racing to ${report.target}`}
@@ -195,6 +198,7 @@ function CoachReportView({ game, report, initialTurn }: { game: CoachGame; repor
       </SectionCard>
 
       <SectionCard
+        style={wide && styles.wideTurns}
         title="What decided it"
         plainTitle
         subtitle="Tap a turn to see it on the chart"
@@ -274,7 +278,7 @@ function CoachReportView({ game, report, initialTurn }: { game: CoachGame; repor
           </View>
         ) : null}
       </SectionCard>
-    </>
+    </View>
   );
 }
 
@@ -345,6 +349,10 @@ function TurnRow({
 }
 
 const styles = StyleSheet.create({
+  stacked: { gap: 12 },
+  wide: { flexDirection: "row", alignItems: "flex-start", gap: 16 },
+  wideChart: { flex: 3, minWidth: 0 },
+  wideTurns: { flex: 2, minWidth: 0 },
   working: {
     minHeight: 120,
     alignItems: "center",

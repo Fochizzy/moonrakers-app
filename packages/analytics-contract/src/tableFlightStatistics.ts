@@ -17,7 +17,7 @@ const ratingColumns: Column[] = [
 const ratingMethod = "The rating is the difference in net prestige per flight against other flights without the card at the same table, in the same third of the game, role and party size. A published rating needs 8 matched flights across 3 games. Earlier observations are provisional.";
 const marketMethod = "A trade-out clears a face-up card from the Armory. The rate uses purchases plus trade-outs. Player percentages count distinct people who had the card on display during their turn or took an Armory action on it, across complete detailed games.";
 const marketColumns = [number("Bought"), number("Traded out"), percent("Trade-out rate"), number("Armory action"), number("Reputation action"), number("Taken free"),
-  number("Players with access"), number("Buyers"), percent("Buyers (% of players)"), number("Players who traded out"), percent("Trade-outs (% of players)")];
+  number("Players with access"), number("Buyers"), percent("Buyers (% of players)"), number("Players who traded out"), percent("Trade-outs (% of players)"), number("Games")];
 const winMixColumns = (mission: boolean) => [number(mission ? "Successful" : "Wins"), number(mission ? "Failed" : "Other finishes"),
   percent(mission ? "Success rate" : "Win rate"), percent("Crew share"), percent("Advanced share"), percent("Action-granting crew share"), percent("No-action crew share"), number("Games"),
   percent("1-action crew share"), percent("2+ action crew share"), percent("Variable-action crew share"),
@@ -98,7 +98,8 @@ export const flightSections: FlightSection[] = [
     description:"Pre-turn shares of crew types, action families and individual advanced cards compared with settled mission outcomes within each party size. " + linkMethod,columns:associationColumns(true)},
   { id: "net", group: "Flights", title: "Net prestige per flight", sample: "Flights",
     description: "Contract earnings after actual prestige losses, including failed missions. Solo leaders, allied leaders and helpers are compared separately.",
-    columns: [signed("Net prestige"), number("Credits per flight"), percent("Success")] },
+    columns: [signed("Net prestige"), number("Credits per flight"), percent("Success"), number("Successful flights"), number("Games"),
+      number("Prestige earned per flight"), number("Prestige lost to hazards per flight")] },
   { id: "choices", group: "Flights", title: "Contract choice and follow-through", sample: "Legal opportunities",
     description: "Each selectable contract counts once per leader turn. Launch rate uses concluded discussions. Success rate uses settled launches.",
     columns: [percent("Chosen when available"), percent("Launched after discussion"), percent("Success once flown"), number("Turns chosen"), number("Closed attempts"), number("Settled flights")] },

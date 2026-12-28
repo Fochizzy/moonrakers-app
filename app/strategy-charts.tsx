@@ -6,7 +6,12 @@ import {
   gameCountCaption,gameCountScale,heatmapCell,missionHeatMeasures,engineCaption,engineRules,flightCardArtForId,flightCardById,gapCaption,getStrategyCharts,
   sampleDetail,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,
   missionHeatMeasure,type MissionHeatMeasure,strategyView,strategyViews,strategyTableSize,strategyOutcome,strategyStage,type StagePoint,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+  contractRole,graphKeys,graphParams,partySize,type AssociationOutcome,type ContractRole,
 } from "@moonrakers/analytics-contract";
+import ArmoryTrades from "@/components/analytics/insights/ArmoryTrades";
+import AssociationChart from "@/components/analytics/insights/AssociationChart";
+import ContractReturns from "@/components/analytics/insights/ContractReturns";
+import GraphTurnList from "@/components/analytics/insights/GraphTurnList";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import ActionButton from "@/components/ui/ActionButton";
 import {CardPicture} from "@/components/ui/CardArtwork";
@@ -54,7 +59,7 @@ function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;
     {filtered.length>limit && <ActionButton title="Show more cards" variant="ghost" onPress={()=>setLimit(n=>n+4)}/>}</>;
 }
 
-function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
+function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure,size,gameId}:{size:number|null;gameId?:string;view:"engine"|"shortfalls";data:StrategyData|undefined;
   scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string;initialMeasure:MissionHeatMeasure}) {
   const [outcome,setOutcome]=useState<StrategyOutcome>(initialOutcome),[selected,setSelected]=useState<string|null>(initialCell ?? null);
   const [measure,setMeasure]=useState<MissionHeatMeasure>(initialMeasure);
@@ -92,14 +97,15 @@ function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure
             <Text style={styles.info}>{contract.name} · {contract.count} {contract.count===1?"failure":"failures"}</Text></View>;
         })}
         {!matrix.contracts.length && <Text>{matrix.detail[scope]?"No contracts ended with this exact gap.":"No measured failures at this party size."}</Text>}</>}
+      <GraphTurnList key={view+outcome+matrix.selection} graphKey={engine?graphKeys.engine(outcome,matrix.selection):graphKeys.gap(matrix.selection)} size={size} gameId={gameId}/>
     </SectionCard>
     {engine && <Text variant="caption">{engineRules}</Text>}</>;
 }
 
-type ChartParams={chart?:string;card?:string;scope?:string;stage?:string;outcome?:string;cell?:string;size?:string;measure?:string};
+type ChartParams={chart?:string;card?:string;scope?:string;stage?:string;outcome?:string;cell?:string;size?:string;measure?:string;gameId?:string;party?:string;role?:string;sort?:string};
 export default function StrategyChartsScreen() {
   const params=useLocalSearchParams<ChartParams>();
-  return <StrategyChartsView key={[params.chart,params.card,params.scope,params.stage,params.outcome,params.cell,params.size,params.measure].join("/")} params={params}/>;
+  return <StrategyChartsView key={[params.chart,params.card,params.scope,params.stage,params.outcome,params.cell,params.size,params.measure,params.gameId,params.party,params.role,params.sort].join("/")} params={params}/>;
 }
 function StrategyChartsView({params}:{params:ChartParams}) {
   const router=useRouter();
@@ -108,6 +114,7 @@ function StrategyChartsView({params}:{params:ChartParams}) {
   useFocusEffect(useCallback(()=>{setFocused(true);return ()=>setFocused(false);},[]));
   const [view,setView]=useState<StrategyView>(()=>strategyView(params.chart));
   const [scope,setScope]=useState<StrategyScope>(params.scope==="yours"?"yours":"global");
+  const [party,setParty]=useState<number|null>(()=>partySize(params.party)),[role,setRole]=useState<ContractRole>(()=>contractRole(params.role)),[sort,setSort]=useState<AssociationOutcome>(params.sort==="mission"?"mission":"game");
   const key=["strategy-charts",profile ?? "",size ?? "all"].join("/");
   const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getStrategyCharts(await getDefaultAnalyticsRpcClient(),size)});
   const refresh=query.refresh;
@@ -119,16 +126,21 @@ function StrategyChartsView({params}:{params:ChartParams}) {
   },[profile,focused,refresh]);
   const data=query.queryKey===key?query.payload ?? undefined:undefined;
   return <PageShell preset="analytics" density="compact"><Text variant="pageTitle" accessibilityRole="header">Strategy charts</Text>
-    <SegmentedControl items={strategyViews} value={view} onChange={setView}/><SegmentedControl items={strategyScopes} value={scope} onChange={setScope}/>
+    <FlightPicker label="Chart" value={view} onChoose={v=>setView(strategyView(v))} options={strategyViews.map(v=>({id:v.key,label:v.label}))}/><SegmentedControl items={strategyScopes} value={scope} onChange={setScope}/>
     <FlightPicker label="Players at the table" value={String(size ?? "all")} onChoose={v=>setSize(strategyTableSize(v))}
       options={[{id:"all",label:"All table sizes"},...[2,3,4,5].map(n=>({id:String(n),label:n+"-player tables"}))]}/>
     {!profile ? <Text variant="caption">Sign in to include recorded play.</Text>:query.error ? <View><Text>Recorded play is unavailable.</Text>
       <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
-    {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>:<MatrixFigure key={view} view={view} data={data} scope={scope}
+    {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>
+      :view==="associations"?<AssociationChart report={data?.reports[scope]} party={party} onParty={setParty} sort={sort} onSort={setSort}/>
+      :view==="armory"?<ArmoryTrades key={scope} report={data?.reports[scope]} initialCard={params.card}/>
+      :view==="returns"?<ContractReturns key={role+scope} data={data?.reports} scope={scope} role={role} onRole={setRole} initialCard={params.card} size={size} gameId={params.gameId}/>
+      :<MatrixFigure size={size} gameId={params.gameId} key={view} view={view} data={data} scope={scope}
       initialOutcome={view===strategyView(params.chart)?strategyOutcome(params.outcome):"game"} initialCell={view===strategyView(params.chart)?params.cell:undefined} initialMeasure={missionHeatMeasure(params.measure)}/>}
-    <View style={styles.links}><ActionButton title="Game Coach" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:{view:"strategy",...(size?{size:String(size)}:{})}})}/>
-      <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
-      <ActionButton title="Flight statistics" variant="ghost" onPress={()=>router.push("/flight-statistics")}/></View></PageShell>;
+    <View style={styles.links}><ActionButton title="Game Coach" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:graphParams({view:"strategy",size,gameId:params.gameId})})}/>
+      <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push({pathname:"/card-rankings",params:graphParams({size,scope})})}/>
+      <ActionButton title="Combos" variant="ghost" onPress={()=>router.push({pathname:"/combos",params:graphParams({view:"steps",size,scope})})}/>
+      <ActionButton title="Flight statistics" variant="ghost" onPress={()=>router.push({pathname:"/flight-statistics",params:graphParams({size})})}/></View></PageShell>;
 }
 
 const styles=StyleSheet.create({
