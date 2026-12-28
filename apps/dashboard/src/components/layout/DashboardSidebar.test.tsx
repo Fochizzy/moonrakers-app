@@ -33,6 +33,7 @@ describe("DashboardSidebar", () => {
       "/app/online-game",
       "/compare",
       "/stats",
+      "/flight-statistics",
       "/charts",
       "/insights",
       "/elo",

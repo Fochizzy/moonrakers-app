@@ -23,7 +23,7 @@ for (const file of screens) {
 
 async function verify() {
   const get = (route, options = {}) =>
-    fetch(site + route, { cache: "no-store", signal: AbortSignal.timeout(15_000), ...options });
+    fetch(site + route, { cache: "no-store", signal: globalThis.AbortSignal.timeout(15_000), ...options });
   const version = await get("/app/version.json");
   assert.equal(version.status, 200, "website release metadata");
   const live = await version.json();
@@ -39,7 +39,7 @@ async function verify() {
     const page = await new Promise((resolve, reject) => {
       httpsGet(site + route, {
         headers: { Accept: "text/html", "Sec-Fetch-Mode": "navigate" },
-        signal: AbortSignal.timeout(15_000),
+        signal: globalThis.AbortSignal.timeout(15_000),
       }, resolve).on("error", reject);
     });
     const html = await readText(page);

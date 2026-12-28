@@ -29,6 +29,7 @@ const navSections = [
     items: [
       ["/compare", "Compare"],
       ["/stats", "Stats"],
+      ["/flight-statistics", "Flight statistics"],
       ["/charts", "Charts"],
       ["/insights", "Insights"],
       ["/elo", "ELO"],

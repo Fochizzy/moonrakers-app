@@ -260,6 +260,7 @@ function testApart() {
   assert.deepEqual(["app", "components", "engine", "lib", "store", "theme", "utils", "apps", "packages", "supabase"]
     .filter((dir) => fs.existsSync(path.join(projectRoot, dir))).flatMap(listFiles).sort(), [
     "app/ai-crew-games.tsx",
+    "app/flight-statistics.tsx",
     "app/online-data.tsx",
     ...websiteNavigation,
     "components/online-data/OnlineDataSections.tsx",
@@ -278,9 +279,15 @@ function testApart() {
     "supabase/migrations/20261227224000_moonrakers_register_table_game.sql",
     "supabase/migrations/20261227231500_moonrakers_rank_table_concessions.sql",
     "supabase/migrations/20261228001000_moonrakers_online_upload_measures.sql",
+    "supabase/migrations/20261228040000_moonrakers_flight_statistics.sql",
+    "supabase/migrations/20261228040500_moonrakers_deck_composition.sql",
     "supabase/tests/online_game_logs.test.sql",
+    "supabase/tests/table_flight_statistics.test.sql",
     "utils/appRoutes.ts",
-  ].sort(), "no stats, history, coach, export, dashboard or other SQL file may use this data");
+  ].sort(), "raw online logs stay within the online-game features and the participant-scoped flight report");
+  const flights = read("supabase/migrations/20261228040000_moonrakers_flight_statistics.sql");
+  assert.match(flights, /p\.game_id=g\.id and u\.id=\(select auth\.uid\(\)\)/);
+  assert.match(flights, /v\.seat=e\.seat and v\.profile_id=\(select auth\.uid\(\)\)/);
   const upload = read("supabase/migrations/20261228001000_moonrakers_online_upload_measures.sql");
   assert.equal(upload.match(/public\.online_game_logs/g)?.length, 1, "upload only writes the public log");
   assert.match(upload, /insert into public\.online_game_logs\(game_id, first_seat, log\) values \(saved, p_first_seat, p_log\)/);
