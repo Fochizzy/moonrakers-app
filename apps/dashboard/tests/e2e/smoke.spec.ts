@@ -12,7 +12,7 @@ test("the public preview renders for a visitor with no account", async ({ page }
   await expect(
     page.getByRole("heading", { level: 1, name: "Play Moonrakers online" }),
   ).toBeVisible();
-  const play = page.getByRole("link", { name: "Play online", exact: true });
+  const play = page.getByRole("link", { name: "Launch Game", exact: true });
   await expect(play).toBeInViewport();
   await expect(play).toHaveAttribute("href", "https://play.moonrakersapp.org/");
   await expect(page.getByRole("navigation", { name: "Preview sections" })).toBeVisible();
@@ -24,7 +24,7 @@ test("a phone visitor can find the online table, card guide and beta signup", as
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/preview");
   const hero = page.getByRole("region", { name: "Play Moonrakers online" });
-  await expect(hero.getByRole("link", { name: "Play online" })).toBeInViewport();
+  await expect(hero.getByRole("link", { name: "Launch Game" })).toBeInViewport();
   const guide = hero.getByRole("navigation", { name: "Illustrated card statistics" });
   await expect(guide.getByRole("link", { name: /Crew cards/ }).locator("img")).toBeInViewport();
   await expect(guide.getByRole("link", { name: /Ship parts/ }).locator("img")).toBeInViewport();

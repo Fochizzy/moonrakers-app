@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+import launchFleet from "../../../../../assets/launch-fleet.png";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { FullAppLink } from "@/components/ui/FullAppLink";
@@ -141,7 +143,13 @@ export function PreviewView({
               automatically added to your history.
             </p>
             <div className={styles.actions}>
-              <a className="btn btn--primary" href={`https://${ONLINE_TABLE_HOST}/`}>Play online</a>
+              <a className={`btn btn--primary ${styles.launchGame}`} href={`https://${ONLINE_TABLE_HOST}/`}>
+                <span className={styles.launchLabel}>
+                  <span aria-hidden="true" className={styles.launchBrand}>Moonrakers Launch</span>
+                  Launch Game
+                </span>
+                <Image alt="" className={styles.launchFleet} src={launchFleet} width={64} height={38} unoptimized />
+              </a>
               <button className="btn" onClick={() => setBetaOpen(true)} type="button">Request Beta Access</button>
               <a className="term-link" href={companionHref()}>Open full app</a>
             </div>

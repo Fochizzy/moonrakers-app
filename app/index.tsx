@@ -989,7 +989,7 @@ export default function HomeScreen() {
         {tab === "launch" && (
           <ScrollView contentContainerStyle={styles.gameScrollContent}>
             <FlightCardLinks />
-            <OnlineGameCard />
+            <OnlineGameCard launch />
           </ScrollView>
         )}
 

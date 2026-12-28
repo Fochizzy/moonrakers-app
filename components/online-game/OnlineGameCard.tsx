@@ -17,7 +17,7 @@ import { buildOnlineGameRoute } from "@/utils/appRoutes";
 const countGames = (count: number) => `${count} online ${count === 1 ? "game" : "games"}`;
 
 /** Where people play online, and where finished online games come in: Home and History. */
-export default function OnlineGameCard() {
+export default function OnlineGameCard({ launch = false }: { launch?: boolean }) {
   const router = useRouter();
   const profileId = useAuthSession()?.user?.id;
   const imported = useOnlineImportStore();
@@ -29,7 +29,7 @@ export default function OnlineGameCard() {
   return (
     <SectionCard title="Online table" plainTitle>
       <View style={styles.actions}>
-        <PlayOnlineButton />
+        <PlayOnlineButton launch={launch} />
         {added > 0 ? (
           <Text style={styles.note} accessibilityLiveRegion="polite">
             {`${countGames(added)} added to your profile.`}
