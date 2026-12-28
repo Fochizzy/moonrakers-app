@@ -7,7 +7,7 @@ import {useEffect,useMemo,useState,useTransition} from "react";
 import {
   cellColor,engineCaption,engineRules,flightCardArtForId,flightCardById,flightCardThumbnail,gapCaption,
   sampleDetail,sampleRate,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
-  type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+  type CardKind,type StageLine,type StagePoint,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
 } from "@moonrakers/analytics-contract";
 import styles from "./StrategyCharts.module.css";
 
@@ -18,7 +18,7 @@ function Choices<T extends string>({label,items,value,onSelect}:{
     <button key={item.key} type="button" aria-pressed={value===item.key} onClick={()=>onSelect(item.key)}>{item.label}</button>)}</div>;
 }
 
-function StageFigure({line}:{line:StageLine}) {
+function StageFigure({line,highlight}:{line:StageLine;highlight?:StagePoint["stage"]}) {
   const points=stageCoordinates(line.points);
   return <article className={styles.card} aria-label={line.card.name}>
     <div className={styles.cardTitle}>
@@ -32,14 +32,14 @@ function StageFigure({line}:{line:StageLine}) {
       <polyline points={points.map(p=>p.x+","+p.y).join(" ")} fill="none" stroke="var(--signal)" strokeWidth="2.5"/>
       {points.map(p=><circle key={p.x} cx={p.x} cy={p.y} r="4" fill="var(--signal)"/>)}
     </svg>
-    <div className={styles.points}>{line.points.map(p=><div key={p.stage}>
+    <div className={styles.points}>{line.points.map(p=><div key={p.stage} data-reviewed={p.stage===highlight}>
       <span>{p.stage}</span><b>{p.grade} · {p.score}</b>
       <span>{p.buys==null?"No buy sample":p.buys+" paid "+(p.buys===1?"buy":"buys")}</span>
-      <small>{p.bots} bot {p.bots===1?"buyer":"buyers"}</small></div>)}</div>
+      <small>{p.bots} bot {p.bots===1?"buyer":"buyers"}</small>{p.stage===highlight && <small>Reviewed purchase</small>}</div>)}</div>
   </article>;
 }
 
-function Timing({data,cardId}:{data:StrategyData[StrategyScope]|undefined;cardId:string}) {
+function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;cardId:string;stage?:StagePoint["stage"]}) {
   const initial=flightCardById.get(cardId);
   const [kind,setKind]=useState<CardKind>(initial?.kind ?? "Crew"),[search,setSearch]=useState(initial?.name ?? "");
   const [limit,setLimit]=useState(4);
@@ -49,13 +49,14 @@ function Timing({data,cardId}:{data:StrategyData[StrategyScope]|undefined;cardId
     <div className={styles.controls}><Choices label="Card type" items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]}
       value={kind} onSelect={key=>{setKind(key);setSearch("");setLimit(4);}}/>
       <label>Find a card<input type="search" value={search} className="select" onChange={e=>{setSearch(e.target.value);setLimit(4);}}/></label></div>
-    <div className={styles.cards}>{visible.slice(0,limit).map(line=><StageFigure key={line.card.id} line={line}/>)}</div>
+    <div className={styles.cards}>{visible.slice(0,limit).map(line=><StageFigure key={line.card.id} line={line} highlight={line.card.id===cardId?stage:undefined}/>)}</div>
     {!visible.length && <p>No cards match that search.</p>}
     {visible.length>limit && <button type="button" className="btn" onClick={()=>setLimit(n=>n+4)}>Show more cards</button>}</>;
 }
 
-function MatrixFigure({view,data,scope}:{view:"engine"|"shortfalls";data:StrategyData|undefined;scope:StrategyScope}) {
-  const [outcome,setOutcome]=useState<StrategyOutcome>("game"),[selected,setSelected]=useState<string|null>(null);
+function MatrixFigure({view,data,scope,initialOutcome,initialCell}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
+  scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string}) {
+  const [outcome,setOutcome]=useState<StrategyOutcome>(initialOutcome),[selected,setSelected]=useState<string|null>(initialCell ?? null);
   const matrix=strategyMatrix(view,data,scope,outcome,selected);
   const isEngine=view==="engine";
   return <><h2>{isEngine?"Actions versus card draw":"Mission shortfalls by party size"}</h2>
@@ -81,8 +82,8 @@ function MatrixFigure({view,data,scope}:{view:"engine"|"shortfalls";data:Strateg
     {isEngine && <p className={styles.legend}>{engineRules}</p>}</>;
 }
 
-export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global"}:{
-  data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;
+export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,size=null}:{
+  data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;initialStage?:StagePoint["stage"];initialOutcome?:StrategyOutcome;initialCell?:string;size?:number|null;
 }) {
   const router=useRouter(),[pending,startTransition]=useTransition();
   const [view,setView]=useState<StrategyView>(initialView),[scope,setScope]=useState<StrategyScope>(initialScope);
@@ -91,12 +92,20 @@ export function StrategyCharts({data,initialView="stages",initialCard="",initial
     const timer=window.setInterval(refresh,90_000);document.addEventListener("visibilitychange",refresh);
     return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
   },[router]);
+  function chooseSize(value:string) {
+    const url=new URL(window.location.href);
+    if(value) url.searchParams.set("size",value); else url.searchParams.delete("size");
+    startTransition(()=>router.replace(url.pathname+url.search,{scroll:false}));
+  }
   return <div className={styles.root}>
     <div className={styles.controls}><Choices label="Strategy chart" items={strategyViews} value={view} onSelect={setView}/>
-      <Choices label="Play data" items={strategyScopes} value={scope} onSelect={setScope}/></div>
+      <Choices label="Play data" items={strategyScopes} value={scope} onSelect={setScope}/>
+      <label>Players at the table<select className="select" disabled={pending} value={String(size ?? "")} onChange={e=>chooseSize(e.target.value)}>
+        <option value="">All table sizes</option>{[2,3,4,5].map(n=><option key={n} value={n}>{n}-player tables</option>)}</select></label></div>
     {!data && <div role="status">Recorded play is unavailable. <button className="btn" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>Retry play data</button></div>}
-    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard}/>:<MatrixFigure key={view} data={data ?? undefined} scope={scope} view={view}/>}
-    <nav aria-label="Related reports" className={styles.related}><Link href="/card-rankings">Card Rankings</Link>
+    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard} stage={initialStage}/>:<MatrixFigure key={view} data={data ?? undefined} scope={scope} view={view}
+      initialOutcome={view===initialView?initialOutcome:"game"} initialCell={view===initialView?initialCell:undefined}/>}
+    <nav aria-label="Related reports" className={styles.related}><Link href={"/app/game-coach?view=strategy"+(size?"&size="+size:"")}>Game Coach</Link><Link href="/card-rankings">Card Rankings</Link>
       <Link href="/flight-statistics">Flight statistics</Link></nav>
   </div>;
 }

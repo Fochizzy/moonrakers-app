@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { cardExampleName, flightCardById, flightCardThumbnail, getCardExamples } from "@moonrakers/analytics-contract";
+import { cardExampleName, flightCardById, flightCardThumbnail, getCardExamples, strategyTableSize } from "@moonrakers/analytics-contract";
 import { getDefaultAnalyticsRpcClient } from "@/lib/cloud/analytics/types";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 
@@ -10,6 +10,7 @@ import CoachPattern from "@/components/analytics/coach/CoachPattern";
 import GameCoach from "@/components/analytics/GameCoach";
 import ActionButton from "@/components/ui/ActionButton";
 import EmptyStateCard from "@/components/ui/EmptyStateCard";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { useResolvedGame } from "@/lib/cloud/useResolvedGame";
@@ -45,6 +46,8 @@ function describeGame(game: Game, nameOf: (id: string) => string | undefined) {
 }
 
 export type GameCoachParams = {
+  view?:string;
+  size?:string;
   flightTurn?: string;
   chartStep?: string;
   stat?: string;
@@ -82,7 +85,17 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
   const [choosing, setChoosing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(GAMES_PER_PAGE);
 
-  const gameId = pickedGameId ?? routeGameId ?? games[0]?.id;
+  const [mode,setMode]=useState<"scores"|"strategy">(params.view==="strategy"?"strategy":"scores");
+  const fromCharts=params.view==="strategy" && !routeGameId && !pickedGameId && Boolean(sessionId);
+  const requestedSize=strategyTableSize(params.size);
+  const entryKey=["coach-recorded-game",sessionId,requestedSize ?? "all"].join("/");
+  const recorded=useLiveAnalyticsQuery({enabled:fromCharts,queryKey:entryKey,load:async()=>{
+    const examples=await getCardExamples(await getDefaultAnalyticsRpcClient(),requestedSize,false);
+    return examples.find(example=>example.own)?.gameId ?? null;
+  }});
+  const findingGame=fromCharts && (recorded.queryKey!==entryKey || (recorded.lastSuccessAt==null && !recorded.error));
+  const recordedId=fromCharts && recorded.queryKey===entryKey ? recorded.payload : null;
+  const gameId = pickedGameId ?? routeGameId ?? recordedId ?? (findingGame ? undefined : games[0]?.id);
   const resolved = useResolvedGame<Game>(gameId);
   const requestedTurn = routeGameId === gameId && /^\d{1,4}$/.test(params.flightTurn ?? "") ? Number(params.flightTurn) : 0;
   const chartStep = requestedTurn > 0 && /^\d{1,4}$/.test(params.chartStep ?? "") ? Number(params.chartStep) : undefined;
@@ -90,7 +103,7 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
   const index = games.findIndex((entry) => entry.id === gameId);
   const newer = index > 0 ? games[index - 1] : undefined;
   const older = index >= 0 ? games[index + 1] : undefined;
-  const loading = bootstrapStatus === "loading" || resolved.status === "loading";
+  const loading = findingGame || bootstrapStatus === "loading" || resolved.status === "loading";
   const requestedExample = Boolean(routeGameId && routeGameId === gameId && params.event !== undefined);
   const exampleKey = ["coach-card", sessionId, gameId, params.event, params.turn, params.card].join("/");
   const lookup = useLiveAnalyticsQuery({
@@ -121,13 +134,13 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
             lookup.lastSuccessAt != null || !sessionId ? "This recorded card turn is unavailable." : "Loading the recorded turn."}</Text>}
       </SectionCard>}
       {!game ? (
-        <SectionCard title={loading ? "Loading games" : "No game to coach"} plainTitle>
+        <SectionCard title={loading ? "Loading games" : mode==="strategy" && gameId ? "Game scorecard" : "No game to coach"} plainTitle>
           <EmptyStateCard
             message={
               loading
                 ? "Fetching your saved games."
                 : gameId
-                  ? "That saved game could not be found."
+                  ? mode==="strategy" ? "The scorecard for this Table game is unavailable." : "That saved game could not be found."
                   : "You have no saved games yet."
             }
             hint={loading || gameId ? undefined : "Track a game and its coach will be here when it ends."}
@@ -160,6 +173,8 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
               style={styles.action}
             />
           </View>
+          <SegmentedControl items={[{key:"scores",label:"Score review"},{key:"strategy",label:"Strategy review"}]}
+            value={mode} onChange={setMode}/>
           {choosing ? (
             <View style={styles.list}>
               {games.slice(0, visibleCount).map((entry) => (
@@ -185,7 +200,7 @@ export default function GameCoachView({ params = {} }: { params?: GameCoachParam
         </SectionCard>
       )}
 
-      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} /> : !loading && <FlightCoach />}
+      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} strategyOnly={mode==="strategy"} /> : !loading && <FlightCoach gameId={gameId} size={requestedSize ?? undefined} strategyOnly={mode==="strategy"} />}
       {game ? (
         <ActionButton
           title="Full game summary"

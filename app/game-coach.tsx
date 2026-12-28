@@ -27,7 +27,7 @@ export default function GameCoachScreen() {
           />
         }
       />
-      <GameCoachView params={params} />
+      <GameCoachView key={[params.gameId,params.view,params.flightTurn,params.event,params.size].join("/")} params={params} />
     </PageShell>
   );
 }

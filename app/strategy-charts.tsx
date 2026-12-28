@@ -5,8 +5,9 @@ import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {
   cellColor,engineCaption,engineRules,flightCardArtForId,flightCardById,gapCaption,getStrategyCharts,
   sampleDetail,sampleRate,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,
-  strategyView,strategyViews,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+  strategyView,strategyViews,strategyTableSize,strategyOutcome,strategyStage,type StagePoint,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
 } from "@moonrakers/analytics-contract";
+import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import ActionButton from "@/components/ui/ActionButton";
 import {CardPicture} from "@/components/ui/CardArtwork";
 import PageShell from "@/components/ui/PageShell";
@@ -18,7 +19,7 @@ import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery
 import {useAuthSession} from "@/store/useStore";
 import {colors,palette} from "@/theme/colors";
 
-function StageFigure({line}:{line:StageLine}) {
+function StageFigure({line,highlight}:{line:StageLine;highlight?:StagePoint["stage"]}) {
   const points=stageCoordinates(line.points);
   return <SectionCard>
     <View style={styles.cardHead}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+line.card.name+" art"}
@@ -32,13 +33,14 @@ function StageFigure({line}:{line:StageLine}) {
         <Polyline fill="none" stroke={colors.accent.signal} strokeWidth={2.5} points={points.map(p=>p.x+","+p.y).join(" ")}/>
         {points.map(p=><Circle key={p.x} cx={p.x} cy={p.y} r={4} fill={colors.accent.signal}/>)}
       </Svg></View>
-      <View style={styles.row}>{line.points.map(p=><View key={p.stage} style={styles.point}><Text variant="caption">{p.stage}</Text>
+      <View style={styles.row}>{line.points.map(p=><View key={p.stage} style={[styles.point,highlight===p.stage && styles.reviewedPoint]}><Text variant="caption">{p.stage}</Text>
         <Text variant="button">{p.grade} · {p.score}</Text><Text style={styles.small}>{p.buys==null?"No buy sample":p.buys+" paid "+(p.buys===1?"buy":"buys")}</Text>
-        <Text style={styles.small}>{p.bots} bot {p.bots===1?"buyer":"buyers"}</Text></View>)}</View></View>
+        <Text style={styles.small}>{p.bots} bot {p.bots===1?"buyer":"buyers"}</Text>
+        {highlight===p.stage && <Text style={styles.small}>Reviewed purchase</Text>}</View>)}</View></View>
   </SectionCard>;
 }
 
-function Timing({data,cardId}:{data:StrategyData[StrategyScope]|undefined;cardId?:string}) {
+function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;cardId?:string;stage?:StagePoint["stage"]}) {
   const initial=flightCardById.get(cardId ?? "");
   const [kind,setKind]=useState<CardKind>(initial?.kind ?? "Crew"),[search,setSearch]=useState(initial?.name ?? ""),[limit,setLimit]=useState(4);
   const lines=useMemo(()=>stageLines(kind,data),[kind,data]);
@@ -47,13 +49,14 @@ function Timing({data,cardId}:{data:StrategyData[StrategyScope]|undefined;cardId
     <SegmentedControl<CardKind> items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]} value={kind} onChange={k=>{setKind(k);setSearch("");setLimit(4);}}/>
     <TextInput accessibilityLabel="Find a card" placeholder="Find a card" placeholderTextColor={colors.text.muted} style={styles.search} value={search}
       onChangeText={s=>{setSearch(s);setLimit(4);}}/>
-    {filtered.slice(0,limit).map(line=><StageFigure key={line.card.id} line={line}/>)}
+    {filtered.slice(0,limit).map(line=><StageFigure key={line.card.id} line={line} highlight={line.card.id===cardId?stage:undefined}/>)}
     {!filtered.length && <Text>No cards match that search.</Text>}
     {filtered.length>limit && <ActionButton title="Show more cards" variant="ghost" onPress={()=>setLimit(n=>n+4)}/>}</>;
 }
 
-function MatrixFigure({view,data,scope}:{view:"engine"|"shortfalls";data:StrategyData|undefined;scope:StrategyScope}) {
-  const [outcome,setOutcome]=useState<StrategyOutcome>("game"),[selected,setSelected]=useState<string|null>(null);
+function MatrixFigure({view,data,scope,initialOutcome,initialCell}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
+  scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string}) {
+  const [outcome,setOutcome]=useState<StrategyOutcome>(initialOutcome),[selected,setSelected]=useState<string|null>(initialCell ?? null);
   const matrix=strategyMatrix(view,data,scope,outcome,selected);
   const engine=view==="engine";
   return <><Text variant="sectionTitle" accessibilityRole="header">{engine?"Actions versus card draw":"Mission shortfalls by party size"}</Text>
@@ -83,14 +86,20 @@ function MatrixFigure({view,data,scope}:{view:"engine"|"shortfalls";data:Strateg
     {engine && <Text variant="caption">{engineRules}</Text>}</>;
 }
 
+type ChartParams={chart?:string;card?:string;scope?:string;stage?:string;outcome?:string;cell?:string;size?:string};
 export default function StrategyChartsScreen() {
-  const router=useRouter(),params=useLocalSearchParams<{chart?:string;card?:string;scope?:string}>();
+  const params=useLocalSearchParams<ChartParams>();
+  return <StrategyChartsView key={[params.chart,params.card,params.scope,params.stage,params.outcome,params.cell,params.size].join("/")} params={params}/>;
+}
+function StrategyChartsView({params}:{params:ChartParams}) {
+  const router=useRouter();
+  const [size,setSize]=useState<number|null>(()=>strategyTableSize(params.size));
   const profile=useAuthSession()?.user?.id,[focused,setFocused]=useState(false);
   useFocusEffect(useCallback(()=>{setFocused(true);return ()=>setFocused(false);},[]));
   const [view,setView]=useState<StrategyView>(()=>strategyView(params.chart));
   const [scope,setScope]=useState<StrategyScope>(params.scope==="yours"?"yours":"global");
-  const key="strategy-charts/"+(profile ?? "");
-  const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getStrategyCharts(await getDefaultAnalyticsRpcClient())});
+  const key=["strategy-charts",profile ?? "",size ?? "all"].join("/");
+  const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getStrategyCharts(await getDefaultAnalyticsRpcClient(),size)});
   const refresh=query.refresh;
   useEffect(()=>{
     if(!profile || !focused)return;
@@ -101,10 +110,14 @@ export default function StrategyChartsScreen() {
   const data=query.queryKey===key?query.payload ?? undefined:undefined;
   return <PageShell preset="analytics" density="compact"><Text variant="pageTitle" accessibilityRole="header">Strategy charts</Text>
     <SegmentedControl items={strategyViews} value={view} onChange={setView}/><SegmentedControl items={strategyScopes} value={scope} onChange={setScope}/>
+    <FlightPicker label="Players at the table" value={String(size ?? "all")} onChoose={v=>setSize(strategyTableSize(v))}
+      options={[{id:"all",label:"All table sizes"},...[2,3,4,5].map(n=>({id:String(n),label:n+"-player tables"}))]}/>
     {!profile ? <Text variant="caption">Sign in to include recorded play.</Text>:query.error ? <View><Text>Recorded play is unavailable.</Text>
       <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
-    {view==="stages"?<Timing data={data?.[scope]} cardId={params.card}/>:<MatrixFigure key={view} view={view} data={data} scope={scope}/>}
-    <View style={styles.links}><ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
+    {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>:<MatrixFigure key={view} view={view} data={data} scope={scope}
+      initialOutcome={view===strategyView(params.chart)?strategyOutcome(params.outcome):"game"} initialCell={view===strategyView(params.chart)?params.cell:undefined}/>}
+    <View style={styles.links}><ActionButton title="Game Coach" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:{view:"strategy",...(size?{size:String(size)}:{})}})}/>
+      <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
       <ActionButton title="Flight statistics" variant="ghost" onPress={()=>router.push("/flight-statistics")}/></View></PageShell>;
 }
 
@@ -115,5 +128,6 @@ const styles=StyleSheet.create({
   matrix:{gap:4},center:{textAlign:"center"},stub:{width:"17%",fontSize:12},column:{flex:1,textAlign:"center",fontSize:12},small:{fontSize:11,textAlign:"center"},
   cell:{flex:1,minHeight:44,justifyContent:"center",borderRadius:4,borderWidth:2,borderColor:"transparent"},cellText:{textAlign:"center",fontSize:12,fontWeight:"700"},
   empty:{borderWidth:1,borderStyle:"dashed",borderColor:colors.border.subtle},selected:{borderWidth:2,borderColor:colors.accent.signal,borderStyle:"solid"},
+  reviewedPoint:{borderTopWidth:2,borderTopColor:colors.accent.signal},
   links:{flexDirection:"row",flexWrap:"wrap",gap:8},
 });
