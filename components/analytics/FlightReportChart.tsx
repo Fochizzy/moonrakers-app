@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import {
-  buildFlightChart, flightCardThumbnail, flightChartChoices, flightChartNote, flightChartOrders, flightValue, visibleFlightChartItems,
+  buildFlightChart, flightChartChoices, flightChartNote, flightChartOrders, flightValue, visibleFlightChartItems,
   exampleForCard, flightRowEvidence, outcomeDots, type CardExample, type FlightChartBar, type FlightChartOrder, type FlightRow, type FlightSection,
 } from "@moonrakers/analytics-contract";
 import ActionButton from "@/components/ui/ActionButton";
+import { CardArtworkDialog, CardPicture } from "@/components/ui/CardArtwork";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { colors } from "@/theme/colors";
@@ -40,13 +41,6 @@ function Track({ bars, zero, first = 0 }: { bars: FlightChartBar[]; zero: number
     }]} />)}
     {zero > 0 && <View style={[styles.zero, { left: (zero + "%") as `${number}%` }]} />}
   </View>;
-}
-
-function CardPicture({ uri, large = false }: { uri: string; large?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <Text variant="caption">Art unavailable</Text>;
-  return <Image source={{ uri: large ? uri : flightCardThumbnail(uri) }} resizeMode="contain" accessible={false} style={large ? styles.largeArt : styles.thumb}
-    onError={() => setFailed(true)} />;
 }
 
 export default function FlightReportChart({ section, rows, controls = true, examples = null }: {
@@ -91,7 +85,7 @@ export default function FlightReportChart({ section, rows, controls = true, exam
       return <View key={item.key} style={styles.row}><View style={styles.rowLine}>
         {item.art ? <Pressable accessibilityRole="button" accessibilityLabel={"View artwork for " + item.title}
           onPress={() => setPreview({ uri: item.art!, title: item.title })} style={styles.artButton}>
-          <CardPicture uri={item.art} /><Text variant="caption" style={styles.artLabel}>View card</Text>
+          <CardPicture uri={item.art} label={item.title} style={styles.thumb} /><Text variant="caption" style={styles.artLabel}>View card</Text>
         </Pressable> : hasArt ? <View style={styles.artSpace} /> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
           accessibilityLabel={[item.title, ...item.bars.map(bar => bar.label + " " + bar.text), dots?.label, evidence, "All figures"].filter(Boolean).join(". ")}
@@ -116,13 +110,7 @@ export default function FlightReportChart({ section, rows, controls = true, exam
     })}
     {items.length === 0 && <><Text>No breakdowns match your search.</Text><ActionButton title="Clear search" variant="ghost" onPress={() => setSearch("")} /></>}
     {items.length > limit && <ActionButton title={"Show " + Math.min(pageSize, items.length - limit) + " more"} variant="ghost" onPress={() => setLimit(limit + pageSize)} />}
-    <Modal visible={preview !== null} transparent animationType="fade" onRequestClose={() => setPreview(null)}>
-      {preview && <View style={styles.overlay}><View accessibilityViewIsModal style={styles.viewer}>
-        <Text variant="sectionTitle">{preview.title}</Text><ScrollView contentContainerStyle={styles.previewScroll}>
-          <CardPicture uri={preview.uri} large /></ScrollView>
-        <ActionButton title="Close card" variant="primary" onPress={() => setPreview(null)} />
-      </View></View>}
-    </Modal>
+    {preview && <CardArtworkDialog title={preview.title} uri={preview.uri} onClose={() => setPreview(null)} />}
   </SectionCard>;
 }
 
@@ -159,8 +147,4 @@ const styles = StyleSheet.create({
   artLabel: { fontSize: 10 },
   metrics: { padding: 8, borderRadius: 8, backgroundColor: colors.surface.overlay, flexDirection: "row", flexWrap: "wrap", gap: 6 },
   metric: { flexGrow: 1, flexBasis: "44%", padding: 3 },
-  overlay: { flex: 1, justifyContent: "center", padding: 18, backgroundColor: colors.background.deep },
-  viewer: { width: "100%", maxWidth: 450, maxHeight: "95%", alignSelf: "center", gap: 10, padding: 15, borderRadius: 14, backgroundColor: colors.surface.card },
-  previewScroll: { alignItems: "center" },
-  largeArt: { width: "100%", height: 380 },
 });

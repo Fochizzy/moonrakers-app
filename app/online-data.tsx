@@ -20,15 +20,15 @@ import { formatShortDate } from "@/utils/formatters";
 
 type Loaded =
   | { status: "loading" }
-  | { status: "failed"; message: string }
-  | { status: "ready"; games: OnlineDataGame[] };
+  | { status: "failed"; profileId: string; message: string }
+  | { status: "ready"; profileId: string; games: OnlineDataGame[] };
 
-const getWinner = (game: OnlineDataGame) =>
-  game.winner >= 0 && game.winner === game.mySeat
-    ? "You won"
-    : `${game.seats[game.winner]?.name ?? "Unknown player"} won`;
+function getWinner(game: OnlineDataGame) {
+  if (!game.seats[game.winner]) return "No recorded winner";
+  return game.winner === game.mySeat ? "You won" : game.seats[game.winner]!.name + " won";
+}
 
-/** What only an online game knows. No rating, ranking or stat ever reads it. */
+/** The card guide and the signed-in participant's saved online games. */
 export default function OnlineDataScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ gameId?: string | string[] }>();
@@ -42,19 +42,21 @@ export default function OnlineDataScreen() {
     if (!profileId) return undefined;
     loadOnlineDataGames(profileId)
       .then((games) => {
-        if (active) setLoaded({ status: "ready", games });
+        if (active) setLoaded({ status: "ready", profileId, games });
       })
       .catch((error) => {
-        if (active) setLoaded({ status: "failed", message: formatSupabaseConfigError(error) });
+        if (active) setLoaded({ status: "failed", profileId, message: formatSupabaseConfigError(error) });
       });
     return () => {
       active = false;
     };
   }, [profileId]);
 
-  const games = useMemo(() => (loaded.status === "ready" ? loaded.games : []), [loaded]);
+  const ready = loaded.status === "ready" && loaded.profileId === profileId;
+  const games = useMemo(() => (ready ? loaded.games : []), [ready, loaded]);
   const game = games.find((entry) => entry.gameId === gameId);
-  const shown = useMemo(() => (game ? [game] : games), [game, games]);
+  const shown = useMemo(() => (gameId ? (game ? [game] : []) : games), [gameId, game, games]);
+  const error = loaded.status === "failed" && loaded.profileId === profileId ? loaded.message : "";
 
   return (
     <PageShell preset="quiet" density="compact">
@@ -64,17 +66,19 @@ export default function OnlineDataScreen() {
         subtitle={
           game
             ? `${formatShortDate(game.finishedAt)}, ${game.seats.map((seat) => seat.name).join(", ")}`
-            : games.length
-              ? `From ${games.length === 1 ? "1 online game" : `${games.length} online games`}. Rankings don't use it.`
-              : undefined
+            : error || (!profileId ? "Sign in to see your game records alongside the card guide."
+              : !ready ? "Loading your game records…"
+              : gameId ? "No saved log is available for this game."
+              : games.length ? `Cards and results from ${games.length} saved online game${games.length === 1 ? "" : "s"}.`
+              : "Your card guide is ready. Game statistics appear here when you save an online game with a log.")
         }
         size="compact"
         headerAction={
           <ActionButton
-            title={game ? "All games" : "Back"}
+            title={gameId ? "All games" : "Back"}
             variant="ghost"
             onPress={() =>
-              game ? router.setParams({ gameId: "" }) : goBackOrReplace(router, buildHomeRoute())
+              gameId ? router.setParams({ gameId: "" }) : goBackOrReplace(router, buildHomeRoute())
             }
           />
         }
@@ -82,21 +86,10 @@ export default function OnlineDataScreen() {
 
       {game ? <WatchReplayButton log={game.log} /> : null}
 
-      {!games.length ? (
-        <SectionCard>
-          <Text style={styles.body}>
-            {loaded.status === "failed"
-              ? loaded.message
-              : loaded.status === "ready"
-                ? "No online games with this data yet."
-                : "Getting your online games..."}
-          </Text>
-        </SectionCard>
-      ) : (
-        <OnlineDataSections key={game?.gameId ?? "all"} games={shown} friends />
-      )}
+      <OnlineDataSections key={profileId + "/" + gameId} games={shown} friends
+        profileId={profileId} gameId={gameId || undefined} historyLoaded={ready} />
 
-      {games.length && !game ? (
+      {games.length > 0 && !gameId ? (
         <SectionCard title="Games" plainTitle>
           {games.map((entry) => (
             <Pressable

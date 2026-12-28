@@ -133,8 +133,12 @@ export function flightCardThumbnail(art: string) {
   return art.replace("/card-art/full/", "/card-art/thumb/");
 }
 
+export function flightCardArtForId(id: string): string | null {
+  return exact.get(id) ?? legacy.get(id) ?? null;
+}
+
 export function flightCardArt(row: Pick<FlightRow, "section" | "card" | "name">): string | null {
-  if (row.card) return exact.get(row.card) ?? legacy.get(row.card) ?? null;
+  if (row.card) return flightCardArtForId(row.card);
   if (row.section === "advancedWins" || row.section === "missionLinks") {
     const label = row.name.split(" / ").pop() ?? "";
     return exact.get(advancedLabels[label] ?? "") ?? null;
