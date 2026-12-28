@@ -42,7 +42,7 @@ export default function FlightDecisionRadar({initialSize}: {initialSize?:string}
               fill={scope==="global"?"none":colors.accent.signal} stroke={scope==="yours"?colors.accent.signal:colors.accent.warning} strokeWidth={2}/>)}</React.Fragment>)}
         </Svg>
         <Text variant="caption">Missing measurements leave a gap. Select a spoke for its counts and source report.</Text>
-        {decisionAxes.map(a=><Pressable key={a.id} accessibilityRole="button" accessibilityState={{selected:selected===a.id}}
+        {decisionAxes.map(a=><Pressable key={a.id} accessibilityRole="button" accessibilityLabel={[a.label,"Yours",radarReading(data.yours[a.id]),"Global",radarReading(data.global[a.id])].join(" ")} accessibilityState={{selected:selected===a.id}}
           style={[styles.axis,selected===a.id && styles.chosen]} onPress={()=>setSelected(a.id)}>
           <Text variant="button">{a.label}</Text><Text variant="caption">Yours {radarReading(data.yours[a.id])} · Global {radarReading(data.global[a.id])}</Text></Pressable>)}
         <View accessibilityLiveRegion="polite" style={styles.detail}><Text variant="sectionTitle">{axis.label}</Text><Text>{axis.meaning}</Text>

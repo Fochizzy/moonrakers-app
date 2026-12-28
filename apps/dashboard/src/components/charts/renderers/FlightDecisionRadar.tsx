@@ -30,7 +30,7 @@ export function FlightDecisionRadar({data,size}: {data:DecisionRadarData|null;si
             fill={scope==="global"?"none":"var(--signal)"} strokeWidth={2}/>)}</g>)}
       </svg>
       <p className={styles.decisionCaption}>Missing measurements leave a gap. Select a spoke below for its counts and source report.</p>
-      <div className={styles.radarAxes}>{decisionAxes.map(a=><button type="button" key={a.id} aria-pressed={selected===a.id} onClick={()=>setSelected(a.id)}>
+      <div className={styles.radarAxes}>{decisionAxes.map(a=><button type="button" key={a.id} aria-label={[a.label,"Yours",radarReading(data.yours[a.id]),"Global",radarReading(data.global[a.id])].join(" ")} aria-pressed={selected===a.id} onClick={()=>setSelected(a.id)}>
         <strong>{a.label}</strong><span>Yours {radarReading(data.yours[a.id])}</span><span>Global {radarReading(data.global[a.id])}</span></button>)}</div>
       <div aria-live="polite" className={styles.radarEvidence}><h3>{axis.label}</h3><p>{axis.meaning}</p>
         {radarScopes.map(s=><p key={s}><b>{radarScopeNames[s]}</b> · {radarDenominator(data[s][axis.id],axis.unit)}</p>)}
