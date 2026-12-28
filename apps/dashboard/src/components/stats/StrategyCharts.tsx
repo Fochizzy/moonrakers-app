@@ -1,0 +1,102 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import {useRouter} from "next/navigation";
+import {useEffect,useMemo,useState,useTransition} from "react";
+import {
+  cellColor,engineCaption,engineRules,flightCardArtForId,flightCardById,flightCardThumbnail,gapCaption,
+  sampleDetail,sampleRate,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
+  type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+} from "@moonrakers/analytics-contract";
+import styles from "./StrategyCharts.module.css";
+
+function Choices<T extends string>({label,items,value,onSelect}:{
+  label:string;items:readonly {key:T;label:string}[];value:T;onSelect:(key:T)=>void;
+}) {
+  return <div className={styles.choices} role="group" aria-label={label}>{items.map(item=>
+    <button key={item.key} type="button" aria-pressed={value===item.key} onClick={()=>onSelect(item.key)}>{item.label}</button>)}</div>;
+}
+
+function StageFigure({line}:{line:StageLine}) {
+  const points=stageCoordinates(line.points);
+  return <article className={styles.card} aria-label={line.card.name}>
+    <div className={styles.cardTitle}>
+      <a href={line.card.art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+line.card.name+" art"}>
+        <Image width={72} height={85} alt={line.card.name} unoptimized src={flightCardThumbnail(line.card.art)}/></a>
+      <div><h3>{line.card.name}</h3><strong>{line.card.kind==="Crew"?"Recruit":"Install"} · {line.window}</strong><p>{line.timing}</p></div>
+    </div>
+    <svg aria-hidden="true" viewBox="0 0 300 88" className={styles.plot}>
+      {[11,45,79].map((y,i)=><g key={y}><line x1="21" x2="292" y1={y} y2={y} stroke="currentColor" opacity=".3" strokeDasharray="2 4"/>
+        <text x="1" y={y+3} fill="currentColor" fontSize="8">{[100,50,0][i]}</text></g>)}
+      <polyline points={points.map(p=>p.x+","+p.y).join(" ")} fill="none" stroke="var(--signal)" strokeWidth="2.5"/>
+      {points.map(p=><circle key={p.x} cx={p.x} cy={p.y} r="4" fill="var(--signal)"/>)}
+    </svg>
+    <div className={styles.points}>{line.points.map(p=><div key={p.stage}>
+      <span>{p.stage}</span><b>{p.grade} · {p.score}</b>
+      <span>{p.buys==null?"No buy sample":p.buys+" paid "+(p.buys===1?"buy":"buys")}</span>
+      <small>{p.bots} bot {p.bots===1?"buyer":"buyers"}</small></div>)}</div>
+  </article>;
+}
+
+function Timing({data,cardId}:{data:StrategyData[StrategyScope]|undefined;cardId:string}) {
+  const initial=flightCardById.get(cardId);
+  const [kind,setKind]=useState<CardKind>(initial?.kind ?? "Crew"),[search,setSearch]=useState(initial?.name ?? "");
+  const [limit,setLimit]=useState(4);
+  const lines=useMemo(()=>stageLines(kind,data),[kind,data]);
+  const visible=lines.filter(line=>line.card.name.toLowerCase().includes(search.trim().toLowerCase()));
+  return <><h2>Card value by game stage</h2><p>{stageCaption}</p>
+    <div className={styles.controls}><Choices label="Card type" items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]}
+      value={kind} onSelect={key=>{setKind(key);setSearch("");setLimit(4);}}/>
+      <label>Find a card<input type="search" value={search} className="select" onChange={e=>{setSearch(e.target.value);setLimit(4);}}/></label></div>
+    <div className={styles.cards}>{visible.slice(0,limit).map(line=><StageFigure key={line.card.id} line={line}/>)}</div>
+    {!visible.length && <p>No cards match that search.</p>}
+    {visible.length>limit && <button type="button" className="btn" onClick={()=>setLimit(n=>n+4)}>Show more cards</button>}</>;
+}
+
+function MatrixFigure({view,data,scope}:{view:"engine"|"shortfalls";data:StrategyData|undefined;scope:StrategyScope}) {
+  const [outcome,setOutcome]=useState<StrategyOutcome>("game"),[selected,setSelected]=useState<string|null>(null);
+  const matrix=strategyMatrix(view,data,scope,outcome,selected);
+  const isEngine=view==="engine";
+  return <><h2>{isEngine?"Actions versus card draw":"Mission shortfalls by party size"}</h2>
+    {isEngine && <Choices label="Outcome" items={strategyOutcomes} value={outcome} onSelect={next=>{setOutcome(next);setSelected(null);}}/>}
+    <p>{isEngine?engineCaption[outcome]:gapCaption}</p>
+    <div className={styles.matrixPanel}><table className={styles.matrix}>
+      <caption>{isEngine?"Share of deck with 2+ action crew →":"Players on the mission →"}</caption>
+      <thead><tr><th scope="col">{isEngine?"2+ draw crew":"One short"}</th>{matrix.columns.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
+      <tbody>{matrix.rows.map(row=><tr key={row.label}><th scope="row">{row.label}</th>{row.cells.map(cell=><td key={cell.key}>
+        <button type="button" aria-pressed={matrix.selection===cell.key} data-empty={!cell.sample} aria-label={cell.label+", "+sampleDetail(cell.sample,matrix.unit)}
+          style={{backgroundColor:cellColor(cell.sample)}} onClick={()=>setSelected(cell.key)}>{sampleRate(cell.sample)}</button></td>)}</tr>)}</tbody>
+    </table><p className={styles.legend}>— No sample · Select a cell for counts{isEngine?"":" and contracts"}.</p></div>
+    <section className={styles.detail} aria-live="polite"><h3>{matrix.heading}</h3>
+      {strategyScopes.map(s=><p key={s.key}><b>{s.label}</b> · {sampleDetail(matrix.detail[s.key],matrix.unit)}</p>)}
+      {!isEngine && <><h4>Contracts · {scope==="yours"?"Yours":"Global"}</h4>
+        {matrix.contracts.length?<ul>{matrix.contracts.map(contract=>{
+          const art=flightCardArtForId(contract.id);
+          return <li key={contract.id}>{art && <a href={art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+contract.name+" contract"}>
+            <Image unoptimized alt="" width={35} height={42} src={flightCardThumbnail(art)}/></a>}
+            <span>{contract.name}</span><b>{contract.count} {contract.count===1?"failure":"failures"}</b></li>;
+        })}</ul>:<p>{matrix.detail[scope]?"No contracts ended with this exact gap.":"No measured failures at this party size."}</p>}</>}
+    </section>
+    {isEngine && <p className={styles.legend}>{engineRules}</p>}</>;
+}
+
+export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global"}:{
+  data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;
+}) {
+  const router=useRouter(),[pending,startTransition]=useTransition();
+  const [view,setView]=useState<StrategyView>(initialView),[scope,setScope]=useState<StrategyScope>(initialScope);
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==="visible") startTransition(()=>router.refresh());};
+    const timer=window.setInterval(refresh,90_000);document.addEventListener("visibilitychange",refresh);
+    return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",refresh);};
+  },[router]);
+  return <div className={styles.root}>
+    <div className={styles.controls}><Choices label="Strategy chart" items={strategyViews} value={view} onSelect={setView}/>
+      <Choices label="Play data" items={strategyScopes} value={scope} onSelect={setScope}/></div>
+    {!data && <div role="status">Recorded play is unavailable. <button className="btn" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>Retry play data</button></div>}
+    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard}/>:<MatrixFigure key={view} data={data ?? undefined} scope={scope} view={view}/>}
+    <nav aria-label="Related reports" className={styles.related}><Link href="/card-rankings">Card Rankings</Link>
+      <Link href="/flight-statistics">Flight statistics</Link></nav>
+  </div>;
+}

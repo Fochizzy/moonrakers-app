@@ -67,6 +67,7 @@ export default function FlightStatisticsScreen() {
   return <PageShell preset="quiet" density="compact">
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
       <Text variant="pageTitle" accessibilityRole="header">Flight statistics</Text>
+      <ActionButton title="Strategy charts" variant="ghost" onPress={()=>router.push("/strategy-charts?chart=engine")}/>
       <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
     </View>
     <View style={{flexDirection:"row",alignItems:"flex-start",gap:6}}>

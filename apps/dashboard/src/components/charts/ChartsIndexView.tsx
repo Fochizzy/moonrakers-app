@@ -22,6 +22,7 @@ export function ChartsIndexView({
         copy="Choose a chart family by Moonrakers use case: personal reads, direct matchups, and full-table movement."
         eyebrow="Charts"
         title="Graph launch deck"
+        actions={!focusPlayerId && <Link className="btn" href="/strategy-charts">Strategy charts</Link>}
       />
 
       {DASHBOARD_CHART_SECTIONS.map((section) => {
