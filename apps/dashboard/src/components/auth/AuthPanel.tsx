@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { FullAppLink } from "@/components/ui/FullAppLink";
+import { FlightCardLinks } from "@/components/stats/FlightCardGallery";
 import type { SignInReason } from "@/lib/auth/signInReasons";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -145,6 +146,7 @@ export function AuthPanel({
           : "Sign in to score games, review statistics, and play online."}
       </p>
       <FullAppLink />
+      <FlightCardLinks publicGuide />
 
       <div
         className="segmented auth-panel__modes"

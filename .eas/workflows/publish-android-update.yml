@@ -1,0 +1,10 @@
+name: Publish Android production update
+on:
+  workflow_dispatch: {}
+jobs:
+  publish_android:
+    type: update
+    environment: production
+    params:
+      platform: android
+      channel: production

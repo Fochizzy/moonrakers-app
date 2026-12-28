@@ -34,16 +34,17 @@ const MAX_ASSIST_ROWS = 5;
 type Props = {
   /** A saved game from the store or the cloud, in either stored shape. */
   game: unknown;
+  initialTurn?: number;
 };
 
 /** Win chances through one saved game, and the turns that decided it. */
-export default function GameCoach({ game }: Props) {
+export default function GameCoach({ game, initialTurn }: Props) {
   const raw = game as {players?:unknown; participants?:unknown; id?:string} | null;
   const roster = raw?.players ?? raw?.participants;
-  return <><TurnCoach game={game} /><FlightCoach gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
+  return <><TurnCoach game={game} initialTurn={initialTurn} /><FlightCoach gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
 }
 
-function TurnCoach({ game }: Props) {
+function TurnCoach({ game, initialTurn }: Props) {
   const directory = usePlayers();
   const coachGame = useMemo(
     () => buildCoachGame(game, Array.isArray(directory) ? directory : []),
@@ -79,16 +80,17 @@ function TurnCoach({ game }: Props) {
       </SectionCard>
     );
   }
-  return <CoachReportView key={coachGame.id} game={coachGame} report={state.report} />;
+  return <CoachReportView key={coachGame.id} game={coachGame} report={state.report} initialTurn={initialTurn} />;
 }
 
-function CoachReportView({ game, report }: { game: CoachGame; report: CoachReport }) {
+function CoachReportView({ game, report, initialTurn }: { game: CoachGame; report: CoachReport; initialTurn?: number }) {
   const profileId = useAuthProfile()?.id;
   const sessionId = useAuthSession()?.user?.id;
   const nameOf = useMemo(() => makeNameOf(game.players), [game.players]);
   const lastStep = report.steps.length - 1;
   const [selectedStep, setSelectedStep] = useState(
-    report.gameTurningPoints[0]?.step ?? report.gameBigTurns[0]?.step ?? lastStep,
+    initialTurn !== undefined && initialTurn > 0 && initialTurn <= lastStep ? initialTurn :
+      report.gameTurningPoints[0]?.step ?? report.gameBigTurns[0]?.step ?? lastStep,
   );
   const [pickedPlayerId, setPickedPlayerId] = useState<string | null>(null);
   const playerId = pickedPlayerId ?? pickCoachPlayer(game, report, profileId ?? sessionId);

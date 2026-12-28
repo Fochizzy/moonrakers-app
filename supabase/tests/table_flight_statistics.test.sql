@@ -15,6 +15,7 @@ begin
     or has_function_privilege('anon','public.get_table_flight_comparison(integer)','execute')
     or has_function_privilege('anon','public.get_game_outcome_comparison()','execute')
     or has_function_privilege('anon','public.get_my_game_flight_summary(uuid)','execute')
+    or has_function_privilege('anon','public.get_my_card_turn_examples(integer,boolean,uuid,integer)','execute')
     or has_function_privilege('authenticated','private.flight_sample(integer,text,uuid)','execute')
     or has_function_privilege('authenticated','private.flight_report(integer,text,uuid)','execute')
     or has_function_privilege('authenticated','private.flight_deck_metrics(integer,text,uuid)','execute')
@@ -104,6 +105,12 @@ begin
   perform set_config('request.jwt.claim.sub',viewer::text,true);
   set local role authenticated;
   r:=public.get_table_flight_statistics(2);
+  if public.get_my_card_turn_examples(3,false) <> '[]'::jsonb then raise exception 'Wrong table size for examples'; end if;
+  select x into strict rowdata from jsonb_array_elements(public.get_my_card_turn_examples(2,false,fixture_games[1],16)) x;
+  if rowdata->>'action' <> 'Traded out' or rowdata->>'card' <> 'w-flight-test' or rowdata->>'turn' <> '2'
+    or rowdata->>'own' <> 'true' or rowdata->>'mission' <> 'Test contract' or rowdata->>'outcome' <> 'success'
+    then raise exception 'Incorrect focused event %',rowdata; end if;
+  if public.get_my_card_turn_examples(2,true,fixture_games[1],4) <> '[]'::jsonb then raise exception 'Private draft appeared as an example'; end if;
   if (r->>'games')::int<>6 or (r->>'verified')::int<>6 then raise exception 'Roster rotation or coverage failed'; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='net' and x->>'name'='Helper';
   if rowdata#>>'{values,0}' is null or (rowdata#>>'{values,0}')::numeric<>-1 then raise exception 'Net helper payout %',rowdata; end if;
@@ -187,6 +194,8 @@ begin
   set local role authenticated;
   comparison:=public.get_table_flight_comparison(2);
   if (comparison#>>'{yours,games}')::int<>0 or jsonb_array_length(comparison#>'{yours,rows}')<>0 or comparison->'global' is distinct from baseline or public.get_my_game_flight_summary(fixture_games[1]) is not null then raise exception 'Global depends on audience or unrelated seats leak'; end if;
+  if public.get_my_card_turn_examples(2,false,fixture_games[1],16) <> '[]'::jsonb
+    or public.get_my_card_turn_examples(2,true) <> '[]'::jsonb then raise exception 'Nonparticipant received card history'; end if;
   reset role;
   perform set_config('request.jwt.claim.sub',viewer::text,true);
   update private.table_statistics_games set complete=false where game_id=any(fixture_games[1:2]);

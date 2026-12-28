@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 
 import ActionButton from "@/components/ui/ActionButton";
 import PageShell from "@/components/ui/PageShell";
+import { FlightCardLinks } from "@/components/analytics/FlightCardGallery";
 import Text from "@/components/ui/Text";
 import {
   clearRememberedLogin,
@@ -295,6 +296,7 @@ export default function LoginScreen() {
               <Text style={styles.subtitle}>Use your account.</Text>
               <Text style={styles.explainer}>One registered host can launch a table</Text>
             </View>
+            <FlightCardLinks publicGuide />
 
             <TextInput
               autoCapitalize="none"

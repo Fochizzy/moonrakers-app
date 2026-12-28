@@ -1,4 +1,4 @@
-import { getTableFlightComparison, getTableFlightStatistics } from "@moonrakers/analytics-contract";
+import { getCardExamples, getTableFlightComparison, getTableFlightStatistics } from "@moonrakers/analytics-contract";
 import { FlightStatisticsView } from "@/components/stats/FlightStatisticsView";
 import { requireDashboardAccess } from "@/lib/auth/serverAccess";
 import { createAnalyticsRpcClient } from "@/lib/data/rpcClient";
@@ -13,7 +13,10 @@ export default async function FlightStatisticsPage({ searchParams }: {
   const size = requested && /^[2-5]$/.test(requested) ? Number(requested) : null;
   const client = createAnalyticsRpcClient(supabase);
   const tables = readSearchParam(query.view) === "tables";
-  const report = tables ? await getTableFlightStatistics(client, size) : null;
-  const comparison = tables ? null : await getTableFlightComparison(client, size);
-  return <FlightStatisticsView report={report} comparison={comparison} size={size} initialSection={readSearchParam(query.stat)} />;
+  const [report, comparison, examples] = await Promise.all([
+    tables ? getTableFlightStatistics(client, size) : null,
+    tables ? null : getTableFlightComparison(client, size),
+    getCardExamples(client, size, tables).catch(() => null),
+  ]);
+  return <FlightStatisticsView report={report} comparison={comparison} examples={examples} size={size} initialSection={readSearchParam(query.stat)} />;
 }

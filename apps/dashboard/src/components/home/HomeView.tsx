@@ -9,6 +9,7 @@ import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { EmptyStatePanel } from "@/components/ui/EmptyStatePanel";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { FlightCardLinks } from "@/components/stats/FlightCardGallery";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { formatDateTime, formatShortDate } from "@/lib/formatDateTime";
 import { formatCount, formatRating, formatRecord } from "@/lib/formatNumber";
@@ -89,6 +90,7 @@ export function HomeView({
         title={focusName}
       />
 
+      <FlightCardLinks />
       <div className="stat-grid">
         <MetricCard
           accent="var(--blue)"
