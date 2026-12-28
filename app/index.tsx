@@ -57,6 +57,7 @@ import {
 import { getBridgeDestinations, type HubCard } from "@/utils/appHubs";
 import {
   APP_ROUTES,
+  HOME_TABS,
   buildPlayerProfileRoute,
   normalizeHomeTab,
 } from "@/utils/appRoutes";
@@ -74,6 +75,7 @@ import { buildCloudPlayableCommandDirectory } from "@/utils/registeredProfilePla
 import { CREDIT_LINE_PREFIX } from "@/utils/siteCredits";
 
 import { GroupSelectionCard } from "@/components/home/GroupSelectionCard";
+import GameCoachView from "@/components/analytics/coach/GameCoachView";
 import { HomeLeaderboardTab } from "@/components/home/HomeLeaderboardTab";
 import LastGameCoachLink from "@/components/home/LastGameCoachLink";
 import { FlightCardLinks } from "@/components/analytics/FlightCardGallery";
@@ -86,7 +88,6 @@ import { canResumeDraft } from "@/lib/game-draft/phase";
 import { useSyncedGameDraft } from "@/lib/game-draft/useSyncedGameDraft";
 import { createUuid } from "@/lib/ids/uuid";
 
-type Tab = "game" | "leaderboard" | "hubs";
 import {
   getGamePlayerIds,
   normalizeGame,
@@ -98,6 +99,9 @@ import {
 } from "@/components/home/homeUtils";
 
 import { colors as themeColors, palette as themePalette } from '@/theme/colors';
+
+const homeMenu = HOME_TABS.map((key) => ({ key, label: tabLabel(key) }));
+
 export default function HomeScreen() {
   const router = useRouter();
   useResumeGameLink();
@@ -141,7 +145,7 @@ export default function HomeScreen() {
     profile: authProfile,
     passwordRecoveryPending,
   });
-  const [tab, setTab] = useState<Tab>(normalizeHomeTab(params.initialTab));
+  const tab = normalizeHomeTab(params.initialTab);
   const [bugReportOpen, setBugReportOpen] = useState(false);
   // The report control rests as a small icon so it doesn't compete with the
   // page; tapping it reveals the full button, which opens the form.
@@ -184,9 +188,6 @@ export default function HomeScreen() {
   const dockPulse = useRef(new Animated.Value(1)).current;
   const dockGlowOpacity = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    setTab(normalizeHomeTab(params.initialTab));
-  }, [params.initialTab]);
   const prevCanStart = useRef(false);
 
   const players = useMemo(
@@ -938,9 +939,6 @@ export default function HomeScreen() {
     void launchSeededDraft();
   };
 
-  const headerTitle =
-    tab === "leaderboard" ? "Data Center" : tab === "hubs" ? "Hubs" : "Command";
-
   // A report is only useful if it says who filed it, so resolve the same name
   // the rest of the app shows for the signed-in player.
   const reporterProfileId =
@@ -962,7 +960,7 @@ export default function HomeScreen() {
     >
       <AppHeader
         eyebrow="Moonraker's Analytics"
-        title={headerTitle}
+        title={tabLabel(tab)}
         identity="emblem"
         size="compact"
         actions={
@@ -977,20 +975,23 @@ export default function HomeScreen() {
 
       <SegmentedControl
         value={tab}
-        onChange={(next) => setTab(normalizeHomeTab(next))}
-        segmentStyle={Platform.OS === "web" ? styles.webHomeSegment : undefined}
-        style={[styles.homeTabControl, Platform.OS === "web" && styles.webHomeTabControl]}
-        items={[
-          { key: "game", label: tabLabel("game") },
-          { key: "leaderboard", label: tabLabel("leaderboard") },
-          { key: "hubs", label: tabLabel("hubs") },
-        ]}
+        onChange={(next) => router.setParams({ initialTab: next })}
+        segmentStyle={styles.homeSegment}
+        style={styles.homeTabControl}
+        items={homeMenu}
       />
 
       <View style={[
         styles.homeTabContent,
         Platform.OS === "web" && tab === "hubs" && styles.webHubMinimum,
       ]}>
+
+        {tab === "launch" && (
+          <ScrollView contentContainerStyle={styles.gameScrollContent}>
+            <FlightCardLinks />
+            <OnlineGameCard />
+          </ScrollView>
+        )}
 
         {tab === "game" && (
           <View style={styles.gameTabWrap}>
@@ -1100,8 +1101,6 @@ export default function HomeScreen() {
                   </Animated.View>
                 </View>
               </SectionCard>
-
-              <OnlineGameCard />
 
               <SectionCard
                 title="Add to game"
@@ -1261,6 +1260,12 @@ export default function HomeScreen() {
               fetchEloScreen={getEloScreen}
             />
           </View>
+        )}
+
+        {tab === "coach" && (
+          <ScrollView contentContainerStyle={styles.coachContent}>
+            <GameCoachView />
+          </ScrollView>
         )}
 
         {tab === "hubs" && (
@@ -1472,15 +1477,17 @@ const styles = StyleSheet.create({
   },
   homeTabControl: {
     marginTop: 2,
+    marginHorizontal: -12,
     alignSelf: "stretch",
-    marginHorizontal: 12,
+    gap: 2,
   },
-  webHomeTabControl: {
-    width: "100%",
-    maxWidth: 340,
+  homeSegment: {
+    minWidth: 44,
+    paddingHorizontal: 0,
   },
-  webHomeSegment: {
-    flexBasis: "auto",
+  coachContent: {
+    gap: 12,
+    paddingBottom: 24,
   },
   homeTabContent: {
     flex: 1,

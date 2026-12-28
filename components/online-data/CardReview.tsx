@@ -1,5 +1,5 @@
 import React, { useMemo, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import {
   canonicalFlightCardId, flightCardArtForId, flightCardById, flightCards, type CardKind, type FlightCard,
 } from "@moonrakers/analytics-contract";
@@ -43,30 +43,38 @@ function OwnerResult({ line }: { line: ArmoryLine }) {
   </View>;
 }
 
-function CardRow({ card, open }: { card: ReviewCard; open: (card: ReviewCard) => void }) {
+function CardRow({ card, open, readable }: { card: ReviewCard; open: (card: ReviewCard) => void; readable: boolean }) {
   const { record, reference } = card;
   return <Pressable accessibilityRole="button" accessibilityLabel={"Review " + card.name}
-    onPress={() => open(card)} style={({ pressed }) => [s.row, pressed && s.pressed]}>
-    <View style={s.imageFrame}><CardPicture label={card.name} uri={card.art} style={s.thumb} /></View>
-    <View style={s.copy}>
+    accessibilityHint={reference?.ability}
+    onPress={() => open(card)} style={({ pressed }) => [s.row, readable && s.readableRow, pressed && s.pressed]}>
+    <View style={readable ? s.readableImage : s.imageFrame}>
+      <CardPicture label={card.name} uri={card.art} full={readable} style={readable ? undefined : s.thumb} />
+    </View>
+    <View style={readable ? s.readableCopy : s.copy}>
       <Text variant="button" style={s.cardName}>{card.name}</Text>
-      {reference && <Text style={s.ability} numberOfLines={2}>{reference.ability}</Text>}
+      {reference && <>
+        <Text style={s.muted}>{reference.kind} · {reference.cost}</Text>
+        <Text style={s.ability}>{reference.ability}</Text>
+      </>}
       {record ? <>
         <Text style={s.figure}>{record.bought} bought · {record.gained} gained free</Text>
         <OwnerResult line={record} />
-      </> : card.summary ? <Text style={s.figure}>{card.summary}</Text>
-        : reference ? <Text style={s.figure}>{reference.cost}</Text> : null}
+      </> : card.summary ? <Text style={s.figure}>{card.summary}</Text> : null}
       {card.detail && <Text style={s.muted}>{card.detail}</Text>}
+      {readable && <Text style={s.link}>{record ? "Open card and game details" : "Open card"}</Text>}
     </View>
-    <Text style={s.arrow} aria-hidden>›</Text>
+    {!readable && <Text style={s.arrow} aria-hidden>›</Text>}
   </Pressable>;
 }
 
-export function ReviewList({ cards, open, empty }: { cards: ReviewCard[]; open: (card: ReviewCard) => void; empty: string }) {
+export function ReviewList({ cards, open, empty, readable = false }: {
+  cards: ReviewCard[]; open: (card: ReviewCard) => void; empty: string; readable?: boolean;
+}) {
   const [limit, setLimit] = useState(6);
   return <>
     {!cards.length && <Text style={s.muted}>{empty}</Text>}
-    {cards.slice(0, limit).map(card => <CardRow key={card.id} card={card} open={open} />)}
+    {cards.slice(0, limit).map(card => <CardRow key={card.id} card={card} open={open} readable={readable} />)}
     {cards.length > limit && <ActionButton title={"Show " + Math.min(6, cards.length - limit) + " more"}
       variant="ghost" onPress={() => setLimit(limit + 6)} />}
   </>;
@@ -77,6 +85,7 @@ export function ArmoryReview({ kind, cards, open, historyLoaded = true }: {
 }) {
   const [browse, setBrowse] = useState(false);
   const [search, setSearch] = useState("");
+  const { width } = useWindowDimensions();
   const guide = browse || !cards.length;
   const noun = kind === "Crew" ? "crew cards" : "ship parts";
   const all = useMemo(() => {
@@ -86,7 +95,7 @@ export function ArmoryReview({ kind, cards, open, historyLoaded = true }: {
   }, [guide, cards, kind]);
   const term = search.trim().toLowerCase();
   const filtered = all.filter(card => card.name.toLowerCase().includes(term));
-  return <SectionCard plainTitle title={kind === "Crew" ? "Crew review" : "Ship-part review"}>
+  return <SectionCard plainTitle style={width < 600 ? s.phonePanel : undefined} title={kind === "Crew" ? "Crew review" : "Ship-part review"}>
     <View style={s.toolbar}>
       <Text style={[s.muted, s.flex]}>{guide ? "Card guide" : "In your game logs"} · {count(all.length, "card")}</Text>
       {!!cards.length && <Pressable accessibilityRole="button" style={s.switcher}
@@ -99,7 +108,7 @@ export function ArmoryReview({ kind, cards, open, historyLoaded = true }: {
       accessibilityLabel={"Search " + noun} placeholder={"Search " + noun} value={search}
       onChangeText={setSearch} autoCorrect={false} autoCapitalize="none"
       placeholderTextColor={colors.text.muted} style={s.search} />}
-    <ReviewList key={String(guide) + "/" + term} cards={filtered} open={open} empty={"No " + noun + " match your search."} />
+    <ReviewList key={String(guide) + "/" + term} cards={filtered} open={open} readable empty={"No " + noun + " match your search."} />
   </SectionCard>;
 }
 
@@ -136,13 +145,18 @@ export function ReviewDialog({ card, close, children }: { card: ReviewCard; clos
 const s = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11,
     borderTopWidth: 1, borderColor: colors.border.strong },
+  phonePanel: { marginHorizontal: -16, paddingHorizontal: 8 },
+  readableRow: { flexWrap: "wrap", alignItems: "center", rowGap: 12, columnGap: 20, paddingVertical: 16 },
+  readableImage: { flexBasis: 340, flexGrow: 1, flexShrink: 1, maxWidth: 420, minWidth: 0,
+    backgroundColor: colors.surface.overlay, borderRadius: 8, overflow: "hidden" },
+  readableCopy: { flexBasis: 250, flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 7 },
   imageFrame: { width: 86, minHeight: 88, justifyContent: "center", alignItems: "center",
     backgroundColor: colors.surface.overlay, borderRadius: 7 },
   thumb: { width: 86, height: 94 },
   copy: { flex: 1, minWidth: 0, gap: 4 },
   cardName: { fontSize: 16, color: colors.text.primary },
   muted: { fontSize: 13, lineHeight: 18, color: colors.text.secondary },
-  ability: { fontSize: 14, lineHeight: 20, color: colors.text.body },
+  ability: { fontSize: 17, lineHeight: 25, color: colors.text.primary },
   figure: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.accent.signal },
   arrow: { fontSize: 22, color: colors.text.secondary },
   outcome: { gap: 5, maxWidth: 300, paddingVertical: 2 },

@@ -1,108 +1,22 @@
-import React, { useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import React from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { cardExampleName, flightCardById, flightCardThumbnail, getCardExamples } from "@moonrakers/analytics-contract";
-import { getDefaultAnalyticsRpcClient } from "@/lib/cloud/analytics/types";
-import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 
-import FlightCoach from "@/components/analytics/coach/FlightCoach";
-import CoachPattern from "@/components/analytics/coach/CoachPattern";
-import GameCoach from "@/components/analytics/GameCoach";
+import GameCoachView, { type GameCoachParams } from "@/components/analytics/coach/GameCoachView";
 import ActionButton from "@/components/ui/ActionButton";
-import EmptyStateCard from "@/components/ui/EmptyStateCard";
 import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
-import SectionCard from "@/components/ui/SectionCard";
-import Text from "@/components/ui/Text";
-import { useResolvedGame } from "@/lib/cloud/useResolvedGame";
-import { sortHistoryGames } from "@/lib/history/historyGameOrdering";
 import { goBackOrReplace } from "@/lib/navigation/backNavigation";
-import {
-  useAuthBootstrapStatus,
-  useAuthProfile,
-  useAuthSession,
-  useGames,
-  usePlayers,
-  type Game,
-} from "@/store/useStore";
-import { colors as themeColors } from "@/theme/colors";
-import { APP_ROUTES, buildHomeRoute, buildSummaryRoute } from "@/utils/appRoutes";
-import { formatDate } from "@/utils/formatters";
-import { getWinnerIdFromGame } from "@/utils/gameTotals";
-
-const GAMES_PER_PAGE = 8;
-
-function describeGame(game: Game, nameOf: (id: string) => string | undefined) {
-  const players = Array.isArray(game.players) ? game.players : [];
-  const winnerId = getWinnerIdFromGame(game);
-  const nameFor = (id: string | undefined) =>
-    players.find((player) => player.id === id)?.name || nameOf(id ?? "") || "Unknown player";
-  return {
-    title: game.createdAt ? formatDate(game.createdAt) : "Saved game",
-    detail: [
-      game.groupName,
-      players.map((player) => nameFor(player.id)).join(", "),
-    ].filter(Boolean).join(": "),
-    winner: winnerId ? `${nameFor(winnerId)} won` : "",
-  };
-}
+import { APP_ROUTES } from "@/utils/appRoutes";
 
 export default function GameCoachScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ gameId?: string | string[]; turn?: string; event?: string; card?: string; flightTurn?: string; chartStep?: string; stat?: string }>();
-  const routeGameId = Array.isArray(params.gameId) ? params.gameId[0] : params.gameId;
-  const rawGames = useGames();
-  const rawPlayers = usePlayers();
-  const bootstrapStatus = useAuthBootstrapStatus();
-  const profileId = useAuthProfile()?.id;
-  const sessionId = useAuthSession()?.user?.id;
-
-  const games = useMemo<Game[]>(
-    () => sortHistoryGames(Array.isArray(rawGames) ? rawGames : [], { sort: "newest" }),
-    [rawGames],
-  );
-  const players = useMemo(() => (Array.isArray(rawPlayers) ? rawPlayers : []), [rawPlayers]);
-  const patternPlayers = useMemo(
-    () => players.map((player) => ({
-      id: player.id,
-      name: player.name || "Unknown player",
-      color: player.color,
-    })),
-    [players],
-  );
-  const nameOf = (id: string) => players.find((player) => player.id === id)?.name;
-
-  const [pickedGameId, setPickedGameId] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(GAMES_PER_PAGE);
-
-  const gameId = pickedGameId ?? routeGameId ?? games[0]?.id;
-  const resolved = useResolvedGame<Game>(gameId);
-  const requestedTurn = routeGameId === gameId && /^\d{1,4}$/.test(params.flightTurn ?? "") ? Number(params.flightTurn) : 0;
-  const chartStep = requestedTurn && /^\d{1,4}$/.test(params.chartStep ?? "") ? Number(params.chartStep) : undefined;
-  const game = resolved.game;
-  const index = games.findIndex((entry) => entry.id === gameId);
-  const newer = index > 0 ? games[index - 1] : undefined;
-  const older = index >= 0 ? games[index + 1] : undefined;
-  const loading = bootstrapStatus === "loading" || resolved.status === "loading";
-  const requestedExample = Boolean(routeGameId && routeGameId === gameId && params.event !== undefined);
-  const exampleKey = ["coach-card", sessionId, gameId, params.event, params.turn, params.card].join("/");
-  const lookup = useLiveAnalyticsQuery({
-    enabled: Boolean(sessionId && requestedExample), queryKey: exampleKey,
-    load: async () => {
-      const matches = await getCardExamples(await getDefaultAnalyticsRpcClient(), null, false, routeGameId, Number(params.event));
-      return matches.find(entry => entry.gameId === routeGameId && entry.turn === Number(params.turn) &&
-        entry.event === Number(params.event) && entry.card === params.card) ?? null;
-    },
-  });
-  const example = requestedExample && sessionId && lookup.queryKey === exampleKey ? lookup.payload : null;
-  const card = example && flightCardById.get(example.card);
+  const params = useLocalSearchParams<GameCoachParams>();
 
   return (
     <PageShell preset="analytics" density="compact">
       <HeroCard
-        eyebrow="Analytics"
-        title="Game Coach"
+        eyebrow="Game Coach"
+        title="Prestige Chief"
         subtitle="See how each past game was won, and which turns decided it."
         size="compact"
         headerAction={
@@ -113,189 +27,7 @@ export default function GameCoachScreen() {
           />
         }
       />
-
-      {requestedTurn > 0 && game && <SectionCard title={"Recorded Table turn " + requestedTurn} plainTitle>
-          <Text>{chartStep ? "The score chart opens at this turn." : "This turn has no matching score-chart point."}</Text>
-        </SectionCard>}
-        {requestedExample && <SectionCard title={example ? "Recorded turn " + example.turn : "Recorded card example"} plainTitle>
-        {example ? <View style={styles.example}>
-          {card && <Image source={{uri:flightCardThumbnail(card.art)}} style={styles.exampleArt} resizeMode="contain" accessibilityLabel={card.name} />}
-          <View style={styles.action}><Text variant="sectionTitle">{cardExampleName(example)}</Text>
-            <Text>{example.action} · {example.own ? "Your action" : "Another player at your table"}</Text>
-            {example.mission && <Text variant="caption">Mission on this turn · {example.mission} · {example.outcome === "success" ? "Succeeded" : "Failed"}</Text>}
-          </View></View> : <Text>{lookup.error ? "Recorded examples could not be loaded." :
-            lookup.lastSuccessAt != null || !sessionId ? "This recorded card turn is unavailable." : "Loading the recorded turn."}</Text>}
-      </SectionCard>}
-      {!game ? (
-        <SectionCard title={loading ? "Loading games" : "No game to coach"} plainTitle>
-          <EmptyStateCard
-            message={
-              loading
-                ? "Fetching your saved games."
-                : gameId
-                  ? "That saved game could not be found."
-                  : "You have no saved games yet."
-            }
-            hint={loading || gameId ? undefined : "Track a game and its coach will be here when it ends."}
-            actionLabel={loading || gameId ? undefined : "Start a game"}
-            onAction={loading || gameId ? undefined : () => router.push(buildHomeRoute())}
-          />
-        </SectionCard>
-      ) : (
-        <SectionCard title="Game" plainTitle subtitle={index >= 0 ? `${index + 1} of ${games.length}, newest first` : undefined}>
-          <GameRow {...describeGame(game, nameOf)} selected />
-          <View style={styles.actions}>
-            <ActionButton
-              title="Newer"
-              variant="ghost"
-              disabled={!newer}
-              onPress={() => { if (newer) setPickedGameId(newer.id); }}
-              style={styles.action}
-            />
-            <ActionButton
-              title="Older"
-              variant="ghost"
-              disabled={!older}
-              onPress={() => { if (older) setPickedGameId(older.id); }}
-              style={styles.action}
-            />
-            <ActionButton
-              title={choosing ? "Close" : "Browse"}
-              variant="secondary"
-              onPress={() => setChoosing(!choosing)}
-              style={styles.action}
-            />
-          </View>
-          {choosing ? (
-            <View style={styles.list}>
-              {games.slice(0, visibleCount).map((entry) => (
-                <GameRow
-                  key={entry.id}
-                  {...describeGame(entry, nameOf)}
-                  selected={entry.id === gameId}
-                  onPress={() => {
-                    setPickedGameId(entry.id);
-                    setChoosing(false);
-                  }}
-                />
-              ))}
-              {visibleCount < games.length ? (
-                <ActionButton
-                  title="Show more games"
-                  variant="ghost"
-                  onPress={() => setVisibleCount(visibleCount + GAMES_PER_PAGE)}
-                />
-              ) : null}
-            </View>
-          ) : null}
-        </SectionCard>
-      )}
-
-      {game ? <GameCoach key={game.id + "/" + (example?.event ?? requestedTurn)} game={game} initialTurn={example?.chartTurn ?? chartStep} /> : !loading && <FlightCoach />}
-      {game ? (
-        <ActionButton
-          title="Full game summary"
-          variant="ghost"
-          onPress={() => router.push(buildSummaryRoute(game.id))}
-        />
-      ) : null}
-
-      <CoachPattern
-        games={games}
-        players={patternPlayers}
-        signedInPlayerId={profileId ?? sessionId}
-      />
+      <GameCoachView params={params} />
     </PageShell>
   );
 }
-
-function GameRow({
-  detail,
-  onPress,
-  selected = false,
-  title,
-  winner,
-}: {
-  detail: string;
-  onPress?: () => void;
-  selected?: boolean;
-  title: string;
-  winner: string;
-}) {
-  const body = (
-    <>
-      <View style={styles.gameTop}>
-        <Text style={styles.gameTitle}>{title}</Text>
-        <Text style={styles.gameWinner}>{winner}</Text>
-      </View>
-      <Text variant="caption">{detail}</Text>
-    </>
-  );
-  if (!onPress) return <View style={[styles.game, styles.gameSelected]}>{body}</View>;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={[title, detail, winner].filter(Boolean).join(". ")}
-      accessibilityState={{ selected }}
-      style={({ pressed }) => [
-        styles.game,
-        selected && styles.gameSelected,
-        pressed && styles.gamePressed,
-      ]}
-    >
-      {body}
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  example: { flexDirection: "row", gap: 10, alignItems: "center" },
-  exampleArt: { width: 70, height: 88 },
-  actions: {
-    flexDirection: "row",
-    gap: 8,
-  },
-  action: {
-    flex: 1,
-    minWidth: 0,
-  },
-  list: {
-    gap: 8,
-  },
-  game: {
-    minHeight: 44,
-    gap: 2,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: themeColors.border.tile,
-    backgroundColor: themeColors.surface.tile,
-  },
-  gameSelected: {
-    borderColor: themeColors.border.brand,
-    backgroundColor: themeColors.interaction.selected,
-  },
-  gamePressed: {
-    opacity: 0.8,
-  },
-  gameTop: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    columnGap: 12,
-  },
-  gameTitle: {
-    color: themeColors.text.primary,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
-  },
-  gameWinner: {
-    color: themeColors.text.brand,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "700",
-  },
-});

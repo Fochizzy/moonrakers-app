@@ -158,7 +158,7 @@ export default function AuthCallbackScreen() {
 
       await clearPendingAuthIntent();
       setPasswordRecoveryPending(false);
-      router.replace(buildHomeRoute());
+      router.replace(buildHomeRoute("launch"));
       return true;
     }
 

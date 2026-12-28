@@ -213,7 +213,7 @@ export default function RegisterScreen() {
           hydrateCloudSnapshot(hydratedSnapshot);
           setPasswordRecoveryPending(false);
           await clearPendingAuthIntent();
-          router.replace(buildHomeRoute());
+          router.replace(buildHomeRoute("launch"));
           return;
         }
 
@@ -297,7 +297,7 @@ export default function RegisterScreen() {
           hydrateCloudSnapshot(hydratedSnapshot);
           setPasswordRecoveryPending(false);
           await clearPendingAuthIntent();
-          router.replace(buildHomeRoute());
+          router.replace(buildHomeRoute("launch"));
           return;
         }
 
@@ -321,7 +321,7 @@ export default function RegisterScreen() {
         });
         setPasswordRecoveryPending(false);
         await clearPendingAuthIntent();
-        router.replace(buildHomeRoute());
+        router.replace(buildHomeRoute("launch"));
         return;
       }
 
