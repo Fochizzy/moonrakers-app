@@ -9,8 +9,8 @@ export const decisionAxes = [
   {id:"copies",short:"2+ copies",label:"Decks with repeat upgrades",stat:"upgradeCopies",unit:"midgame decks",meaning:"Upgrade-enabled midgame decks with at least two copies of the same advanced card."},
 ] as const;
 export type DecisionAxis = typeof decisionAxes[number]["id"];
-type Samples = Partial<Record<DecisionAxis,[number,number,number]>>;
-export type DecisionRadarData = {yours:Samples;global:Samples};
+export type RadarSamples = Partial<Record<DecisionAxis,[number,number,number]>>;
+export type DecisionRadarData = {yours:RadarSamples;global:RadarSamples};
 export const radarScopes=["yours","global"] as const;
 export const radarScopeNames={yours:"Yours",global:"Global"};
 export async function getDecisionRadar(client:AnalyticsRpcClient,size:number|null) {
@@ -18,6 +18,37 @@ export async function getDecisionRadar(client:AnalyticsRpcClient,size:number|nul
   if (error || !data?.yours || !data?.global) throw new Error(error?.message || "Flight radar could not be loaded.");
   return data;
 }
+export type RadarGame = {id:string;playedAt:string;size:number};
+export type RadarGameData = {games:RadarGame[];selectedId:string|null;samples:RadarSamples};
+
+export async function getRadarGame(client:AnalyticsRpcClient,size:number|null,gameId:string|null) {
+  const {data,error}=await client.rpc<RadarGameData>("get_my_flight_radar_game",{p_size:size,p_game:gameId});
+  if(error || !data || !Array.isArray(data.games) || !data.samples) throw new Error(error?.message || "The game overlay could not be loaded.");
+  return data;
+}
+
+export function radarGameLabel(game:RadarGame) {
+  const date=new Date(game.playedAt);
+  const when=Number.isFinite(date.getTime()) ? date.toLocaleString("en-US",{
+    month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC",timeZoneName:"short",
+  }) : "Saved game";
+  return when+" · "+game.size+" players";
+}
+
+type RadarLayer = {key:"yours"|"global"|"game";label:string;samples:RadarSamples};
+export function radarLayers(data:DecisionRadarData,game:RadarGameData|null|undefined,visible:boolean):RadarLayer[] {
+  const layers:RadarLayer[]=radarScopes.map(key=>({key,label:radarScopeNames[key],samples:data[key]}));
+  if(visible && game?.selectedId) layers.push({key:"game",label:"This game",samples:game.samples});
+  return layers;
+}
+
+export function radarOverlayNotice(game:RadarGameData|null|undefined,requested:boolean) {
+  if(!game) return null;
+  if(!game.selectedId) return requested ? "This game is unavailable at the selected table size." : "You have no eligible recorded games at this table size.";
+  if(!decisionAxes.some(axis=>radarFraction(game.samples[axis.id])!==null)) return "This game has no measured radar spokes.";
+  return null;
+}
+
 export function radarFraction(sample?:[number,number,number]) {
   if (!sample || sample[1]<=0 || sample[0]<0 || sample[0]>sample[1]) return null;
   return sample[0]/sample[1];
@@ -34,8 +65,11 @@ export function radarPosition(i:number,fraction:number) {
   const angle=-Math.PI/2+i*Math.PI/3;
   return {x:160+78*fraction*Math.cos(angle),y:105+78*fraction*Math.sin(angle)};
 }
+export function radarDiamond(p:{x:number;y:number}) {
+  return [[p.x,p.y-7],[p.x+7,p.y],[p.x,p.y+7],[p.x-7,p.y]].map(pair=>pair.join(",")).join(" ");
+}
 function xy(p:{x:number;y:number}) { return p.x.toFixed(2)+" "+p.y.toFixed(2); }
-export function decisionRadarDrawing(samples:Samples) {
+export function decisionRadarDrawing(samples:RadarSamples) {
   const points=decisionAxes.map((axis,i)=>{
     const rate=radarFraction(samples[axis.id]);
     return rate===null?null:radarPosition(i,rate);

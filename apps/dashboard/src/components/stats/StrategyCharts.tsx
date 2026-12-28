@@ -5,9 +5,9 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {
-  cellColor,engineCaption,engineRules,flightCardArtForId,flightCardById,flightCardThumbnail,gapCaption,
-  sampleDetail,sampleRate,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
-  type CardKind,type StageLine,type StagePoint,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+  gameCountCaption,gameCountScale,heatmapCell,missionHeatMeasures,engineCaption,engineRules,flightCardArtForId,flightCardById,flightCardThumbnail,gapCaption,
+  sampleDetail,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
+  type MissionHeatMeasure,type CardKind,type StageLine,type StagePoint,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
 } from "@moonrakers/analytics-contract";
 import styles from "./StrategyCharts.module.css";
 
@@ -54,21 +54,31 @@ function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;
     {visible.length>limit && <button type="button" className="btn" onClick={()=>setLimit(n=>n+4)}>Show more cards</button>}</>;
 }
 
-function MatrixFigure({view,data,scope,initialOutcome,initialCell}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
-  scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string}) {
+function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
+  scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string;initialMeasure:MissionHeatMeasure}) {
   const [outcome,setOutcome]=useState<StrategyOutcome>(initialOutcome),[selected,setSelected]=useState<string|null>(initialCell ?? null);
+  const [measure,setMeasure]=useState<MissionHeatMeasure>(initialMeasure);
+  const onMissions=view==="engine" && outcome==="mission";
+  const display=onMissions ? (measure==="games"?"games":"missionRate") : "rate";
   const matrix=strategyMatrix(view,data,scope,outcome,selected);
   const isEngine=view==="engine";
   return <><h2>{isEngine?"Actions versus card draw":"Mission shortfalls by party size"}</h2>
     {isEngine && <Choices label="Outcome" items={strategyOutcomes} value={outcome} onSelect={next=>{setOutcome(next);setSelected(null);}}/>}
+    {onMissions && <Choices label="Mission heatmap display" items={missionHeatMeasures} value={measure} onSelect={setMeasure}/>}
     <p>{isEngine?engineCaption[outcome]:gapCaption}</p>
     <div className={styles.matrixPanel}><table className={styles.matrix}>
       <caption>{isEngine?"Share of deck with 2+ action crew →":"Players on the mission →"}</caption>
       <thead><tr><th scope="col">{isEngine?"2+ draw crew":"One short"}</th>{matrix.columns.map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{matrix.rows.map(row=><tr key={row.label}><th scope="row">{row.label}</th>{row.cells.map(cell=><td key={cell.key}>
-        <button type="button" aria-pressed={matrix.selection===cell.key} data-empty={!cell.sample} aria-label={cell.label+", "+sampleDetail(cell.sample,matrix.unit)}
-          style={{backgroundColor:cellColor(cell.sample)}} onClick={()=>setSelected(cell.key)}>{sampleRate(cell.sample)}</button></td>)}</tr>)}</tbody>
-    </table><p className={styles.legend}>— No sample · Select a cell for counts{isEngine?"":" and contracts"}.</p></div>
+      <tbody>{matrix.rows.map(row=><tr key={row.label}><th scope="row">{row.label}</th>{row.cells.map(cell=>{
+        const shown=heatmapCell(cell.sample,matrix.unit,display,!!data);
+        return <td key={cell.key}><button type="button" aria-pressed={matrix.selection===cell.key} data-empty={!cell.sample}
+          aria-label={cell.label+", "+shown.description} style={{backgroundColor:shown.color}} onClick={()=>setSelected(cell.key)}>
+          {shown.value}{shown.caption && <small className={styles.cellCount}>{shown.caption}</small>}</button></td>;
+      })}</tr>)}</tbody>
+    </table>{display==="games" ? <><p className={styles.legend}>{gameCountCaption}</p>
+      <div className={styles.countLegend} aria-label="Number of games color scale">{gameCountScale.map(b=><span key={b.min}>
+        <i aria-hidden="true" style={{backgroundColor:b.color}}/>{b.label}</span>)}</div></> :
+      <p className={styles.legend}>– No sample · Select a cell for counts{isEngine?"":" and contracts"}.</p>}</div>
     <section className={styles.detail} aria-live="polite"><h3>{matrix.heading}</h3>
       {strategyScopes.map(s=><p key={s.key}><b>{s.label}</b> · {sampleDetail(matrix.detail[s.key],matrix.unit)}</p>)}
       {!isEngine && <><h4>Contracts · {scope==="yours"?"Yours":"Global"}</h4>
@@ -82,8 +92,8 @@ function MatrixFigure({view,data,scope,initialOutcome,initialCell}:{view:"engine
     {isEngine && <p className={styles.legend}>{engineRules}</p>}</>;
 }
 
-export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,size=null}:{
-  data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;initialStage?:StagePoint["stage"];initialOutcome?:StrategyOutcome;initialCell?:string;size?:number|null;
+export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,initialMeasure="rate",size=null}:{
+  data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;initialStage?:StagePoint["stage"];initialOutcome?:StrategyOutcome;initialCell?:string;initialMeasure?:MissionHeatMeasure;size?:number|null;
 }) {
   const router=useRouter(),[pending,startTransition]=useTransition();
   const [view,setView]=useState<StrategyView>(initialView),[scope,setScope]=useState<StrategyScope>(initialScope);
@@ -104,7 +114,7 @@ export function StrategyCharts({data,initialView="stages",initialCard="",initial
         <option value="">All table sizes</option>{[2,3,4,5].map(n=><option key={n} value={n}>{n}-player tables</option>)}</select></label></div>
     {!data && <div role="status">Recorded play is unavailable. <button className="btn" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>Retry play data</button></div>}
     {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard} stage={initialStage}/>:<MatrixFigure key={view} data={data ?? undefined} scope={scope} view={view}
-      initialOutcome={view===initialView?initialOutcome:"game"} initialCell={view===initialView?initialCell:undefined}/>}
+      initialOutcome={view===initialView?initialOutcome:"game"} initialCell={view===initialView?initialCell:undefined} initialMeasure={initialMeasure}/>}
     <nav aria-label="Related reports" className={styles.related}><Link href={"/app/game-coach?view=strategy"+(size?"&size="+size:"")}>Game Coach</Link><Link href="/card-rankings">Card Rankings</Link>
       <Link href="/flight-statistics">Flight statistics</Link></nav>
   </div>;

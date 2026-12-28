@@ -21,6 +21,21 @@ describe("game review evidence", () => {
     expect(within(table).getByRole("columnheader",{name:"Global"})).toBeInTheDocument();
     expect(screen.getByRole("link",{name:"View this turn"})).toHaveAttribute("href","/app/game-coach?gameId=test-game&flightTurn=8&stat=armoryRefills&chartStep=5");
   });
+  it("overlays only measured spokes and can hide the game while keeping both histories",async()=>{
+    const user=userEvent.setup(),id="reviewed-game";
+    const game={selectedId:id,games:[{id,size:3,playedAt:"2026-12-28T13:00:00Z"}],samples:{hand:[0,2,1] as [number,number,number]}};
+    const {container}=render(<FlightDecisionRadar size={3} data={{yours:{hand:[1,4,2]},global:{drawn:[3,4,2]}}} game={game}/>);
+    expect(screen.getByRole("combobox",{name:"Game to overlay"})).toHaveValue(id);
+    expect(container.querySelectorAll('[data-layer="game"] polygon')).toHaveLength(1);
+    expect(screen.getByRole("button",{name:/Hand-limited stops Yours 25% Global No sample This game 0%/})).toBeInTheDocument();
+    expect(screen.getByText(/0 of 2 stops/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:/Drawn cards played/}));
+    expect(screen.getByRole("button",{name:/Drawn cards played Yours No sample Global 75% This game No sample/})).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox",{name:"Show this game"}));
+    expect(container.querySelector('[data-layer="game"]')).toBeNull();
+    expect(screen.getByRole("button",{name:"Drawn cards played Yours No sample Global 75%"})).toBeInTheDocument();
+    expect(screen.getByRole("link",{name:"Review this game"})).toHaveAttribute("href","/app/game-coach?view=strategy&gameId="+id);
+  });
   it("distinguishes 0%, an absent personal sample and the selected spoke's denominator", async () => {
     const user=userEvent.setup();
     render(<FlightDecisionRadar size={3} data={{yours:{hand:[0,2,1]},global:{hand:[1,4,2],drawn:[1,2,1]}}}/>);

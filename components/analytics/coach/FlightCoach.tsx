@@ -36,7 +36,7 @@ export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:numb
     router.push({pathname:"/flight-statistics",params:{stat,...(tableSize ? {size:String(tableSize)} : {})}});
   }
   if(strategyOnly) {
-    if(data) return <GameStrategyReview key={key} review={strategy} size={tableSize}/>;
+    if(data) return <GameStrategyReview key={key} review={strategy} size={tableSize} gameId={gameId}/>;
     return <SectionCard title="Strategy review" plainTitle><Text>{query.error ?? "Loading this game’s strategy review."}</Text>
       {query.error && <ActionButton title="Retry strategy review" variant="ghost" onPress={query.refresh}/>}</SectionCard>;
   }

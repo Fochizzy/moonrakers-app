@@ -26,6 +26,10 @@
 .matrix th {line-height:1.18;font-size:.81rem;font-weight:600}
 .matrix th:first-child {text-align:start;width:17%}
 .matrix button {width:100%;min-height:46px;border:1px solid transparent;border-radius:.35rem;padding:0;color:#fff;font-weight:650}
+.cellCount {display:block;font-size:.7rem;line-height:1.2;font-weight:500}
+.countLegend,.countLegend span {display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.countLegend {margin-top:.35rem;gap:1rem;font-size:.78rem}
+.countLegend i {display:inline-block;width:.8rem;height:.8rem;border-radius:.15rem}
 .matrix button[data-empty="true"] {border:1px dashed var(--border);color:var(--text)}
 .matrix button[aria-pressed="true"] {outline:2px solid var(--signal);outline-offset:-2px}
 .matrixPanel .legend {margin-top:.45rem}

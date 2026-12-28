@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {stageLines,strategyData,strategyMatrix,sampleRate} from "../packages/analytics-contract/src/strategyCharts.ts";
+import {heatmapCell,stageLines,strategyData,strategyMatrix,sampleRate} from "../packages/analytics-contract/src/strategyCharts.ts";
 import type {FlightReport,FlightRow} from "../packages/analytics-contract/src/tableFlightStatistics.ts";
 
 function row(section:string,name:string,n:number,values:number[],card:string|null=null,cardName:string|null=null):FlightRow {
@@ -25,6 +25,15 @@ test("the matrix keeps game and mission outcomes and both scopes distinct",()=>{
   assert.equal(game.selection,"1/2");assert.equal(sampleRate(game.detail.global),"25%");assert.equal(game.detail.yours,undefined);
   assert.equal(mission.detail.yours?.total,2);assert.equal(sampleRate(mission.detail.global),"0%");
   assert.equal(mission.rows[0]?.label,">20%");assert.equal(mission.rows[1]?.cells[1]?.key,"1/2");
+});
+test("mission heat colors count distinct games separately from attempts and missing data",()=>{
+  const one={hits:7,total:7,games:1}, eight={hits:8,total:8,games:8};
+  assert.equal(heatmapCell(one,"mission attempts","missionRate",true).caption,"1 game");
+  assert.equal(heatmapCell(one,"mission attempts","games",true).value,"1");
+  assert.notEqual(heatmapCell(one,"mission attempts","games",true).color,heatmapCell(eight,"mission attempts","games",true).color);
+  assert.equal(heatmapCell({hits:0,total:2,games:2},"mission attempts","missionRate",true).value,"0%");
+  assert.equal(heatmapCell(undefined,"mission attempts","games",true).value,"0");
+  assert.equal(heatmapCell(undefined,"mission attempts","games",false).value,"–");
 });
 test("exact gaps drill down to contracts with measured zero and missing denominators",()=>{
   const data=strategyData({yours:empty,global:report([

@@ -1380,7 +1380,7 @@ export default function ChartKeyScreen() {
     return <PageShell preset="analytics" contentContainerStyle={styles.pageContent}>
       <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.setParams({mode:"traits"})}>
         <Text style={styles.secondaryButtonText}>Player trait radar</Text></Pressable>
-      <FlightDecisionRadar initialSize={params.size}/>
+      <FlightDecisionRadar key={[params.size,routeSelectedGameId].join("/")} initialSize={params.size} initialGame={routeSelectedGameId ?? undefined}/>
     </PageShell>;
   }
 
@@ -1428,7 +1428,7 @@ export default function ChartKeyScreen() {
         ) : null}
       </HeroCard>
       {chartKey==="radar" && <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.setParams({mode:"flights"})}>
-        <Text style={styles.secondaryButtonText}>Flight decision radar · Yours vs Global</Text></Pressable>}
+        <Text style={styles.secondaryButtonText}>Flight decision radar · This game, Yours and Global</Text></Pressable>}
 
 
       <SectionCard style={styles.chartSection}>
