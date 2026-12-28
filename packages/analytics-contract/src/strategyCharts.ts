@@ -30,6 +30,16 @@ export function strategyView(value: unknown): StrategyView {
   return strategyViews.find(view=>view.key===value)?.key ?? "stages";
 }
 
+export function strategyTableSize(value:unknown):number|null {
+  return (typeof value==="number" || typeof value==="string") && /^[2-5]$/.test(String(value)) ? Number(value) : null;
+}
+export function strategyOutcome(value:unknown):StrategyOutcome {
+  return value==="mission" ? "mission" : "game";
+}
+export function strategyStage(value:unknown) {
+  return strategyStages.find(stage=>stage===value);
+}
+
 export type CountSample = {hits:number;total:number;games:number};
 export type ContractCount = {id:string;name:string;count:number};
 type GapRow = {total:number;games:number;contracts:Partial<Record<Resource,ContractCount[]>>};
@@ -39,7 +49,7 @@ export type StrategyScopeData = {
 };
 export type StrategyData = Record<StrategyScope,StrategyScopeData>;
 
-function scopeData(report:FlightReport):StrategyScopeData {
+export function strategyScopeData(report:FlightReport):StrategyScopeData {
   const data:StrategyScopeData = {play:collectCardPlay(report),stageGames:[0,0,0],purchases:{},engine:{game:{},mission:{}},gaps:{}};
   for (const row of report.rows) {
     const [a,b,hits,games]=row.values;
@@ -80,10 +90,10 @@ function scopeData(report:FlightReport):StrategyScopeData {
 }
 
 export function strategyData(comparison:FlightComparison):StrategyData {
-  return {yours:scopeData(comparison.yours),global:scopeData(comparison.global)};
+  return {yours:strategyScopeData(comparison.yours),global:strategyScopeData(comparison.global)};
 }
-export async function getStrategyCharts(client:AnalyticsRpcClient):Promise<StrategyData> {
-  return strategyData(await getTableFlightComparison(client,null));
+export async function getStrategyCharts(client:AnalyticsRpcClient,size:number|null=null):Promise<StrategyData> {
+  return strategyData(await getTableFlightComparison(client,size));
 }
 
 export type StagePoint = {stage:typeof strategyStages[number];grade:RankedCard["tier"];score:number;buys:number|null;bots:number;games:number};

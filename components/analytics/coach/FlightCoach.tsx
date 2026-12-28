@@ -1,7 +1,8 @@
 import React, { useMemo } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { decisionTurnParams, buildFlightCoachInsights, getMyGameFlightSummary, getTableFlightComparison } from "@moonrakers/analytics-contract";
+import { decisionTurnParams, buildGameStrategyReview, buildFlightCoachInsights, getMyGameFlightSummary, getTableFlightComparison } from "@moonrakers/analytics-contract";
+import GameStrategyReview from "./GameStrategyReview";
 import { DecisionPicture } from "@/components/analytics/DecisionReport";
 import ActionButton from "@/components/ui/ActionButton";
 import SectionCard from "@/components/ui/SectionCard";
@@ -10,7 +11,7 @@ import { useAuthSession } from "@/store/useStore";
 import { getDefaultAnalyticsRpcClient } from "@/lib/cloud/analytics/types";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 
-export default function FlightCoach({size,gameId}:{size?:number;gameId?:string}) {
+export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:number;gameId?:string;strategyOnly?:boolean}) {
   const profile=useAuthSession()?.user?.id;
   const router=useRouter();
   const tableSize=size && size>=2 && size<=5 ? size : null;
@@ -22,18 +23,27 @@ export default function FlightCoach({size,gameId}:{size?:number;gameId?:string})
       return {comparison,current};
     }});
   const data=query.queryKey === key ? query.payload : null;
-  const insights=useMemo(() => data ? buildFlightCoachInsights(data.comparison,data.current) : [],[data]);
+  const insights=useMemo(() => data && !strategyOnly ? buildFlightCoachInsights(data.comparison,data.current) : [],[data,strategyOnly]);
+  const strategy=useMemo(()=>strategyOnly && data ? buildGameStrategyReview(data.comparison,data.current) : null,[data,strategyOnly]);
   const failureTurns = useMemo(() => {
     const rows = data?.current?.rows.filter(row=>row.section==="missionShortfalls") ?? [];
     const distinct = new Map(rows.flatMap(row=>(row.turns ?? []).map(turn=>[turn.gameId+"/"+turn.turn,turn] as const)));
     return [...distinct.values()].sort((a,b)=>b.turn-a.turn).slice(0,3);
   },[data]);
-  if (!profile) return null;
+  if (!profile) return strategyOnly ? <SectionCard title="Strategy review" plainTitle>
+    <Text>Sign in to review your recorded Table play.</Text></SectionCard> : null;
   function open(stat:string) {
     router.push({pathname:"/flight-statistics",params:{stat,...(tableSize ? {size:String(tableSize)} : {})}});
   }
+  if(strategyOnly) {
+    if(data) return <GameStrategyReview key={key} review={strategy} size={tableSize}/>;
+    return <SectionCard title="Strategy review" plainTitle><Text>{query.error ?? "Loading this game’s strategy review."}</Text>
+      {query.error && <ActionButton title="Retry strategy review" variant="ghost" onPress={query.refresh}/>}</SectionCard>;
+  }
   return <SectionCard title="Your Table coaching" plainTitle
     subtitle={tableSize ? "Your history and global results at "+tableSize+"-player tables." : "Your history and global results across all table sizes."}>
+    {gameId && <ActionButton title="Open strategy review" variant="ghost" onPress={()=>router.push({
+      pathname:"/game-coach",params:{gameId,view:"strategy"}})}/>}
     {data && <Text variant="caption">Detailed games · Yours {data.comparison.yours.complete} · Global {data.comparison.global.complete}</Text>}
     {failureTurns.map(turn=><View key={turn.turn} style={{flexDirection:"row",alignItems:"center",gap:9}}>
       <DecisionPicture id={turn.card} label="Failed contract"/><View style={{flex:1}}>

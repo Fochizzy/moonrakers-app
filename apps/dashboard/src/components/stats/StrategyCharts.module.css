@@ -37,3 +37,5 @@
 .detail li b {margin-left:auto;font-size:.85rem}
 .related {border-top:1px solid var(--border);padding-top:.75rem}
 @media(max-width:500px){.matrixPanel{padding:.45rem}.matrix{border-spacing:2px}.matrix th{font-size:.74rem}.matrix button{font-size:.78rem}.choices button{padding:.3rem .5rem}.cardTitle img{width:56px;height:auto}.controls input{min-width:0;max-width:100%}}
+
+.points>div[data-reviewed="true"] {border-top:2px solid var(--signal)}

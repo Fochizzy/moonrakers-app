@@ -35,13 +35,14 @@ type Props = {
   /** A saved game from the store or the cloud, in either stored shape. */
   game: unknown;
   initialTurn?: number;
+  strategyOnly?:boolean;
 };
 
 /** Win chances through one saved game, and the turns that decided it. */
-export default function GameCoach({ game, initialTurn }: Props) {
+export default function GameCoach({ game, initialTurn, strategyOnly=false }: Props) {
   const raw = game as {players?:unknown; participants?:unknown; id?:string} | null;
   const roster = raw?.players ?? raw?.participants;
-  return <><TurnCoach game={game} initialTurn={initialTurn} /><FlightCoach gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
+  return <>{!strategyOnly && <TurnCoach game={game} initialTurn={initialTurn} />}<FlightCoach strategyOnly={strategyOnly} gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
 }
 
 function TurnCoach({ game, initialTurn }: Props) {
