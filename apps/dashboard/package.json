@@ -6,6 +6,7 @@
     "dev": "next dev",
     "preview": "npm run build:worker && opennextjs-cloudflare preview",
     "build": "node ./scripts/prepare-dashboard-build.mjs && next build --webpack && node ./scripts/repair-opennext-standalone.mjs",
+    "prebuild:worker": "node ./scripts/prepare-flight-art.mjs",
     "build:worker": "opennextjs-cloudflare build && node ./scripts/repair-opennext-worker.mjs",
     "deploy:worker": "opennextjs-cloudflare deploy",
     "deploy": "npm run build:worker && npm run deploy:worker",
