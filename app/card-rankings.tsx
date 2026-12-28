@@ -55,7 +55,7 @@ export default function CardRankingsScreen() {
     {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>
       <View style={styles.main}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
         <Image source={{uri:flightCardThumbnail(row.card.art)}} accessibilityLabel={row.card.name} resizeMode="contain" style={styles.image}/></Pressable>
-        <View style={styles.content}><Text variant="caption">#{row.rank} · <Text variant="button" style={{color:row.tier==="S"?"#f6ce7c":row.tier==="E"||row.tier==="F"?"#e5b4a8":colors.accent.signal}}>{row.tier} tier</Text> · {row.score}/100</Text>
+        <View style={styles.content}><Text variant="caption">#{row.rank} · <Text variant="button" style={{color:row.tier==="S"?colors.accent.warning:row.tier==="E"||row.tier==="F"?colors.text.muted:colors.accent.signal}}>{row.tier} tier</Text> · {row.score}/100</Text>
           <Text variant="sectionTitle" accessibilityRole="header">{row.card.name}</Text><Text>{row.why}</Text>
           <Text variant="button">{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</Text><Text>{row.timing}</Text>
           <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
