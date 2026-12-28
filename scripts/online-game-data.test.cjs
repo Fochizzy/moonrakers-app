@@ -260,7 +260,6 @@ function testApart() {
   assert.deepEqual(["app", "components", "engine", "lib", "store", "theme", "utils", "apps", "packages", "supabase"]
     .filter((dir) => fs.existsSync(path.join(projectRoot, dir))).flatMap(listFiles).sort(), [
     "app/ai-crew-games.tsx",
-    "app/flight-statistics.tsx",
     "app/online-data.tsx",
     ...websiteNavigation,
     "components/online-data/OnlineDataSections.tsx",
