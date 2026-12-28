@@ -1,4 +1,5 @@
-import type { GameLike, GamePlayer, GroupLike, PlayerLike, PlayerTotals, SortMetric, Tab } from "./homeTypes";
+import type { HomeTab } from "@/utils/appRoutes";
+import type { GameLike, GamePlayer, GroupLike, PlayerLike, PlayerTotals, SortMetric } from "./homeTypes";
 import { normalizeId } from "@/utils/strings";
 
 export { normalizeId };
@@ -203,11 +204,12 @@ export function sortLabel(metric: SortMetric) {
   }
 }
 
-export function tabLabel(tab: Tab) {
+export function tabLabel(tab: HomeTab): string {
   switch (tab) {
+    case "launch": return "Launch";
     case "game": return "Command";
     case "leaderboard": return "Data Center";
+    case "coach": return "Prestige Chief";
     case "hubs": return "Hubs";
-    default: return tab;
   }
 }

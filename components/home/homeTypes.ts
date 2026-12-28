@@ -1,5 +1,3 @@
-export type Tab = "game" | "leaderboard" | "hubs";
-
 export type PlayerLike = {
   id: string;
   name?: string;

@@ -91,7 +91,7 @@ export default function LoginScreen() {
         // the Android app's included, so send them home instead.
         if (Platform.OS === "web") {
           keptSession = true;
-          router.replace(buildHomeRoute());
+          router.replace(buildHomeRoute("launch"));
           return;
         }
 
@@ -190,7 +190,7 @@ export default function LoginScreen() {
       setPasswordRecoveryPending(false);
       await clearPendingAuthIntent();
       setActiveAction(null);
-      router.replace(buildHomeRoute());
+      router.replace(buildHomeRoute("launch"));
     } catch (error) {
       setMessage(formatAuthMessage(error));
       setActiveAction(null);

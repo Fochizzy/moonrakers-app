@@ -125,7 +125,7 @@ export default function ResetPasswordScreen() {
       await clearPendingAuthIntent();
       setPasswordRecoveryPending(false);
       setMessage("Password updated. Redirecting back into Moonrakers...");
-      router.replace(buildHomeRoute());
+      router.replace(buildHomeRoute("launch"));
     } catch (error) {
       setMessage(formatSupabaseConfigError(error));
       setSubmitting(false);

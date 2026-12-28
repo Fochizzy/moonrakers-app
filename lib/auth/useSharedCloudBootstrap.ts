@@ -312,7 +312,7 @@ export function useSharedCloudBootstrap() {
 
     if (launchRoute === APP_ROUTES.home) {
       if (PUBLIC_AUTH_ROUTES.has(pathname)) {
-        router.replace(buildHomeRoute());
+        router.replace(buildHomeRoute("launch"));
       }
       return;
     }

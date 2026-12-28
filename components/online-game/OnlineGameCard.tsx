@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 
 import AiCrewGamesLink from "@/components/online-game/AiCrewGamesLink";
 import OnlineDataLink from "@/components/online-game/OnlineDataLink";
+import PlayOnlineButton from "@/components/online-game/PlayOnlineButton";
 import ActionButton from "@/components/ui/ActionButton";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
@@ -11,7 +12,7 @@ import { useOnlineImportStore } from "@/lib/online-game/importOnlineGames";
 import { buildOnlineGameLink } from "@/lib/online-game/onlineGameLink";
 import { useAuthSession } from "@/store/useStore";
 import { colors as themeColors } from "@/theme/colors";
-import { buildConnectOnlineRoute, buildOnlineGameRoute } from "@/utils/appRoutes";
+import { buildOnlineGameRoute } from "@/utils/appRoutes";
 
 const countGames = (count: number) => `${count} online ${count === 1 ? "game" : "games"}`;
 
@@ -26,8 +27,9 @@ export default function OnlineGameCard() {
   const [next] = waiting;
 
   return (
-    <SectionCard title="Play online" plainTitle>
+    <SectionCard title="Online table" plainTitle>
       <View style={styles.actions}>
+        <PlayOnlineButton />
         {added > 0 ? (
           <Text style={styles.note} accessibilityLiveRegion="polite">
             {`${countGames(added)} added to your profile.`}
@@ -44,11 +46,6 @@ export default function OnlineGameCard() {
             />
           </>
         ) : null}
-        <ActionButton
-          title="Open the online table"
-          variant={next ? "secondary" : undefined}
-          onPress={() => router.push(buildConnectOnlineRoute())}
-        />
         <ActionButton
           title="Paste game link"
           variant="secondary"

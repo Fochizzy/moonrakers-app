@@ -1,4 +1,4 @@
-export const HOME_TABS = ["game", "leaderboard", "hubs"] as const;
+export const HOME_TABS = ["launch", "game", "leaderboard", "coach", "hubs"] as const;
 
 export type HomeTab = (typeof HOME_TABS)[number];
 
@@ -51,11 +51,12 @@ export function normalizeHomeTab(value: unknown): HomeTab {
     return "hubs";
   }
 
-  return isHomeTab(value) ? value : "game";
+  return isHomeTab(value) ? value : "launch";
 }
 
+/** Existing Command and scoring shortcuts use the no-argument form. */
 export function buildHomeRoute(initialTab: HomeTab = "game") {
-  if (initialTab === "game") {
+  if (initialTab === "launch") {
     return { pathname: APP_ROUTES.home } as const;
   }
 
