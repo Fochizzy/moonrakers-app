@@ -142,7 +142,7 @@ export const flightSections: FlightSection[] = [
     columns: [number("Firsts"), number("Seconds"), number("Mean prize prestige"), number("Mean prize credits")] },
 ];
 
-export type FlightRow = { section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
+export type FlightRow = { cohort?: FlightScope; section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
 export type FlightReport = { games: number; complete: number; archived: number; verified: number; rows: FlightRow[] };
 
 export async function getTableFlightStatistics(client: AnalyticsRpcClient, size: number | null): Promise<FlightReport> {
@@ -156,7 +156,7 @@ function readable(value: string) {
     .replace(/[:_-]+/g, " ").replace(/^./, first => first.toUpperCase());
 }
 export function flightRowTitle(row: FlightRow) {
-  return [row.cardName || (row.card ? readable(row.card) : ""), row.name ? readable(row.name) : ""].filter(Boolean).join(" · ");
+  return [row.cardName || (row.card ? readable(row.card) : ""), row.name ? readable(row.name) : "", row.cohort ? flightScopeLabels[row.cohort] : ""].filter(Boolean).join(" · ");
 }
 export function flightRows(report: FlightReport, section: FlightSection) {
   const rating = section.id === "crew" || section.id === "parts";
@@ -234,6 +234,15 @@ export function pairFlightRows(comparison: FlightComparison, section: FlightSect
   }
   return [...pairs.values()];
 }
+export function comparisonChartRows(comparison: FlightComparison, section: FlightSection): FlightRow[] {
+  return pairFlightRows(comparison, section).flatMap(pair =>
+    flightScopes.flatMap(cohort => {
+      const row = pair[cohort];
+      return row ? [{ ...row, cohort }] : [];
+    }),
+  );
+}
+
 export function comparisonMethod(section: FlightSection) {
   if (["armory","stock","policies"].includes(section.id)) return "Yours covers shared outcomes at your tables. Global covers all eligible tables.";
   if (section.id === "partners") return "Yours includes flights where you were the helper or the leader. Global groups partnerships by party size.";

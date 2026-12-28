@@ -1,11 +1,11 @@
-import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import React, { useMemo, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import {
-  comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightRowTitle, flightScopeLabels,
+  comparisonChartRows, comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightScopeLabels,
   flightScopes, flightSections, flightValue, getTableFlightComparison, getTableFlightStatistics, pairFlightRows,
   type FlightComparison, type FlightGroup, type FlightReport, type FlightRow,
 } from "@moonrakers/analytics-contract";
+import FlightReportChart, { FlightPicker } from "@/components/analytics/FlightReportChart";
 import OnlineLines from "@/components/online-data/OnlineLines";
 import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
@@ -30,6 +30,8 @@ export default function FlightStatisticsScreen() {
   const [view, setView] = useState(params.view === "tables" ? "tables" : "compare");
   const [group, setGroup] = useState<FlightGroup>(initial?.group ?? "Flights");
   const [sectionId, setSectionId] = useState(initial?.id ?? "net");
+  const [showMethod, setShowMethod] = useState(false);
+  const [showFigures, setShowFigures] = useState(false);
   const sections = flightSections.filter(item => item.group === group);
   const section = sections.find(item => item.id === sectionId) ?? sections[0]!;
   const key = ["flight-statistics",profile ?? "",size,view].join("/");
@@ -44,16 +46,15 @@ export default function FlightStatisticsScreen() {
   const data = query.queryKey === key ? query.payload : null;
   const comparison = data?.comparison;
   const report = data?.report;
+  const chartRows = useMemo(() => comparison ? comparisonChartRows(comparison, section) : report ? flightRows(report, section) : [],
+    [comparison, report, section]);
   function value(row: FlightRow | undefined, index: number) {
     return row ? flightValue(row,section.columns[index]!,index) : "—";
   }
-  const lines = comparison ? pairFlightRows(comparison,section).map(pair => ({
-    key:pair.key, title:pair.title, value:"",
-    detail:section.columns.map((c,i) => c.label + " · Yours " + value(pair.yours,i) + " · Global " + value(pair.global,i))
+  const lines = comparison && showFigures ? pairFlightRows(comparison, section).map(pair => ({
+    key: pair.key, title: pair.title, value: "",
+    detail: section.columns.map((column, index) => column.label + " · Yours " + value(pair.yours,index) + " · Global " + value(pair.global,index))
       .concat(section.sample + " · Yours " + (pair.yours?.n ?? "no sample") + " · Global " + (pair.global?.n ?? "no sample")).join("\n"),
-  })) : report ? flightRows(report,section).map((row,i) => ({
-    key:[row.card,row.name,i].join("/"), title:flightRowTitle(row), value:value(row,0),
-    detail:section.columns.map((c,index) => c.label+" "+value(row,index)).concat(section.sample+" "+row.n).join(" · "),
   })) : [];
   return <PageShell preset="quiet" density="compact">
     <HeroCard title="Flight statistics" subtitle={view === "compare" ? "Your results alongside all recorded Table games." : "Your most recent 100 saved human Table games."} size="compact" />
@@ -63,15 +64,21 @@ export default function FlightStatisticsScreen() {
       {comparison && flightScopes.map(scope => <Text key={scope} variant="caption">{flightScopeLabels[scope]} · {flightCoverage(comparison[scope])}</Text>)}
       {report && <Text variant="caption">{flightCoverage(report)}</Text>}
     </SectionCard>
-    <SegmentedControl items={groups} value={group} onChange={setGroup} />
-    <View style={styles.choices}>{sections.map(item => <ActionButton key={item.id} title={item.title}
-      variant={section.id === item.id ? "primary" : "ghost"} onPress={() => setSectionId(item.id)} />)}</View>
-    <Text>{flightDescription(section,view === "compare")}</Text>
+    <SegmentedControl items={groups} value={group} onChange={next => {
+      setGroup(next); setSectionId(flightSections.find(item => item.group === next)!.id);
+    }} />
+    <FlightPicker key={group} label="Statistic" value={section.id}
+      options={sections.map(item => ({id:item.id,label:item.title}))} onChoose={setSectionId} />
     {view === "compare" && <Text variant="caption">{comparisonMethod(section)}</Text>}
+    <ActionButton title={showMethod ? "Hide calculation" : "How this statistic is calculated"} variant="ghost" onPress={() => setShowMethod(!showMethod)} />
+    {showMethod && <Text variant="caption">{flightDescription(section, Boolean(comparison))}</Text>}
     {query.error && <SectionCard><Text>{query.error}</Text><ActionButton title="Retry" variant="ghost" onPress={query.refresh} /></SectionCard>}
-    {data ? <OnlineLines key={key+section.id} title={section.title} lines={lines} empty={(report?.games ?? comparison?.global.games) === 0
-      ? "No saved online games match this table size." : "No eligible observations for this statistic yet."} />
-      : !query.error && <Text>{profile ? "Loading flight statistics…" : "Sign in to see your flight statistics."}</Text>}
+    {data && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} />}
+    {comparison && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
+      variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
+    {comparison && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
+    {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{(report?.games ?? comparison?.global.games) === 0
+      ? "No saved online games match this table size." : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
+    {!data && !query.error && <Text>{profile ? "Loading flight statistics…" : "Sign in to see your flight statistics."}</Text>}
   </PageShell>;
 }
-const styles = StyleSheet.create({choices:{flexDirection:"row",flexWrap:"wrap",gap:6}});

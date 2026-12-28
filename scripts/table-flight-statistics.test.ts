@@ -2,7 +2,7 @@ import { buildFlightCoachInsights } from "../packages/analytics-contract/src/fli
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  flightCoverage, getTableFlightComparison, pairFlightRows, flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
+  comparisonChartRows, flightCoverage, flightRowTitle, getTableFlightComparison, pairFlightRows, flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
 } from "../packages/analytics-contract/src/tableFlightStatistics.ts";
 
 const sample = (section: string, name: string, n: number, values: (number | null)[]): FlightRow =>
@@ -74,6 +74,8 @@ test("Pairs signed-in and global rows by identity and preserves zero and missing
   const pairs=pairFlightRows(data,flightSections.find(s=>s.id==="crewActionWins")!);
   assert.equal(pairs.length,2);assert.equal(pairs[0]?.yours?.n,1);
   assert.equal(pairs[1]?.yours,undefined);assert.equal(pairs[1]?.global?.values[1],0);
+  const chart = comparisonChartRows(data,flightSections.find(s=>s.id==="crewActionWins")!);
+  assert.deepEqual(chart.map(flightRowTitle),["1 action only · Yours","1 action only · Global","2+ actions only · Global"]);
 });
 test("Game Coach distinguishes conflicting patterns from sparse observations and links each source", () => {
   const mine=sample("crewActionWins","1 action only",12,[-0.6,0.02,0.11,1,0,0,8,4,12]);
