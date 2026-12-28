@@ -82,6 +82,23 @@ run("UI refresh introduces canonical route helpers", () => {
   });
 });
 
+run("Launch opens first and all five main menu destinations round-trip", () => {
+  const { HOME_TABS, buildHomeRoute, normalizeHomeTab } = require("../utils/appRoutes.ts");
+  const { tabLabel } = require("../components/home/homeUtils.ts");
+
+  assert.deepEqual(HOME_TABS.map(tabLabel), [
+    "Launch", "Command", "Data Center", "Prestige Chief", "Hubs",
+  ]);
+  assert.deepEqual(buildHomeRoute("launch"), { pathname: "/" });
+  assert.equal(normalizeHomeTab(undefined), "launch");
+  assert.equal(normalizeHomeTab("unknown"), "launch");
+  assert.equal(normalizeHomeTab("nav"), "hubs");
+  assert.equal(normalizeHomeTab(buildHomeRoute().params.initialTab), "game");
+  for (const tab of HOME_TABS) {
+    assert.equal(normalizeHomeTab(buildHomeRoute(tab).params?.initialTab), tab);
+  }
+});
+
 run("Analytics and players hubs expose the consolidated navigation model", () => {
   const appHubsPath = path.join(projectRoot, "utils", "appHubs.ts");
 

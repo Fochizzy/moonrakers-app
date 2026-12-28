@@ -19,7 +19,7 @@ const navSections = [
   {
     title: "Play",
     items: [
-      [companionHref(), "Live scoring"],
+      [companionHref() + "?initialTab=game", "Live scoring"],
       [companionHref(APP_ROUTES.gameCoach), "Game Coach"],
       [companionHref(APP_ROUTES.connectOnline), "Play online"],
       [companionHref(APP_ROUTES.onlineGame), "Record an online game"],

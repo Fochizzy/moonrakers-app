@@ -43,7 +43,7 @@ const read = (relativePath) =>
   assert.ok(webBranch > effectStart && webBranch < signOut, "the web branch runs before signOut()");
   const webBlock = source.slice(webBranch, signOut);
   assert.match(webBlock, /keptSession = true;/);
-  assert.match(webBlock, /router\.replace\(buildHomeRoute\(\)\);/);
+  assert.match(webBlock, /router\.replace\(buildHomeRoute\("launch"\)\);/);
   assert.match(webBlock, /return;/);
   assert.match(
     source.slice(signOut),

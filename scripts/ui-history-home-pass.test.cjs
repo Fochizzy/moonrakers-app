@@ -25,7 +25,6 @@ function run(name, fn) {
 run("History and home surfaces expose the new control language", () => {
   const historySource = read("app/history.tsx");
   const indexSource = read("app/index.tsx");
-  const appRoutesSource = read("utils/appRoutes.ts");
 
   expectIncludes(historySource, "Command", "history command escape hatch");
   expectIncludes(historySource, "router.push(buildHomeRoute())", "history command route wiring");
@@ -52,12 +51,12 @@ run("History and home surfaces expose the new control language", () => {
     throw new Error("Expected history Backup + Sync surface to be removed.");
   }
 
-  expectIncludes(indexSource, 'type Tab = "game" | "leaderboard" | "hubs";', "home tab type rename");
-  expectIncludes(indexSource, '"Hubs"', "home hubs label");
+  expectIncludes(indexSource, "items={homeMenu}", "main menu uses the shared tab order");
+  expectIncludes(indexSource, 'tab === "hubs"', "home hubs panel");
   expectIncludes(indexSource, 'eyebrow="Mission Prep"', "home mission prep section");
   expectIncludes(indexSource, "selectedCrewLabel", "home start button crew summary");
 
-  expectIncludes(appRoutesSource, '["game", "leaderboard", "hubs"]', "home route helper hubs tab");
+  expectIncludes(indexSource, "<GameCoachView />", "home renders the coach");
 });
 
 run("Shared shell keeps its backdrop markers", () => {

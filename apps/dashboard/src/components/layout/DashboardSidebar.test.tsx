@@ -27,7 +27,7 @@ describe("DashboardSidebar", () => {
       "/",
       "/analytics",
       "/history",
-      "/app/",
+      "/app/?initialTab=game",
       "/app/game-coach",
       "/app/connect-online",
       "/app/online-game",
