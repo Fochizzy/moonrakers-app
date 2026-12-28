@@ -9,6 +9,7 @@ type PictureProps = { uri: string | null; label: string; full?: boolean; style?:
 
 export function CardPicture({ uri, label, full = false, style }: PictureProps) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
+  const [size, setSize] = useState<{ uri: string; ratio: number } | null>(null);
   const source = uri && (full ? uri : flightCardThumbnail(uri));
   if (!source || failedSource === source) {
     return <View style={styles.fallback}><Text variant="caption">Art unavailable</Text></View>;
@@ -19,7 +20,14 @@ export function CardPicture({ uri, label, full = false, style }: PictureProps) {
       accessibilityIgnoresInvertColors
       source={{ uri: source }}
       resizeMode="contain"
-      style={style}
+      style={[full && { width: "100%", aspectRatio: size?.uri === source ? size.ratio : 1 }, style]}
+      onLoad={full ? ({ nativeEvent }) => {
+        // Native supplies source dimensions. React Native Web forwards the loaded image's event.
+        const target = (nativeEvent as { target?: { naturalWidth?: number; naturalHeight?: number } }).target;
+        const width = nativeEvent.source?.width ?? target?.naturalWidth;
+        const height = nativeEvent.source?.height ?? target?.naturalHeight;
+        if (width && height) setSize({ uri: source, ratio: width / height });
+      } : undefined}
       onError={() => setFailedSource(source)}
     />
   );
@@ -28,17 +36,29 @@ export function CardPicture({ uri, label, full = false, style }: PictureProps) {
 export function CardArtworkDialog({ title, uri, onClose, children }: {
   title: string; uri: string | null; onClose: () => void; children?: ReactNode;
 }) {
-  const { height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const [artWidth, setArtWidth] = useState(0);
+  const [zoom, setZoom] = useState(false);
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View accessibilityViewIsModal style={styles.dialog}>
+      <View style={[styles.overlay, width < 600 && styles.phoneOverlay]}>
+        <View accessibilityViewIsModal style={[styles.dialog, width < 600 && styles.phoneDialog]}>
           <Text variant="sectionTitle">{title}</Text>
           <ScrollView style={styles.scroll} contentContainerStyle={styles.contents}>
-            <CardPicture uri={uri} label={title} full style={{ width: "100%", height: Math.min(420, height * 0.52) }} />
+            <View onLayout={event => setArtWidth(event.nativeEvent.layout.width)}>
+              {zoom && artWidth > 0 ? (
+                <ScrollView horizontal nestedScrollEnabled directionalLockEnabled>
+                  <CardPicture uri={uri} label={title} full style={{ width: artWidth * 2 }} />
+                </ScrollView>
+              ) : <CardPicture uri={uri} label={title} full />}
+            </View>
             {children}
           </ScrollView>
-          <ActionButton title="Close card" variant="primary" onPress={onClose} />
+          <View style={styles.buttons}>
+            {!!uri && <ActionButton title={zoom ? "Fit picture" : "Zoom 2×"} variant="ghost"
+              style={styles.button} onPress={() => setZoom(!zoom)} />}
+            <ActionButton title="Close card" variant="primary" style={styles.button} onPress={onClose} />
+          </View>
         </View>
       </View>
     </Modal>
@@ -48,8 +68,12 @@ export function CardArtworkDialog({ title, uri, onClose, children }: {
 const styles = StyleSheet.create({
   fallback: { alignItems: "center", justifyContent: "center", padding: 5 },
   overlay: { flex: 1, justifyContent: "center", padding: 16, backgroundColor: colors.background.deep },
-  dialog: { width: "100%", maxWidth: 520, maxHeight: "93%", alignSelf: "center", gap: 10,
+  phoneOverlay: { paddingHorizontal: 6 },
+  dialog: { width: "100%", maxWidth: 660, maxHeight: "96%", alignSelf: "center", gap: 10,
     padding: 16, borderRadius: 14, backgroundColor: colors.surface.card },
+  phoneDialog: { paddingHorizontal: 8 },
   scroll: { flexGrow: 0, flexShrink: 1 },
   contents: { gap: 14 },
+  buttons: { flexDirection: "row", gap: 8 },
+  button: { flex: 1, minWidth: 0 },
 });
