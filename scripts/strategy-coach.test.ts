@@ -14,13 +14,18 @@ const engine=(section:"Game"|"Mission",actions:number,draws:number,wins:number,t
   row("strategyEngine"+section,actions+"/"+draws,total,[actions,draws,wins,games]);
 
 test("the selected seat's midpoint and its pre-launch parties are compared against matching cells",()=>{
-  const deck=Array<number|null>(22).fill(null);deck[0]=20;deck[14]=1;deck[20]=3;
+  // The report alternates copy counts and whole-deck shares. Keep both in this fixture.
+  const deck=Array<number|null>(23).fill(null);
+  deck[0]=20;deck[13]=6;deck[14]=0.30;deck[15]=1;deck[16]=0.05;
+  deck[19]=2;deck[20]=0.10;deck[21]=3;deck[22]=0.15;
   const game=report([row("deckOutcomes","Midgame / Other finishers",1,deck),engine("Game",1,2,0,1,1),engine("Mission",2,3,2,3,1),
     engine("Mission",0,0,0,1,1),row("turnStops","Actions left, no playable hand card",2,[0.5,2,4])]);
   const yours=report([engine("Mission",2,3,4,5,2),engine("Game",1,2,1,3,3)],3);
   const global=report([engine("Game",0,0,60,120,45),engine("Game",1,2,1,5,3),engine("Mission",2,3,0,24,8)],45);
   const review=buildGameStrategyReview({global,yours},game)!;
   assert.deepEqual(review.midpoint,{size:20,actions:1,draws:3});
+  const fractional=[...deck];fractional[15]=0.30;
+  assert.equal(buildGameStrategyReview({global,yours},report([row("deckOutcomes","Midgame / Winners",1,fractional)]))!.midpoint,undefined);
   assert.equal(review.gameMix!.cell,"1/2");assert.equal(review.gameMix!.sample.thisGame.hits,0);
   assert.equal(review.gameMix!.sample.global!.total,5);assert.equal(review.missionMixes[0]!.cell,"2/3");
   assert.equal(review.missionMixes[0]!.sample.global!.hits,0);assert.equal(review.missionMixes[1]!.sample.global,undefined);

@@ -2,7 +2,7 @@ import React,{useState} from "react";
 import {StyleSheet,View} from "react-native";
 import {useRouter} from "expo-router";
 import {
-  decisionTurnParams,gapAdvice,sampleDetail,strategyOutcomes,
+  decisionTurnParams,engineRules,gapAdvice,sampleDetail,strategyOutcomes,
   type DecisionTurn,type GameStrategyReview as Review,type ReviewedGap,type ReviewedPurchase,type ReviewSample,
   type StagePoint,type StrategyOutcome,
 } from "@moonrakers/analytics-contract";
@@ -36,11 +36,12 @@ function MixReview({review,open}:{review:Review;open:OpenChart}) {
   return <><SegmentedControl items={strategyOutcomes} value={outcome} onChange={setOutcome}/>
     {!mix ? <Text>{outcome==="game"?"No midpoint deck was recorded for your seat in this game.":"No pre-launch party decks were recorded for missions you joined in this game."}</Text> : <>
       <Text variant="sectionTitle">{outcome==="game"?"Your midpoint deck":"Your mission parties"}</Text>
-      {outcome==="game" && deck && <Text>Your {deck.size}-card deck contained {counted(deck.actions,"crew card")} capable of granting 2+ actions ({percent(deck.actions,deck.size)}) and {counted(deck.draws,"crew card")} capable of drawing 2+ cards ({percent(deck.draws,deck.size)}).</Text>}
+      {outcome==="game" && deck && <Text>Your {deck.size}-card deck contained {counted(deck.actions,"crew card")} in the 2+ action group ({percent(deck.actions,deck.size)}) and {counted(deck.draws,"crew card")} in the 2+ draw group ({percent(deck.draws,deck.size)}).</Text>}
       {outcome==="mission" && <Text variant="caption">Each attempt uses the combined party deck just before launch. The largest sample is shown first.</Text>}
       {outcome==="mission" && review.missionMixes.length>1 ? <FlightPicker label="Recorded party mix" value={mix.cell} options={review.missionMixes.map(m=>({
         id:m.cell,label:m.label+" · "+counted(m.sample.thisGame.total,"attempt"),
       }))} onChoose={setChoice}/> : <Text variant="button">{mix.label}</Text>}
+      <Text variant="caption">{engineRules}</Text>
       <Evidence sample={mix.sample} unit={outcome==="game"?"player finishes":"mission attempts"}/>
       <Text>{outcome==="game" ? review.stopAdvice ?? "On your next contract, check whether the opening hand has both a way to draw and an action left to play what you find." :
         "Before the next launch, ask who can draw into the missing requirements and who has the actions to play those cards."}</Text>

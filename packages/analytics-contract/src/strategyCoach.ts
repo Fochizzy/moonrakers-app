@@ -4,7 +4,7 @@ import {
   type ContractCount, type CountSample, type Resource, type StagePoint, type StrategyData,
   type StrategyOutcome, type StrategyScopeData,
 } from "./strategyCharts.ts";
-import type {DecisionTurn, FlightComparison, FlightReport} from "./tableFlightStatistics.ts";
+import {flightSections, type DecisionTurn, type FlightComparison, type FlightReport} from "./tableFlightStatistics.ts";
 
 export type ReviewSample = {thisGame:CountSample; yours?:CountSample; global?:CountSample};
 export type ReviewedMix = {cell:string;label:string;sample:ReviewSample};
@@ -29,13 +29,19 @@ function mixReviews(game:StrategyScopeData, history:StrategyData, outcome:Strate
   }).sort((a,b)=>b.sample.thisGame.total-a.sample.thisGame.total || a.cell.localeCompare(b.cell));
 }
 
+const deckColumns=flightSections.find(section=>section.id==="deckOutcomes")!.columns;
+const deckSizeIndex=deckColumns.findIndex(column=>column.label==="Deck size");
+const actionCrewIndex=deckColumns.findIndex(column=>column.label==="2+ action crew");
+const drawCrewIndex=deckColumns.findIndex(column=>column.label==="2+ draw crew");
+
 function midpointDeck(report:FlightReport):DeckMix|undefined {
   // The selected-seat report has one midpoint. Only that row contains whole-card counts for a single deck.
   const rows=report.rows.filter(r=>r.section==="deckOutcomes" && r.name.startsWith("Midgame / ") && r.n>0);
   if(rows.length!==1 || rows[0]!.n!==1) return;
   const values=rows[0]!.values;
-  const size=values[0],actions=values[14],draws=values[20];
-  if(size==null || size<=0 || actions==null || draws==null) return;
+  const size=values[deckSizeIndex],actions=values[actionCrewIndex],draws=values[drawCrewIndex];
+  if(size==null || actions==null || draws==null || !Number.isInteger(size) || size<=0) return;
+  if(![actions,draws].every(n=>Number.isInteger(n) && n>=0 && n<=size)) return;
   return {size,actions,draws};
 }
 
