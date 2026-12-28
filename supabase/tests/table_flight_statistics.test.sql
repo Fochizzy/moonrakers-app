@@ -4,19 +4,21 @@ do $fixture$
 declare
   viewer uuid := gen_random_uuid(); partner uuid := gen_random_uuid(); outsider uuid := gen_random_uuid();
   gid uuid; saved uuid; s0 uuid; s1 uuid; j int; t int; ix int; leadseat int; party jsonb; turns jsonb; missions jsonb;
-  r jsonb; rowdata jsonb;
+  r jsonb; rowdata jsonb; fixture_games uuid[] := '{}';
 begin
   if current_setting('test.flight_statistics',true) is distinct from 'synthetic' then
     raise exception 'Requires a disposable flight statistics fixture';
   end if;
   if has_function_privilege('anon','public.get_table_flight_statistics(integer)','execute')
     or has_function_privilege('authenticated','private.flight_report(integer)','execute')
+    or has_function_privilege('authenticated','private.flight_deck_metrics(integer)','execute')
     or has_table_privilege('authenticated','private.flight_verified_seats','select') then
     raise exception 'Unexpected access to private data';
   end if;
   insert into public.profiles(id,player_name) values(viewer,'Flight Fixture A'),(partner,'Flight Fixture B'),(outsider,'Flight Fixture C');
   for j in 1..6 loop
     gid:=gen_random_uuid(); saved:=gen_random_uuid(); s0:=gen_random_uuid(); s1:=gen_random_uuid(); ix:=0;
+    fixture_games:=array_append(fixture_games,gid);
     insert into public.games(id,host_profile_id,client_game_id,target_prestige,winner_profile_id,status,created_at,finished_at)
       values(saved,viewer,gid,10,viewer,'finished',now()-interval '1 hour',now());
     -- Seat 1 sat first. The viewer is original Table seat 0.
@@ -26,10 +28,13 @@ begin
       values(gid,1,now()-interval '1 hour',now(),2,1,0,18,true,array[2,2],decode(repeat('00',32),'hex'));
     insert into private.table_statistics_decks values(gid,0,0),(gid,1,0),(gid,0,1),(gid,1,17);
     insert into private.table_statistics_deck_cards values(gid,0,0,'reactor',7),(gid,0,0,'miss',3),
-      (gid,1,0,'reactor',7),(gid,1,0,'miss',3),(gid,1,0,'w-flight-test',1),
-      (gid,0,1,'reactor',7),(gid,0,1,'miss',3),(gid,0,1,'w-b-ada-massa',1),(gid,0,1,'w-b-bill-bendo',1),
+      (gid,1,0,'reactor',6),(gid,1,0,'miss',3),(gid,1,0,'w-flight-test',1),(gid,1,0,'w-pip-harrow',1),
+      (gid,0,1,'reactor',7),(gid,0,1,'miss',3),
+      (gid,0,1,case when j%2=0 then 'w-sh-rez-vondu' else 'w-b-ada-massa' end,1),
+      (gid,0,1,case when j%2=0 then 'w-ov-io-mk8' else 'w-b-bill-bendo' end,1),
       (gid,0,1,'w-st-dibla',1),(gid,0,1,'reactorPlus',2),
-      (gid,1,17,'reactor',7),(gid,1,17,'miss',3),(gid,1,17,'w-flight-test',1),(gid,1,17,'shieldX',1);
+      (gid,1,17,'reactor',4),(gid,1,17,'miss',3),(gid,1,17,'w-flight-test',1),(gid,1,17,'shieldX',1),
+      (gid,1,17,'w-pip-harrow',1),(gid,1,17,'w-bt-finneal-lee',1),(gid,1,17,'w-st-salatar',1);
     turns:='[]'; missions:='[]';
     for t in 1..18 loop
       leadseat:=t%2;
@@ -139,7 +144,31 @@ begin
   if (rowdata->>'n')::int is distinct from 6 or (rowdata#>>'{values,0}')::numeric is distinct from 27 then raise exception 'Pooled allied mission deck %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='missionLinks' and x->>'name'='Solo / All action-granting crew';
   if (rowdata#>>'{values,0}')::numeric is null or (rowdata#>>'{values,0}')::numeric<0.99 then raise exception 'Mission action crew association %',rowdata; end if;
+  -- Every midgame deck has exactly one single-refund crew. Its share is
+  -- smaller in winners' larger decks. Double-return crew vary in the opposite direction.
+  select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewActionWins' and x->>'name'='1 action only';
+  if (rowdata#>>'{values,0}')::numeric is null or (rowdata#>>'{values,0}')::numeric>-.999
+    or abs((rowdata#>>'{values,1}')::numeric-1.0/15)>.000001 or abs((rowdata#>>'{values,2}')::numeric-1.0/11)>.000001
+    or (rowdata#>>'{values,6}')::int<>12 or rowdata#>>'{values,5}' is not null then raise exception 'One-action deck share %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewActionWins' and x->>'name'='2+ actions only';
+  if (rowdata#>>'{values,0}')::numeric is null or (rowdata#>>'{values,0}')::numeric<.999
+    or (rowdata#>>'{values,9}')::int<>6 or (rowdata#>>'{values,10}')::int<>6 or (rowdata#>>'{values,11}')::int<>6 then raise exception 'Multi-action win link %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewActionWins' and x->>'name'='Variable action return';
+  if rowdata#>>'{values,0}' is not null or (rowdata#>>'{values,6}')::int<>0 then raise exception 'Late acquisition appeared at midgame %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='missionOutcomes' and x->>'name'='2-player party / Successful';
+  if (rowdata#>>'{values,15}')::numeric<>2 or abs((rowdata#>>'{values,16}')::numeric-2.0/27)>.000001
+    or (rowdata#>>'{values,17}')::numeric<>2 or (rowdata#>>'{values,19}')::numeric<>1 then raise exception 'Pooled crew returns %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewActionMissions' and x->>'name'='Solo / 2+ actions only';
+  if (rowdata#>>'{values,0}')::numeric is null or (rowdata#>>'{values,0}')::numeric<.999 or (rowdata->>'n')::int<>102 then raise exception 'Multi-action solo missions %',rowdata; end if;
+  select x into strict rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewActionMissions' and x->>'name'='2-player party / 1 action only';
+  if rowdata#>>'{values,0}' is not null or (rowdata#>>'{values,9}')::int<>0 or (rowdata#>>'{values,11}')::int<>0 then raise exception 'Missing failure comparison %',rowdata; end if;
   if jsonb_array_length(public.get_table_flight_statistics(3)->'rows')<>0 then raise exception 'Table size filter'; end if;
+  reset role;
+  update private.table_statistics_games set complete=false where game_id=any(fixture_games[1:2]);
+  set local role authenticated;
+  select x into strict rowdata from jsonb_array_elements(public.get_table_flight_statistics(2)->'rows') x
+    where x->>'section'='crewActionWins' and x->>'name'='2+ actions only';
+  if rowdata#>>'{values,0}' is not null or (rowdata#>>'{values,9}')::int<>4 then raise exception 'Published below five independent games %',rowdata; end if;
   reset role;
   perform set_config('request.jwt.claim.sub',partner::text,true);
   set local role authenticated;
@@ -151,4 +180,3 @@ begin
   reset role;
 end $fixture$;
 rollback;
-

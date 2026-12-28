@@ -37,6 +37,19 @@ test("A database error is surfaced by the shared report", async () => {
   await assert.rejects(getTableFlightStatistics({rpc: async () => ({data:null,error:{message:"Unable to load"}})}, 3), /Unable to load/);
 });
 
+test("Crew action comparisons distinguish missing outcomes from small and constant samples", () => {
+  const section = flightSections.find(s => s.id === "crewActionMissions")!;
+  const result = (r: number | null, comparisons: number, wins: number, losses: number, varying: number) =>
+    sample(section.id, "Solo / 1 action only", wins + losses, [r,.1,.08,1,.5,.4,8,7,6,comparisons,wins,losses,varying]);
+  const cases = [
+    [result(null,0,10,0,1),"No failures observed"], [result(null,0,0,7,1),"No successes observed"],
+    [result(null,0,3,4,0),"No share variation"], [result(null,0,3,4,2),"No within-game comparison"],
+    [result(null,4,6,7,4),"Provisional"], [result(-.42,5,6,7,5),"-0.42"],
+  ] as const;
+  for (const [row, expected] of cases) assert.equal(flightValue(row,section.columns[0]!,0),expected);
+  assert.equal(flightValue(cases[5][0],section.columns[1]!,1),"10%");
+});
+
 test("Advanced cards rank by absolute published association, including negative correlations", () => {
   const section = flightSections.find(s => s.id === "advancedWins")!;
   const inverse = sample(section.id, "Inverse", 32, [-0.8]);
@@ -46,4 +59,3 @@ test("Advanced cards rank by absolute published association, including negative 
   assert.deepEqual(flightRows(report([positive, limited, constant, inverse]), section), [inverse, positive, limited, constant]);
   assert.deepEqual([inverse, positive, limited, constant].map(r => flightValue(r, section.columns[0]!, 0)), ["-0.8", "+0.6", "Provisional", "No variation"]);
 });
-
