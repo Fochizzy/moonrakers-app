@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Linking, Platform, StyleSheet } from "react-native";
 
+import MoonrakersLaunchButton from "@/components/online-game/MoonrakersLaunchButton";
 import ActionButton from "@/components/ui/ActionButton";
 import Text from "@/components/ui/Text";
 import { OnlineGameError } from "@/lib/online-game/onlineGameResult";
@@ -11,7 +12,7 @@ import { colors } from "@/theme/colors";
 import { recognizePlayerColor } from "@/utils/playerColor";
 import { resolvePlayerDisplayName } from "@/utils/playerDisplayName";
 
-export default function PlayOnlineButton({ code }: { code?: string | null }) {
+export default function PlayOnlineButton({ code, launch = false }: { code?: string | null; launch?: boolean }) {
   const profile = useAuthProfile();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,12 +48,16 @@ export default function PlayOnlineButton({ code }: { code?: string | null }) {
 
   return (
     <>
-      <ActionButton
-        title={busy ? "Opening…" : "Play online"}
-        subtitle={name ? `Continue as ${name}` : undefined}
-        disabled={busy || !profile}
-        onPress={() => void connect()}
-      />
+      {launch ? (
+        <MoonrakersLaunchButton busy={busy} disabled={busy || !profile} name={name} onPress={connect} />
+      ) : (
+        <ActionButton
+          title={busy ? "Opening…" : "Play online"}
+          subtitle={name ? `Continue as ${name}` : undefined}
+          disabled={busy || !profile}
+          onPress={connect}
+        />
+      )}
       {error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
     </>
   );

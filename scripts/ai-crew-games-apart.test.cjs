@@ -120,7 +120,8 @@ assert.match(read("lib/online-game/mapOnlineGame.ts"), /if \(isAiCrewGame\(resul
 
 // --- entry points --------------------------------------------------------------------------
 for (const file of ["app/index.tsx", "app/history.tsx"]) {
-  assert.match(read(file), /\n {6,14}<OnlineGameCard \/>\n/, `${file} always offers to log an online game`);
+  const entry = file === "app/index.tsx" ? "<OnlineGameCard launch />" : "<OnlineGameCard />";
+  assert.ok(read(file).includes(entry), `${file} always offers to log an online game`);
   assert.doesNotMatch(read(file), /AiCrew/, `${file} leaves the AI crew link to the card`);
 }
 assert.match(read("app/data-backup.tsx"), /buildOnlineGameRoute\(\)/);

@@ -9,8 +9,32 @@
   gap: var(--s3);
 }
 
-.actions a:first-child {
-  padding-inline: 1.4rem;
+.actions .launchGame {
+  min-height: 46px;
+  gap: .7rem;
+  padding: .3rem .65rem .3rem 1rem;
+  border-color: var(--accent);
+  background: linear-gradient(105deg, var(--bg), var(--level-2));
+  color: var(--text-strong);
+}
+
+.actions .launchGame:is(:hover, :focus-visible) {
+  background: var(--level-3);
+}
+
+.launchFleet {
+  display: block;
+  width: 3.6rem;
+  height: auto;
+}
+
+.launchLabel { display: grid; gap: .22rem; text-align: left; }
+.launchBrand { display: none; }
+
+@media (min-width: 48rem) {
+  .actions .launchGame { gap: 1.2rem; padding: .55rem .8rem .55rem 1rem; line-height: 1.15; }
+  .launchBrand { display: block; color: var(--accent); font-size: .625rem; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
+  .launchFleet { width: 4.4rem; }
 }
 
 .cardGuide {
