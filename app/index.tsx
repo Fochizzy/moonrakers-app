@@ -76,6 +76,7 @@ import { CREDIT_LINE_PREFIX } from "@/utils/siteCredits";
 import { GroupSelectionCard } from "@/components/home/GroupSelectionCard";
 import { HomeLeaderboardTab } from "@/components/home/HomeLeaderboardTab";
 import LastGameCoachLink from "@/components/home/LastGameCoachLink";
+import { FlightCardLinks } from "@/components/analytics/FlightCardGallery";
 import OnlineGameCard from "@/components/online-game/OnlineGameCard";
 import { PlayerSelectionCard } from "@/components/home/PlayerSelectionCard";
 import type { PlayerLike, GroupLike, GameLike } from "@/components/home/homeTypes";
@@ -997,6 +998,7 @@ export default function HomeScreen() {
               contentContainerStyle={styles.gameScrollContent}
               showsVerticalScrollIndicator={false}
             >
+              <FlightCardLinks />
               {activeGame ? (
                 <SectionCard eyebrow="Active Game" title="Current Match">
                   <View style={styles.commandActionRow}>

@@ -85,6 +85,15 @@ export function visibleFlightChartItems(chart: ReturnType<typeof buildFlightChar
 export function flightChartNote(section: FlightSection, choice: FlightChartChoice, items: FlightChartItem[]) {
   if (!items.length) return null;
   if (choice.id === "compare" && (section.id === "crewMarket" || section.id === "partMarket")) {
+    if (items.some(item => item.row.cohort)) {
+      return (["yours", "global"] as const).flatMap(scope => {
+        const scoped = items.filter(item => item.row.cohort === scope);
+        if (!scoped.length) return [];
+        const bought = scoped.reduce((sum, item) => sum + (item.row.values[0] ?? 0), 0);
+        const traded = scoped.reduce((sum, item) => sum + (item.row.values[1] ?? 0), 0);
+        return (scope === "yours" ? "Yours" : "Global") + " · " + bought + " bought, " + traded + " traded out.";
+      }).join(" ");
+    }
     const bought = items.reduce((total, item) => total + (item.row.values[0] ?? 0), 0);
     const traded = items.reduce((total, item) => total + (item.row.values[1] ?? 0), 0);
     const decisions = bought + traded;
@@ -98,7 +107,7 @@ export function flightChartNote(section: FlightSection, choice: FlightChartChoic
     return published + " of " + items.length + " cards have a published rating. A card needs eight matched flights across three games.";
   }
   if (choice.id === "compare" && section.columns[0]?.format === "correlation") {
-    return section.id === "missionLinks" || section.id === "crewActionMissions"
+    return section.id === "missionLinks" || section.id.endsWith("Missions")
       ? "Compare how much of the party’s deck each row represents on successful and failed missions."
       : "Compare how much of the midgame deck each row represents for winners and other finishers.";
   }

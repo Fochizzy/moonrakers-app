@@ -6,6 +6,7 @@ import { useState } from "react";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { FullAppLink } from "@/components/ui/FullAppLink";
+import { FlightCardLinks } from "@/components/stats/FlightCardGallery";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { formatCount } from "@/lib/formatNumber";
 import type { PreviewStatFamily } from "@/lib/preview/previewCatalog";
@@ -134,6 +135,7 @@ export function PreviewView({
             <h1 className="preview-hero__title">
               What&rsquo;s inside Moonraker&rsquo;s Analytics
             </h1>
+            <FlightCardLinks publicGuide />
             {/* A cold link needs to say what the product is called, and that
                 the app and the board game are two different names, before it
                 starts counting what is in it. */}

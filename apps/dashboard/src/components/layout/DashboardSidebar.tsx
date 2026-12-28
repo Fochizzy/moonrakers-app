@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
 
 import { FullAppLink } from "@/components/ui/FullAppLink";
 import { SiteLink } from "@/components/ui/SiteLink";
@@ -93,11 +94,18 @@ function isNavItemActive(href: string, pathname: string | null) {
 
 export function DashboardSidebar() {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const searchParams = useSearchParams();
   const focusPlayerId = searchParams?.get("focusPlayerId")?.trim() || null;
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" data-menu-open={menuOpen} onKeyDown={event => {
+      if (event.key === "Escape" && menuOpen) {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    }}>
       <div className="sidebar__brand">
         <p className="eyebrow" style={{ margin: 0 }}>
           Fleet Intel
@@ -106,8 +114,12 @@ export function DashboardSidebar() {
       </div>
 
       <FullAppLink />
+      <button type="button" className="btn sidebar__menu" ref={menuButton} aria-expanded={menuOpen}
+        aria-controls="primary-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? "Close menu" : "Menu"}</button>
 
-      <nav aria-label="Primary" className="sidebar__nav">
+      <nav id="primary-navigation" aria-label="Primary" className="sidebar__nav" onClick={event => {
+        if (event.target instanceof Element && event.target.closest("a")) setMenuOpen(false);
+      }}>
         {navSections.map((section) => (
           <div className="sidebar__group" key={section.title}>
             <p className="sidebar__group-label">{section.title}</p>

@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { cardExampleName, flightCardById, flightCardThumbnail, getCardExamples } from "@moonrakers/analytics-contract";
+import { getDefaultAnalyticsRpcClient } from "@/lib/cloud/analytics/types";
+import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 
 import FlightCoach from "@/components/analytics/coach/FlightCoach";
 import CoachPattern from "@/components/analytics/coach/CoachPattern";
@@ -46,7 +49,7 @@ function describeGame(game: Game, nameOf: (id: string) => string | undefined) {
 
 export default function GameCoachScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ gameId?: string | string[] }>();
+  const params = useLocalSearchParams<{ gameId?: string | string[]; turn?: string; event?: string; card?: string }>();
   const routeGameId = Array.isArray(params.gameId) ? params.gameId[0] : params.gameId;
   const rawGames = useGames();
   const rawPlayers = usePlayers();
@@ -80,6 +83,18 @@ export default function GameCoachScreen() {
   const newer = index > 0 ? games[index - 1] : undefined;
   const older = index >= 0 ? games[index + 1] : undefined;
   const loading = bootstrapStatus === "loading" || resolved.status === "loading";
+  const requestedExample = Boolean(routeGameId && routeGameId === gameId && params.event !== undefined);
+  const exampleKey = ["coach-card", sessionId, gameId, params.event, params.turn, params.card].join("/");
+  const lookup = useLiveAnalyticsQuery({
+    enabled: Boolean(sessionId && requestedExample), queryKey: exampleKey,
+    load: async () => {
+      const matches = await getCardExamples(await getDefaultAnalyticsRpcClient(), null, false, routeGameId, Number(params.event));
+      return matches.find(entry => entry.gameId === routeGameId && entry.turn === Number(params.turn) &&
+        entry.event === Number(params.event) && entry.card === params.card) ?? null;
+    },
+  });
+  const example = requestedExample && sessionId && lookup.queryKey === exampleKey ? lookup.payload : null;
+  const card = example && flightCardById.get(example.card);
 
   return (
     <PageShell preset="analytics" density="compact">
@@ -97,6 +112,15 @@ export default function GameCoachScreen() {
         }
       />
 
+      {requestedExample && <SectionCard title={example ? "Recorded turn " + example.turn : "Recorded card example"} plainTitle>
+        {example ? <View style={styles.example}>
+          {card && <Image source={{uri:flightCardThumbnail(card.art)}} style={styles.exampleArt} resizeMode="contain" accessibilityLabel={card.name} />}
+          <View style={styles.action}><Text variant="sectionTitle">{cardExampleName(example)}</Text>
+            <Text>{example.action} · {example.own ? "Your action" : "Another player at your table"}</Text>
+            {example.mission && <Text variant="caption">Mission on this turn · {example.mission} · {example.outcome === "success" ? "Succeeded" : "Failed"}</Text>}
+          </View></View> : <Text>{lookup.error ? "Recorded examples could not be loaded." :
+            lookup.lastSuccessAt != null || !sessionId ? "This recorded card turn is unavailable." : "Loading the recorded turn."}</Text>}
+      </SectionCard>}
       {!game ? (
         <SectionCard title={loading ? "Loading games" : "No game to coach"} plainTitle>
           <EmptyStateCard
@@ -162,7 +186,7 @@ export default function GameCoachScreen() {
         </SectionCard>
       )}
 
-      {game ? <GameCoach key={game.id} game={game} /> : !loading && <FlightCoach />}
+      {game ? <GameCoach key={game.id + "/" + (example?.event ?? "")} game={game} initialTurn={example?.chartTurn ?? undefined} /> : !loading && <FlightCoach />}
       {game ? (
         <ActionButton
           title="Full game summary"
@@ -221,6 +245,8 @@ function GameRow({
 }
 
 const styles = StyleSheet.create({
+  example: { flexDirection: "row", gap: 10, alignItems: "center" },
+  exampleArt: { width: 70, height: 88 },
   actions: {
     flexDirection: "row",
     gap: 8,

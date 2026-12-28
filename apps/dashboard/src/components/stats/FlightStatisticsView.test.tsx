@@ -10,6 +10,24 @@ const report: FlightReport = { games: 2, archived: 1, complete: 1, verified: 1, 
 ] };
 
 describe("flight charts", () => {
+  it("compares two pictures with their printed abilities, observed samples and exact Coach turn", async () => {
+    const user = userEvent.setup();
+    render(<FlightStatisticsView report={report} size={null} initialSection="partMarket" examples={[
+      {gameId:"12345678-0000-4000-8000-000000000001",turn:7,event:19,card:"p-st-spark-root",name:"Spark Root",
+        action:"Bought",own:true,mission:null,outcome:null,chartTurn:7},
+    ]} />);
+    await user.click(screen.getByRole("button",{name:"Browse all 218 cards"}));
+    await user.type(screen.getByRole("searchbox",{name:"Find a card"}),"spark");
+    await user.click(screen.getByRole("button",{name:"Spark Root, Ship part, compare card"}));
+    await user.clear(screen.getByRole("searchbox",{name:"Find a card"}));
+    await user.type(screen.getByRole("searchbox",{name:"Find a card"}),"ada massa");
+    await user.click(screen.getByRole("button",{name:"Ada Massa, Crew, compare card"}));
+    const table = screen.getByRole("table",{name:"Selected card comparison"});
+    expect(within(table).getByRole("columnheader",{name:/Spark Root/})).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader",{name:"Ability"})).toBeInTheDocument();
+    expect(within(table).getByText("Traded out 1 of 4 times (25%)")).toBeInTheDocument();
+    expect(within(table).getByRole("link",{name:/See an example/})).toHaveAttribute("href",expect.stringContaining("turn=7&event=19&card=p-st-spark-root"));
+  });
   it("shows both scopes in the chart and identifies a missing personal sample", async () => {
     const user = userEvent.setup();
     const yours = {...report, rows: [report.rows[0]!]};

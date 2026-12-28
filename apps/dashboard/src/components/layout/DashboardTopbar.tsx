@@ -100,7 +100,7 @@ export function DashboardTopbar({
         <SignOutForm className="topbar__signout" />
       </div>
 
-      {playerOptions.length > 0 ? (
+      {playerOptions.length > 0 && pathname !== "/flight-statistics" ? (
         <div className="topbar__controls">
           <span aria-live="polite" className="stat__label" role="status">
             {isFocusPending ? "Loading player focus..." : "Player focus"}

@@ -1,14 +1,15 @@
 import React, { useMemo, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
+import { useWindowDimensions, View } from "react-native";
 import {
   comparisonChartRows, comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightScopeLabels,
   flightScopes, flightSections, flightValue, getTableFlightComparison, getTableFlightStatistics, pairFlightRows,
-  type FlightComparison, type FlightGroup, type FlightReport, type FlightRow,
+  getCardExamples, type CardExample, type FlightComparison, type FlightReport, type FlightRow,
 } from "@moonrakers/analytics-contract";
 import FlightReportChart, { FlightPicker } from "@/components/analytics/FlightReportChart";
+import FlightCardGallery from "@/components/analytics/FlightCardGallery";
 import OnlineLines from "@/components/online-data/OnlineLines";
 import ActionButton from "@/components/ui/ActionButton";
-import HeroCard from "@/components/ui/HeroCard";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import SegmentedControl from "@/components/ui/SegmentedControl";
@@ -18,9 +19,8 @@ import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQue
 import { useAuthSession } from "@/store/useStore";
 
 const sizes = ["All", "2", "3", "4", "5"].map(key => ({key, label:key}));
-const groups = flightGroups.map(key => ({key, label:key}));
 const views = [{key:"compare",label:"Yours vs Global"},{key:"tables",label:"Your tables"}];
-type Data = {comparison?: FlightComparison; report?: FlightReport};
+type Data = {comparison?: FlightComparison; report?: FlightReport; examples: CardExample[] | null};
 
 export default function FlightStatisticsScreen() {
   const profile = useAuthSession()?.user?.id;
@@ -28,19 +28,25 @@ export default function FlightStatisticsScreen() {
   const initial = flightSections.find(s => s.id === params.stat);
   const [size, setSize] = useState(sizes.some(s => s.key === params.size) ? String(params.size) : "All");
   const [view, setView] = useState(params.view === "tables" ? "tables" : "compare");
-  const [group, setGroup] = useState<FlightGroup>(initial?.group ?? "Flights");
-  const [sectionId, setSectionId] = useState(initial?.id ?? "net");
+  const [sectionId, setSectionId] = useState(initial?.id ?? "crewMarket");
+  const [showFilters, setShowFilters] = useState(false);
+  const compact = useWindowDimensions().width <= 700;
+  const controls = !compact || showFilters;
   const [showMethod, setShowMethod] = useState(false);
   const [showFigures, setShowFigures] = useState(false);
-  const sections = flightSections.filter(item => item.group === group);
-  const section = sections.find(item => item.id === sectionId) ?? sections[0]!;
+  const section = flightSections.find(item => item.id === sectionId)!;
   const key = ["flight-statistics",profile ?? "",size,view].join("/");
   const query = useLiveAnalyticsQuery<Data>({
     enabled: Boolean(profile), queryKey: key,
     load: async () => {
       const client = await getDefaultAnalyticsRpcClient();
       const count = size === "All" ? null : Number(size);
-      return view === "tables" ? {report:await getTableFlightStatistics(client,count)} : {comparison:await getTableFlightComparison(client,count)};
+      const [result, examples] = await Promise.all([
+        view === "tables" ? getTableFlightStatistics(client,count).then(report => ({report})) :
+          getTableFlightComparison(client,count).then(comparison => ({comparison})),
+        getCardExamples(client,count,view === "tables").catch(() => null),
+      ]);
+      return {...result, examples};
     },
   });
   const data = query.queryKey === key ? query.payload : null;
@@ -57,23 +63,25 @@ export default function FlightStatisticsScreen() {
       .concat(section.sample + " · Yours " + (pair.yours?.n ?? "no sample") + " · Global " + (pair.global?.n ?? "no sample")).join("\n"),
   })) : [];
   return <PageShell preset="quiet" density="compact">
-    <HeroCard title="Flight statistics" subtitle={view === "compare" ? "Your results alongside all recorded Table games." : "Your most recent 100 saved human Table games."} size="compact" />
-    <SectionCard title="Compare results" plainTitle>
+    <Text variant="pageTitle" accessibilityRole="header">Flight statistics</Text>
+    <View style={{flexDirection:"row",alignItems:"flex-start",gap:6}}>
+      <View style={{flex:1,minWidth:0}}><FlightPicker label="Statistic" value={section.id}
+        options={flightGroups.flatMap(group => flightSections.filter(item => item.group === group).map(item => ({id:item.id,label:item.title})))}
+        onChoose={setSectionId} /></View>
+      {compact && <ActionButton title={showFilters ? "Hide filters" : "Filters"} variant="ghost" onPress={() => setShowFilters(!showFilters)} />}
+    </View>
+    {controls && <SectionCard title="Compare results" plainTitle>
       <SegmentedControl items={views} value={view} onChange={setView} />
       <Text>Players at the table</Text><SegmentedControl items={sizes} value={size} onChange={setSize} />
       {comparison && flightScopes.map(scope => <Text key={scope} variant="caption">{flightScopeLabels[scope]} · {flightCoverage(comparison[scope])}</Text>)}
       {report && <Text variant="caption">{flightCoverage(report)}</Text>}
-    </SectionCard>
-    <SegmentedControl items={groups} value={group} onChange={next => {
-      setGroup(next); setSectionId(flightSections.find(item => item.group === next)!.id);
-    }} />
-    <FlightPicker key={group} label="Statistic" value={section.id}
-      options={sections.map(item => ({id:item.id,label:item.title}))} onChoose={setSectionId} />
     {view === "compare" && <Text variant="caption">{comparisonMethod(section)}</Text>}
     <ActionButton title={showMethod ? "Hide calculation" : "How this statistic is calculated"} variant="ghost" onPress={() => setShowMethod(!showMethod)} />
     {showMethod && <Text variant="caption">{flightDescription(section, Boolean(comparison))}</Text>}
+    </SectionCard>}
+    {section.group === "Cards" && <FlightCardGallery comparison={comparison} report={report} examples={data?.examples} size={size} comparing={view === "compare"} />}
     {query.error && <SectionCard><Text>{query.error}</Text><ActionButton title="Retry" variant="ghost" onPress={query.refresh} /></SectionCard>}
-    {data && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} />}
+    {data && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} controls={controls} examples={data.examples} />}
     {comparison && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
       variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
     {comparison && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}

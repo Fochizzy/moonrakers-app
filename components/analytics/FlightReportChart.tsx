@@ -2,12 +2,13 @@ import React, { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import {
   buildFlightChart, flightCardThumbnail, flightChartChoices, flightChartNote, flightChartOrders, flightValue, visibleFlightChartItems,
-  type FlightChartBar, type FlightChartOrder, type FlightRow, type FlightSection,
+  exampleForCard, flightRowEvidence, outcomeDots, type CardExample, type FlightChartBar, type FlightChartOrder, type FlightRow, type FlightSection,
 } from "@moonrakers/analytics-contract";
 import ActionButton from "@/components/ui/ActionButton";
 import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { colors } from "@/theme/colors";
+import { CoachExampleLink } from "./FlightCardGallery";
 
 const series = [colors.accent.signal, colors.accent.warning] as const;
 const pageSize = 6;
@@ -48,7 +49,9 @@ function CardPicture({ uri, large = false }: { uri: string; large?: boolean }) {
     onError={() => setFailed(true)} />;
 }
 
-export default function FlightReportChart({ section, rows }: { section: FlightSection; rows: FlightRow[] }) {
+export default function FlightReportChart({ section, rows, controls = true, examples = null }: {
+  section: FlightSection; rows: FlightRow[]; controls?: boolean; examples?: CardExample[] | null;
+}) {
   const choices = useMemo(() => flightChartChoices(section), [section]);
   const [choiceId, setChoiceId] = useState(choices[0]!.id);
   const [order, setOrder] = useState<FlightChartOrder>("report");
@@ -64,11 +67,13 @@ export default function FlightReportChart({ section, rows }: { section: FlightSe
   const hasArt = shown.some(item => item.art);
   const noPublished = chart.items.every(item => item.bars.every(bar => bar.value === null));
   return <SectionCard title={section.title} plainTitle>
+    {controls && <>
     <FlightPicker label="Chart measure" value={choice.id} options={choices} onChoose={id => { setChoiceId(id); setLimit(pageSize); }} />
     <FlightPicker label="Order" value={order} options={flightChartOrders.map(item => ({ id: item.key, label: item.label }))}
       onChoose={id => { setOrder(id as FlightChartOrder); setLimit(pageSize); }} />
     <TextInput accessibilityLabel="Find a breakdown" placeholder="Find a breakdown by name" value={search} autoCapitalize="none"
       placeholderTextColor={colors.text.muted} onChangeText={text => { setSearch(text); setLimit(pageSize); }} style={styles.search} />
+    </>}
     <View style={styles.legend}>{chart.legends.map((label, i) => <View key={label} style={styles.legendEntry}>
       <View style={[styles.swatch, { backgroundColor: series[i] }]} /><Text variant="caption">{label}</Text></View>)}</View>
     <Text variant="caption" accessibilityLiveRegion="polite">{shown.length} of {items.length} breakdowns</Text>
@@ -79,20 +84,30 @@ export default function FlightReportChart({ section, rows }: { section: FlightSe
     </View>}
     {shown.map(item => {
       const open = expanded === item.key;
+      const dots = section.columns[0]?.format === "correlation" && choice.id === "compare" ? outcomeDots(item.row) : null;
+      const evidence = flightRowEvidence(item.row) ?? (section.sample + " · " + item.row.n.toLocaleString("en-US"));
+      const exampleCard = item.art && /\/(crew|parts|sorelia|actions)\//.test(item.art) ? item.art.split("/").pop()!.slice(0,-5) : null;
+      const example = exampleCard ? exampleForCard(examples ?? [],exampleCard,section.id,item.row.cohort === "yours",choice.id) : undefined;
       return <View key={item.key} style={styles.row}><View style={styles.rowLine}>
         {item.art ? <Pressable accessibilityRole="button" accessibilityLabel={"View artwork for " + item.title}
           onPress={() => setPreview({ uri: item.art!, title: item.title })} style={styles.artButton}>
           <CardPicture uri={item.art} /><Text variant="caption" style={styles.artLabel}>View card</Text>
         </Pressable> : hasArt ? <View style={styles.artSpace} /> : null}
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
-          accessibilityLabel={[item.title, ...item.bars.map(bar => bar.label + " " + bar.text), section.sample + " " + item.row.n, "All figures"].join(". ")}
+          accessibilityLabel={[item.title, ...item.bars.map(bar => bar.label + " " + bar.text), dots?.label, evidence, "All figures"].filter(Boolean).join(". ")}
           onPress={() => setExpanded(open ? null : item.key)} style={styles.rowBody}>
           <View style={styles.rowLine}><Text variant="button" style={styles.flex}>{item.title}</Text><Text variant="caption">{open ? "−" : "+"}</Text></View>
           <View style={styles.values}>{item.bars.map((bar, i) => <Text key={bar.label} style={[styles.value, { color: series[i] }]}>{bar.text}</Text>)}</View>
-          {!noPublished && (choice.stacked ? <Track bars={item.bars} zero={chart.zero} /> :
+          {dots ? <><View style={styles.dotTrack}><View style={styles.dotBaseline} />
+            {dots.first !== null && dots.second !== null && <View style={[styles.dotLine, {
+              left: (Math.min(dots.first,dots.second)*100+"%") as `${number}%`, width: (Math.abs(dots.first-dots.second)*100+"%") as `${number}%`,
+            }]} />}
+            {[dots.first,dots.second].map((v,i) => v !== null && <View key={i} style={[styles.dot, i === 1 && styles.ring, {left:(v*100+"%") as `${number}%`}]} />)}
+          </View><Text variant="caption">{dots.label}</Text></> : !noPublished && (choice.stacked ? <Track bars={item.bars} zero={chart.zero} /> :
             item.bars.map((bar, i) => <Track key={bar.label} bars={[bar]} zero={chart.zero} first={i} />))}
-          <Text variant="caption">{section.sample} · {item.row.n.toLocaleString("en-US")}</Text>
+          <Text variant="caption">{evidence}</Text>
         </Pressable></View>
+        {exampleCard && (open || example) && <CoachExampleLink example={example} unavailable={examples === null} />}
         {open && <View style={styles.metrics}>{[{ label: section.sample, value: String(item.row.n) },
           ...section.columns.map((column, index) => ({ label: column.label, value: flightValue(item.row, column, index) }))].map(metric =>
           <View key={metric.label} style={styles.metric}><Text variant="caption">{metric.label}</Text><Text variant="button">{metric.value}</Text></View>)}
@@ -112,6 +127,11 @@ export default function FlightReportChart({ section, rows }: { section: FlightSe
 }
 
 const styles = StyleSheet.create({
+  dotTrack: { height: 14, marginHorizontal: 6, justifyContent: "center" },
+  dotBaseline: { height: 2, backgroundColor: colors.border.strong },
+  dotLine: { position: "absolute", top: 6, height: 2, backgroundColor: colors.text.secondary },
+  dot: { position: "absolute", top: 3, marginLeft: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: series[0] },
+  ring: { top: 1, marginLeft: -6, width: 12, height: 12, borderRadius: 6, backgroundColor: "transparent", borderWidth: 2, borderColor: series[1] },
   flex: { flex: 1, minWidth: 0 },
   picker: { borderWidth: 1, borderColor: colors.border.strong, borderRadius: 8, overflow: "hidden" },
   pickerHead: { flexDirection: "row", gap: 9, alignItems: "center", minHeight: 42, paddingHorizontal: 10, paddingVertical: 5 },
