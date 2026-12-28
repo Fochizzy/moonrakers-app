@@ -87,16 +87,14 @@ export default function FlightCardGallery({ comparison, report, examples, size, 
       <View style={s.field}><Text variant="caption">Game Coach</Text><View style={s.compareRow}>{selected.map(card => <View key={card.id} style={s.cell}>
         <CoachExampleLink unavailable={examples === null} example={exampleForCard(examples ?? [],card.id,"catalog",comparing && scope === "yours")} /></View>)}</View></View>
     </>}
-    {reading && <CardArtworkDialog title={reading.name} uri={reading.art} onClose={() => setReading(null)}>
+    {reading && <CardArtworkDialog title={reading.name} uri={reading.art} description={reading.ability} onClose={() => setReading(null)}>
       <Text variant="caption">{reading.kind} · {reading.cost}</Text>
-      <Text style={s.rules}>{reading.ability}</Text>
     </CardArtworkDialog>}
   </View>;
 }
 const s = StyleSheet.create({
   tileChoice: { gap: 4 },
   readButton: { minHeight: 44, justifyContent: "center" },
-  rules: { color: colors.text.primary, fontSize: 17, lineHeight: 25 },
   panel:{borderWidth:1,borderColor:colors.border.strong,borderRadius:12,padding:10,backgroundColor:colors.surface.card,gap:8},
   heading:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:6},
   grid:{flexDirection:"row",flexWrap:"wrap",justifyContent:"space-between",rowGap:8},
