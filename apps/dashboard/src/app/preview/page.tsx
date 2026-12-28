@@ -7,9 +7,9 @@ import {
   countPreviewMetrics,
 } from "@/lib/preview/previewCatalog";
 
-const TITLE = "Preview · Moonraker’s Analytics";
+const TITLE = "Play Moonrakers online · Moonraker’s Analytics Preview";
 const DESCRIPTION =
-  "Moonraker’s Analytics: every chart, every published metric, and the game entry screen — running on real tracked games. No account needed.";
+  "Play with friends or AI, connect your profile to save games automatically, and explore mission replays, illustrated card statistics, and Game Coach.";
 
 export const metadata: Metadata = {
   title: TITLE,

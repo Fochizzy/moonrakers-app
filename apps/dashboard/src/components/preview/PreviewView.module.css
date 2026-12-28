@@ -1,0 +1,169 @@
+.hero {
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.actions a:first-child {
+  padding-inline: 1.4rem;
+}
+
+.cardGuide {
+  min-width: 0;
+  display: grid;
+  gap: var(--s3);
+}
+
+.cardGuide h2,
+.sectionHead h2,
+.features h3 {
+  margin: 0;
+  color: var(--text-strong);
+  line-height: 1.2;
+}
+
+.cardGuide h2,
+.features h3 {
+  font-size: var(--t-lg);
+}
+
+.cardGuide nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--s3);
+}
+
+.cardGuide nav a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: .2rem .4rem;
+  padding: var(--s3);
+  border-radius: var(--r-md);
+  background: radial-gradient(ellipse at 50% 0%, var(--level-2), var(--surface) 80%);
+}
+
+.cardGuide nav a:hover,
+.cardGuide nav a:focus-visible {
+  border-color: var(--accent);
+}
+
+.cardGuide img {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 8.25rem);
+  height: 9.75rem;
+  margin-bottom: var(--s2);
+  object-fit: contain;
+}
+
+.cardGuide strong,
+.cardGuide small {
+  grid-column: 1;
+}
+
+.cardGuide small {
+  color: var(--sub);
+  font-size: var(--t-sm);
+}
+
+.cardGuide nav a > span {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  align-self: center;
+  color: var(--accent);
+}
+
+.onlineStats,
+.sample {
+  min-width: 0;
+  display: grid;
+  gap: var(--s4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--s5);
+  background: var(--surface);
+}
+
+.sectionHead {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s2) var(--s4);
+}
+
+.sectionHead h2 {
+  font-size: clamp(1.25rem, 2.3vw, 1.65rem);
+}
+
+.sectionHead p,
+.features p {
+  margin: var(--s2) 0 0;
+  color: var(--sub);
+  line-height: 1.55;
+}
+
+.sectionHead p {
+  max-width: 70ch;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5);
+}
+
+.features article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border-top: 2px solid var(--accent-border);
+  padding-top: var(--s3);
+}
+
+.features p {
+  flex: 1;
+  margin-bottom: var(--s3);
+}
+
+.gameLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+}
+
+.sampleData {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s5);
+  align-items: center;
+}
+
+.sampleData > div {
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media (max-width: 48rem) {
+  .features,
+  .sampleData {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .onlineStats,
+  .sample {
+    padding: var(--s4);
+  }
+
+  .cardGuide img {
+    width: min(100%, 6.5rem);
+    height: 7.5rem;
+  }
+}

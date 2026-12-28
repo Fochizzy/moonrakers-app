@@ -8,6 +8,8 @@ import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { FullAppLink } from "@/components/ui/FullAppLink";
 import { FlightCardLinks } from "@/components/stats/FlightCardGallery";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { APP_ROUTES, companionHref } from "@/lib/companion";
+import { ONLINE_TABLE_HOST } from "@/lib/online-game/onlineGameLink";
 import { formatCount } from "@/lib/formatNumber";
 import type { PreviewStatFamily } from "@/lib/preview/previewCatalog";
 import { buildPreviewPages } from "@/lib/preview/previewPages";
@@ -22,6 +24,7 @@ import {
   PREVIEW_LEAGUE_ROWS,
 } from "./previewData";
 import { StatsPreview } from "./StatsPreview";
+import styles from "./PreviewView.module.css";
 
 type PreviewSection = "charts" | "game" | "pages" | "stats";
 
@@ -127,58 +130,73 @@ export function PreviewView({
       </header>
 
       <main className="preview-main">
-        <section className="preview-hero">
+        <section aria-labelledby="preview-title" className={`preview-hero ${styles.hero}`}>
           <div className="preview-hero__lead">
-            <p className="eyebrow" style={{ margin: 0 }}>
-              Preview
-            </p>
-            <h1 className="preview-hero__title">
-              What&rsquo;s inside Moonraker&rsquo;s Analytics
-            </h1>
-            <FlightCardLinks publicGuide />
-            {/* A cold link needs to say what the product is called, and that
-                the app and the board game are two different names, before it
-                starts counting what is in it. */}
+            <h1 className="preview-hero__title" id="preview-title">Play Moonrakers online</h1>
             <p className="preview-hero__copy">
-              Moonraker&rsquo;s Analytics is the companion app for the board
-              game Moonrakers. It scores a game turn by turn — prestige,
-              contracts, assists, objectives — and keeps every finished game, so
-              your table gets ratings, charts and a full read on each player
-              instead of a photo of the final scores.
+              Choose your expansions, invite friends by link or code, or play solo against the AI.
             </p>
             <p className="preview-hero__copy preview-hero__copy--sub">
-              Every chart, every published metric, and the screen you score from
-              are on this page, running on{" "}
-              {formatCount(PREVIEW_GAME_COUNT)} real tracked games. Nothing here
-              is signed in, and the players are published under aliases.
+              Connect your profile once per browser. Finished games and turn-by-turn stats are
+              automatically added to your history.
             </p>
-
-            <div className="preview-hero__cta">
-              <FullAppLink />
-              <button
-                className="btn-beta btn-beta--hero"
-                onClick={() => setBetaOpen(true)}
-                type="button"
-              >
-                Request Beta Access
-              </button>
-              <a className="btn preview-hero__browse" href={`#${SECTIONS_ID}`}>
-                Browse the preview
-              </a>
+            <div className={styles.actions}>
+              <a className="btn btn--primary" href={`https://${ONLINE_TABLE_HOST}/`}>Play online</a>
+              <button className="btn" onClick={() => setBetaOpen(true)} type="button">Request Beta Access</button>
+              <a className="term-link" href={companionHref()}>Open full app</a>
             </div>
-            <p className="preview-hero__cta-note">
-              Score games and explore your statistics with one sign-in on this site.
-              Beta access is for the Android app on Google Play.
-            </p>
+            <p className="preview-hero__cta-note">Beta access is for the Android app on Google Play.</p>
           </div>
+          <div className={styles.cardGuide}>
+            <h2>Crew and ship parts</h2>
+            <FlightCardLinks publicGuide showCardNames />
+          </div>
+        </section>
 
-          {/* The figures and the league sit together because they answer the
-              same question: what is this page rendering, and off whose games. */}
-          <aside className="preview-hero__aside">
-            <p className="eyebrow" style={{ margin: 0 }}>
-              In this preview
-            </p>
+        <section aria-labelledby="online-stats-title" className={styles.onlineStats}>
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 id="online-stats-title">What your online game records</h2>
+              <p>In the table lobby, choose <strong>Log Into Moonrakers Analytics</strong> and
+                continue under your name. Each player connects their own account.</p>
+            </div>
+            <a className="term-link" href={companionHref(APP_ROUTES.connectOnline)}>Connect my profile</a>
+          </div>
+          <div className={styles.features}>
+            <article>
+              <h3>Missions and replays</h3>
+              <p>See which contracts succeeded, who helped and how the crew split the rewards.
+                Replay a finished game to watch the turn that changed the standings.</p>
+              <div className={styles.gameLinks}>
+                <a className="term-link" href={companionHref(APP_ROUTES.onlineData)}>Open online game data</a>
+                <a className="term-link" href={companionHref(APP_ROUTES.aiCrewGames)}>AI crew games</a>
+              </div>
+            </article>
+            <article>
+              <h3>Your deck vs. global results</h3>
+              <p>See which crew and ship parts you bought or traded out. Compare action supply,
+                card draw and advanced cards in winning decks and successful missions.</p>
+              <Link className="term-link" href="/flight-statistics">Explore flight statistics</Link>
+            </article>
+            <article>
+              <h3>Game Coach</h3>
+              <p>Review how you played a card or handled a contract. When a card has a recorded
+                example in your games, open that turn to see the decision in context.</p>
+              <a className="term-link" href={companionHref(APP_ROUTES.gameCoach)}>Open Game Coach</a>
+            </article>
+          </div>
+        </section>
 
+        <section aria-labelledby="sample-league-title" className={styles.sample}>
+          <div className={styles.sectionHead}>
+            <div>
+              <h2 id="sample-league-title">Explore the sample league</h2>
+              <p>Try the charts, statistics and in-person scoreboard with real tracked games.
+                Players are published under aliases.</p>
+            </div>
+            <a className="term-link" href={`#${SECTIONS_ID}`}>Browse the preview</a>
+          </div>
+          <div className={styles.sampleData}>
             <dl className="preview-figures">
               <div className="preview-figure">
                 <dt>Charts</dt>
@@ -218,11 +236,10 @@ export function PreviewView({
                 ))}
               </ul>
               <p className="preview-hero__league-note">
-                Rating, then games played. Sign in and every number on this page
-                is recalculated from your own table.
+                Each player is listed with their rating and games played.
               </p>
             </div>
-          </aside>
+          </div>
         </section>
 
         <div className="preview-nav-rail" id={SECTIONS_ID}>
@@ -299,16 +316,10 @@ export function PreviewView({
         <DashboardPanel padding="spacious" tone="accent">
           <div className="preview-cta">
             <div className="preview-cta__text">
-              <p className="eyebrow" style={{ margin: 0 }}>
-                Next
-              </p>
-              <h2 className="panel-title">Play it on your own table</h2>
+              <h2 className="panel-title">Take Analytics to game night</h2>
               <p className="panel-copy">
-                Open the full app in your browser to score a game with your
-                crew. For the Android version, request beta access on Google Play.
-              </p>
-              <p className="panel-copy">
-                Sign in to the dashboard to see charts and ratings for your own games.
+                Score an in-person game with the web app, or request the Android beta
+                using the email address on your Google Play account.
               </p>
             </div>
             <div className="preview-cta__actions">

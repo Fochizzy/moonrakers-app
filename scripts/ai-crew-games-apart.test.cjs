@@ -27,6 +27,8 @@ const MENTION = /ai[_-]?crew[_-]?games|aiCrewRecord/i;
 const websiteNavigation = [
   "apps/dashboard/src/components/layout/DashboardSidebar.tsx",
   "apps/dashboard/src/components/layout/DashboardSidebar.test.tsx",
+  "apps/dashboard/src/components/preview/PreviewView.test.tsx",
+  "apps/dashboard/src/components/preview/PreviewView.tsx",
   "apps/dashboard/src/lib/hubs.ts",
 ];
 for (const file of websiteNavigation) {
