@@ -1,13 +1,8 @@
-import { Platform } from "react-native";
 import * as Haptics from "expo-haptics";
 
-// Haptics are a no-op on web and can reject on devices without a taptic engine,
-// so every call is guarded and swallowed. Callers never need to await or catch.
-
-const supported = Platform.OS === "ios" || Platform.OS === "android";
-
 function run(effect: () => Promise<void>) {
-  if (!supported) return;
+  // Expo selects the device or browser implementation. Feedback is optional
+  // on systems without a vibration motor.
   return effect().catch(() => {});
 }
 

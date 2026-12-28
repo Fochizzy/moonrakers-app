@@ -97,5 +97,5 @@ Metro builds `*.web.ts` files only for the browser, and Android keeps the plain 
 - **Sharing a game result** uses the browser's share sheet where there is one, and otherwise copies the result to the clipboard.
 - **Saved logins** come from the browser's password manager. The app's "Remember me" option is hidden on the web, so passwords are never stored in browser storage.
 - **Keeping the screen awake** during a game uses the browser's Screen Wake Lock API, which current Chrome, Edge and Safari support. The game screen asks for it again when you come back to the tab.
-- **Haptics** do nothing in browsers.
+- **Touch feedback** uses Expo's browser haptics on supported devices when selecting, saving and finishing a game.
 - **Images:** a few large images have smaller copies (`assets/*.web.png`) that only the web build uses, to save mobile data.
