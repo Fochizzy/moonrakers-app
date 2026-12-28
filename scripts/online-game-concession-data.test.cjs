@@ -44,7 +44,8 @@ assert.deepEqual(stats.assists.map(({ key, led, helped, refused, credits, presti
 ]);
 assert.equal(stats.missions[0].flown, 5, "the whole table still flew these missions");
 assert.deepEqual(stats.parts[0], {
-  name: "Crane", seen: 5, bought: 2, boughtByMe: 1, gained: 0, owners: 2, ownersWon: 1, price: 4,
+  id: "p", name: "Crane", seen: 5, bought: 2, boughtByMe: 1, gained: 0, cleared: 0, left: 0,
+  owners: 2, ownersWithResult: 2, ownersWon: 1, price: 4,
 });
 assert.equal(stats.crew[0].gained, 1);
 assert.equal(stats.crew[0].owners, 1);

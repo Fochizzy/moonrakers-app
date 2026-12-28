@@ -16,7 +16,7 @@ export type OnlineDataGame = {
 };
 
 export type PlaceLine = { name: string; flown: number; won: number; offered: number };
-export type MissionLine = PlaceLine & { place: string | null };
+export type MissionLine = PlaceLine & { id: string; place: string | null };
 export type AssistLine = {
   key: string;
   name: string;
@@ -28,6 +28,7 @@ export type AssistLine = {
   refused: number;
 };
 export type ArmoryLine = {
+  id: string;
   name: string;
   /** Times it lay in the Armory. */
   seen: number;
@@ -36,13 +37,16 @@ export type ArmoryLine = {
   boughtByMe: number;
   /** Times it was taken without paying, from the Armory or a deck. */
   gained: number;
+  cleared: number;
+  left: number;
   /** Average credits paid, or null when nobody paid. */
   price: number | null;
   /** Players who had it, and how many of them won that game. */
   owners: number;
+  ownersWithResult: number;
   ownersWon: number;
 };
-export type UpgradeLine = { name: string; bought: number; boughtByMe: number };
+export type UpgradeLine = { id: string; name: string; bought: number; boughtByMe: number };
 
 export type OnlineGameStats = {
   places: PlaceLine[];
@@ -67,13 +71,13 @@ export function getUpgradeName(card: string) {
   return sign ? `${UPGRADE_KINDS[kind]} ${sign === "Plus" ? "+" : "×"}` : card;
 }
 
-function createLines<T>(create: (name: string) => T) {
+function createLines<T>(create: (name: string, id: string) => T) {
   const lines = new Map<string, T>();
   return {
     get(key: string, name = key): T {
       let line = lines.get(key);
       if (!line) {
-        line = create(name);
+        line = create(name, key);
         lines.set(key, line);
       }
       return line;
@@ -95,16 +99,17 @@ export function belongsToPlayer(log: OnlineGameLog, seat: number, turn: number |
 /** Everything the page shows, for one game or for many. Pure, and never part of any ranking. */
 export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGameStats {
   const places = createLines<PlaceLine>((name) => ({ name, flown: 0, won: 0, offered: 0 }));
-  const missions = createLines<MissionLine>((name) => ({ name, place: null, flown: 0, won: 0, offered: 0 }));
+  const missions = createLines<MissionLine>((name, id) => ({ id, name, place: null, flown: 0, won: 0, offered: 0 }));
   const assists = createLines<AssistLine>((name) => ({
     key: "", name, led: 0, helped: 0, helpedWon: 0, prestige: 0, credits: 0, refused: 0,
   }));
-  const createPaid = (name: string): PaidLine => ({
-    name, seen: 0, bought: 0, boughtByMe: 0, gained: 0, owners: 0, ownersWon: 0, paid: 0, paidTimes: 0,
+  const createPaid = (name: string, id: string): PaidLine => ({
+    id, name, seen: 0, bought: 0, boughtByMe: 0, gained: 0, cleared: 0, left: 0,
+    owners: 0, ownersWithResult: 0, ownersWon: 0, paid: 0, paidTimes: 0,
   });
   const parts = createLines(createPaid);
   const crew = createLines(createPaid);
-  const upgrades = createLines<UpgradeLine>((name) => ({ name, bought: 0, boughtByMe: 0 }));
+  const upgrades = createLines<UpgradeLine>((name, id) => ({ id, name, bought: 0, boughtByMe: 0 }));
   let calledOff = 0;
 
   for (const game of games) {
@@ -167,6 +172,8 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
     for (const entry of log.armory) {
       const line = getLine(entry.card);
       line.seen += 1;
+      if (entry.outcome === "replaced") line.cleared += 1;
+      if (entry.outcome === "left") line.left += 1;
       if (entry.seat === null || !belongsToPlayer(log, entry.seat, entry.to)) continue;
       own(entry.card, entry.seat);
       if (entry.outcome === "gained") {
@@ -188,7 +195,10 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
     for (const [id, seats] of owners) {
       const line = getLine(id);
       line.owners += seats.size;
-      if (seats.has(winner)) line.ownersWon += 1;
+      if (winner >= 0 && winner < game.seats.length) {
+        line.ownersWithResult += seats.size;
+        if (seats.has(winner)) line.ownersWon += 1;
+      }
     }
     for (const entry of log.upgrades) {
       if (!belongsToPlayer(log, entry.seat, entry.turn)) continue;

@@ -114,7 +114,7 @@ function testStats() {
     { name: "South", flown: 1, won: 0, offered: 3 },
     { name: "North", flown: 1, won: 1, offered: 1 },
   ]);
-  assert.deepEqual(stats.missions[0], { name: "Second run", place: "South", flown: 1, won: 0, offered: 3 });
+  assert.deepEqual(stats.missions[0], { id: "c-2", name: "Second run", place: "South", flown: 1, won: 0, offered: 3 });
   assert.equal(stats.calledOff, 1);
   assert.deepEqual(stats.assists.find((line) => line.key === "Theo"), {
     key: "Theo", name: "Theo", led: 1, helped: 1, helpedWon: 1, prestige: 1, credits: 3, refused: 1,
@@ -123,11 +123,13 @@ function testStats() {
     key: "Zoe", name: "Zoe", led: 0, helped: 1, helpedWon: 0, prestige: 0, credits: 0, refused: 1,
   });
   assert.deepEqual(stats.parts[0], {
-    name: "Part one", seen: 2, bought: 2, boughtByMe: 1, gained: 0, owners: 2, ownersWon: 1, price: 4.5,
+    id: "p-1", name: "Part one", seen: 2, bought: 2, boughtByMe: 1, gained: 0, cleared: 0, left: 0,
+    owners: 2, ownersWithResult: 2, ownersWon: 1, price: 4.5,
   });
   assert.deepEqual(stats.parts.map((line) => [line.name, line.seen, line.gained]), [["Part one", 2, 0], ["Part three", 0, 1], ["Part two", 1, 0]]);
   assert.deepEqual(stats.crew.map((line) => [line.name, line.gained, line.price, line.ownersWon]), [["Crew one", 1, null, 1], ["Crew two", 0, null, 0]]);
-  assert.deepEqual(stats.upgrades, [{ name: "Reactor +", bought: 1, boughtByMe: 1 }, { name: "Shield ×", bought: 1, boughtByMe: 0 }]);
+  assert.deepEqual(stats.upgrades, [{ id: "reactorPlus", name: "Reactor +", bought: 1, boughtByMe: 1 },
+    { id: "shieldX", name: "Shield ×", bought: 1, boughtByMe: 0 }]);
   assert.equal(getUpgradeName("somethingNew"), "somethingNew");
 
   // Two games add up, and a player keeps one line wherever they sat.
@@ -137,6 +139,28 @@ function testStats() {
   assert.equal(both.assists.find((line) => line.key === "Theo").led, 2);
   assert.equal(both.parts[0].boughtByMe, 2);
   assert.deepEqual(buildOnlineGameStats([]).parts, []);
+
+  const raw = buildLog();
+  raw.cards["p-2"].name = raw.cards["p-1"].name;
+  raw.armory.push({ ...raw.armory[0], price: 0 });
+  const unsettled = buildGame({ gameId: "unsettled", winner: -1, log: readOnlineGameLog(raw, 3) });
+  const separate = buildOnlineGameStats([unsettled]);
+  assert.deepEqual(separate.parts.filter(part => part.name === "Part one").map(part => part.id), ["p-1", "p-2"]);
+  assert.equal(separate.parts.find(part => part.id === "p-2").left, 1);
+  assert.deepEqual([separate.crew[1].cleared, separate.crew[1].owners, separate.crew[1].bought], [1, 0, 0]);
+  assert.equal(separate.parts[0].price, 3, "zero-credit purchases are recorded prices");
+  assert.equal(separate.parts[0].owners, 2, "repeat acquisitions count once per owner per game");
+  assert.deepEqual([separate.parts[0].ownersWithResult, separate.parts[0].ownersWon], [0, 0]);
+  const combined = buildOnlineGameStats([unsettled, buildGame()]).parts[0];
+  assert.deepEqual([combined.owners, combined.ownersWithResult, combined.ownersWon], [4, 2, 1]);
+
+  const { flightCardArtForId } = require("../packages/analytics-contract/src/flightCardArt.ts");
+  for (const [id, suffix] of [
+    ["p-b-cloaking-device", "parts/p-b-cloaking-device"], ["p-cloaking-device", "parts/p-b-cloaking-device"],
+    ["p-no-the-decoder", "sorelia/p-no-the-decoder"], ["w-st-naka", "crew/w-st-naka"],
+    ["c-b-black-hole", "contracts/c-b-black-hole"], ["reactorPlus", "actions/reactorPlus"],
+  ]) assert.ok(flightCardArtForId(id).endsWith("/" + suffix + ".webp"), id);
+  assert.equal(flightCardArtForId("p-missing"), null);
 
   // AI crew count by level over many games and by seat in one.
   const ai = readOnlineGameResult(
@@ -263,6 +287,7 @@ function testApart() {
     "app/flight-statistics.tsx",
     "app/online-data.tsx",
     ...websiteNavigation,
+    "components/online-data/CardReview.tsx",
     "components/online-data/OnlineDataSections.tsx",
     "components/online-data/OnlineFriends.tsx",
     "components/online-game/OnlineDataLink.tsx",
