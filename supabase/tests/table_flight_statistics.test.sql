@@ -274,6 +274,7 @@ declare
 begin
   select p.id into strict viewer from public.profiles p where p.player_name='Flight Fixture A';
   select game.client_game_id,game.id into strict gid,saved from public.games game
+    join private.table_statistics_games metrics on metrics.game_id=game.client_game_id and metrics.complete
     where game.host_profile_id=viewer and exists(select from private.table_statistics_decks d where d.game_id=game.client_game_id)
     order by game.id limit 1;
   insert into private.table_statistics_events values
@@ -319,7 +320,27 @@ begin
   radar:=public.get_flight_decision_radar(2);
   if radar#>'{yours,hand}'<>'[1,1,1]'::jsonb or radar#>'{yours,drawn}'<>'[1,2,1]'::jsonb or (radar->'yours')?'short'
     or radar#>'{global,short}'<>'[1,1,1]'::jsonb then raise exception 'Radar scopes %',radar; end if;
+  r:=public.get_my_flight_radar_game(2,saved::text);
+  if r->>'selectedId' is distinct from saved::text or r#>'{samples,hand}' is distinct from '[1,1,1]'::jsonb
+    or r#>'{samples,drawn}' is distinct from '[1,2,1]'::jsonb or (r->'samples')?'short'
+    or not exists(select from jsonb_array_elements(r->'games') x where x->>'id'=saved::text and x->>'size'='2')
+    then raise exception 'Selected-seat radar %',r; end if;
+  if public.get_my_flight_radar_game(2,gid::text)->>'selectedId' is distinct from saved::text
+    or public.get_my_flight_radar_game(3,saved::text)->>'selectedId' is not null
+    or public.get_my_flight_radar_game(2,'unavailable')->'samples' is distinct from '{}'::jsonb
+    then raise exception 'Radar game selection'; end if;
+  r:=public.get_my_flight_radar_game(2,null);
+  if r->>'selectedId' is distinct from r#>>'{games,0,id}' then raise exception 'Latest eligible game'; end if;
   reset role;
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+  set local role authenticated;
+  r:=public.get_my_flight_radar_game(2,saved::text);
+  if r is distinct from '{"games":[],"selectedId":null,"samples":{}}'::jsonb then raise exception 'Other seat radar disclosure'; end if;
+  reset role;
+  if has_function_privilege('anon','public.get_my_flight_radar_game(integer,text)','execute')
+     or has_function_privilege('anon','private.my_flight_radar_game(integer,text)','execute')
+     then raise exception 'Unexpected public radar access'; end if;
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
   if private.flight_share_band(0,10)<>0 or private.flight_share_band(1,10)<>1 or private.flight_share_band(2,10)<>2
     or private.flight_share_band(3,10)<>3 or has_function_privilege('authenticated','private.flight_share_band(numeric,numeric)','execute')
     then raise exception 'Share bin bounds or privileges'; end if;
@@ -350,6 +371,9 @@ begin
   if (select sum((x->>'n')::int) from jsonb_array_elements(j) x where x->>'section'='strategyEngineMission')<>9
     or (select sum((x->>'n')::int) from jsonb_array_elements(g) x where x->>'section'='strategyEngineMission')<>18
     then raise exception 'One pre-launch party per mission'; end if;
+  if not exists(select from jsonb_array_elements(g) x where x->>'section'='strategyEngineMission' and (x->>'n')::int>1)
+    or exists(select from jsonb_array_elements(g) x where x->>'section'='strategyEngineMission' and (x#>>'{values,3}')::int is distinct from 1)
+    then raise exception 'A game must count only once per mission deck mix'; end if;
 end $decisions$;
 
 rollback;

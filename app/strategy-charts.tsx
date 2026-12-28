@@ -3,9 +3,9 @@ import {AppState,Linking,Pressable,StyleSheet,TextInput,View} from "react-native
 import Svg,{Circle,Line,Polyline,Text as SvgText} from "react-native-svg";
 import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {
-  cellColor,engineCaption,engineRules,flightCardArtForId,flightCardById,gapCaption,getStrategyCharts,
-  sampleDetail,sampleRate,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,
-  strategyView,strategyViews,strategyTableSize,strategyOutcome,strategyStage,type StagePoint,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+  gameCountCaption,gameCountScale,heatmapCell,missionHeatMeasures,engineCaption,engineRules,flightCardArtForId,flightCardById,gapCaption,getStrategyCharts,
+  sampleDetail,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,
+  missionHeatMeasure,type MissionHeatMeasure,strategyView,strategyViews,strategyTableSize,strategyOutcome,strategyStage,type StagePoint,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
 } from "@moonrakers/analytics-contract";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import ActionButton from "@/components/ui/ActionButton";
@@ -54,23 +54,33 @@ function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;
     {filtered.length>limit && <ActionButton title="Show more cards" variant="ghost" onPress={()=>setLimit(n=>n+4)}/>}</>;
 }
 
-function MatrixFigure({view,data,scope,initialOutcome,initialCell}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
-  scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string}) {
+function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
+  scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string;initialMeasure:MissionHeatMeasure}) {
   const [outcome,setOutcome]=useState<StrategyOutcome>(initialOutcome),[selected,setSelected]=useState<string|null>(initialCell ?? null);
+  const [measure,setMeasure]=useState<MissionHeatMeasure>(initialMeasure);
+  const onMissions=view==="engine" && outcome==="mission";
+  const display=onMissions ? (measure==="games"?"games":"missionRate") : "rate";
   const matrix=strategyMatrix(view,data,scope,outcome,selected);
   const engine=view==="engine";
   return <><Text variant="sectionTitle" accessibilityRole="header">{engine?"Actions versus card draw":"Mission shortfalls by party size"}</Text>
     {engine && <SegmentedControl items={strategyOutcomes} value={outcome} onChange={v=>{setOutcome(v);setSelected(null);}}/>}
+    {onMissions && <SegmentedControl items={missionHeatMeasures} value={measure} onChange={setMeasure}/>}
     <Text variant="caption">{engine?engineCaption[outcome]:gapCaption}</Text>
     <View style={styles.matrix}><Text variant="button" style={styles.center}>{engine?"Share of deck with 2+ action crew →":"Players on the mission →"}</Text>
       <View style={styles.row}><Text style={styles.stub}>{engine?"2+ draw crew":"One short"}</Text>
         {matrix.columns.map(c=><Text key={c} style={styles.column}>{c}</Text>)}</View>
       {matrix.rows.map(row=><View key={row.label} style={styles.row}><Text style={styles.stub}>{row.label}</Text>
-        {row.cells.map(cell=><Pressable key={cell.key} accessibilityRole="button" accessibilityState={{selected:matrix.selection===cell.key}}
-          accessibilityLabel={cell.label+", "+sampleDetail(cell.sample,matrix.unit)} onPress={()=>setSelected(cell.key)}
-          style={[styles.cell,{backgroundColor:cellColor(cell.sample)},!cell.sample && styles.empty,matrix.selection===cell.key && styles.selected]}>
-          <Text style={[styles.cellText,cell.sample && {color:palette.white}]}>{sampleRate(cell.sample)}</Text></Pressable>)}</View>)}
-      <Text variant="caption">— No sample · Select a cell for counts{engine?"":" and contracts"}.</Text></View>
+        {row.cells.map(cell=>{
+          const shown=heatmapCell(cell.sample,matrix.unit,display,!!data);
+          return <Pressable key={cell.key} accessibilityRole="button" accessibilityState={{selected:matrix.selection===cell.key}}
+            accessibilityLabel={cell.label+", "+shown.description} onPress={()=>setSelected(cell.key)}
+            style={[styles.cell,{backgroundColor:shown.color},!cell.sample && styles.empty,matrix.selection===cell.key && styles.selected]}>
+            <Text style={[styles.cellText,cell.sample && {color:palette.white}]}>{shown.value}</Text>
+            {!!shown.caption && <Text style={styles.cellCount}>{shown.caption}</Text>}</Pressable>;
+        })}</View>)}
+      {display==="games" ? <><Text variant="caption">{gameCountCaption}</Text><View style={styles.countLegend}>
+        {gameCountScale.map(b=><View key={b.min} style={styles.swatchLabel}><View style={[styles.swatch,{backgroundColor:b.color}]}/><Text variant="caption">{b.label}</Text></View>)}</View></> :
+        <Text variant="caption">– No sample · Select a cell for counts{engine?"":" and contracts"}.</Text>}</View>
     <SectionCard><Text variant="sectionTitle" accessibilityLiveRegion="polite">{matrix.heading}</Text>
       {strategyScopes.map(s=><Text key={s.key}>{s.label} · {sampleDetail(matrix.detail[s.key],matrix.unit)}</Text>)}
       {!engine && <><Text variant="button">Contracts · {scope==="yours"?"Yours":"Global"}</Text>
@@ -86,10 +96,10 @@ function MatrixFigure({view,data,scope,initialOutcome,initialCell}:{view:"engine
     {engine && <Text variant="caption">{engineRules}</Text>}</>;
 }
 
-type ChartParams={chart?:string;card?:string;scope?:string;stage?:string;outcome?:string;cell?:string;size?:string};
+type ChartParams={chart?:string;card?:string;scope?:string;stage?:string;outcome?:string;cell?:string;size?:string;measure?:string};
 export default function StrategyChartsScreen() {
   const params=useLocalSearchParams<ChartParams>();
-  return <StrategyChartsView key={[params.chart,params.card,params.scope,params.stage,params.outcome,params.cell,params.size].join("/")} params={params}/>;
+  return <StrategyChartsView key={[params.chart,params.card,params.scope,params.stage,params.outcome,params.cell,params.size,params.measure].join("/")} params={params}/>;
 }
 function StrategyChartsView({params}:{params:ChartParams}) {
   const router=useRouter();
@@ -115,7 +125,7 @@ function StrategyChartsView({params}:{params:ChartParams}) {
     {!profile ? <Text variant="caption">Sign in to include recorded play.</Text>:query.error ? <View><Text>Recorded play is unavailable.</Text>
       <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
     {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>:<MatrixFigure key={view} view={view} data={data} scope={scope}
-      initialOutcome={view===strategyView(params.chart)?strategyOutcome(params.outcome):"game"} initialCell={view===strategyView(params.chart)?params.cell:undefined}/>}
+      initialOutcome={view===strategyView(params.chart)?strategyOutcome(params.outcome):"game"} initialCell={view===strategyView(params.chart)?params.cell:undefined} initialMeasure={missionHeatMeasure(params.measure)}/>}
     <View style={styles.links}><ActionButton title="Game Coach" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:{view:"strategy",...(size?{size:String(size)}:{})}})}/>
       <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
       <ActionButton title="Flight statistics" variant="ghost" onPress={()=>router.push("/flight-statistics")}/></View></PageShell>;
@@ -127,6 +137,8 @@ const styles=StyleSheet.create({
   search:{borderColor:colors.border.subtle,borderWidth:1,borderRadius:6,color:colors.text.primary,minHeight:44,paddingHorizontal:10},
   matrix:{gap:4},center:{textAlign:"center"},stub:{width:"17%",fontSize:12},column:{flex:1,textAlign:"center",fontSize:12},small:{fontSize:11,textAlign:"center"},
   cell:{flex:1,minHeight:44,justifyContent:"center",borderRadius:4,borderWidth:2,borderColor:"transparent"},cellText:{textAlign:"center",fontSize:12,fontWeight:"700"},
+  cellCount:{fontSize:10,textAlign:"center",color:palette.white},countLegend:{flexDirection:"row",flexWrap:"wrap",gap:12},
+  swatchLabel:{flexDirection:"row",alignItems:"center",gap:4},swatch:{width:12,height:12,borderRadius:2},
   empty:{borderWidth:1,borderStyle:"dashed",borderColor:colors.border.subtle},selected:{borderWidth:2,borderColor:colors.accent.signal,borderStyle:"solid"},
   reviewedPoint:{borderTopWidth:2,borderTopColor:colors.accent.signal},
   links:{flexDirection:"row",flexWrap:"wrap",gap:8},

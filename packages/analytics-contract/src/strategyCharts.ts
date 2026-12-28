@@ -126,6 +126,29 @@ export function sampleDetail(sample:CountSample|undefined,unit:string) {
   return sample?.total ? sampleRate(sample)+" · "+sample.hits+" of "+sample.total+" "+unit+" · "+sample.games+
     (sample.games===1?" game":" games") : "No sample";
 }
+export const missionHeatMeasures=[{key:"rate",label:"Success rate"},{key:"games",label:"Number of games"}] as const;
+export type MissionHeatMeasure=typeof missionHeatMeasures[number]["key"];
+export function missionHeatMeasure(value:unknown):MissionHeatMeasure {return value==="games"?"games":"rate";}
+export const gameCountCaption="A game counts once per deck mix, even when its party uses that mix on several missions. A game can appear in more than one cell.";
+export const gameCountScale=[
+  {min:1,label:"1",color:"#394259"},{min:2,label:"2–4",color:"#434e77"},
+  {min:5,label:"5–9",color:"#525c94"},{min:10,label:"10+",color:"#6564a5"},
+] as const;
+const countedGames=(n:number)=>n.toLocaleString("en-US")+(n===1?" game":" games");
+
+export function heatmapCell(sample:CountSample|undefined,unit:string,mode:"rate"|"missionRate"|"games",loaded:boolean) {
+  const detail=sampleDetail(sample,unit);
+  if(mode==="games") {
+    const games=sample?.games ?? 0;
+    let color="transparent";
+    for(const band of gameCountScale) if(games>=band.min) color=band.color;
+    return {value:loaded?games.toLocaleString("en-US"):"–",caption:"",color,
+      description:loaded?(sample?countedGames(games)+", "+detail:"0 games, No sample"):"No sample"};
+  }
+  return {value:sampleRate(sample),caption:mode==="missionRate" && sample?countedGames(sample.games):"",
+    color:cellColor(sample),description:detail};
+}
+
 export function cellColor(sample?:CountSample) {
   if (!sample?.total) return "transparent";
   const rate=sample.hits/sample.total;

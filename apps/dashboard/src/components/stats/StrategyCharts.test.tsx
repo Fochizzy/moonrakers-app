@@ -32,6 +32,28 @@ describe("strategy charts",()=>{
     await user.selectOptions(size,"4");
     expect(router.replace).toHaveBeenCalledWith(expect.stringMatching(/[?&]size=4(?:&|$)/),{scroll:false});
   });
+  it("switches from mission rates to distinct games without losing the cell or its denominator",async()=>{
+    const user=userEvent.setup();
+    const history=strategyData({yours:report([row("strategyEngineMission","1/2",2,[1,2,2,1])]),
+      global:report([row("strategyEngineMission","1/2",20,[1,2,20,8])])});
+    render(<StrategyCharts data={history} initialView="engine" initialOutcome="mission" initialCell="1/2"/>);
+    const cell=()=>screen.getByRole("button",{name:new RegExp(shareBands[1]+" action crew, "+shareBands[2]+" draw crew")});
+    expect(within(cell()).getByText("100%")).toBeInTheDocument();
+    expect(within(cell()).getByText("8 games")).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"Number of games"}));
+    expect(cell()).toHaveTextContent(/^8$/);expect(cell()).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByText(/20 of 20 mission attempts/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"Yours"}));
+    expect(cell()).toHaveTextContent(/^1$/);
+    expect(screen.getByRole("button",{name:"0% action crew, 0% draw crew, 0 games, No sample"})).toHaveTextContent(/^0$/);
+    await user.click(screen.getByRole("button",{name:"Success rate"}));
+    expect(within(cell()).getByText("1 game")).toBeInTheDocument();
+  });
+  it("opens a count link and distinguishes unavailable data from no recorded games",()=>{
+    render(<StrategyCharts data={null} initialView="engine" initialOutcome="mission" initialMeasure="games"/>);
+    expect(screen.getByRole("button",{name:"Number of games"})).toHaveAttribute("aria-pressed","true");
+    expect(screen.getByRole("button",{name:"0% action crew, 0% draw crew, No sample"})).toHaveTextContent("–");
+  });
   it("marks only the stage of the purchase being reviewed",async()=>{
     const user=userEvent.setup();
     render(<StrategyCharts data={data} initialCard="p-b-daburu-mk1" initialStage="Middle"/>);

@@ -170,7 +170,10 @@
 
 .decisionRadar { width: 100%; max-width: 530px; margin: .3rem auto; display: block; }
 .radarLegend { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: .8rem; }
-.radarLegend span:first-child { color: var(--signal); } .radarLegend span:last-child { color: #f4bd74; }
+.radarFilters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.7rem; }
+.gameToggle,.radarLinks { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin:.6rem 0; }
+.gameToggle input { accent-color:#b69be6; }
+.radarLinks { gap:1rem; }
 .radarAxes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: .5rem; margin: .7rem 0; }
 .radarAxes button { display: grid; gap: .25rem; padding: .65rem; text-align: left; color: var(--text); background: var(--level-2); font: inherit; border: 1px solid var(--border); border-radius: .4rem; cursor: pointer; }
 .radarAxes button[aria-pressed="true"] { border-color: var(--signal); }

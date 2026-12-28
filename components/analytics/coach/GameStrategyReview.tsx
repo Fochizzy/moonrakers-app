@@ -102,7 +102,7 @@ function GapReview({review,open}:{review:Review;open:OpenChart}) {
   </>;
 }
 
-export default function GameStrategyReview({review,size}:{review:Review|null;size:number|null}) {
+export default function GameStrategyReview({review,size,gameId}:{review:Review|null;size:number|null;gameId?:string}) {
   const router=useRouter(),[view,setView]=useState<ReviewView>("mix");
   const open:OpenChart=target=>router.push({pathname:"/strategy-charts",params:{...target,scope:"yours",...(size?{size:String(size)}:{})}});
   return <SectionCard title="Strategy review" plainTitle>
@@ -110,6 +110,9 @@ export default function GameStrategyReview({review,size}:{review:Review|null;siz
       <Text variant="caption">{size?size+"-player tables":"All table sizes"} · Yours and Global include this game wherever it qualifies.</Text>
       <SegmentedControl items={reviewViews} value={view} onChange={setView}/>
       {view==="mix"?<MixReview review={review} open={open}/>:view==="buys"?<PurchaseReview review={review} open={open}/>:<GapReview review={review} open={open}/>}
+      {gameId && <ActionButton title="Open this game on the radar" variant="ghost" onPress={()=>router.push({
+        pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",gameId,...(size?{size:String(size)}:{})},
+      })}/>}
     </>}
   </SectionCard>;
 }

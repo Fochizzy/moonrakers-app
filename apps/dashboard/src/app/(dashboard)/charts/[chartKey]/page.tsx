@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getDecisionRadar } from "@moonrakers/analytics-contract";
+import { getDecisionRadar, getRadarGame, strategyTableSize } from "@moonrakers/analytics-contract";
 import { FlightDecisionRadar } from "@/components/charts/renderers/FlightDecisionRadar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { requireDashboardAccess } from "@/lib/auth/serverAccess";
@@ -30,13 +30,14 @@ export default async function ChartDetailPage({
 
   const chartKey = normalizeDashboardChartKey(resolvedParams.chartKey);
   if (chartKey === "radar" && readSearchParam(resolvedSearchParams.mode) === "flights") {
-    const requested = readSearchParam(resolvedSearchParams.size);
-    const size = requested && /^[2-5]$/.test(requested) ? Number(requested) : null;
+    const size = strategyTableSize(readSearchParam(resolvedSearchParams.size));
+    const gameId = readSearchParam(resolvedSearchParams.gameId) ?? null;
     const {supabase} = await requireDashboardAccess();
-    const data = await getDecisionRadar(createAnalyticsRpcClient(supabase),size).catch(()=>null);
+    const client = createAnalyticsRpcClient(supabase);
+    const [data,game] = await Promise.all([getDecisionRadar(client,size).catch(()=>null),getRadarGame(client,size,gameId).catch(()=>null)]);
     return <section className="view-stack"><PageHeader title="Radar" eyebrow="Charts"
       actions={<Link className="btn" href="/charts/radar">Player trait radar</Link>}/>
-      <FlightDecisionRadar data={data} size={size}/></section>;
+      <FlightDecisionRadar key={[size,game?.selectedId].join("/")} data={data} size={size} game={game} requested={!!gameId}/></section>;
   }
   const focusPlayerId = readSearchParam(resolvedSearchParams.focusPlayerId);
   const comparePlayerId = readSearchParam(resolvedSearchParams.comparePlayerId);
@@ -54,7 +55,7 @@ export default async function ChartDetailPage({
   });
 
   return (
-    <>{chartKey === "radar" && <Link className="btn" href="/charts/radar?mode=flights">Flight decision radar · Yours vs Global</Link>}
+    <>{chartKey === "radar" && <Link className="btn" href="/charts/radar?mode=flights">Flight decision radar · This game, Yours and Global</Link>}
     <ChartDetailView
       chartKey={chartKey}
       controls={controls}

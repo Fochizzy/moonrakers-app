@@ -1,4 +1,4 @@
-import {getStrategyCharts, strategyOutcome, strategyStage, strategyTableSize, strategyView} from "@moonrakers/analytics-contract";
+import {getStrategyCharts, missionHeatMeasure, strategyOutcome, strategyStage, strategyTableSize, strategyView} from "@moonrakers/analytics-contract";
 import {StrategyCharts} from "@/components/stats/StrategyCharts";
 import {PageHeader} from "@/components/ui/PageHeader";
 import {requireDashboardAccess} from "@/lib/auth/serverAccess";
@@ -13,10 +13,11 @@ export default async function StrategyChartsPage({searchParams}:{
   const chart=strategyView(readSearchParam(query.chart)),card=readSearchParam(query.card) ?? "";
   const scope=readSearchParam(query.scope)==="yours"?"yours":"global";
   const size=strategyTableSize(readSearchParam(query.size));
+  const measure=missionHeatMeasure(readSearchParam(query.measure));
   const outcome=strategyOutcome(readSearchParam(query.outcome)),stage=strategyStage(readSearchParam(query.stage)),cell=readSearchParam(query.cell);
   const data=await getStrategyCharts(createAnalyticsRpcClient(supabase),size).catch(()=>null);
   return <section className="view-stack">
     <PageHeader eyebrow="Flight statistics" title="Strategy charts"/>
-    <StrategyCharts key={[userId,chart,card,scope,stage,outcome,cell].join("/")} initialView={chart} initialCard={card} initialScope={scope} initialOutcome={outcome} initialCell={cell} initialStage={stage} size={size} data={data}/>
+    <StrategyCharts key={[userId,chart,card,scope,stage,outcome,cell,measure].join("/")} initialView={chart} initialCard={card} initialScope={scope} initialOutcome={outcome} initialCell={cell} initialStage={stage} initialMeasure={measure} size={size} data={data}/>
   </section>;
 }
