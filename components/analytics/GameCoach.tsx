@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import FlightCoach from "@/components/analytics/coach/FlightCoach";
 import CoachPlayerPicker from "@/components/analytics/coach/CoachPlayerPicker";
 import WinChanceChart from "@/components/analytics/coach/WinChanceChart";
 import EmptyStateCard from "@/components/ui/EmptyStateCard";
@@ -37,6 +38,12 @@ type Props = {
 
 /** Win chances through one saved game, and the turns that decided it. */
 export default function GameCoach({ game }: Props) {
+  const raw = game as {players?:unknown; participants?:unknown; id?:string} | null;
+  const roster = raw?.players ?? raw?.participants;
+  return <><TurnCoach game={game} /><FlightCoach gameId={raw?.id} size={Array.isArray(roster) ? roster.length : undefined} /></>;
+}
+
+function TurnCoach({ game }: Props) {
   const directory = usePlayers();
   const coachGame = useMemo(
     () => buildCoachGame(game, Array.isArray(directory) ? directory : []),

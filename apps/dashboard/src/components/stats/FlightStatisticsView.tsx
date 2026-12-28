@@ -2,16 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   buildFlightChart, flightCardThumbnail, flightChartChoices, flightChartNote, flightChartOrders, flightCoverage, flightGroups,
-  flightRows, flightSections, flightValue, visibleFlightChartItems,
-  type FlightChartBar, type FlightChartOrder, type FlightReport, type FlightRow, type FlightSection,
+  comparisonChartRows, comparisonMethod, flightDescription, flightRows, flightScopeLabels, flightScopes, flightSections,
+  flightValue, pairFlightRows, visibleFlightChartItems,
+  type FlightChartBar, type FlightChartOrder, type FlightComparison, type FlightReport, type FlightRow, type FlightSection,
 } from "@moonrakers/analytics-contract";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { PageHeader } from "@/components/ui/PageHeader";
 import styles from "./FlightStatisticsView.module.css";
 
-type Props = { report: FlightReport; size: number | null; initialSection?: string | null };
+type Props = { report: FlightReport | null; comparison?: FlightComparison | null; size: number | null; initialSection?: string | null };
 const pageSize = 6;
 
 function CardArt({ src, name, large = false }: { src: string; name: string; large?: boolean }) {
@@ -46,7 +48,7 @@ function Track({ bars, zero, start = 0 }: { bars: FlightChartBar[]; zero: number
   </span>;
 }
 
-function ReportChart({ section, rows }: { section: FlightSection; rows: FlightRow[] }) {
+function ReportChart({ section, rows, comparison }: { section: FlightSection; rows: FlightRow[]; comparison?: FlightComparison | null }) {
   const choices = useMemo(() => flightChartChoices(section), [section]);
   const [choiceId, setChoiceId] = useState(choices[0]!.id);
   const [order, setOrder] = useState<FlightChartOrder>("report");
@@ -57,6 +59,11 @@ function ReportChart({ section, rows }: { section: FlightSection; rows: FlightRo
   const choice = choices.find(option => option.id === choiceId) ?? choices[0]!;
   const chart = useMemo(() => buildFlightChart(section, rows, choice), [section, rows, choice]);
   const items = useMemo(() => visibleFlightChartItems(chart, search, order), [chart, search, order]);
+  const pairs = useMemo(() => {
+    if (!comparison) return [];
+    const visible = new Set(items.map(item => JSON.stringify([item.row.card, item.row.name])));
+    return pairFlightRows(comparison, section).filter(pair => visible.has(pair.key));
+  }, [comparison, items, section]);
   const shown = items.slice(0, limit);
   const note = flightChartNote(section, choice, items);
   const hasArtwork = shown.some(item => item.art);
@@ -117,21 +124,31 @@ function ReportChart({ section, rows }: { section: FlightSection; rows: FlightRo
       <summary>All figures <span>{items.length} breakdowns</span></summary>
       <div className="table-scroll" role="region" aria-label={section.title + " data table"} tabIndex={0}>
         <table className="data-table"><thead><tr><th className="col-text" scope="col">Breakdown</th>
+          {comparison && <th scope="col">Scope</th>}
           {section.columns.map(c => <th scope="col" key={c.label}>{c.label}</th>)}<th scope="col">{section.sample}</th>
-        </tr></thead><tbody>{items.map(item => <tr key={item.key}>
+        </tr></thead>{comparison ? pairs.map(pair => <tbody key={pair.key}>{flightScopes.map((scope, index) => {
+          const row = pair[scope];
+          return <tr key={scope}>
+            {index === 0 && <th scope="rowgroup" className="col-text" rowSpan={2}>{pair.title}</th>}
+            <th scope="row">{flightScopeLabels[scope]}</th>
+            {section.columns.map((column, i) => <td key={column.label}>{row ? flightValue(row, column, i) : "—"}</td>)}
+            <td>{row ? row.n : "No sample"}</td>
+          </tr>;
+        })}</tbody>) : <tbody>{items.map(item => <tr key={item.key}>
           <th scope="row" className="col-text"><span className={styles.tableName}>{item.art && <CardArt src={item.art} name={item.title} />}{item.title}</span></th>
           {section.columns.map((c, index) => <td key={c.label}>{flightValue(item.row, c, index)}</td>)}<td>{item.row.n}</td>
-        </tr>)}</tbody></table>
+        </tr>)}</tbody>}</table>
       </div>
     </details>
     {preview && <CardViewer {...preview} onClose={() => setPreview(null)} />}
   </>;
 }
 
-export function FlightStatisticsView({ report, size, initialSection }: Props) {
+export function FlightStatisticsView({ report, comparison, size, initialSection }: Props) {
   const [selected, setSelected] = useState(initialSection || "net");
   const section = flightSections.find(item => item.id === selected) ?? flightSections.find(item => item.id === "net")!;
-  const rows = useMemo(() => flightRows(report, section), [report, section]);
+  const rows = useMemo(() => comparison ? comparisonChartRows(comparison, section) : report ? flightRows(report, section) : [],
+    [comparison, report, section]);
   function chooseStatistic(value: string) {
     setSelected(value);
     const url = new URL(window.location.href);
@@ -139,8 +156,9 @@ export function FlightStatisticsView({ report, size, initialSection }: Props) {
     window.history.replaceState(window.history.state, "", url);
   }
   return <section className="view-stack">
-    <PageHeader title="Flight statistics" copy="Explore your most recent 100 saved human Table games."
-      eyebrow="Online games" meta={flightCoverage(report)} />
+    <PageHeader title="Flight statistics" copy={comparison ? "Compare your results with all recorded Table games." : "Explore your most recent 100 saved human Table games."}
+      eyebrow="Online games" meta={report ? flightCoverage(report) : undefined}
+      actions={<Link className="btn" href="/app/game-coach">Game Coach</Link>} />
     <DashboardPanel className={styles.filterPanel}>
       <div className={styles.groups} role="group" aria-label="Report category">{flightGroups.map(group =>
         <button type="button" key={group} aria-pressed={section.group === group}
@@ -150,17 +168,24 @@ export function FlightStatisticsView({ report, size, initialSection }: Props) {
           {flightGroups.map(group => <optgroup key={group} label={group}>{flightSections.filter(s => s.group === group)
             .map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</optgroup>)}
         </select></label>
+        <label>View<select className="select" name="view" defaultValue={comparison ? "compare" : "tables"} onChange={e => e.currentTarget.form?.requestSubmit()}>
+          <option value="compare">Yours vs Global</option><option value="tables">Your tables</option>
+        </select></label>
         <label>Players at the table<select className="select" name="size" defaultValue={size ?? ""} onChange={e => e.currentTarget.form?.requestSubmit()}>
           <option value="">All sizes</option>{[2, 3, 4, 5].map(n => <option key={n} value={n}>{n} players</option>)}
         </select></label>
       </form>
+      {comparison && <div className={styles.coverage}>{flightScopes.map(scope => <p key={scope}>
+        <strong>{flightScopeLabels[scope]}</strong> · {flightCoverage(comparison[scope])}
+      </p>)}</div>}
     </DashboardPanel>
     <DashboardPanel className={styles.report}>
       <h2>{section.title}</h2>
-      <details className={styles.method}><summary>How this statistic is calculated</summary><p>{section.description}</p></details>
-      {rows.length ? <ReportChart key={section.id + "/" + size} section={section} rows={rows} /> :
-        <p className={styles.notice}>{!report.games ? "No saved online games match this table size." :
-          section.id === "objectives" && !report.verified ? "Draft details need a verified Table seat." : "No eligible observations for this statistic yet."}</p>}
+      {comparison && <p className="muted">{comparisonMethod(section)}</p>}
+      <details className={styles.method}><summary>How this statistic is calculated</summary><p>{flightDescription(section, Boolean(comparison))}</p></details>
+      {rows.length ? <ReportChart key={section.id + "/" + size + "/" + Boolean(comparison)} section={section} rows={rows} comparison={comparison} /> :
+        <p className={styles.notice}>{!(report?.games ?? comparison?.global.games) ? "No saved online games match this table size." :
+          section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</p>}
     </DashboardPanel>
   </section>;
 }

@@ -20,7 +20,8 @@ const marketColumns = [number("Bought"), number("Traded out"), percent("Trade-ou
   number("Players with access"), number("Buyers"), percent("Buyers (% of players)"), number("Players who traded out"), percent("Trade-outs (% of players)")];
 const winMixColumns = (mission: boolean) => [number(mission ? "Successful" : "Wins"), number(mission ? "Failed" : "Other finishes"),
   percent(mission ? "Success rate" : "Win rate"), percent("Crew share"), percent("Advanced share"), percent("Action-granting crew share"), percent("No-action crew share"), number("Games"),
-  percent("1-action crew share"), percent("2+ action crew share"), percent("Variable-action crew share")];
+  percent("1-action crew share"), percent("2+ action crew share"), percent("Variable-action crew share"),
+  percent("1-draw crew share"),percent("2+ draw crew share"),percent("Variable-draw crew share"),percent("Draw-source share"),percent("Action-source share")];
 const associationColumns = (mission: boolean): Column[] => [
   {label:"Correlation (r)",format:"correlation"}, percent(mission ? "Share in successes" : "Share in winners"), percent(mission ? "Share in failures" : "Share in other finishers"),
   number("Mean copies"), percent(mission ? "Success with" : "Win rate with"), percent(mission ? "Success without" : "Win rate without"),
@@ -30,6 +31,15 @@ const crewMethod = "Action-granting crew include normal on-play grants and condi
 const yieldMethod = "One action refunds a normal play. Two or more leave extra actions. Each card counts once, by the positive amounts its own ability can grant. Conditional abilities count in their payout group. Cards that can grant both one and two or more have a separate row.";
 const yieldColumns = [number("1-action crew"), percent("1-action crew share"), number("2+ action crew"),
   percent("2+ action crew share"), number("Variable-action crew"), percent("Variable-action crew share")];
+const drawGroups = ["1-draw crew","2+ draw crew","Variable-draw crew","On-play draw crew","Conditional draw crew",
+  "Crew without draw","Crew with action and draw","All draw sources","All action sources"];
+const drawColumns = drawGroups.flatMap(label => [number(label),percent(label+" share")]);
+const drawMethod = "A draw is a card taken from your own draw pile into hand. The amounts count before discards. Objective draws, supply gains and cards played straight from the deck are excluded. One, two-or-more, and variable draw crew are separate groups. On-play and conditional describe when they draw.";
+const balanceMethod = "Count each card capable of drawing and each card capable of granting actions. Both counts include basic and advanced actions as well as crew. A card with both abilities can contribute to both counts.";
+const balanceColumns = (mission:boolean) => [number(mission ? "Successful":"Wins"),number(mission ? "Failed":"Other finishes"),
+  percent(mission ? "Success rate":"Win rate"),percent("Draw-source share"),percent("Action-source share"),percent("Crew with both share"),number("Games")];
+const isCrewWin = (id:string) => id === "crewActionWins" || id === "crewDrawWins";
+const isCrewMission = (id:string) => id === "crewActionMissions" || id === "crewDrawMissions";
 const yieldAssociationColumns = (mission: boolean) => [
   ...associationColumns(mission).slice(0, 9), number("Games with a comparison"),
   number(mission ? "Successful missions" : "Wins"), number(mission ? "Failed missions" : "Other finishes"), number("Games with share variation"),
@@ -41,13 +51,21 @@ export const flightSections: FlightSection[] = [
     description:"Mean card counts and shares halfway through the game and at the finish. Each seat counts once per checkpoint in complete human games. Shares use the whole deck unless marked otherwise. " + crewMethod,
     columns:[number("Deck size"),number("Crew"),percent("Crew share"),number("Advanced actions"),percent("Advanced share"),number("On-play action crew"),
       percent("On-play share"),number("Conditional action crew"),percent("Conditional share"),number("Crew without action grants"),percent("No-grant share"),
-      percent("Action-granting share of crew"),number("Unclassified crew"),...yieldColumns]},
+      percent("Action-granting share of crew"),number("Unclassified crew"),...yieldColumns,...drawColumns]},
   {id:"crewActionWins",group:"Decks",title:"Crew action returns and game wins",sample:"Player-games",
     description:"Compare the midgame deck shares of winners and other finishers at the same table. " + yieldMethod + " " + yieldEvidence,
     columns:yieldAssociationColumns(false)},
   {id:"crewActionMissions",group:"Decks",title:"Crew action returns and mission success",sample:"Missions",
     description:"Each settled mission counts once. The party's combined deck comes from before the mission turn. Comparisons use parties of the same size within the same game. " + yieldMethod + " " + yieldEvidence,
     columns:yieldAssociationColumns(true)},
+  {id:"crewDrawWins",group:"Decks",title:"Card draw and game wins",sample:"Player-games",
+    description:"Compare midgame card-draw shares with victory. " + drawMethod,columns:yieldAssociationColumns(false)},
+  {id:"crewDrawMissions",group:"Decks",title:"Card draw and mission success",sample:"Missions",
+    description:"Compare the combined deck before each mission with its result, by party size. " + drawMethod,columns:yieldAssociationColumns(true)},
+  {id:"drawBalanceWins",group:"Decks",title:"Draw and action balance in winning decks",sample:"Player-games",
+    description:"Win rates for decks with more draw sources, more action sources or equal numbers at midgame. " + balanceMethod,columns:balanceColumns(false)},
+  {id:"drawBalanceMissions",group:"Decks",title:"Draw and action balance on missions",sample:"Missions",
+    description:"Mission success by party size and the balance of draw and actions in the combined deck before the turn. " + balanceMethod,columns:balanceColumns(true)},
   {id:"winningMix",group:"Decks",title:"Deck mixes and game wins",sample:"Player-games",
     description:"Midgame decks grouped by crew share, advanced-action share and the proportion of crew that can grant actions. The win rate uses every recorded finisher in a mix.",columns:winMixColumns(false)},
   {id:"winningLinks",group:"Decks",title:"Deck composition correlations with winning",sample:"Player-games",
@@ -57,7 +75,7 @@ export const flightSections: FlightSection[] = [
   {id:"missionOutcomes",group:"Decks",title:"Decks on successful and failed missions",sample:"Missions",
     description:"Each settled mission counts once. The party’s combined deck uses the most recent snapshots before its turn. Compare solo or equal-size parties. Resource families include their advanced versions.",
     columns:[number("Party deck size"),number("Crew"),percent("Crew share"),number("Advanced cards"),percent("Advanced share"),percent("On-play action crew"),
-      percent("Conditional action crew"),percent("No-grant crew"),percent("Reactors"),percent("Thrusters"),percent("Shields"),percent("Damage"),percent("Misses"),percent("Action-granting share of crew"),number("Games"),...yieldColumns]},
+      percent("Conditional action crew"),percent("No-grant crew"),percent("Reactors"),percent("Thrusters"),percent("Shields"),percent("Damage"),percent("Misses"),percent("Action-granting share of crew"),number("Games"),...yieldColumns,...drawColumns]},
   {id:"missionMix",group:"Decks",title:"Party compositions and mission success",sample:"Missions",
     description:"Successes and failures by party size, crew share, advanced-action share and how much of the crew can grant actions. A party’s total card count is the denominator.",columns:winMixColumns(true)},
   {id:"missionLinks",group:"Decks",title:"Card shares associated with mission success",sample:"Missions",
@@ -124,7 +142,7 @@ export const flightSections: FlightSection[] = [
     columns: [number("Firsts"), number("Seconds"), number("Mean prize prestige"), number("Mean prize credits")] },
 ];
 
-export type FlightRow = { section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
+export type FlightRow = { cohort?: FlightScope; section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
 export type FlightReport = { games: number; complete: number; archived: number; verified: number; rows: FlightRow[] };
 
 export async function getTableFlightStatistics(client: AnalyticsRpcClient, size: number | null): Promise<FlightReport> {
@@ -138,11 +156,11 @@ function readable(value: string) {
     .replace(/[:_-]+/g, " ").replace(/^./, first => first.toUpperCase());
 }
 export function flightRowTitle(row: FlightRow) {
-  return [row.cardName || (row.card ? readable(row.card) : ""), row.name ? readable(row.name) : ""].filter(Boolean).join(" · ");
+  return [row.cardName || (row.card ? readable(row.card) : ""), row.name ? readable(row.name) : "", row.cohort ? flightScopeLabels[row.cohort] : ""].filter(Boolean).join(" · ");
 }
 export function flightRows(report: FlightReport, section: FlightSection) {
   const rating = section.id === "crew" || section.id === "parts";
-  const yieldComparison = section.id === "crewActionMissions" || section.id === "crewActionWins";
+  const yieldComparison = isCrewMission(section.id) || isCrewWin(section.id);
   return report.rows.filter(row => row.section === section.id).sort((a,b) => {
     if (section.columns[0]?.format === "correlation" && !yieldComparison) {
       const left = a.values[0], right = b.values[0];
@@ -163,9 +181,9 @@ export function flightRows(report: FlightReport, section: FlightSection) {
 }
 export function flightValue(row: FlightRow, column: Column, index: number) {
   const value = row.values[index];
-  if (value == null && column.format === "correlation" && (row.section === "crewActionWins" || row.section === "crewActionMissions")) {
-    if (row.values[11] === 0) return row.section === "crewActionMissions" ? "No failures observed" : "No other finishes";
-    if (row.values[10] === 0) return row.section === "crewActionMissions" ? "No successes observed" : "No wins observed";
+  if (value == null && column.format === "correlation" && (isCrewWin(row.section) || isCrewMission(row.section))) {
+    if (row.values[11] === 0) return isCrewMission(row.section) ? "No failures observed" : "No other finishes";
+    if (row.values[10] === 0) return isCrewMission(row.section) ? "No successes observed" : "No wins observed";
     if (row.values[12] === 0) return "No share variation";
     return row.values[9] ? "Provisional" : "No within-game comparison";
   }
@@ -179,4 +197,75 @@ export function flightValue(row: FlightRow, column: Column, index: number) {
 export function flightCoverage(report: FlightReport) {
   const count = (n: number, label: string) => n + " " + label + (n === 1 ? "" : "s");
   return [count(report.games, "saved game"), count(report.complete, "complete detailed record"), count(report.archived, "archived replay")].join(" · ");
+}
+
+export type FlightComparison = { yours: FlightReport; global: FlightReport };
+export type GameOutcome = { games: number; finishes: number; wins: number; winRate: number | null };
+export type GameOutcomeComparison = { yours: GameOutcome; global: GameOutcome };
+export const flightScopeLabels = { yours: "Yours", global: "Global" } as const;
+export const flightScopes = ["yours","global"] as const;
+export type FlightScope = (typeof flightScopes)[number];
+
+export async function getTableFlightComparison(client: AnalyticsRpcClient, size: number | null): Promise<FlightComparison> {
+  const { data, error } = await client.rpc<FlightComparison>("get_table_flight_comparison", { p_size: size });
+  if (error || !data || !Array.isArray(data.yours?.rows) || !Array.isArray(data.global?.rows))
+    throw new Error(error?.message || "Flight comparisons could not be loaded.");
+  return data;
+}
+export async function getGameOutcomeComparison(client: AnalyticsRpcClient): Promise<GameOutcomeComparison> {
+  const { data, error } = await client.rpc<GameOutcomeComparison>("get_game_outcome_comparison", {});
+  if (error || !data?.yours || !data.global) throw new Error(error?.message || "Game outcomes could not be loaded.");
+  return data;
+}
+export function outcomeRate(row: GameOutcome) {
+  return row.winRate == null ? "—" : row.winRate.toLocaleString("en-US",{style:"percent",maximumFractionDigits:1});
+}
+
+export type PairedFlightRow = { key: string; title: string; yours?: FlightRow; global?: FlightRow };
+export function pairFlightRows(comparison: FlightComparison, section: FlightSection): PairedFlightRow[] {
+  const pairs = new Map<string,PairedFlightRow>();
+  for (const scope of ["global","yours"] as const) {
+    for (const row of flightRows(comparison[scope],section)) {
+      const key = JSON.stringify([row.card,row.name]);
+      const pair = pairs.get(key) ?? {key,title:flightRowTitle(row)};
+      pair[scope] = row;
+      pairs.set(key,pair);
+    }
+  }
+  return [...pairs.values()];
+}
+export function comparisonChartRows(comparison: FlightComparison, section: FlightSection): FlightRow[] {
+  return pairFlightRows(comparison, section).flatMap(pair =>
+    flightScopes.flatMap(cohort => {
+      const row = pair[cohort];
+      return row ? [{ ...row, cohort }] : [];
+    }),
+  );
+}
+
+export function comparisonMethod(section: FlightSection) {
+  if (["armory","stock","policies"].includes(section.id)) return "Yours covers shared outcomes at your tables. Global covers all eligible tables.";
+  if (section.id === "partners") return "Yours includes flights where you were the helper or the leader. Global groups partnerships by party size.";
+  if (section.id === "objectives") return "Yours uses your verified seat. Global combines resolved offers from at least five verified drafters per objective.";
+  if (section.id.startsWith("mission") || isCrewMission(section.id) || section.id === "drawBalanceMissions")
+    return "Yours includes missions you joined. Both columns use the whole party’s deck before the turn and compare parties of equal size.";
+  if (["crewActionWins","crewDrawWins","winningLinks","advancedWins"].includes(section.id))
+    return "Yours compares your midgame decks across games of the same table size. Global compares players within each game. A published correlation requires variation and at least five wins and five other finishes.";
+  return "Yours uses your recorded seat. Global includes all eligible seats, including yours.";
+}
+
+export function flightDescription(section: FlightSection, comparing: boolean) {
+  if (!comparing) return section.description;
+  if (section.id === "crewActionWins") return "Midgame composition and eventual victory. " + yieldMethod;
+  if (section.id === "winningLinks" || section.id === "advancedWins") return section.description.split("Correlation ranges")[0]!.trim();
+  if (section.id === "objectives") return "Draft keeps, claims, and turns to score after keeping an objective.";
+  if (section.id === "partners") return "Helper contribution and earnings alongside the leader’s reward and comparable helpers.";
+  return section.description;
+}
+
+export async function getMyGameFlightSummary(client: AnalyticsRpcClient, gameId: string): Promise<FlightReport | null> {
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(gameId)) return null;
+  const {data,error}=await client.rpc<FlightReport>("get_my_game_flight_summary",{p_game:gameId});
+  if (error) throw new Error(error.message || "Selected game observations could not be loaded.");
+  return data && Array.isArray(data.rows) ? data : null;
 }

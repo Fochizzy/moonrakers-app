@@ -10,6 +10,17 @@ const report: FlightReport = { games: 2, archived: 1, complete: 1, verified: 1, 
 ] };
 
 describe("flight charts", () => {
+  it("shows both scopes in the chart and identifies a missing personal sample", async () => {
+    const user = userEvent.setup();
+    const yours = {...report, rows: [report.rows[0]!]};
+    render(<FlightStatisticsView report={null} comparison={{yours,global:report}} size={null} initialSection="partMarket" />);
+    const chart = screen.getByRole("region", {name:"Ship parts bought or traded out chart"});
+    expect(within(chart).getByRole("button", {name:"View artwork for Spark Root · Yours"})).toBeInTheDocument();
+    expect(within(chart).getByRole("button", {name:"View artwork for Spark Root · Global"})).toBeInTheDocument();
+    await user.click(screen.getByText("All figures"));
+    expect(screen.getByRole("columnheader", {name:"Scope"})).toBeInTheDocument();
+    expect(screen.getByText("No sample")).toBeInTheDocument();
+  });
   it("shows the matching artwork, updates measures and searches, and retains exact figures", async () => {
     const user = userEvent.setup();
     render(<FlightStatisticsView report={report} size={null} initialSection="partMarket" />);

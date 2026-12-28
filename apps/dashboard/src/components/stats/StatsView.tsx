@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { StatsScreenPayload } from "@moonrakers/analytics-contract";
+import { flightScopeLabels, flightScopes, outcomeRate, type GameOutcomeComparison, type StatsScreenPayload } from "@moonrakers/analytics-contract";
 
 import { asArray, asRecord, toText } from "@/components/charts/chartUtils";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
@@ -181,7 +181,7 @@ function toRivalRows(value: unknown) {
   });
 }
 
-export function StatsView({ payload }: { payload: StatsScreenPayload }) {
+export function StatsView({ payload, outcomeComparison }: { payload: StatsScreenPayload; outcomeComparison?: GameOutcomeComparison | null }) {
   const [activeTab, setActiveTab] = useState<StatsTab>("overview");
 
   const overviewCards = payload.overview.cards;
@@ -222,6 +222,17 @@ export function StatsView({ payload }: { payload: StatsScreenPayload }) {
           </button>
         ))}
       </nav>
+
+      {activeTab === "overview" && <DashboardPanel>
+        <h2>Your results vs global</h2>
+        <p className="muted">Finished games with a recorded winner. Each player at a table contributes one finish.</p>
+        {outcomeComparison ? <div className="table-scroll"><table className="data-table">
+          <thead><tr><th scope="col">Scope</th><th scope="col">Games</th><th scope="col">Player finishes</th><th scope="col">Wins</th><th scope="col">Win rate</th></tr></thead>
+          <tbody>{flightScopes.map(scope => {const row=outcomeComparison[scope];return <tr key={scope}>
+            <th scope="row">{flightScopeLabels[scope]}</th><td>{row.games}</td><td>{row.finishes}</td><td>{row.wins}</td><td>{outcomeRate(row)}</td>
+          </tr>;})}</tbody></table></div> : <p>Game outcomes are currently unavailable.</p>}
+        <Link href="/flight-statistics">Compare mission, deck and card statistics</Link>
+      </DashboardPanel>}
 
       {activeTab === "overview" ? (
         <div className="view-stack">

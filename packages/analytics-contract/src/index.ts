@@ -11,3 +11,5 @@ export * from "./getPlayerProfileScreen.ts";
 export * from "./tableFlightStatistics.ts";
 export * from "./flightCharts.ts";
 export { flightCardThumbnail } from "./flightCardArt.ts";
+
+export * from "./flightCoach.ts";

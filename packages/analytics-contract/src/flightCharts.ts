@@ -9,6 +9,8 @@ export type FlightChartItem = { row: FlightRow; title: string; key: string; art:
 const comparisons: Record<string, [string, number, number, boolean?]> = {
   crewMarket: ["Purchases and trade-outs", 0, 1, true],
   partMarket: ["Purchases and trade-outs", 0, 1, true],
+  drawBalanceWins: ["Draw and action shares", 3, 4],
+  drawBalanceMissions: ["Draw and action shares", 3, 4],
   winningMix: ["Wins and other finishes", 0, 1, true],
   missionMix: ["Successful and failed missions", 0, 1, true],
   deckOutcomes: ["Crew and advanced-action shares", 2, 4],

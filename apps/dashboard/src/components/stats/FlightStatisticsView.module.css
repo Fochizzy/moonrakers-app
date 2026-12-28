@@ -88,3 +88,6 @@
 @media (prefers-reduced-motion: reduce) {
   .fill { transition: none; }
 }
+
+.coverage { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-top: 1rem; }
+.coverage p { margin: 0; }
