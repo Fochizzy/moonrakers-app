@@ -45,6 +45,9 @@ export default function FlightCardGallery({ comparison, report, examples, size, 
   }
   return <View style={s.panel}>
     <View style={s.heading}><Text variant="sectionTitle">Compare cards</Text><Text variant="caption">{label} · {size === "All" ? "All table sizes" : size+" players"}</Text></View>
+    {shown.some(card => cardDecision(index.get(card.id)?.market)?.share != null) && <View style={s.key}>
+      <View style={[s.swatch,{backgroundColor:colors.accent.signal}]} /><Text variant="caption">Bought</Text>
+      <View style={[s.swatch,{backgroundColor:colors.accent.warning}]} /><Text variant="caption">Traded out</Text></View>}
     {browse && <><TextInput accessibilityLabel="Find a card" placeholder="Find a card" value={search} autoCapitalize="none"
       onChangeText={value => {setSearch(value); setLimit(8);}} style={s.search} placeholderTextColor={colors.text.muted} />
       <View style={s.actions}>{(["All","Crew","Ship part"] as const).map(value => <Pressable key={value} accessibilityRole="radio"
@@ -87,6 +90,7 @@ const s = StyleSheet.create({
   tile:{width:"49%",padding:7,gap:3,borderWidth:1,borderRadius:8,borderColor:colors.border.strong,backgroundColor:colors.background.deep},
   selected:{borderColor:colors.accent.signal,backgroundColor:colors.surface.overlay},
   art:{width:"100%",height:91},kind:{fontSize:11,fontWeight:"700",color:colors.accent.signal},
+  key:{flexDirection:"row",alignItems:"center",gap:5},swatch:{width:10,height:7,borderRadius:2},
   bar:{height:5,borderRadius:3,overflow:"hidden",backgroundColor:colors.accent.warning},bought:{height:5,backgroundColor:colors.accent.signal},
   actions:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:7},
   chip:{paddingHorizontal:10,minHeight:44,justifyContent:"center",borderWidth:1,borderRadius:7,borderColor:colors.border.strong},

@@ -44,6 +44,8 @@ export function FlightCardGallery({ comparison, report, examples, size, guideKin
   }
   return <section className={styles.gallery} aria-label="Crew and ship-part gallery">
     <div className={styles.galleryHead}><h2>Compare cards</h2><span>{guideKind ? "89 crew · 129 ship parts" : label + " · " + (size ? size + " players" : "All table sizes")}</span></div>
+    {!guideKind && visible.some(card => cardDecision(index.get(card.id)?.market)?.share != null) &&
+      <div className={styles.marketKey}><span>Bought</span><span>Traded out</span></div>}
     {open && <div className={styles.browseFilters}>
       <label>Find a card<input type="search" className="select" value={query} onChange={e => { setQuery(e.target.value); setLimit(8); }} /></label>
       <label>Card type<select className="select" value={kind} onChange={e => { setKind(e.target.value as typeof kind); setLimit(8); }}>

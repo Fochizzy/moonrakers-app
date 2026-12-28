@@ -2749,8 +2749,8 @@ a.tile:hover {
 
 .sidebar .sidebar__menu { display: none; }
 
-/* Keep navigation within reach without pushing the report off a phone screen. */
-@media (max-width: 700px) {
+/* Once the sidebar moves above the report, use a compact header. */
+@media (max-width: 1100px) {
   .dashboard-shell .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .45rem; padding: .45rem .65rem; }
   .sidebar .sidebar__menu { display: inline-flex; min-height: 44px; }
   .sidebar__brand .eyebrow { display: none; }
@@ -2758,6 +2758,9 @@ a.tile:hover {
   .sidebar > .btn { padding-inline: .65rem; white-space: nowrap; }
   .sidebar .sidebar__nav { grid-column: 1/-1; }
   .sidebar[data-menu-open="false"] .sidebar__nav { display: none; }
+  .sidebar .sidebar__foot { display: none; }
+}
+@media (max-width: 700px) {
   .sidebar {
     gap: var(--s3);
     padding: var(--s3);

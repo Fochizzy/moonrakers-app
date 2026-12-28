@@ -106,6 +106,9 @@
 .galleryCard strong, .matchup th, .matchup td { overflow-wrap: anywhere; }
 .miniTrack { display: flex; height: .4rem; background: #f4bd74; border-radius: 4px; overflow: hidden; }
 .miniTrack i { display: block; height: 100%; background: var(--signal); }
+.marketKey { display: flex; gap: .85rem; margin-bottom: .4rem; color: var(--sub); font-size: var(--t-xs); }
+.marketKey span::before { content: ""; display: inline-block; width: .65rem; height: .45rem; margin-right: .3rem; border-radius: 2px; background: var(--signal); }
+.marketKey span:last-child::before { background: #f4bd74; }
 .galleryActions { margin-top: .65rem; flex-wrap: wrap; }
 .galleryActions label { display: flex; align-items: center; gap: .4rem; }
 .galleryActions .select { width: auto; }
@@ -127,7 +130,7 @@
 .dotLine { display: block; position: absolute; top: 6px; height: 2px; background: var(--sub); }
 .dotTrack i { position: absolute; top: 2px; width: 10px; height: 10px; transform: translateX(-50%); border-radius: 50%; background: var(--series-one); }
 .dotTrack i[data-series="1"] { top: 1px; width: 12px; height: 12px; border: 2px solid var(--series-two); background: transparent; }
-@media (max-width: 700px) {
+@media (max-width: 1100px) {
   .flightView { gap: .55rem; }
   .flightView :global(.page-header) { padding: 0; }
   .flightView :global(.page-header__title) { font-size: 1.45rem; }

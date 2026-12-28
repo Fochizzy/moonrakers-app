@@ -30,7 +30,7 @@ export default function FlightStatisticsScreen() {
   const [view, setView] = useState(params.view === "tables" ? "tables" : "compare");
   const [sectionId, setSectionId] = useState(initial?.id ?? "crewMarket");
   const [showFilters, setShowFilters] = useState(false);
-  const compact = useWindowDimensions().width <= 700;
+  const compact = useWindowDimensions().width <= 1100;
   const controls = !compact || showFilters;
   const [showMethod, setShowMethod] = useState(false);
   const [showFigures, setShowFigures] = useState(false);
