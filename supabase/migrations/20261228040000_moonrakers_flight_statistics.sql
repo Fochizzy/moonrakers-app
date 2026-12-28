@@ -115,7 +115,8 @@ flights as materialized (
   select m.game,m.t,m.card,m.leader,m.party,m.outcome,m.contest,s.seat,s.profile_id,s.name,s.is_winner,
     case when m.contest then 'Contest' when s.seat<>m.leader then 'Helper' when m.party=1 then 'Solo leader' else 'Allied leader' end as role,
     (c->>'prestige')::int paid,(c->>'credits')::int credits,(c->>'hazards')::int unblocked,c->'gave' gave,
-    h.net,h.lost,h.prior,h.last_turn, least(2,((m.t-1)*3)/nullif(h.last_turn,0)) as stage
+    case when h.lost is null then h.net else (c->>'prestige')::numeric-h.lost end as net,
+    h.lost,h.prior,h.last_turn, least(2,((m.t-1)*3)/nullif(h.last_turn,0)) as stage
   from missions m cross join lateral jsonb_array_elements(m.crew) c
   join seats s on s.game=m.game and s.seat=(c->>'seat')::int
   left join score_history h on h.game=m.game and h.seat=s.seat and h.t=m.t and h.leader=m.leader
@@ -231,6 +232,29 @@ armory as (
   select a->>'card' card,a->>'outcome' outcome, (a->>'to')::int-(a->>'from')::int duration
   from games g cross join lateral jsonb_array_elements(g.log->'armory') a where (g.log->>'complete')::boolean
 ),
+-- Count explicit Armory actions once. A purchase amount is its price, even
+-- when discounted to zero. A free take or a player transfer is a card count.
+market_choices as (
+  select e.card_id card,
+    count(*) filter(where e.kind='bought') bought,
+    count(*) filter(where e.source='armory:exchange') armory_swaps,
+    count(*) filter(where e.source='rep:exchange') rep_swaps,
+    coalesce(sum(e.amount) filter(where e.kind='gained'),0) free_takes
+  from events e join games g on g.game=e.game_id and g.origin='live' and g.detail_complete
+  where (e.card_id like 'w-%' or e.card_id like 'p-%') and
+    ((e.kind in ('bought','gained') and e.source in ('row:crew','row:part')) or
+     (e.kind='discarded' and e.source in ('armory:exchange','rep:exchange')))
+  group by e.card_id
+),
+card_moves as (
+  select card, count(*) filter(where kind='bought') purchased,
+    coalesce(sum(amount) filter(where kind='gained' and source like 'transfer:from%'),0) received,
+    coalesce(sum(amount) filter(where kind='discarded' and source like 'transfer:to%'),0) sent,
+    coalesce(sum(amount) filter(where kind='replaced'),0) replaced,
+    coalesce(sum(amount) filter(where kind='discarded' and source like 'owned:%'),0) removed,
+    coalesce(sum(amount) filter(where kind='gained' and source not like 'transfer:from%'),0) gained
+  from ownership where card like 'w-%' or card like 'p-%' group by card
+),
 stock as (
   select e.*,sum(amount) over(partition by game_id,card_id order by event_index) balance
   from events e join games g on g.game=e.game_id and g.origin='live' and g.detail_complete
@@ -262,6 +286,22 @@ destinations as (
 policy_decisions as (
   select e.* from events e where e.kind='decision' and e.card_id like 'e-%'
 ),
+policy_tallies as (
+  select d.*,coalesce(lag(event_index) over(partition by game_id,card_id order by event_index),0) as previous_tally
+  from policy_decisions d where source in ('policy:passed','policy:rejected')
+),
+settled_policies as (
+  select t.*,b.yes,b.cast_votes,
+    exists(select 1 from policy_decisions d where d.game_id=t.game_id and d.card_id=t.card_id
+      and d.event_index>t.previous_tally and d.event_index<t.event_index and d.source in ('tie:for','tie:against')) as tie
+  from policy_tallies t cross join lateral (
+    select count(*) filter(where source='vote:for') yes,count(*) filter(where source in ('vote:for','vote:against')) cast_votes
+    from (select distinct on (d.seat) d.source from policy_decisions d where d.game_id=t.game_id and d.card_id=t.card_id
+      and d.event_index>t.previous_tally and d.event_index<t.event_index and d.source in ('vote:for','vote:against','vote:withdrawn')
+      and not exists(select 1 from stops x where x.game=d.game_id and x.seat=d.seat and x.stops<=t.turn_no)
+      order by d.seat,d.event_index desc) final
+  ) b
+),
 contest_entries as (
   select f.*,array_position(m.play_order,f.seat) as position,
     case when g.scores is not null and q.turn_item ? 'contest' then (q.turn_item#>>'{contest,first}')::int=f.seat
@@ -278,7 +318,7 @@ late as (
     not exists(select 1 from score_history q where q.game=h.game and q.seat=h.seat and q.leader=h.seat and q.t>h.t) no_next_turn
   from pairs h join games g on g.game=h.game join seats l on l.game=h.game and l.seat=h.leader
   join score_history s on s.game=h.game and s.t=h.t and s.seat=h.leader
-  where s.prior between g.target-2 and g.target-1 and g.target is not null
+  where s.prior between g.target-2 and g.target-1 and g.target is not null and (g.scores is null or g.race_target is not null)
     and not exists(select 1 from stops x where x.game=h.game and x.seat in(h.seat,h.leader))
 ),
 -- Each row has a section, a label, an optional card, a sample count and
@@ -305,6 +345,11 @@ metrics(section,label,card,n,vals) as (
       avg(case when gave is not null then (coalesce((gave->>'damage')::int,0)>0)::int end)) from deck_flights where size is not null group by 2
   union all select 'armory','',card,count(*),jsonb_build_array(count(*) filter(where outcome='bought'),count(*) filter(where outcome='gained'),
     count(*) filter(where outcome='replaced'),count(*) filter(where outcome='left'),percentile_cont(.5) within group(order by duration)) from armory group by card
+  union all select case when card like 'w-%' then 'crewMarket' else 'partMarket' end,'',card,bought+armory_swaps+rep_swaps,
+    jsonb_build_array(bought,armory_swaps+rep_swaps,(armory_swaps+rep_swaps)::numeric/nullif(bought+armory_swaps+rep_swaps,0),
+      armory_swaps,rep_swaps,free_takes) from market_choices
+  union all select 'cardMoves',case when card like 'w-%' then 'Crew' else 'Ship part' end,card,
+    purchased+received+gained,jsonb_build_array(purchased,received,sent,replaced,removed,gained) from card_moves
   union all select 'stock','',card_id,count(*),jsonb_build_array(percentile_cont(.5) within group(order by first_out)) from (
     select game_id,card_id,min(turn_no) first_out from stock where balance=0 and amount<0 group by game_id,card_id
   ) a group by card_id
@@ -331,11 +376,8 @@ metrics(section,label,card,n,vals) as (
   union all select 'events',d.source,d.card_id,count(*),jsonb_build_array(count(*)::numeric/nullif(sum(count(*)) over(partition by d.card_id),0))
     from policy_decisions d where d.source not like 'vote:%' and d.source not like 'tie:%' and d.source not like 'policy:%'
     and d.source not in ('skip:unavailable','skip:concede','chooseEvent') and d.source not like 'rep:%' group by d.card_id,d.source
-  union all select 'policies','',card_id,count(*) filter(where source like 'policy:%'),jsonb_build_array(
-    count(*) filter(where source='vote:for')::numeric/nullif(count(*) filter(where source in ('vote:for','vote:against')),0),
-    count(*) filter(where source='policy:passed')::numeric/nullif(count(*) filter(where source like 'policy:%'),0),
-    count(*) filter(where source like 'tie:%'),count(*) filter(where source in ('vote:for','vote:against'))) from policy_decisions
-    where source like 'vote:%' or source like 'tie:%' or source like 'policy:%' group by card_id
+  union all select 'policies','',card_id,count(*),jsonb_build_array(sum(yes)::numeric/nullif(sum(cast_votes),0),
+    avg((source='policy:passed')::int),count(*) filter(where tie),sum(cast_votes)) from settled_policies group by card_id
   union all select 'contests',coalesce('Position '||position,'Order unrecorded'),card,count(*),
     jsonb_build_array(count(*) filter(where first_place),count(*) filter(where second_place),avg(paid),avg(credits)) from contest_entries group by position,card
   union all select 'late','Within two prestige of target',null,count(*),jsonb_build_array(avg((leader_won and no_next_turn)::int),

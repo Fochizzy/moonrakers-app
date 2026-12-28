@@ -19,7 +19,7 @@ const ANALYTICS_HUB_CARDS: HubCard[] = [
   {
     key: "flight-statistics",
     title: "Flight statistics",
-    description: "Contracts, card effectiveness and Table decisions",
+    description: "Contracts, trades and card ratings",
     route: APP_ROUTES.flightStatistics,
     symbol: "analytics-outline",
   },

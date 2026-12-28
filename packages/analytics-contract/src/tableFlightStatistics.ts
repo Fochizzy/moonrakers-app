@@ -15,6 +15,8 @@ const ratingColumns: Column[] = [
   number("Games with matches"), number("Flights while owned"),
 ];
 const ratingMethod = "The rating is the difference in net prestige per flight against other flights without the card at the same table, in the same third of the game, role and party size. A published rating needs 8 matched flights across 3 games. Earlier observations are provisional.";
+const marketMethod = "A trade-out clears a face-up card from the Armory. The trade-out rate is trades divided by purchases plus trades. Free takes are counted separately. Only complete detailed games identify the exchange action.";
+const marketColumns = [number("Bought"), number("Traded out"), percent("Trade-out rate"), number("Armory action"), number("Reputation action"), number("Taken free")];
 export const flightSections: FlightSection[] = [
   { id: "net", group: "Flights", title: "Net prestige per flight", sample: "Flights",
     description: "Contract earnings after actual prestige losses, including failed missions. Solo leaders, allied leaders and helpers are compared separately.",
@@ -35,6 +37,13 @@ export const flightSections: FlightSection[] = [
     description: ratingMethod, columns: ratingColumns },
   { id: "parts", group: "Cards", title: "Ship-part effectiveness", sample: "Matched flights",
     description: "Passive and activated parts qualify throughout their installed time. " + ratingMethod, columns: ratingColumns },
+  { id: "crewMarket", group: "Cards", title: "Crew bought or traded out", sample: "Buy or trade decisions",
+    description: marketMethod, columns: marketColumns },
+  { id: "partMarket", group: "Cards", title: "Ship parts bought or traded out", sample: "Buy or trade decisions",
+    description: marketMethod, columns: marketColumns },
+  { id: "cardMoves", group: "Cards", title: "Owned card transfers and replacements", sample: "Acquisitions",
+    description: "Track what entered and left players’ holdings in complete detailed games. Player transfers include gifts and exchanges. Installed parts replaced, other removals and free gains each have their own count.",
+    columns: [number("Bought"), number("Received from a player"), number("Sent to a player"), number("Replaced on ship"), number("Otherwise removed"), number("Other free gains")] },
   { id: "purchase", group: "Cards", title: "Purchase to first use", sample: "First purchases",
     description: "Of first purchases of crew, upgraded actions and activated parts, how many saw direct use before game end or removal? Wait is measured in the buyer’s flights, among purchases used.",
     columns: [number("Used at least once"), percent("Use rate"), number("Median flights to use"), number("Average price")] },
@@ -90,6 +99,10 @@ export function flightRowTitle(row: FlightRow) {
 export function flightRows(report: FlightReport, section: FlightSection) {
   const rating = section.id === "crew" || section.id === "parts";
   return report.rows.filter(row => row.section === section.id).sort((a,b) => {
+    if (section.id === "crewMarket" || section.id === "partMarket") {
+      const swaps = (b.values[1] ?? 0) - (a.values[1] ?? 0);
+      if (swaps) return swaps;
+    }
     if (rating) {
       const left = a.values[0], right = b.values[0];
       if (left != null && right != null && left !== right) return right - left;

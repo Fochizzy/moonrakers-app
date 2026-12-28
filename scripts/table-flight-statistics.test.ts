@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
+} from "../packages/analytics-contract/src/tableFlightStatistics.ts";
+
+const sample = (section: string, name: string, n: number, values: (number | null)[]): FlightRow =>
+  ({ section, name, n, values, card: null, cardName: null });
+const report = (rows: FlightRow[]): FlightReport => ({ games: 3, complete: 3, archived: 0, verified: 0, rows });
+
+test("Armory trade-outs sort by actual swaps and distinguish zero from missing rates", () => {
+  const section = flightSections.find(s => s.id === "crewMarket")!;
+  const bought = sample(section.id, "Often bought", 30, [30, 0, 0]);
+  const traded = sample(section.id, "Mostly swapped", 6, [2, 4, 4/6]);
+  const free = sample(section.id, "Free take", 0, [0, 0, null]);
+  assert.deepEqual(flightRows(report([bought, free, traded]), section), [traded, bought, free]);
+  assert.equal(flightValue(traded, section.columns[2]!, 2), "66.7%");
+  assert.equal(flightValue(bought, section.columns[2]!, 2), "0%");
+  assert.equal(flightValue(free, section.columns[2]!, 2), "—");
+});
+
+test("Published, provisional, and unobserved card ratings remain distinct", () => {
+  const section = flightSections.find(s => s.id === "parts")!;
+  const published = sample("parts", "Observed", 9, [0]);
+  const provisional = sample("parts", "Limited", 4, [null]);
+  const unseen = sample("parts", "Unseen", 0, [null]);
+  assert.deepEqual(flightRows(report([unseen, provisional, published]), section), [published, provisional, unseen]);
+  assert.deepEqual([published, provisional, unseen].map(r => flightValue(r, section.columns[0]!, 0)), ["0", "Provisional", "Unrated"]);
+});
+
+test("A database error is surfaced by the shared report", async () => {
+  await assert.rejects(getTableFlightStatistics({rpc: async () => ({data:null,error:{message:"Unable to load"}})}, 3), /Unable to load/);
+});
+
