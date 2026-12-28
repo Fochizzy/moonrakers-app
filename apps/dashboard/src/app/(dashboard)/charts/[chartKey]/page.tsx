@@ -1,3 +1,9 @@
+import Link from "next/link";
+import { getDecisionRadar } from "@moonrakers/analytics-contract";
+import { FlightDecisionRadar } from "@/components/charts/renderers/FlightDecisionRadar";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { requireDashboardAccess } from "@/lib/auth/serverAccess";
+import { createAnalyticsRpcClient } from "@/lib/data/rpcClient";
 import { notFound } from "next/navigation";
 
 import { ChartDetailView } from "@/components/charts/ChartDetailView";
@@ -23,6 +29,15 @@ export default async function ChartDetailPage({
   }
 
   const chartKey = normalizeDashboardChartKey(resolvedParams.chartKey);
+  if (chartKey === "radar" && readSearchParam(resolvedSearchParams.mode) === "flights") {
+    const requested = readSearchParam(resolvedSearchParams.size);
+    const size = requested && /^[2-5]$/.test(requested) ? Number(requested) : null;
+    const {supabase} = await requireDashboardAccess();
+    const data = await getDecisionRadar(createAnalyticsRpcClient(supabase),size).catch(()=>null);
+    return <section className="view-stack"><PageHeader title="Radar" eyebrow="Charts"
+      actions={<Link className="btn" href="/charts/radar">Player trait radar</Link>}/>
+      <FlightDecisionRadar data={data} size={size}/></section>;
+  }
   const focusPlayerId = readSearchParam(resolvedSearchParams.focusPlayerId);
   const comparePlayerId = readSearchParam(resolvedSearchParams.comparePlayerId);
   const metricKey = readSearchParam(resolvedSearchParams.metricKey);
@@ -39,11 +54,12 @@ export default async function ChartDetailPage({
   });
 
   return (
+    <>{chartKey === "radar" && <Link className="btn" href="/charts/radar?mode=flights">Flight decision radar · Yours vs Global</Link>}
     <ChartDetailView
       chartKey={chartKey}
       controls={controls}
       dataset={dataset}
       setup={setup}
-    />
+    /></>
   );
 }

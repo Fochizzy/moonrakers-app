@@ -129,8 +129,23 @@ function balanceInsight(comparison: FlightComparison, current?: FlightReport | n
   };
 }
 
+function stopInsight(comparison: FlightComparison, current?: FlightReport | null): FlightCoachInsight | null {
+  const sample=current?.rows.filter(r=>r.section==="turnStops" && r.n>0).sort((a,b)=>b.n-a.n)[0];
+  if (!sample) return null;
+  const evidence=(report:FlightReport)=>{
+    const row=report.rows.find(r=>r.section===sample.section && r.name===sample.name);
+    return row ? row.n+" of "+row.values[2]+" measured stops across "+quantity(row.values[5] ?? 0,"game") : "No measured stops";
+  };
+  const guidance=sample.name.startsWith("Actions left") ? "Watch whether one more draw source would give you a card to play." :
+    sample.name.startsWith("Cards playable") ? "Compare an action-refunding crew member with the card you left in hand." :
+    sample.name.startsWith("Stopped") ? "Review what your next playable card could have contributed before passing." :
+    "Check the opening hand and the first draw or action source you could play.";
+  return {section:"turnStops",title:"What stopped your hand",thisGame:sample.name+" on "+sample.n+" of "+sample.values[2]+" measured stops.",
+    evidence:"Yours · "+evidence(comparison.yours)+". Global · "+evidence(comparison.global)+".",guidance,status:"Early observation"};
+}
+
 export function buildFlightCoachInsights(comparison: FlightComparison, current?: FlightReport | null): FlightCoachInsight[] {
-  return [balanceInsight(comparison,current),compositionInsight(comparison,"crewActionWins",current),compositionInsight(comparison,"crewActionMissions",current),
+  return [stopInsight(comparison,current),balanceInsight(comparison,current),compositionInsight(comparison,"crewActionWins",current),compositionInsight(comparison,"crewActionMissions",current),
     compositionInsight(comparison,"crewDrawWins",current),compositionInsight(comparison,"crewDrawMissions",current),
     compositionInsight(comparison,"advancedWins",current),ratingInsight(comparison,current),marketInsight(comparison,current)]
     .filter((item): item is FlightCoachInsight => Boolean(item));

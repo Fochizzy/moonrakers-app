@@ -1,6 +1,6 @@
 import type { AnalyticsRpcClient } from "./internal.ts";
 
-export const flightGroups = ["Flights", "Decks", "Cards", "Economy", "Expansions"] as const;
+export const flightGroups = ["Flights", "Decks", "Cards", "Economy", "Expansions", "Game review"] as const;
 export type FlightGroup = (typeof flightGroups)[number];
 type Column = { label: string; format: "number" | "percent" | "signed" | "rating" | "correlation" };
 const number = (label: string): Column => ({ label, format: "number" });
@@ -47,6 +47,22 @@ const yieldAssociationColumns = (mission: boolean) => [
 const yieldEvidence = "Shares use all cards in the deck. A correlation needs five games in which both the share and the outcome vary. Positive r means higher shares went with more wins or successes.";
 const linkMethod = "Correlation ranges from −1 to +1 and compares variation within the same game. Larger absolute values rank first. Publication needs 5 games with variation and at least 5 outcomes on each side.";
 export const flightSections: FlightSection[] = [
+  {id:"turnStops",group:"Game review",title:"What ended your turn?",sample:"Player stops",
+    description:"Each explicit stop on an unfinished standard mission counts once. The game checks legal plays from hand, including free plays, and checks again with one action when necessary. A teammate can still finish the mission.",
+    columns:[percent("Share of player stops"),number("Stops for this reason"),number("All measured stops"),number("Mean actions left"),number("Mean playable hand cards with an action"),number("Games measured")]},
+  {id:"missionShortfalls",group:"Game review",title:"What failed missions were missing",sample:"Failed missions",
+    description:"Final requirements include rule changes, flexible units, play limits and credit payments. Each failed mission counts once in its party size. A failure can appear under multiple resources. Yours includes parties you flew with.",
+    columns:[percent("Share of measured failures"),number("Failures in this group"),number("Measured failures at this party size"),number("Mean units short or over limit"),number("Games measured")]},
+  {id:"cardEffects",group:"Game review",title:"What crew and ship parts delivered",sample:"Card turns",
+    description:"An ability use includes repeats and activated parts. Draws count cards that reached the owner's hand. A drawn card earns play credit once when played from that hand on the same flight. Measured benefits include owner action grants, free plays from parts and identifiable credit income. Earlier records can supply activations or credits.",
+    columns:[number("Ability uses"),number("Actions granted"),number("Cards drawn"),number("Drawn cards played"),percent("Draws played on that flight"),number("Actions saved by parts"),number("Credits earned"),number("Turns with effect measurements"),number("Games")]},
+  {id:"armoryRefills",group:"Game review",title:"Who claimed the Armory replacement?",sample:"Trade-outs",
+    description:"Follow the next face-up card until a player buys or takes it, it leaves the row, or the game ends. Time on display counts table turns, including zero for a same-turn claim. Older records contribute when the refill can be identified from ordered stock changes.",
+    columns:[number("Claimed by the trader"),number("Claimed by another player"),number("Unclaimed at game end"),number("Traded out again"),number("Otherwise left unclaimed"),number("Median turns on display"),number("Games")]},
+  {id:"upgradeCopies",group:"Game review",title:"Was a second advanced card worth buying?",sample:"Player finishes",
+    description:"Compare zero, one and two-plus copies halfway through complete human games where that upgrade was available. Match table size and five-card deck-size band. Mission success uses flights that player joined after midgame. Two players on the same flight each contribute a player-flight.",
+    columns:[percent("Game win rate"),percent("Mean share of deck"),percent("Later mission success"),number("Wins"),number("Player finishes"),number("Successful later player-flights"),number("Later player-flights"),number("Games")]},
+
   {id:"deckOutcomes",group:"Decks",title:"Winning and other deck compositions",sample:"Player-games",
     description:"Mean card counts and shares halfway through the game and at the finish. Each seat counts once per checkpoint in complete human games. Shares use the whole deck unless marked otherwise. " + crewMethod,
     columns:[number("Deck size"),number("Crew"),percent("Crew share"),number("Advanced actions"),percent("Advanced share"),number("On-play action crew"),
@@ -142,7 +158,8 @@ export const flightSections: FlightSection[] = [
     columns: [number("Firsts"), number("Seconds"), number("Mean prize prestige"), number("Mean prize credits")] },
 ];
 
-export type FlightRow = { cohort?: FlightScope; section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
+export type DecisionTurn = { gameId: string; turn: number; card: string | null; note: string; chartTurn: number | null };
+export type FlightRow = { turns?: DecisionTurn[]; relatedCard?: string | null; cohort?: FlightScope; section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
 export type FlightReport = { games: number; complete: number; archived: number; verified: number; rows: FlightRow[] };
 
 export async function getTableFlightStatistics(client: AnalyticsRpcClient, size: number | null): Promise<FlightReport> {
@@ -244,6 +261,9 @@ export function comparisonChartRows(comparison: FlightComparison, section: Fligh
 }
 
 export function comparisonMethod(section: FlightSection) {
+  if (section.group === "Game review") return section.id === "missionShortfalls"
+    ? "Yours includes missions you joined. Global includes every eligible party of the same size."
+    : "Yours follows your seat. Global includes every eligible seat in finished human Table games.";
   if (["armory","stock","policies"].includes(section.id)) return "Yours covers shared outcomes at your tables. Global covers all eligible tables.";
   if (section.id === "partners") return "Yours includes flights where you were the helper or the leader. Global groups partnerships by party size.";
   if (section.id === "objectives") return "Yours uses your verified seat. Global combines resolved offers from at least five verified drafters per objective.";

@@ -265,4 +265,58 @@ begin
   if rowdata->>'n'<>'10' then raise exception 'Action and draw balance %',rowdata; end if;
   reset role;
 end $personal$;
+do $decisions$
+declare
+  viewer uuid; gid uuid; saved uuid; j jsonb; r jsonb; g jsonb; radar jsonb;
+begin
+  select p.id into strict viewer from public.profiles p where p.player_name='Flight Fixture A';
+  select game.client_game_id,game.id into strict gid,saved from public.games game
+    where game.host_profile_id=viewer and exists(select from private.table_statistics_decks d where d.game_id=game.client_game_id)
+    order by game.id limit 1;
+  insert into private.table_statistics_events values
+    (gid,15000,2,'decision',0,'c-flight-test',2,'stop:hand',false),
+    (gid,15001,2,'decision',0,'c-flight-test',0,'stopHand:hand',false),
+    (gid,15002,3,'decision',1,'c-flight-test',1,'short:damage',false),
+    (gid,15003,4,'decision',0,'w-b-sella-pelleon',1,'effect:use',false),
+    (gid,15004,4,'decision',0,'w-b-sella-pelleon',2,'effect:draw',false),
+    (gid,15005,4,'decision',0,'w-b-sella-pelleon',1,'effect:drawPlayed',false),
+    (gid,15006,4,'decision',0,'w-b-sella-pelleon',1,'effect:actions',false),
+    (gid,15007,5,'decision',0,'p-test-old',1,'refill:p-test-new',false),
+    (gid,15008,5,'discarded',0,'p-test-old',1,'armory:exchange',false),
+    (gid,15009,5,'stock',-1,'p-test-old',-1,'row:part',false),
+    (gid,15010,5,'stock',-1,'p-test-new',1,'row:part',false),
+    (gid,15011,6,'bought',1,'p-test-new',4,'row:part',false),
+    (gid,15012,6,'stock',-1,'p-test-new',-1,'row:part',false),
+    (gid,15013,7,'discarded',0,'w-test-old',1,'rep:exchange',false),
+    (gid,15014,7,'stock',-1,'w-test-old',-1,'row:crew',false),
+    (gid,15015,7,'stock',-1,'w-test-new',1,'row:crew',false),
+    (gid,15016,7,'gained',0,'w-test-new',1,'row:crew',false),
+    (gid,15017,7,'stock',-1,'w-test-new',-1,'row:crew',false);
+  if has_function_privilege('anon','public.get_flight_decision_radar(integer)','execute') or
+    has_function_privilege('authenticated','private.flight_decision_rows(integer,text,uuid)','execute') then raise exception 'Decision data grants'; end if;
+  perform set_config('request.jwt.claim.sub',viewer::text,true);
+  j:=private.flight_decision_rows(null,'yours',saved);g:=private.flight_decision_rows(null,'global',saved);
+  if exists(select from jsonb_array_elements(g) x where x ? 'turns') then raise exception 'Global turn disclosure'; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='turnStops' and x->>'name' like 'Actions left%';
+  if (r#>>'{values,0}')::numeric<>1 or r#>>'{turns,0,gameId}'<>saved::text or r#>>'{turns,0,turn}'<>'2' then raise exception 'Stop %',r; end if;
+  if exists(select from jsonb_array_elements(j) x where x->>'section'='missionShortfalls') then raise exception 'Shortfall attributed to nonparticipant'; end if;
+  select x into strict r from jsonb_array_elements(g) x where x->>'section'='missionShortfalls' and x->>'name' like '%One unit';
+  if (r#>>'{values,3}')::numeric<>1 then raise exception 'Failure margin %',r; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='cardEffects' and x->>'card'='w-b-sella-pelleon';
+  if (r#>>'{values,4}')::numeric<>0.5 or r#>>'{values,1}'<>'1' then raise exception 'Resolved draw %',r; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='armoryRefills' and x->>'relatedCard'='p-test-new';
+  if r#>>'{values,1}'<>'1' or (r#>>'{values,5}')::numeric<>1 then raise exception 'Another seat claimed refill %',r; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='armoryRefills' and x->>'relatedCard'='w-test-new';
+  if r#>>'{values,0}'<>'1' or (r#>>'{values,5}')::numeric<>0 then raise exception 'Same-turn legacy refill %',r; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='upgradeCopies' and x->>'card'='reactorPlus' and x->>'name' like '%2+ copies';
+  if (r#>>'{values,0}')::numeric<>1 or r#>>'{values,4}'<>'1' or (r#>>'{values,6}')::int=0 then raise exception 'Midgame cohort %',r; end if;
+  select x into strict r from jsonb_array_elements(j) x where x->>'section'='upgradeCopies' and x->>'card'='reactorPlus' and x->>'name' like '%1 copy';
+  if r->>'n'<>'0' or r#>'{values,0}'<>'null'::jsonb then raise exception 'Missing copy bucket %',r; end if;
+  set local role authenticated;
+  radar:=public.get_flight_decision_radar(2);
+  if radar#>'{yours,hand}'<>'[1,1,1]'::jsonb or radar#>'{yours,drawn}'<>'[1,2,1]'::jsonb or (radar->'yours')?'short'
+    or radar#>'{global,short}'<>'[1,1,1]'::jsonb then raise exception 'Radar scopes %',radar; end if;
+  reset role;
+end $decisions$;
+
 rollback;
