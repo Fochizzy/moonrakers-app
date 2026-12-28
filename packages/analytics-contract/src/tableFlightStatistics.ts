@@ -17,7 +17,7 @@ const ratingColumns: Column[] = [
 const ratingMethod = "The rating is the difference in net prestige per flight against other flights without the card at the same table, in the same third of the game, role and party size. A published rating needs 8 matched flights across 3 games. Earlier observations are provisional.";
 const marketMethod = "A trade-out clears a face-up card from the Armory. The rate uses purchases plus trade-outs. Player percentages count distinct people who had the card on display during their turn or took an Armory action on it, across complete detailed games.";
 const marketColumns = [number("Bought"), number("Traded out"), percent("Trade-out rate"), number("Armory action"), number("Reputation action"), number("Taken free"),
-  number("Players with access"), number("Buyers"), percent("Players who bought"), number("Players who traded out"), percent("Players who traded out")];
+  number("Players with access"), number("Buyers"), percent("Buyers (% of players)"), number("Players who traded out"), percent("Trade-outs (% of players)")];
 const winMixColumns = (mission: boolean) => [number(mission ? "Successful" : "Wins"), number(mission ? "Failed" : "Other finishes"),
   percent(mission ? "Success rate" : "Win rate"), percent("Crew share"), percent("Advanced share"), percent("Action-granting crew share"), percent("No-action crew share"), number("Games")];
 const associationColumns = (mission: boolean): Column[] => [
@@ -155,6 +155,7 @@ export function flightValue(row: FlightRow, column: Column, index: number) {
     + (column.format === "percent" ? "%" : "");
 }
 export function flightCoverage(report: FlightReport) {
-  return [report.games + " saved games", report.complete + " complete detailed records", report.archived + " archived replays"].join(" · ");
+  const count = (n: number, label: string) => n + " " + label + (n === 1 ? "" : "s");
+  return [count(report.games, "saved game"), count(report.complete, "complete detailed record"), count(report.archived, "archived replay")].join(" · ");
 }
 

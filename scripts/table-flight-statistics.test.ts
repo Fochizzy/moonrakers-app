@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
+  flightCoverage, flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
 } from "../packages/analytics-contract/src/tableFlightStatistics.ts";
 
 const sample = (section: string, name: string, n: number, values: (number | null)[]): FlightRow =>
   ({ section, name, n, values, card: null, cardName: null });
 const report = (rows: FlightRow[]): FlightReport => ({ games: 3, complete: 3, archived: 0, verified: 0, rows });
+
+test("Every table has distinct column labels and displays its game coverage", () => {
+  for (const s of flightSections) assert.equal(new Set(s.columns.map(c => c.label)).size, s.columns.length, s.title);
+  assert.equal(flightCoverage({games:2, complete:1, archived:1, verified:0, rows:[]}), "2 saved games · 1 complete detailed record · 1 archived replay");
+});
 
 test("Armory trade-outs sort by actual swaps and distinguish zero from missing rates", () => {
   const section = flightSections.find(s => s.id === "crewMarket")!;

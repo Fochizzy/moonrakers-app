@@ -13,6 +13,12 @@ export function FlightStatisticsView({report, size, initialSection}: Props) {
   const [selected, setSelected] = useState(initialSection || "net");
   const section = flightSections.find(s => s.id === selected) ?? flightSections[0]!;
   const rows = flightRows(report,section);
+  function chooseStatistic(value: string) {
+    setSelected(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set("stat", value);
+    window.history.replaceState(window.history.state, "", url);
+  }
   return (
     <section className="view-stack">
       <PageHeader title="Flight statistics" copy="Your most recent 100 saved human Table games."
@@ -20,7 +26,7 @@ export function FlightStatisticsView({report, size, initialSection}: Props) {
       <DashboardPanel>
         <form className={styles.filters} method="get">
           <label>Statistic
-            <select className="select" name="stat" value={section.id} onChange={e => setSelected(e.target.value)}>
+            <select className="select" name="stat" value={section.id} onChange={e => chooseStatistic(e.target.value)}>
               {flightGroups.map(group => <optgroup key={group} label={group}>{flightSections.filter(s => s.group === group)
                 .map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</optgroup>)}
             </select>
