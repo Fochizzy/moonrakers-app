@@ -27,34 +27,41 @@ export default function OnlineGameCard({ launch = false }: { launch?: boolean })
   const [next] = waiting;
 
   return (
-    <SectionCard title="Online table" plainTitle>
-      <View style={styles.actions}>
-        <PlayOnlineButton launch={launch} />
-        {added > 0 ? (
-          <Text style={styles.note} accessibilityLiveRegion="polite">
-            {`${countGames(added)} added to your profile.`}
-          </Text>
-        ) : null}
-        {next ? (
-          <>
-            <Text style={styles.note}>
-              {`${countGames(waiting.length)} ${waiting.length === 1 ? "has" : "have"} unlinked players. Only players you add manually need a passcode.`}
+    <>
+      {launch && (
+        <SectionCard title="Online Game" plainTitle>
+          <PlayOnlineButton launch />
+        </SectionCard>
+      )}
+      <SectionCard title={launch ? "Import" : "Online table"} plainTitle>
+        <View style={styles.actions}>
+          {!launch && <PlayOnlineButton />}
+          {added > 0 ? (
+            <Text style={styles.note} accessibilityLiveRegion="polite">
+              {`${countGames(added)} added to your profile.`}
             </Text>
-            <ActionButton
-              title="Choose unlinked players"
-              onPress={() => router.push(buildOnlineGameRoute(buildOnlineGameLink(next)))}
-            />
-          </>
-        ) : null}
-        <ActionButton
-          title="Paste game link"
-          variant="secondary"
-          onPress={() => router.push(buildOnlineGameRoute())}
-        />
-        <OnlineDataLink />
-        <AiCrewGamesLink />
-      </View>
-    </SectionCard>
+          ) : null}
+          {next ? (
+            <>
+              <Text style={styles.note}>
+                {`${countGames(waiting.length)} ${waiting.length === 1 ? "has" : "have"} unlinked players. Only players you add manually need a passcode.`}
+              </Text>
+              <ActionButton
+                title="Choose unlinked players"
+                onPress={() => router.push(buildOnlineGameRoute(buildOnlineGameLink(next)))}
+              />
+            </>
+          ) : null}
+          <ActionButton
+            title="Paste game link"
+            variant="secondary"
+            onPress={() => router.push(buildOnlineGameRoute())}
+          />
+          <OnlineDataLink />
+          <AiCrewGamesLink />
+        </View>
+      </SectionCard>
+    </>
   );
 }
 
