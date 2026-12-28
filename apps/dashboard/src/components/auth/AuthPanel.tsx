@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { FullAppLink } from "@/components/ui/FullAppLink";
 import type { SignInReason } from "@/lib/auth/signInReasons";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 
@@ -131,16 +132,17 @@ export function AuthPanel({ arrivalReason }: { arrivalReason?: string }) {
   return (
     <section className="auth-panel">
       <p className="eyebrow" style={{ margin: 0 }}>
-        Moonraker&rsquo;s Analytics access
+        Moonraker&rsquo;s Analytics dashboard
       </p>
       <h1 className="auth-panel__title">
         {isCreating ? "Join the crew" : "Sign in"}
       </h1>
       <p className="auth-panel__copy">
         {isCreating
-          ? "Create an account to start saving games and reading your analytics."
-          : "Sign in to reach your games, ratings, and published analytics."}
+          ? "Use one account for the dashboard and the full app."
+          : "Sign in here for game history and ratings. Open the full app for live scoring, Game Coach, and online play."}
       </p>
+      <FullAppLink />
 
       <div
         className="segmented auth-panel__modes"

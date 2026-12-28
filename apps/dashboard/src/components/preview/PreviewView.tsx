@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
+import { FullAppLink } from "@/components/ui/FullAppLink";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { formatCount } from "@/lib/formatNumber";
 import type { PreviewStatFamily } from "@/lib/preview/previewCatalog";
@@ -151,6 +152,7 @@ export function PreviewView({
             </p>
 
             <div className="preview-hero__cta">
+              <FullAppLink />
               <button
                 className="btn-beta btn-beta--hero"
                 onClick={() => setBetaOpen(true)}
@@ -163,8 +165,8 @@ export function PreviewView({
               </a>
             </div>
             <p className="preview-hero__cta-note">
-              Closed testing on Google Play · takes one email address · nothing
-              on this page needs an account
+              Use your Moonraker&rsquo;s Analytics account in the browser app.
+              Beta access is for the Android app on Google Play.
             </p>
           </div>
 
@@ -299,20 +301,16 @@ export function PreviewView({
                 Next
               </p>
               <h2 className="panel-title">Play it on your own table</h2>
-              {/* Two different doors, and readers were being shown both with no
-                  way to tell which one is theirs. */}
               <p className="panel-copy">
-                <strong>New here?</strong> Moonraker&rsquo;s Analytics is in
-                closed testing on Google Play. Request access and we add the
-                address you give us to the tester list.
+                Open the full app in your browser to score a game with your
+                crew. For the Android version, request beta access on Google Play.
               </p>
               <p className="panel-copy">
-                <strong>Already a tester?</strong> Sign in and every chart and
-                metric above runs on your games instead of this
-                league&rsquo;s.
+                Sign in to the dashboard to see charts and ratings for your own games.
               </p>
             </div>
             <div className="preview-cta__actions">
+              <FullAppLink />
               <button
                 className="btn-beta"
                 onClick={() => setBetaOpen(true)}

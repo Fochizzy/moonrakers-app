@@ -13,6 +13,8 @@ test("the public preview renders for a visitor with no account", async ({ page }
     page.getByRole("heading", { level: 1, name: /What.s inside Moonraker.s Analytics/ }),
   ).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Preview sections" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open full app" }).first())
+    .toBeInViewport();
 });
 
 test("the dashboard sends a signed-out visitor to sign in", async ({ page }) => {
@@ -26,13 +28,16 @@ test("the dashboard sends a signed-out visitor to sign in", async ({ page }) => 
   await expect(page.getByText(/session expired/i)).toHaveCount(0);
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
+  const fullApp = page.getByRole("link", { name: "Open full app" });
+  await expect(fullApp).toBeInViewport();
+  await expect(fullApp).toHaveAttribute("href", "https://app.moonrakersapp.org/");
 });
 
 test("a reset link without a recovery session asks for a new link", async ({ page }) => {
   await page.goto("/auth/callback?type=recovery");
 
   await expect(page).toHaveURL(/\/auth\?reason=recovery-expired$/);
-  await expect(page.getByRole("alert")).toHaveText(/reset link has expired/);
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(/reset link has expired/);
 
   await page.goto("/auth/reset");
 
