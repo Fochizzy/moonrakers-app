@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {cardAssessments} from "../packages/analytics-contract/src/cardAssessments.ts";
 import {flightCards} from "../packages/analytics-contract/src/flightCardExplorer.ts";
-import {cardTiers,cardTier,collectCardPlay,filterRankedCards,rankFlightCards,rankingExplanation,rankingStatus,simulationFinding,type CardPlay}
+import {cardTiers,cardTier,collectCardPlay,rankingActivity,filterRankedCards,rankFlightCards,rankingExplanation,rankingStatus,simulationFinding,type CardPlay}
   from "../packages/analytics-contract/src/cardRankings.ts";
-import {simulatedCardResults,simulatedGames,simulatedTableSizes} from "../packages/analytics-contract/src/cardSimulation.ts";
+import {simulatedCardResults,simulatedPurchaseStages,simulatedGames,simulatedTableSizes} from "../packages/analytics-contract/src/cardSimulation.ts";
 
 const id="w-b-bill-bendo";
 const human=(prestige:number,matched:number,games:number):CardPlay=>({prestige,matched,games,bought:null,traded:null,
@@ -14,6 +14,7 @@ test("all 218 catalog prints have unique strategic explanations, artwork and a r
   const cards=[...rankFlightCards("Crew"),...rankFlightCards("Ship part")];
   assert.equal(cards.length,218);assert.equal(Object.keys(cardAssessments).length,cards.length);
   assert.equal(new Set(cards.map(x=>x.why)).size,cards.length);
+  assert.equal(new Set(cards.map(x=>x.timing)).size,cards.length);
   for(const row of cards){
     assert.ok(row.rank>=1 && row.why.length>35 && row.why!==row.card.ability);
     assert.match(row.card.art,new RegExp("/"+row.card.id+"\\.webp$"));
@@ -40,4 +41,16 @@ test("offline bot games have their own denominators and never count as human res
   const indexed=collectCardPlay({games:0,complete:0,archived:0,verified:0,rows:[]});assert.deepEqual(indexed,{});
   const row=rankFlightCards("Crew",indexed).find(c=>c.simulation)!;
   assert.equal(row.adjustment,0);assert.match(simulationFinding(row),/simulated/);
+});
+
+test("timing advice changes stage grades and keeps paid acquisitions distinct from simulated midgame ownership",()=>{
+  const early=rankFlightCards("Ship part",{},"Early").find(c=>c.card.id==="p-b-daburu-mk1")!;
+  const late=rankFlightCards("Ship part",{},"Late").find(c=>c.card.id===early.card.id)!;
+  assert.equal(early.window,"Early game");assert.ok(early.timingChange>0 && late.timingChange<0 && early.score>late.score);
+  assert.equal(early.simulation?.holders,simulatedPurchaseStages[early.card.id+"/0"]![0]);
+  assert.match(simulationFinding(early),/early-game buyers/);
+  const human=collectCardPlay({games:1,complete:1,verified:1,archived:0,rows:[
+    {section:"purchase",card:"w-b-ada-massa",cardName:"Ada Massa",name:"Second half",n:2,values:[1,0.5,2,3]}
+  ]});
+  assert.match(rankingActivity(human["w-b-ada-massa"]).join(" "),/Second half.*1 of 2.*2 flights/);
 });

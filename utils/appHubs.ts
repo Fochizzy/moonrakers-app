@@ -19,7 +19,7 @@ const ANALYTICS_HUB_CARDS: HubCard[] = [
   {
     key: "card-rankings",
     title: "Card Rankings",
-    description: "Crew and ship-part tiers, artwork and play evidence",
+    description: "Card grades and play evidence",
     route: APP_ROUTES.cardRankings,
     symbol: "analytics-outline",
   },

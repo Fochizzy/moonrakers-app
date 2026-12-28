@@ -4,14 +4,15 @@ import Image from "next/image";
 import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
-  rankingScopeLabel,rankingStatus,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingEvidence,type RankingScope} from "@moonrakers/analytics-contract";
+  rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingEvidence,type RankingScope} from "@moonrakers/analytics-contract";
 import styles from "./CardRankings.module.css";
 
 export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
   const router=useRouter(), [pending,startTransition]=useTransition();
   const [kind,setKind]=useState<CardKind>("Crew"), [scope,setScope]=useState<RankingScope>("global");
+  const [stage,setStage]=useState<RankingStage>("Overall");
   const [tier,setTier]=useState("All"), [query,setQuery]=useState(""), [limit,setLimit]=useState(10);
-  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope]),[kind,evidence,scope]);
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage),[kind,evidence,scope,stage]);
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,query),[ranked,tier,query]);
   useEffect(()=>{
     const refreshVisible=()=>{if(document.visibilityState==="visible") startTransition(()=>router.refresh());};
@@ -27,11 +28,13 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
       <div className={styles.toggle} role="group" aria-label="Play data">{(["global","yours"] as const).map(value=>
         <button type="button" key={value} aria-pressed={scope===value} onClick={()=>{setScope(value);setLimit(10);}}>
           {rankingScopeLabel[value]}</button>)}</div>
+      <label>Game stage<select className="select" value={stage} onChange={e=>{setStage(e.target.value as RankingStage);setLimit(10);}}>
+        {rankingStages.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
       <label>Tier<select className="select" value={tier} onChange={e=>{setTier(e.target.value);setLimit(10);}}>
         <option value="All">All tiers</option>{cardTiers.map(t=><option key={t} value={t}>{t} tier</option>)}</select></label>
       <label>Find a card<input type="search" className="select" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10);}}/></label>
     </div>
-    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{simulationMethod}</p>
+    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{simulationMethod}</p><p>{recruitmentMethod}</p>
       <p>Global uses all eligible recorded seats, including yours. Yours uses your recorded seat. Armory decisions and ability uses add context. Rankings refresh when you return and every 90 seconds while this page is open.</p></details>
       <button className="btn" type="button" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>{pending?"Refreshing…":"Refresh play data"}</button></div>
     {!evidence && <p role="status">Live play data is unavailable. Showing the ability and simulator grades.</p>}
@@ -42,7 +45,8 @@ export function CardRankings({evidence}:{evidence:RankingEvidence|null}) {
       </a>
       <div className={styles.info}><div className={styles.line}><span className={styles.rank}>#{row.rank}</span>
         <span className={styles.grade} data-tier={row.tier}>{row.tier} tier</span><span>{row.score}/100</span></div>
-        <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
+        <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p>
+        <p className={styles.timing}><strong>{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</strong><br/>{row.timing}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
         <details><summary>Grade and play evidence</summary><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
           {rankingActivity(row.play).map(line=><p key={line}>{line}</p>)}{row.install && <p>Installing adds {row.install}.</p>}
           <details><summary>Read card text</summary><p>{row.card.ability}</p></details>

@@ -25,3 +25,5 @@
 .card details {font-size:.85rem}
 .card details details {margin:.25rem 0}
 @media(max-width:500px){.card{gap:.65rem;padding:.65rem}.line{gap:.25rem .45rem}.art{width:90px}.info h2{font-size:1.1rem}.reason{font-size:.91rem}.controls{gap:.55rem}.controls label:last-child{flex:1;min-width:7rem}.controls input{width:100%}.method{gap:.3rem}}
+
+.timing {font-size:.86rem;line-height:1.4}.timing strong {color:var(--signal)}
