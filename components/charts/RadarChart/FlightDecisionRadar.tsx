@@ -3,10 +3,11 @@ import {Pressable,StyleSheet,Switch,View} from "react-native";
 import {useRouter} from "expo-router";
 import Svg,{Circle,Line,Path,Polygon,Text as SvgText} from "react-native-svg";
 import {decisionAxes,decisionRadarDrawing,getDecisionRadar,getRadarGame,radarDenominator,radarGameLabel,radarLayers,
-  radarDiamond,radarOverlayNotice,radarPosition,radarReading,radarRing,strategyTableSize,type DecisionAxis} from "@moonrakers/analytics-contract";
+  radarDiamond,radarOverlayNotice,radarPosition,radarReading,radarRing,graphKeys,graphParams,strategyTableSize,type DecisionAxis} from "@moonrakers/analytics-contract";
 import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
 import {useAuthSession} from "@/store/useStore";
+import GraphTurnList from "@/components/analytics/insights/GraphTurnList";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import Text from "@/components/ui/Text";
 import SectionCard from "@/components/ui/SectionCard";
@@ -67,8 +68,9 @@ export default function FlightDecisionRadar({initialSize,initialGame}:{initialSi
         <Text variant="button">{a.label}</Text><Text variant="caption">{readings.join(" · ")}</Text></Pressable>;})}
       <View accessibilityLiveRegion="polite" style={styles.detail}><Text variant="sectionTitle">{axis.label}</Text><Text>{axis.meaning}</Text>
         {layers.map(l=><Text key={l.key}>{l.label} · {radarDenominator(l.samples[axis.id],axis.unit)}</Text>)}
-        <ActionButton title="Open supporting report" variant="ghost" onPress={()=>router.push({pathname:"/flight-statistics",params:{stat:axis.stat,...(size?{size:String(size)}:{})}})}/>
-        {game?.selectedId && <ActionButton title="Review this game" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:{gameId:game.selectedId!,view:"strategy"}})}/>}
+        <GraphTurnList key={axis.id+(requested ?? "")} graphKey={graphKeys.radar(axis.id)} size={size} gameId={requested}/>
+        <ActionButton title="Open supporting report" variant="ghost" onPress={()=>router.push({pathname:"/flight-statistics",params:graphParams({stat:axis.stat,size})})}/>
+        {game?.selectedId && <ActionButton title="Review this game" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:graphParams({gameId:game.selectedId,view:"strategy",size})})}/>}
       </View>
     </>}
   </SectionCard>;

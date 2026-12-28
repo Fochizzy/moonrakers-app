@@ -136,9 +136,9 @@ begin
     or (rowdata#>>'{values,6}')::int is distinct from 2 or (rowdata#>>'{values,8}')::numeric is distinct from 0.5 then
     raise exception 'Crew purchase and swap rate %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='crewMarket' and x->>'card'='w-free-test';
-  if rowdata->'values' is distinct from '[0,0,null,0,0,6,1,0,0,0,0]'::jsonb or (rowdata->>'n')::int<>0 then raise exception 'Free take or decline counted as trade %',rowdata; end if;
+  if rowdata->'values' is distinct from '[0,0,null,0,0,6,1,0,0,0,0,6]'::jsonb or (rowdata->>'n')::int<>0 then raise exception 'Free take or decline counted as trade %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='partMarket' and x->>'card'='p-zero-test';
-  if rowdata->'values' is distinct from '[6,0,0,0,0,0,1,1,1,0,0]'::jsonb then raise exception 'Discounted purchase or installed replacement misclassified %',rowdata; end if;
+  if rowdata->'values' is distinct from '[6,0,0,0,0,0,1,1,1,0,0,6]'::jsonb then raise exception 'Discounted purchase or installed replacement misclassified %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='cardMoves' and x->>'card'='w-free-test';
   if rowdata->'values' is distinct from '[0,6,6,0,6,6]'::jsonb then raise exception 'Gifts, exchanges and removals %',rowdata; end if;
   select x into rowdata from jsonb_array_elements(r->'rows') x where x->>'section'='policies' and x->>'card'='e-second-policy';

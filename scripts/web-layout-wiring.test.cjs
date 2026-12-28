@@ -115,9 +115,10 @@ assert.match(
 );
 assert.match(
   frameSource,
-  /<View ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed\]\}>/,
+  /<View ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed, wide && styles\.wide\]\}>/,
   "expected one element at every width so crossing the breakpoint never remounts the navigator",
 );
+assert.match(frameSource, /const WIDE_SCREENS = \["\/game-coach"\];/, "expected only Game Coach to leave the phone-width column");
 assert.match(frameSource, /useWindowDimensions\(\)/, "expected the column to follow window resizes");
 assert.match(frameSource, /event\.target === frame && scrollFromGutter\(event, column\)/);
 assert.match(frameSource, /frame\.removeEventListener\("wheel", onWheel\)/);

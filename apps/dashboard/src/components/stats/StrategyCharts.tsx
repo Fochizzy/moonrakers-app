@@ -8,15 +8,14 @@ import {
   gameCountCaption,gameCountScale,heatmapCell,missionHeatMeasures,engineCaption,engineRules,flightCardArtForId,flightCardById,flightCardThumbnail,gapCaption,
   sampleDetail,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
   type MissionHeatMeasure,type CardKind,type StageLine,type StagePoint,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
+  graphKeys,graphParams,type AssociationOutcome,type ContractRole,
 } from "@moonrakers/analytics-contract";
+import {Choices} from "./Choices";
+import {ArmoryTrades} from "./insights/ArmoryTrades";
+import {AssociationChart} from "./insights/AssociationChart";
+import {ContractReturns} from "./insights/ContractReturns";
+import {GraphTurnList} from "./insights/GraphTurnList";
 import styles from "./StrategyCharts.module.css";
-
-function Choices<T extends string>({label,items,value,onSelect}:{
-  label:string;items:readonly {key:T;label:string}[];value:T;onSelect:(key:T)=>void;
-}) {
-  return <div className={styles.choices} role="group" aria-label={label}>{items.map(item=>
-    <button key={item.key} type="button" aria-pressed={value===item.key} onClick={()=>onSelect(item.key)}>{item.label}</button>)}</div>;
-}
 
 function StageFigure({line,highlight}:{line:StageLine;highlight?:StagePoint["stage"]}) {
   const points=stageCoordinates(line.points);
@@ -54,7 +53,7 @@ function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;
     {visible.length>limit && <button type="button" className="btn" onClick={()=>setLimit(n=>n+4)}>Show more cards</button>}</>;
 }
 
-function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure}:{view:"engine"|"shortfalls";data:StrategyData|undefined;
+function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure,size,gameId}:{size:number|null;gameId?:string;view:"engine"|"shortfalls";data:StrategyData|undefined;
   scope:StrategyScope;initialOutcome:StrategyOutcome;initialCell?:string;initialMeasure:MissionHeatMeasure}) {
   const [outcome,setOutcome]=useState<StrategyOutcome>(initialOutcome),[selected,setSelected]=useState<string|null>(initialCell ?? null);
   const [measure,setMeasure]=useState<MissionHeatMeasure>(initialMeasure);
@@ -88,15 +87,20 @@ function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure
             <Image unoptimized alt="" width={35} height={42} src={flightCardThumbnail(art)}/></a>}
             <span>{contract.name}</span><b>{contract.count} {contract.count===1?"failure":"failures"}</b></li>;
         })}</ul>:<p>{matrix.detail[scope]?"No contracts ended with this exact gap.":"No measured failures at this party size."}</p>}</>}
+      <GraphTurnList key={view+outcome+matrix.selection} graphKey={isEngine?graphKeys.engine(outcome,matrix.selection):graphKeys.gap(matrix.selection)} size={size} gameId={gameId}/>
     </section>
     {isEngine && <p className={styles.legend}>{engineRules}</p>}</>;
 }
 
-export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,initialMeasure="rate",size=null}:{
+function query(params:Parameters<typeof graphParams>[0]) { return new URLSearchParams(graphParams(params)).toString(); }
+
+export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,initialMeasure="rate",size=null,gameId,initialParty=null,initialRole="Solo leader",initialSort="game"}:{
   data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;initialStage?:StagePoint["stage"];initialOutcome?:StrategyOutcome;initialCell?:string;initialMeasure?:MissionHeatMeasure;size?:number|null;
+  gameId?:string;initialParty?:number|null;initialRole?:ContractRole;initialSort?:AssociationOutcome;
 }) {
   const router=useRouter(),[pending,startTransition]=useTransition();
   const [view,setView]=useState<StrategyView>(initialView),[scope,setScope]=useState<StrategyScope>(initialScope);
+  const [party,setParty]=useState(initialParty),[role,setRole]=useState(initialRole),[sort,setSort]=useState(initialSort);
   useEffect(()=>{
     const refresh=()=>{if(document.visibilityState==="visible") startTransition(()=>router.refresh());};
     const timer=window.setInterval(refresh,90_000);document.addEventListener("visibilitychange",refresh);
@@ -113,9 +117,13 @@ export function StrategyCharts({data,initialView="stages",initialCard="",initial
       <label>Players at the table<select className="select" disabled={pending} value={String(size ?? "")} onChange={e=>chooseSize(e.target.value)}>
         <option value="">All table sizes</option>{[2,3,4,5].map(n=><option key={n} value={n}>{n}-player tables</option>)}</select></label></div>
     {!data && <div role="status">Recorded play is unavailable. <button className="btn" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>Retry play data</button></div>}
-    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard} stage={initialStage}/>:<MatrixFigure key={view} data={data ?? undefined} scope={scope} view={view}
+    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard} stage={initialStage}/>
+      :view==="associations"?<AssociationChart report={data?.reports[scope]} party={party} onParty={setParty} sort={sort} onSort={setSort}/>
+      :view==="armory"?<ArmoryTrades key={scope} report={data?.reports[scope]} initialCard={initialCard}/>
+      :view==="returns"?<ContractReturns key={role+scope} data={data?.reports} scope={scope} role={role} onRole={setRole} initialCard={initialCard} size={size} gameId={gameId}/>
+      :<MatrixFigure size={size} gameId={gameId} key={view} data={data ?? undefined} scope={scope} view={view}
       initialOutcome={view===initialView?initialOutcome:"game"} initialCell={view===initialView?initialCell:undefined} initialMeasure={initialMeasure}/>}
-    <nav aria-label="Related reports" className={styles.related}><Link href={"/app/game-coach?view=strategy"+(size?"&size="+size:"")}>Game Coach</Link><Link href="/card-rankings">Card Rankings</Link>
-      <Link href="/flight-statistics">Flight statistics</Link></nav>
+    <nav aria-label="Related reports" className={styles.related}><a href={"/app/game-coach?"+query({view:"strategy",size,gameId})}>Game Coach</a><Link href={"/card-rankings?"+query({size,scope})}>Card Rankings</Link>
+      <a href={"/app/combos?"+query({view:"steps",size,scope})}>Combos</a><Link href={"/flight-statistics?"+query({size})}>Flight statistics</Link></nav>
   </div>;
 }

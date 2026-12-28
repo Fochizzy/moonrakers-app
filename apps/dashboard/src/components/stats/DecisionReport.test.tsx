@@ -34,7 +34,7 @@ describe("game review evidence", () => {
     await user.click(screen.getByRole("checkbox",{name:"Show this game"}));
     expect(container.querySelector('[data-layer="game"]')).toBeNull();
     expect(screen.getByRole("button",{name:"Drawn cards played Yours No sample Global 75%"})).toBeInTheDocument();
-    expect(screen.getByRole("link",{name:"Review this game"})).toHaveAttribute("href","/app/game-coach?view=strategy&gameId="+id);
+    expect(screen.getByRole("link",{name:"Review this game"})).toHaveAttribute("href","/app/game-coach?view=strategy&gameId="+id+"&size=3");
   });
   it("distinguishes 0%, an absent personal sample and the selected spoke's denominator", async () => {
     const user=userEvent.setup();

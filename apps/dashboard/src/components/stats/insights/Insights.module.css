@@ -1,0 +1,45 @@
+.panel {display:grid;gap:.5rem;min-width:0;padding:.85rem;border:1px solid var(--border);border-radius:.75rem;background:var(--level-1)}
+.panel h3,.contracts h3,.payoff h3,.turns h4 {margin:0;font-size:1rem;font-weight:700}
+.panel p,.payoff p,.turns p {margin:0}
+.panel small,.payoff small,.contracts small,.turns span,.note {display:block;color:var(--text);font-size:.8rem;line-height:1.45}
+.legend {display:flex;flex-wrap:wrap;gap:.4rem 1.2rem;font-size:.85rem}
+.legend span {display:inline-flex;align-items:center;gap:.4rem}
+.legend i {position:static;transform:none;width:.8rem;height:.8rem}
+.dot,.ring {position:absolute;top:50%;border-radius:50%;transform:translate(-50%,-50%)}
+.dot {width:.55rem;height:.55rem;background:var(--signal)}
+.ring {width:.95rem;height:.95rem;border:2px solid #f4bd74}
+.scale {display:flex;justify-content:space-between;margin-left:3.4rem;padding:0 .2rem;font-size:.8rem}
+.association {border-top:1px solid var(--border);padding-top:.4rem;display:grid;gap:.5rem}
+.association>button {display:flex;align-items:center;gap:.75rem;width:100%;min-height:44px;padding:.2rem 0;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.association img,.refill img {object-fit:contain;flex:none}
+.badge {flex:none;width:40px;padding:.6rem 0;border:1px solid var(--border-strong);border-radius:.35rem;font-size:.62rem;text-align:center}
+.rowBody {flex:1;min-width:0;display:grid;gap:.2rem}
+.track {position:relative;display:block;height:1.2rem;margin:0 .5rem;background:linear-gradient(var(--border-strong),var(--border-strong)) center/100% 2px no-repeat,linear-gradient(var(--text),var(--text)) center/1px 100% no-repeat}
+.split {display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.6rem;padding-bottom:.5rem}
+.split>div,.refills,.payoff>div {padding:.6rem;border-radius:.5rem;background:var(--level-2);display:grid;gap:.25rem;min-width:0}
+.stack {display:flex;gap:2px;height:.75rem;max-width:42rem}
+.bought,.traded {display:block;min-width:4px;border-radius:.15rem;flex-basis:0}
+.bought {background:var(--signal)}
+.traded {border:2px solid #f4bd74}
+.refill {display:flex;gap:.75rem;align-items:flex-start}
+.refill>div {display:grid;gap:.2rem;min-width:0;justify-items:start}
+.returns {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem;align-items:start}
+.scatter {position:relative;width:100%;max-width:44rem}
+.scatter svg,.payoff svg {display:block;width:100%;height:auto}
+.scatter text,.payoff text {fill:var(--text);font-size:11px}
+.scatter button {position:absolute;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;transform:translate(-50%,-50%);cursor:pointer}
+.scatter button:hover {box-shadow:0 0 0 2px var(--border-strong)}
+.scatter button:focus-visible {outline:2px solid var(--text)}
+.xAxis {text-align:center}
+.contracts {grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.5rem}
+.contracts h3,.contracts>:global(.btn) {grid-column:1/-1;justify-self:start}
+.contracts>button:not(:global(.btn)) {min-height:44px;padding:.5rem .7rem;border:1px solid var(--border);border-radius:.5rem;background:var(--level-1);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.contracts>button[aria-pressed="true"] {border-color:var(--signal)}
+.payoff {display:grid;gap:.5rem;margin:.6rem 0;max-width:30rem}
+.points {display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:.2rem}
+.turns {display:grid;gap:.45rem;justify-items:start;margin-top:.5rem}
+.turns ul {list-style:none;display:grid;gap:.4rem;width:100%;margin:0;padding:0}
+.turns li {display:block}
+.turns li a {display:grid;gap:.1rem;min-height:44px;padding:.45rem .7rem;border:1px solid var(--border);border-radius:.5rem;color:var(--text);text-decoration:none}
+.turns li a:hover {border-color:var(--signal)}
+.legend .bought,.legend .traded {flex:none}

@@ -5,6 +5,7 @@ import type {AnalyticsRpcClient} from "./internal.ts";
 
 export const strategyViews = [
   {key:"stages", label:"Card timing"}, {key:"engine", label:"Actions vs draw"}, {key:"shortfalls", label:"Mission gaps"},
+  {key:"associations", label:"Wins and missions"}, {key:"armory", label:"Armory trade-outs"}, {key:"returns", label:"Contract returns"},
 ] as const;
 export type StrategyView = typeof strategyViews[number]["key"];
 export const strategyScopes = [{key:"global",label:"Global"}, {key:"yours",label:"Yours"}] as const;
@@ -47,7 +48,7 @@ export type StrategyScopeData = {
   play:Record<string,CardPlay>; stageGames:number[]; purchases:Record<string,number[]>;
   engine:Record<StrategyOutcome,Record<string,CountSample>>; gaps:Record<number,GapRow>;
 };
-export type StrategyData = Record<StrategyScope,StrategyScopeData>;
+export type StrategyData = Record<StrategyScope,StrategyScopeData> & {reports:FlightComparison};
 
 export function strategyScopeData(report:FlightReport):StrategyScopeData {
   const data:StrategyScopeData = {play:collectCardPlay(report),stageGames:[0,0,0],purchases:{},engine:{game:{},mission:{}},gaps:{}};
@@ -90,7 +91,7 @@ export function strategyScopeData(report:FlightReport):StrategyScopeData {
 }
 
 export function strategyData(comparison:FlightComparison):StrategyData {
-  return {yours:strategyScopeData(comparison.yours),global:strategyScopeData(comparison.global)};
+  return {yours:strategyScopeData(comparison.yours),global:strategyScopeData(comparison.global),reports:comparison};
 }
 export async function getStrategyCharts(client:AnalyticsRpcClient,size:number|null=null):Promise<StrategyData> {
   return strategyData(await getTableFlightComparison(client,size));

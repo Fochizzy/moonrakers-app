@@ -3,7 +3,8 @@
 import Link from "next/link";
 import {useState} from "react";
 import {decisionAxes,decisionRadarDrawing,radarDenominator,radarDiamond,radarGameLabel,radarLayers,radarOverlayNotice,
-  radarPosition,radarReading,radarRing,type DecisionAxis,type DecisionRadarData,type RadarGameData} from "@moonrakers/analytics-contract";
+  radarPosition,radarReading,radarRing,graphKeys,graphParams,type DecisionAxis,type DecisionRadarData,type RadarGameData} from "@moonrakers/analytics-contract";
+import {GraphTurnList} from "@/components/stats/insights/GraphTurnList";
 import {DashboardPanel} from "@/components/ui/DashboardPanel";
 import styles from "../../stats/FlightStatisticsView.module.css";
 
@@ -49,8 +50,9 @@ export function FlightDecisionRadar({data,size,game,requested=false}:{data:Decis
         <strong>{a.label}</strong><span>{readings.join(" · ")}</span></button>;})}</div>
       <div aria-live="polite" className={styles.radarEvidence}><h3>{axis.label}</h3><p>{axis.meaning}</p>
         {layers.map(l=><p key={l.key}><b>{l.label}</b> · {radarDenominator(l.samples[axis.id],axis.unit)}</p>)}
+        <GraphTurnList key={axis.id} graphKey={graphKeys.radar(axis.id)} size={size} gameId={requested?game?.selectedId:null}/>
         <div className={styles.radarLinks}><Link href={"/flight-statistics?stat="+axis.stat+(size?"&size="+size:"")}>Open supporting report</Link>
-          {game?.selectedId && <Link href={"/app/game-coach?view=strategy&gameId="+encodeURIComponent(game.selectedId)}>Review this game</Link>}</div></div>
+          {game?.selectedId && <Link href={"/app/game-coach?"+new URLSearchParams(graphParams({view:"strategy",gameId:game.selectedId,size}))}>Review this game</Link>}</div></div>
     </>}
   </DashboardPanel>;
 }

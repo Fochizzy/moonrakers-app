@@ -20,3 +20,5 @@ export * from "./flightDecisionRadar.ts";
 export * from "./cardRankings.ts";
 export * from "./strategyCharts.ts";
 export * from "./strategyCoach.ts";
+export * from "./graphInsights.ts";
+export * from "./deckTimeline.ts";

@@ -77,8 +77,8 @@ export function collectCardPlay(report:FlightReport):Record<string,CardPlay> {
   }
   return recorded;
 }
-export async function getCardRankingEvidence(client:AnalyticsRpcClient):Promise<RankingEvidence> {
-  const records=await getTableFlightComparison(client,null);
+export async function getCardRankingEvidence(client:AnalyticsRpcClient,size:number|null=null):Promise<RankingEvidence> {
+  const records=await getTableFlightComparison(client,size);
   return {global:collectCardPlay(records.global),yours:collectCardPlay(records.yours)};
 }
 export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall"):RankedCard[] {
