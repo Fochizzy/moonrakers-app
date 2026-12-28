@@ -5,6 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import launchFleet from "../../../../../assets/launch-fleet.png";
+import sideFleet from "../../../../../assets/launch-fleet-right.png";
+import launchWakes from "../../../../../assets/launch-wakes.png";
+import launchWordmark from "../../../../../assets/moonrakers-wordmark.png";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { DashboardPanel } from "@/components/ui/DashboardPanel";
 import { FullAppLink } from "@/components/ui/FullAppLink";
@@ -144,11 +147,15 @@ export function PreviewView({
             </p>
             <div className={styles.actions}>
               <a className={`btn btn--primary ${styles.launchGame}`} href={`https://${ONLINE_TABLE_HOST}/`}>
+                <Image alt="" className={styles.launchWakes} src={launchWakes} width={64} height={33} unoptimized />
                 <span className={styles.launchLabel}>
-                  <span aria-hidden="true" className={styles.launchBrand}>Moonrakers Launch</span>
+                  <Image alt="" className={styles.launchBrand} src={launchWordmark} width={152} height={17} unoptimized />
                   Launch Game
                 </span>
-                <Image alt="" className={styles.launchFleet} src={launchFleet} width={64} height={38} unoptimized />
+                <picture className={styles.ships}>
+                  <source media="(min-width: 768px)" srcSet={sideFleet.src} />
+                  <Image alt="" className={styles.launchFleet} src={launchFleet} width={70} height={30} unoptimized />
+                </picture>
               </a>
               <button className="btn" onClick={() => setBetaOpen(true)} type="button">Request Beta Access</button>
               <a className="term-link" href={companionHref()}>Open full app</a>

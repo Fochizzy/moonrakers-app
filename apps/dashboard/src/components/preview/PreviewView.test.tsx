@@ -56,7 +56,8 @@ describe("PreviewView", () => {
     const hero = within(screen.getByRole("region", { name: "Play Moonrakers online" }));
     const launch = hero.getByRole("link", { name: "Launch Game" });
     expect(launch).toHaveAttribute("href", "https://play.moonrakersapp.org/");
-    expect(launch.querySelector("img")).toHaveAttribute("alt", "");
+    expect(launch.querySelector("picture img")).toHaveAttribute("alt", "");
+    expect(launch.querySelector("picture source")).toHaveAttribute("media", "(min-width: 768px)");
     expect(hero.getByText(/automatically added to your history/i)).toBeInTheDocument();
     expect(hero.getByRole("button", { name: "Request Beta Access" })).toBeInTheDocument();
     expect(hero.getByRole("link", { name: /Crew cards/i })).toHaveAttribute("href", "/card-guide?kind=crew");
