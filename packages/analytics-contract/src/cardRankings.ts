@@ -1,0 +1,139 @@
+import {simulatedCardResults, simulatedGames, simulatedPurchaseStages} from "./cardSimulation.ts";
+import {cardAssessments,type TimingWindow} from "./cardAssessments.ts";
+import {canonicalFlightCardId, cardDecision, cardObservationIndex, flightCards, type CardKind, type FlightCard} from "./flightCardExplorer.ts";
+import {getTableFlightComparison, type FlightReport} from "./tableFlightStatistics.ts";
+import type {AnalyticsRpcClient} from "./internal.ts";
+
+export const cardTiers = ["S","A","B","C","D","E","F"] as const;
+export type CardTier = typeof cardTiers[number];
+export const rankingStages=["Overall","Early","Middle","Late"] as const;
+export type RankingStage=typeof rankingStages[number];
+const stageIndex={Early:0,Middle:1,Late:2} as const;
+const windows:Record<TimingWindow,{label:string;changes:[number,number,number]}>={
+  early:{label:"Early game",changes:[4,0,-6]},middle:{label:"Midgame",changes:[-3,4,-2]},late:{label:"Late game",changes:[-5,0,4]},
+  earlyMiddle:{label:"Early to midgame",changes:[3,2,-4]},middleLate:{label:"Midgame to late game",changes:[-4,2,3]},any:{label:"Any stage",changes:[0,0,0]}
+};
+export const recruitmentMethod="Early, Middle and Late divide completed turns into thirds. A timing grade combines the card's recommended window (a shift of −6 to +4), comparable simulator buyers from that third, and the overall human matched-flight evidence. First-use figures from human games use the recorded first and second halves.";
+type FirstUse={phase:"First half"|"Second half";bought:number;used:number;wait:number|null};
+export type RankingScope = "global" | "yours";
+export const rankingScopeLabel = {global:"Global",yours:"Yours"};
+export const rankingMethod = "Starting grades weigh mission impact, action and draw efficiency, reliability, cost and setup. The simulator adds up to six points in either direction using midgame ownership and the eventual winner. Simulated comparisons need at least 12 games, and their influence fades as human evidence grows. Recorded human play compares net prestige on similar flights at the same table, stage, role and party size. Each point of human prestige difference can shift the score by 12 points, capped at 24 in either direction. The adjustment is weighted by matches/(matches + 12) and games/(games + 3). New results can raise or lower the next grade.";
+export const tierGuide = "S 90+ · A 80–89.9 · B 70–79.9 · C 60–69.9 · D 50–59.9 · E 42–49.9 · F below 42. Equal scores share a rank within crew or ship parts.";
+export type CardPlay = {matched:number;games:number;prestige:number|null;bought:number|null;traded:number|null;
+  uses:number|null;actions:number|null;drawn:number|null;played:number|null;saved:number|null;credits:number|null;measuredTurns:number|null;firstUse?:FirstUse[]};
+export type RankingEvidence = {global:Record<string,CardPlay>;yours:Record<string,CardPlay>};
+export type RankedCard = {card:FlightCard;rank:number;tier:CardTier;score:number;base:number;stage:RankingStage;window:string;timing:string;timingChange:number;adjustment:number;simulationChange:number;simulation?:SimulationEvidence;why:string;install?:string;play?:CardPlay};
+
+export type SimulationEvidence={holders:number;games:number;wins:number;peerRate:number;ownerRate:number};
+export function simulationEvidence(id:string,stage:RankingStage="Overall"):SimulationEvidence|undefined {
+  const values=stage==="Overall"?simulatedCardResults[id]:simulatedPurchaseStages[id+"/"+stageIndex[stage]];
+  if(!values || values[0]<=0)return;
+  return {holders:values[0],games:values[1],wins:values[2],peerRate:values[3]/values[0],ownerRate:values[2]/values[0]};
+}
+export function simulationFinding(row:RankedCard) {
+  const sim=row.simulation;
+  const group=row.stage==="Overall"?"midgame owners":row.stage==="Middle"?"midgame buyers":row.stage.toLowerCase()+"-game buyers";
+  if(!sim)return "No comparable "+group+" for this card in the "+simulatedGames.toLocaleString("en-US")+" simulated games.";
+  const percent=(v:number)=>decimal(v*100)+"%";
+  return "In "+sim.games+" simulated "+(sim.games===1?"game":"games")+", "+sim.wins+" of "+sim.holders+" matched "+group+" won ("+percent(sim.ownerRate)+"). Comparable opponents won "+percent(sim.peerRate)+" on average. Simulator adjustment "+signed(row.simulationChange)+".";
+}
+export const simulationMethod="The Table bots played "+simulatedGames.toLocaleString("en-US")+" seeded games, equally divided among two-, three-, four- and five-player tables. Each table used one bot difficulty, a ten-prestige target and a rotating mix of expansions. At the start of the middle turn, an owner was compared with opponents from the same game within one prestige who did not own that card. For a stage-specific grade, the first paid purchase is compared with players within one prestige at purchase time who did not yet own it. Purchases after anyone reaches the goal are excluded. Bot purchasing and play influence these results.";
+const decimal = (n:number) => Math.round(n*10)/10;
+function signed(n:number) { return (n>0?"+":"")+n.toLocaleString("en-US",{maximumFractionDigits:2}); }
+function counted(n:number,one:string,many=one+"s") { return n+" "+(n===1?one:many); }
+export function cardTier(score:number):CardTier {
+  if(score>=90) return "S";
+  if(score>=80) return "A";
+  if(score>=70) return "B";
+  if(score>=60) return "C";
+  if(score>=50) return "D";
+  return score>=42?"E":"F";
+}
+
+export function collectCardPlay(report:FlightReport):Record<string,CardPlay> {
+  const index=cardObservationIndex(report);
+  const firstUse=new Map<string,FirstUse[]>();
+  for(const row of report.rows) {
+    if(row.section!=="purchase" || (row.name!=="First half" && row.name!=="Second half") || !row.n)continue;
+    const id=canonicalFlightCardId(row);
+    if(id) {
+      const list=firstUse.get(id) ?? [];
+      list.push({phase:row.name,bought:row.n,used:row.values[0] ?? 0,wait:row.values[2] ?? null});
+      firstUse.set(id,list);
+    }
+  }
+  const effects=new Map<string,FlightReport["rows"][number]>();
+  for (const row of report.rows) {
+    if(row.section!=="cardEffects") continue;
+    const id=canonicalFlightCardId(row);
+    if(id && (!effects.has(id) || id===row.card)) effects.set(id,row);
+  }
+  const recorded:Record<string,CardPlay>={};
+  for(const id of new Set([...index.keys(),...effects.keys(),...firstUse.keys()])) {
+    const obs=index.get(id),rating=obs?.rating,market=cardDecision(obs?.market),effect=effects.get(id)?.values;
+    recorded[id]={matched:rating?.n ?? 0,games:rating?.values[3] ?? 0,prestige:rating?.values[1] ?? null,
+      bought:market?.bought ?? null,traded:market?.traded ?? null,uses:effect?.[0] ?? null,actions:effect?.[1] ?? null,
+      drawn:effect?.[2] ?? null,played:effect?.[3] ?? null,saved:effect?.[5] ?? null,credits:effect?.[6] ?? null,measuredTurns:effect?.[7] ?? null,firstUse:firstUse.get(id)};
+  }
+  return recorded;
+}
+export async function getCardRankingEvidence(client:AnalyticsRpcClient):Promise<RankingEvidence> {
+  const records=await getTableFlightComparison(client,null);
+  return {global:collectCardPlay(records.global),yours:collectCardPlay(records.yours)};
+}
+export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall"):RankedCard[] {
+  const rows=flightCards.filter(card=>card.kind===kind).map(card=>{
+    const assessment=cardAssessments[card.id]!,play=evidence[card.id];
+    let change=0,weight=0;
+    const window=windows[assessment.window];
+    const timingChange=stage==="Overall"?0:window.changes[stageIndex[stage]];
+    const baseline=Math.max(0,Math.min(100,assessment.score+timingChange));
+    const simulation=simulationEvidence(card.id,stage);
+    if(play?.prestige!=null && play.matched>0 && play.games>0) {
+      weight=play.matched/(play.matched+12)*play.games/(play.games+3);
+      change=Math.max(-24,Math.min(24,play.prestige*12))*weight;
+    }
+    const simRaw=simulation && simulation.games>=12 ? Math.max(-1,Math.min(1,(simulation.ownerRate-simulation.peerRate)/0.25))
+      *6*simulation.games/(simulation.games+40)*(1-weight) : 0;
+    const withSim=decimal(Math.max(0,Math.min(100,baseline+simRaw)));
+    const score=decimal(Math.max(0,Math.min(100,baseline+simRaw+change)));
+    return {card,score,base:assessment.score,stage,window:window.label,timing:assessment.timing,timingChange:baseline-assessment.score,adjustment:decimal(score-withSim),simulationChange:decimal(withSim-baseline),simulation,why:assessment.reason,install:assessment.install,
+      tier:cardTier(score),rank:0,play};
+  }).sort((a,b)=>b.score-a.score || a.card.name.localeCompare(b.card.name,"en") || a.card.id.localeCompare(b.card.id));
+  rows.forEach((row,i)=>{row.rank=i && rows[i-1]!.score===row.score?rows[i-1]!.rank:i+1;});
+  return rows;
+}
+export function rankingStatus(row:RankedCard) {
+  if(row.play?.prestige==null || !row.play.matched || !row.play.games) return row.simulation && row.simulation.games>=12?"Ability + simulator":"Ability estimate";
+  return row.play.matched>=8 && row.play.games>=3 ? "Matched play" : "Early play data";
+}
+export function rankingExplanation(row:RankedCard) {
+  const play=row.play;
+  const start="Starting score "+row.base+(row.stage==="Overall"?"":" · timing "+signed(row.timingChange))+" · simulator "+signed(row.simulationChange);
+  if(!play || play.prestige==null || !play.matched || !play.games) return start+". There is no matched human-play adjustment yet.";
+  return start+" · human play adjustment "+signed(row.adjustment)+". Net prestige differed by "+signed(play.prestige)+
+    " per comparable flight across "+counted(play.matched,"matched flight")+" in "+counted(play.games,"game")+".";
+}
+export function rankingActivity(play?:CardPlay):string[] {
+  if(!play) return [];
+  const result:string[]=[];
+  if(play.bought!=null && play.traded!=null && play.bought+play.traded>0) result.push("In the Armory, "+play.bought+" bought, "+play.traded+" traded out.");
+  if((play.uses ?? 0)>0 || (play.measuredTurns ?? 0)>0 || (play.credits ?? 0)>0) {
+    const facts:string[]=[];
+    if(play.uses!=null) facts.push(counted(play.uses,"ability use"));
+    if((play.actions ?? 0)>0) facts.push(play.actions+" actions granted");
+    if((play.drawn ?? 0)>0) facts.push((play.played ?? 0)+" of "+play.drawn+" drawn cards played");
+    if((play.saved ?? 0)>0) facts.push(play.saved+" actions saved");
+    if((play.credits ?? 0)>0) facts.push(play.credits+" credits earned");
+    if(facts.length) result.push("Recorded benefits include "+facts.join(", ")+".");
+  }
+  for(const timing of play.firstUse ?? []) {
+    result.push(timing.phase+" purchases reached a recorded play or activation "+timing.used+" of "+timing.bought+" times."+
+      (timing.wait==null?"":" Median wait among those used was "+counted(timing.wait,"flight")+"."));
+  }
+  return result;
+}
+export function filterRankedCards(rows:RankedCard[],tier:string,search:string) {
+  const query=search.trim().toLowerCase();
+  return rows.filter(row=>(tier==="All" || row.tier===tier) && (!query || row.card.name.toLowerCase().includes(query)));
+}

@@ -1,0 +1,75 @@
+import React,{useCallback,useEffect,useMemo,useState} from "react";
+import {AppState,Image,Linking,Pressable,StyleSheet,TextInput,View} from "react-native";
+import {useFocusEffect} from "expo-router";
+import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
+  rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingScope} from "@moonrakers/analytics-contract";
+import PageShell from "@/components/ui/PageShell";
+import SectionCard from "@/components/ui/SectionCard";
+import ActionButton from "@/components/ui/ActionButton";
+import SegmentedControl from "@/components/ui/SegmentedControl";
+import Text from "@/components/ui/Text";
+import {FlightPicker} from "@/components/analytics/FlightReportChart";
+import {useAuthSession} from "@/store/useStore";
+import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
+import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
+import {colors} from "@/theme/colors";
+
+export default function CardRankingsScreen() {
+  const profile=useAuthSession()?.user?.id;
+  const [focused,setFocused]=useState(false);
+  useFocusEffect(useCallback(()=>{setFocused(true);return ()=>setFocused(false);},[]));
+  const [kind,setKind]=useState<CardKind>("Crew"),[scope,setScope]=useState<RankingScope>("global");
+  const [stage,setStage]=useState<RankingStage>("Overall");
+  const [tier,setTier]=useState("All"),[search,setSearch]=useState(""),[limit,setLimit]=useState(10);
+  const [expanded,setExpanded]=useState<string|null>(null),[method,setMethod]=useState(false);
+  const key="card-rankings/"+(profile ?? "");
+  const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getCardRankingEvidence(await getDefaultAnalyticsRpcClient())});
+  const refresh=query.refresh;
+  useEffect(()=>{
+    if(!focused || !profile)return;
+    const tick=()=>{if(AppState.currentState==="active")refresh();};
+    const timer=setInterval(tick,90_000);
+    const sub=AppState.addEventListener("change",state=>{if(state==="active")refresh();});
+    return ()=>{clearInterval(timer);sub.remove();};
+  },[focused,profile,refresh]);
+  const evidence=query.queryKey===key?query.payload:null;
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage),[kind,evidence,scope,stage]);
+  const filtered=useMemo(()=>filterRankedCards(ranked,tier,search),[ranked,tier,search]);
+  return <PageShell preset="analytics" density="compact">
+    <Text variant="title" accessibilityRole="header">Card Rankings</Text>
+    <SegmentedControl<CardKind> items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]} value={kind} onChange={v=>{setKind(v);setLimit(10);setExpanded(null);}}/>
+    <SegmentedControl<RankingScope> items={[{key:"global",label:"Global"},{key:"yours",label:"Yours"}]} value={scope} onChange={v=>{setScope(v);setLimit(10);}}/>
+    <View style={styles.filters}><TextInput style={styles.search} accessibilityLabel="Find a card" placeholder="Find a card" placeholderTextColor={colors.text.muted}
+      value={search} onChangeText={v=>{setSearch(v);setLimit(10);}}/>
+      <View style={styles.picker}><FlightPicker label="Game stage" value={stage} onChoose={v=>{setStage(v as RankingStage);setLimit(10);}}
+        options={rankingStages.map(s=>({id:s,label:s}))}/></View>
+      <View style={styles.picker}><FlightPicker label="Tier" value={tier} onChoose={v=>{setTier(v);setLimit(10);}}
+        options={["All",...cardTiers].map(t=>({id:t,label:t==="All"?"All tiers":t+" tier"}))}/></View></View>
+    <Pressable accessibilityRole="button" accessibilityState={{expanded:method}} onPress={()=>setMethod(!method)}><Text variant="button">How grades change</Text></Pressable>
+    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text>
+      <Text variant="caption">Global includes all eligible seats, including yours. Yours uses your own seat. New results refresh when you return and every 90 seconds while open.</Text>
+      {!!profile && <ActionButton title="Refresh play data" variant="ghost" onPress={refresh}/>}</SectionCard>}
+    {!profile ? <Text variant="caption">Sign in to include your recorded play.</Text> : query.error ? <View><Text>Live play data is unavailable.</Text>
+      <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View> : !evidence && <Text variant="caption">Loading recorded play…</Text>}
+    <Text variant="caption">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</Text>
+    {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>
+      <View style={styles.main}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
+        <Image source={{uri:flightCardThumbnail(row.card.art)}} accessibilityLabel={row.card.name} resizeMode="contain" style={styles.image}/></Pressable>
+        <View style={styles.content}><Text variant="caption">#{row.rank} · <Text variant="button" style={{color:row.tier==="S"?colors.accent.warning:row.tier==="E"||row.tier==="F"?colors.text.muted:colors.accent.signal}}>{row.tier} tier</Text> · {row.score}/100</Text>
+          <Text variant="sectionTitle" accessibilityRole="header">{row.card.name}</Text><Text>{row.why}</Text>
+          <Text variant="button">{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</Text><Text>{row.timing}</Text>
+          <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
+      <Pressable accessibilityRole="button" accessibilityLabel={"Grade and play evidence for "+row.card.name} accessibilityState={{expanded:expanded===row.card.id}}
+        onPress={()=>setExpanded(expanded===row.card.id?null:row.card.id)}><Text variant="button">Grade and play evidence</Text></Pressable>
+      {expanded===row.card.id && <View style={styles.content}><Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
+        {rankingActivity(row.play).map(line=><Text variant="caption" key={line}>{line}</Text>)}
+        {row.install && <Text variant="caption">Installing adds {row.install}.</Text>}
+        <Text variant="caption" accessibilityLabel={"Card text: "+row.card.ability}>{row.card.ability}</Text></View>}
+    </View>)}
+    {!filtered.length && <Text>No cards match this search and tier.</Text>}
+    {filtered.length>limit && <ActionButton title="Show more cards" variant="ghost" onPress={()=>setLimit(n=>n+10)}/>}
+  </PageShell>;
+}
+const styles=StyleSheet.create({filters:{flexDirection:"row",gap:8,alignItems:"center",flexWrap:"wrap"},search:{flexGrow:1,minWidth:135,color:colors.text.primary,
+  minHeight:42,borderWidth:1,borderColor:colors.border.subtle,borderRadius:6,paddingHorizontal:10},picker:{minWidth:105},card:{padding:10,borderRadius:10,
+  borderWidth:1,borderColor:colors.border.subtle,gap:9},main:{flexDirection:"row",alignItems:"flex-start",gap:10},art:{width:92},image:{width:92,height:132},content:{flex:1,gap:4,minWidth:0}});

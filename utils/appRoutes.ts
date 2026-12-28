@@ -37,6 +37,7 @@ export const APP_ROUTES = {
   aiCrewGames: "/ai-crew-games",
   onlineData: "/online-data",
   flightStatistics: "/flight-statistics",
+  cardRankings: "/card-rankings",
   replay: "/charts/replay",
 } as const;
 
