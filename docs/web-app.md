@@ -58,6 +58,8 @@ npm run web:deploy
 
 After deployment, open `https://app.moonrakersapp.org` and check `https://app.moonrakersapp.org/version.json` for the deployed commit.
 
+For a new website installation, build with `npm run web:build:website` and run `npx wrangler deploy --config wrangler.website-app.jsonc` once with an account that can attach the two configured paths to the website Worker. Subsequent releases upload the assets as a new Worker version, send all traffic to that version, and check every app route on the live website.
+
 ### 3. Let CI deploy verified updates to master
 
 1. In the Cloudflare dashboard, go to **Manage account → Account API tokens** and select **Create Token**. Choose the **Edit Cloudflare Workers** template and scope it to the deployment account and the `moonrakersapp.org` zone. [Cloudflare GitHub Actions setup](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/#api-token)
