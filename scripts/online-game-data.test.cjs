@@ -172,6 +172,35 @@ function testStats() {
   assert.deepEqual(toAiCrewDataGame(summary, ai.log, true).seats.map((seat) => seat.name), ["You", "Bolt", "Zoe"]);
 }
 
+async function testReadableCardReviews() {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const { flightCardById } = require("../packages/analytics-contract/src/flightCardExplorer.ts");
+  const wrapper = ({ children }) => React.createElement("div", null, children);
+  const native = {
+    Image: ({ source }) => React.createElement("img", { src: source.uri, alt: "" }),
+    Modal: wrapper, ScrollView: wrapper, Pressable: wrapper, View: wrapper, TextInput: () => null,
+    useWindowDimensions: () => ({ width: 360, height: 640 }), StyleSheet: { create: styles => styles },
+  };
+  await withModules({
+    "react-native": native,
+    "@/components/ui/Text": ({ children, numberOfLines }) => React.createElement("p", { "data-lines": numberOfLines }, children),
+    "@/components/ui/SectionCard": wrapper,
+    "@/components/ui/ActionButton": ({ title }) => React.createElement("button", null, title),
+  }, () => {
+    const { armoryCard, ArmoryReview, ReviewDialog } = require("@/components/online-data/CardReview");
+    for (const id of ["p-no-the-icarus", "w-ov-ha-kun"]) {
+      const reference = flightCardById.get(id);
+      const row = armoryCard({ ...buildOnlineGameStats([buildGame()]).parts[0], id, name: reference.name });
+      const html = renderToStaticMarkup(React.createElement(ArmoryReview, { kind: reference.kind, cards: [row], open() {} }));
+      assert.ok(html.includes('src="' + reference.art + '"'), "the review uses the full-resolution picture inline");
+      assert.ok(html.includes("<p>" + reference.ability + "</p>"), "the whole ability wraps without a line limit");
+      const reader = renderToStaticMarkup(React.createElement(ReviewDialog, { card: row, close() {} }));
+      assert.ok(reader.includes("Zoom 2×") && reader.includes("Close card"));
+    }
+  });
+}
+
 function testFriends() {
   const [iris, theo, zoe] = seats;
   const one = buildOnlineFriendStats([buildGame()]);
@@ -344,6 +373,7 @@ function testApart() {
 (async () => {
   testReader();
   testStats();
+  await testReadableCardReviews();
   testFriends();
   await testStorage();
   testApart();
