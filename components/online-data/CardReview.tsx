@@ -49,14 +49,11 @@ function CardRow({ card, open, readable }: { card: ReviewCard; open: (card: Revi
     accessibilityHint={reference?.ability}
     onPress={() => open(card)} style={({ pressed }) => [s.row, readable && s.readableRow, pressed && s.pressed]}>
     <View style={readable ? s.readableImage : s.imageFrame}>
-      <CardPicture label={card.name} uri={card.art} full={readable} style={readable ? undefined : s.thumb} />
+      <CardPicture label={card.name} uri={card.art} description={reference?.ability} full={readable} style={readable ? undefined : s.thumb} />
     </View>
     <View style={readable ? s.readableCopy : s.copy}>
       <Text variant="button" style={s.cardName}>{card.name}</Text>
-      {reference && <>
-        <Text style={s.muted}>{reference.kind} · {reference.cost}</Text>
-        <Text style={s.ability}>{reference.ability}</Text>
-      </>}
+      {reference && <Text style={s.muted}>{reference.kind} · {reference.cost}</Text>}
       {record ? <>
         <Text style={s.figure}>{record.bought} bought · {record.gained} gained free</Text>
         <OwnerResult line={record} />
@@ -118,11 +115,8 @@ function Fact({ label, value }: { label: string; value: string | number }) {
 
 export function ReviewDialog({ card, close, children }: { card: ReviewCard; close: () => void; children?: ReactNode }) {
   const { reference, record } = card;
-  return <CardArtworkDialog title={card.name} uri={card.art} onClose={close}>
-    {reference && <View style={s.copy}>
-      <Text style={s.figure}>{reference.kind} · {reference.cost}</Text>
-      <Text style={s.ability}>{reference.ability}</Text>
-    </View>}
+  return <CardArtworkDialog title={card.name} uri={card.art} description={reference?.ability} onClose={close}>
+    {reference && <Text style={s.figure}>{reference.kind} · {reference.cost}</Text>}
     {record && <View style={s.details}>
       <Text variant="sectionTitle">In the game log</Text>
       <Fact label="Armory appearances" value={record.seen} />

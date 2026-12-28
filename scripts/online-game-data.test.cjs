@@ -178,7 +178,7 @@ async function testReadableCardReviews() {
   const { flightCardById } = require("../packages/analytics-contract/src/flightCardExplorer.ts");
   const wrapper = ({ children }) => React.createElement("div", null, children);
   const native = {
-    Image: ({ source }) => React.createElement("img", { src: source.uri, alt: "" }),
+    Image: ({ source, accessibilityLabel }) => React.createElement("img", { src: source.uri, alt: accessibilityLabel }),
     Modal: wrapper, ScrollView: wrapper, Pressable: wrapper, View: wrapper, TextInput: () => null,
     useWindowDimensions: () => ({ width: 360, height: 640 }), StyleSheet: { create: styles => styles },
   };
@@ -194,9 +194,14 @@ async function testReadableCardReviews() {
       const row = armoryCard({ ...buildOnlineGameStats([buildGame()]).parts[0], id, name: reference.name });
       const html = renderToStaticMarkup(React.createElement(ArmoryReview, { kind: reference.kind, cards: [row], open() {} }));
       assert.ok(html.includes('src="' + reference.art + '"'), "the review uses the full-resolution picture inline");
-      assert.ok(html.includes("<p>" + reference.ability + "</p>"), "the whole ability wraps without a line limit");
       const reader = renderToStaticMarkup(React.createElement(ReviewDialog, { card: row, close() {} }));
+      for (const view of [html, reader]) {
+        assert.ok(view.includes('alt="' + reference.name + " card artwork. " + reference.ability + '"'));
+        assert.ok(!view.includes("<p>" + reference.ability + "</p>"), "a loaded card has no duplicated ability caption");
+      }
       assert.ok(reader.includes("Zoom 2×") && reader.includes("Close card"));
+      const fallback = renderToStaticMarkup(React.createElement(ReviewDialog, { card: { ...row, art: null }, close() {} }));
+      assert.ok(fallback.includes("Art unavailable") && fallback.includes("<p>" + reference.ability + "</p>"));
     }
   });
 }
