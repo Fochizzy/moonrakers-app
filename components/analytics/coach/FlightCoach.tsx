@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { decisionTurnParams, buildGameStrategyReview, buildFlightCoachInsights, getMyGameFlightSummary, getTableFlightComparison } from "@moonrakers/analytics-contract";
+import { decisionTurnParams, buildGameStrategyReview, buildFlightCoachInsights, getMyGameFlightSummary, getTableFlightComparison, visitedSectorNames } from "@moonrakers/analytics-contract";
 import GameStrategyReview from "./GameStrategyReview";
 import { DecisionPicture } from "@/components/analytics/DecisionReport";
 import ActionButton from "@/components/ui/ActionButton";
@@ -23,6 +23,8 @@ export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:numb
       return {comparison,current};
     }});
   const data=query.queryKey === key ? query.payload : null;
+  const sectors = visitedSectorNames(data?.current?.rows ?? []);
+  const sectorSummary = sectors.length ? "Sectors visited · " + sectors.join(", ") : undefined;
   const insights=useMemo(() => data && !strategyOnly ? buildFlightCoachInsights(data.comparison,data.current) : [],[data,strategyOnly]);
   const strategy=useMemo(()=>strategyOnly && data ? buildGameStrategyReview(data.comparison,data.current) : null,[data,strategyOnly]);
   const failureTurns = useMemo(() => {
@@ -36,12 +38,13 @@ export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:numb
     router.push({pathname:"/flight-statistics",params:{stat,...(tableSize ? {size:String(tableSize)} : {})}});
   }
   if(strategyOnly) {
-    if(data) return <GameStrategyReview key={key} review={strategy} size={tableSize} gameId={gameId}/>;
+    if(data) return <GameStrategyReview key={key} review={strategy} size={tableSize} gameId={gameId} sectorSummary={sectorSummary}/>;
     return <SectionCard title="Strategy review" plainTitle><Text>{query.error ?? "Loading this game’s strategy review."}</Text>
       {query.error && <ActionButton title="Retry strategy review" variant="ghost" onPress={query.refresh}/>}</SectionCard>;
   }
   return <SectionCard title="Your Table coaching" plainTitle
     subtitle={tableSize ? "Your history and global results at "+tableSize+"-player tables." : "Your history and global results across all table sizes."}>
+    {sectorSummary && <Text variant="caption">{sectorSummary}</Text>}
     {gameId && <ActionButton title="Open strategy review" variant="ghost" onPress={()=>router.push({
       pathname:"/game-coach",params:{gameId,view:"strategy"}})}/>}
     {data && <Text variant="caption">Detailed games · Yours {data.comparison.yours.complete} · Global {data.comparison.global.complete}</Text>}

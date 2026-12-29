@@ -4,16 +4,13 @@ import { usePathname } from "expo-router";
 import { scrollFromGutter } from "@/lib/web/gutterWheel";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
-// The screens are designed for a phone. In a wide browser window they sit in a
-// centered, phone-width column over the full-bleed starfield; a phone-sized
-// window gets them edge to edge, and native builds render them untouched.
+// Most screens use a centered phone-width column over the starfield.
+// Combos adapts to the available width, and Game Coach has a desktop layout.
 
 export const WEB_APP_COLUMN_WIDTH = 560;
 
-// Game Coach has a computer layout, so it gets more of a wide window.
 export const WIDE_SCREEN_MIN_WIDTH = 1040;
 const WIDE_COLUMN_WIDTH = 1480;
-const WIDE_SCREENS = ["/game-coach"];
 
 type Props = {
   children: ReactNode;
@@ -21,7 +18,8 @@ type Props = {
 
 function WebColumn({ children }: Props) {
   const { width } = useWindowDimensions();
-  const wide = WIDE_SCREENS.includes(usePathname()) && width >= WIDE_SCREEN_MIN_WIDTH;
+  const pathname = usePathname();
+  const wide = pathname === "/combos" || (pathname === "/game-coach" && width >= WIDE_SCREEN_MIN_WIDTH);
   const framed = width > WEB_APP_COLUMN_WIDTH;
   const columnRef = useRef<React.ComponentRef<typeof View>>(null);
 

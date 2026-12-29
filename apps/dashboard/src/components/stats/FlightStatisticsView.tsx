@@ -202,7 +202,7 @@ export function FlightStatisticsView({ report, comparison, size, initialSection,
       {section.group === "Game review" && <Link className={styles.textButton} href={"/charts/radar?mode=flights"+(size?"&size="+size:"")}>Flight decision radar</Link>}
       <details className={styles.method + " " + styles.secondary}><summary>How this statistic is calculated</summary><p>{flightDescription(section, Boolean(comparison))}</p></details>
       {rows.length && section.group === "Game review" ? <DecisionReport key={section.id+"/"+size+"/"+Boolean(comparison)} section={section} rows={rows} comparing={Boolean(comparison)} /> : rows.length ? <ReportChart key={section.id + "/" + size + "/" + Boolean(comparison)} section={section} rows={rows} comparison={comparison} examples={examples} /> :
-        <p className={styles.notice}>{soreliaPending ? "Recorded Sorelia statistics will appear here when the database update is active." : !(report?.games ?? comparison?.global.games) ? "No saved online games match this table size." :
+        <p className={styles.notice}>{soreliaPending ? "Recorded Soreila statistics will appear here when the database update is active." : !(report?.games ?? comparison?.global.games) ? "No saved online games match this table size." :
           section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</p>}
     </DashboardPanel>
   </section>;

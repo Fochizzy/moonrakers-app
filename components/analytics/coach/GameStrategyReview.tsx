@@ -102,10 +102,10 @@ function GapReview({review,open}:{review:Review;open:OpenChart}) {
   </>;
 }
 
-export default function GameStrategyReview({review,size,gameId}:{review:Review|null;size:number|null;gameId?:string}) {
+export default function GameStrategyReview({review,size,gameId,sectorSummary}:{review:Review|null;size:number|null;gameId?:string;sectorSummary?:string}) {
   const router=useRouter(),[view,setView]=useState<ReviewView>("mix");
   const open:OpenChart=target=>router.push({pathname:"/strategy-charts",params:graphParams({...target,scope:"yours",size,gameId})});
-  return <SectionCard title="Strategy review" plainTitle>
+  return <SectionCard title="Strategy review" plainTitle subtitle={sectorSummary}>
     {!review ? <Text>This game has no saved Table strategy report for your seat.</Text> : <>
       <Text variant="caption">{size?size+"-player tables":"All table sizes"} · Yours and Global include this game wherever it qualifies.</Text>
       <SegmentedControl items={reviewViews} value={view} onChange={setView}/>
