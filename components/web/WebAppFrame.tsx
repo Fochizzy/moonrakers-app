@@ -4,13 +4,10 @@ import { usePathname } from "expo-router";
 import { scrollFromGutter } from "@/lib/web/gutterWheel";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
-// Most screens use a centered phone-width column over the starfield.
-// The ranking grid can fill the window. Combos and Game Coach use a wider column.
-
-export const WEB_APP_COLUMN_WIDTH = 560;
-
+// The browser canvas follows the viewport on every route. Leave reading
+// margins on ultrawide displays, except where the ranking grid can use them.
+const WEB_APP_COLUMN_WIDTH = 1480;
 export const WIDE_SCREEN_MIN_WIDTH = 1040;
-const WIDE_COLUMN_WIDTH = 1480;
 
 type Props = {
   children: ReactNode;
@@ -19,9 +16,8 @@ type Props = {
 function WebColumn({ children }: Props) {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
-  const wide = pathname === "/combos" || (pathname === "/game-coach" && width >= WIDE_SCREEN_MIN_WIDTH);
   const fullWidth = pathname === "/card-rankings";
-  const framed = width > WEB_APP_COLUMN_WIDTH;
+  const framed = !fullWidth && width > WEB_APP_COLUMN_WIDTH;
   const columnRef = useRef<React.ComponentRef<typeof View>>(null);
 
   useEffect(() => {
@@ -44,7 +40,7 @@ function WebColumn({ children }: Props) {
   // breakpoint restyles the column instead of remounting the navigator.
   return (
     <View style={styles.frame}>
-      <View ref={columnRef} style={[styles.column, framed && styles.framed, wide && styles.wide, fullWidth && styles.fullWidth]}>
+      <View nativeID="web-app-canvas" ref={columnRef} style={[styles.column, framed && styles.framed, fullWidth && styles.fullWidth]}>
         {process.env.EXPO_BASE_URL === "/app" && (
           <a href="/" style={{
             alignSelf: "flex-start", color: MOONRAKERS_PALETTE.text,
@@ -76,9 +72,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: WEB_APP_COLUMN_WIDTH,
     alignSelf: "center",
-  },
-  wide: {
-    maxWidth: WIDE_COLUMN_WIDTH,
   },
   fullWidth: {
     maxWidth: "100%",

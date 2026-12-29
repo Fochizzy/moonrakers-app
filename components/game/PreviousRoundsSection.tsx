@@ -1,3 +1,4 @@
+import { desktopLayout } from "@/components/web/desktopLayout";
 import React from 'react';
 import { View } from 'react-native';
 
@@ -33,7 +34,7 @@ export default function PreviousRoundsSection({
       ?.name ?? null;
 
   return (
-    <View style={[styles.sectionCard, { backgroundColor: UI.card, borderColor: UI.lineStrong }]}>
+    <View {...desktopLayout("panel")} style={[styles.sectionCard, { backgroundColor: UI.card, borderColor: UI.lineStrong }]}>
       <Text style={styles.sectionTitle}>Previous Rounds</Text>
       <View style={styles.rowsStack}>
         {displayRounds.map((round, index) => {

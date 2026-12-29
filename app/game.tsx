@@ -1,3 +1,4 @@
+import { desktopLayout } from "@/components/web/desktopLayout";
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
 import { View, ScrollView, Alert, Pressable, Platform } from 'react-native';
@@ -1398,6 +1399,7 @@ export default function Game() {
       </View>
 
       <ScrollView
+        {...desktopLayout("scroll-panels")}
         ref={scrollViewRef}
         pointerEvents={isFinishingGame ? 'none' : 'auto'}
         showsVerticalScrollIndicator={false}

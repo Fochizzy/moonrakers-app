@@ -121,6 +121,63 @@
         }
       }
 
+      @media (min-width: 64rem) {
+        /* Pair neighboring panels. Headers, charts, navigation, and individual
+           panels still have a whole row. ScrollView wraps its content once. */
+        #web-app-canvas :is([data-desktop-layout="page"], [data-desktop-layout="scroll-panels"] > :first-child):has(> [data-desktop-layout="panel"] + [data-desktop-layout="panel"]) {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          align-content: start;
+          align-items: start;
+        }
+        #web-app-canvas :is([data-desktop-layout="page"], [data-desktop-layout="scroll-panels"] > :first-child) > * {
+          grid-column: 1 / -1;
+          min-width: 0;
+        }
+        #web-app-canvas :is([data-desktop-layout="page"], [data-desktop-layout="scroll-panels"] > :first-child) > [data-desktop-layout="panel"]:has(+ [data-desktop-layout="panel"]),
+        #web-app-canvas :is([data-desktop-layout="page"], [data-desktop-layout="scroll-panels"] > :first-child) > [data-desktop-layout="panel"] + [data-desktop-layout="panel"] {
+          grid-column: auto;
+        }
+        #web-app-canvas [data-desktop-layout="account"] {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr);
+          align-items: center;
+          align-self: center;
+          width: min(100%, 60rem);
+          gap: 2.5rem;
+        }
+        #web-app-canvas [data-desktop-layout="report"] {
+          display: grid;
+          grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr);
+          align-items: start;
+          gap: 1.5rem;
+        }
+        #web-app-canvas [data-desktop-layout="plot"] {
+          max-width: 55rem;
+        }
+        #web-app-canvas :is([data-desktop-layout="gallery"], [data-desktop-layout="cards"], [data-desktop-layout="tiles"], [data-desktop-layout="hub-rows"]) {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--tile-width)), 1fr));
+          gap: 1rem;
+          align-content: start;
+          --tile-width: 18rem;
+        }
+        #web-app-canvas [data-desktop-layout="cards"] {
+          --tile-width: 24rem;
+          align-items: start;
+        }
+        #web-app-canvas [data-desktop-layout="gallery"] {
+          --tile-width: 14rem;
+        }
+        #web-app-canvas :is([data-desktop-layout="gallery"], [data-desktop-layout="tiles"]) > * {
+          width: auto;
+          min-width: 0;
+        }
+        #web-app-canvas [data-desktop-layout="hub-rows"] > * {
+          display: contents;
+        }
+      }
+
       /* Feather the glow across desktop gutters so resizing does not expose
          the hard edges of the phone-sized shapes. */
       #web-nebula {

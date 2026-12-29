@@ -1,3 +1,4 @@
+import { desktopLayout } from "@/components/web/desktopLayout";
 import React from 'react';
 import { View } from 'react-native';
 
@@ -43,7 +44,7 @@ export default function DirectPrestigeSection({
     currentDirectPrestige <= 0 ? 0.1 : Math.min(0.1 + currentDirectPrestige * 0.025, 0.22);
 
   return (
-    <View
+    <View {...desktopLayout("panel")}
       style={[
         styles.sectionCard,
         {

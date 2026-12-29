@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
 import HubTileCard from "@/components/ui/HubTileCard";
@@ -60,7 +61,7 @@ export default function PlayersScreen() {
       ) : null}
 
       <SectionCard>
-        <View style={styles.grid}>
+        <View {...desktopLayout("tiles")} style={styles.grid}>
           {cards.map((card) => (
             <HubTileCard
               key={card.key}

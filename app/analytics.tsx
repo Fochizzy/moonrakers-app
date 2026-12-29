@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Link, useRouter, type Href } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import AnalyticsRecoveryCard from "@/components/analytics/AnalyticsRecoveryCard";
 import ArtworkButtonIcon from "@/components/ui/ArtworkButtonIcon";
 import PageShell from "@/components/ui/PageShell";
@@ -271,7 +272,7 @@ export default function AnalyticsScreen() {
       {analyticsSectionState !== "empty" ? (
         // The destinations are static links, so they stay usable while the
         // directory payload loads or fails; each screen reports its own data.
-        <View style={styles.grid}>
+        <View {...desktopLayout("hub-rows")} style={styles.grid}>
           {standardRows.map((row, rowIndex) => (
             <View key={`analytics-row-${rowIndex}`} style={styles.gridRow}>
               {row.map((card) => (

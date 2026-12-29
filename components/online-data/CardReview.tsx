@@ -4,6 +4,7 @@ import {
   canonicalFlightCardId, flightCardArtForId, flightCardById, flightCards, type CardKind, type FlightCard,
 } from "@moonrakers/analytics-contract";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ActionButton from "@/components/ui/ActionButton";
 import { CardArtworkDialog, CardPicture } from "@/components/ui/CardArtwork";
 import SectionCard from "@/components/ui/SectionCard";
@@ -71,7 +72,9 @@ export function ReviewList({ cards, open, empty, readable = false }: {
   const [limit, setLimit] = useState(6);
   return <>
     {!cards.length && <Text style={s.muted}>{empty}</Text>}
-    {cards.slice(0, limit).map(card => <CardRow key={card.id} card={card} open={open} readable={readable} />)}
+    {cards.length > 0 && <View {...desktopLayout("cards")} style={s.list}>
+      {cards.slice(0, limit).map(card => <CardRow key={card.id} card={card} open={open} readable={readable} />)}
+    </View>}
     {cards.length > limit && <ActionButton title={"Show " + Math.min(6, cards.length - limit) + " more"}
       variant="ghost" onPress={() => setLimit(limit + 6)} />}
   </>;
@@ -137,6 +140,7 @@ export function ReviewDialog({ card, close, children }: { card: ReviewCard; clos
 }
 
 const s = StyleSheet.create({
+  list: { gap: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 11,
     borderTopWidth: 1, borderColor: colors.border.strong },
   phonePanel: { marginHorizontal: -16, paddingHorizontal: 8 },
