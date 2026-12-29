@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {simulatedPurchaseStages} from "../packages/analytics-contract/src/cardSimulation.ts";
 import test from "node:test";
 import {heatmapCell,stageLines,strategyData,strategyMatrix,sampleRate} from "../packages/analytics-contract/src/strategyCharts.ts";
 import type {FlightReport,FlightRow} from "../packages/analytics-contract/src/tableFlightStatistics.ts";
@@ -14,7 +15,7 @@ test("grade points keep human purchases, missing coverage and matched bot buyers
   const data=strategyData({global,yours:empty}), line=stageLines("Ship part",data.global).find(x=>x.card.id==="p-b-daburu-mk1")!;
   assert.deepEqual(line.points.map(p=>p.buys),[2,0,null]);
   assert.deepEqual(line.points.map(p=>p.stage),["Early","Middle","Late"]);
-  assert.equal(line.points[0]?.bots,82);
+  assert.equal(line.points[0]?.bots,simulatedPurchaseStages["p-b-daburu-mk1/0"]![0]);
   assert.ok(line.points.every(p=>p.score>=0 && p.score<=100 && p.grade));
   assert.ok(stageLines("Ship part",data.yours).every(l=>l.points.every(p=>p.buys===null)));
 });

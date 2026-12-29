@@ -1,7 +1,7 @@
 import {render,screen,within} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {describe,expect,it,vi} from "vitest";
-import {shareBands,strategyData,type FlightReport,type FlightRow} from "@moonrakers/analytics-contract";
+import {shareBands,simulationEvidence,strategyData,type FlightReport,type FlightRow} from "@moonrakers/analytics-contract";
 import {StrategyCharts} from "./StrategyCharts";
 const router=vi.hoisted(()=>({refresh:vi.fn(),replace:vi.fn()}));
 vi.mock("next/navigation",()=>({useRouter:()=>router}));
@@ -17,7 +17,7 @@ describe("strategy charts",()=>{
     render(<StrategyCharts data={data} initialCard="p-b-daburu-mk1"/>);
     const card=screen.getByRole("article",{name:/Daburu/i});
     expect(within(card).getByText("2 paid buys")).toBeInTheDocument();
-    expect(within(card).getByText("82 bot buyers")).toBeInTheDocument();
+    expect(within(card).getByText(simulationEvidence("p-b-daburu-mk1","Early")!.holders+" bot buyers")).toBeInTheDocument();
     expect(within(card).getAllByText("No buy sample")).toHaveLength(2);
   });
   it("opens the coach's exact party mix and keeps the table size on the way back",async()=>{
