@@ -34,7 +34,7 @@ test("more human evidence can move a card up or down, and filtering preserves it
   for(let i=1;i<all.length;i++) if(all[i-1]!.score===all[i]!.score)assert.equal(all[i]!.rank,all[i-1]!.rank);
 });
 test("offline bot games have their own denominators and never count as human results",()=>{
-  assert.equal(simulatedGames,2000);assert.deepEqual([...simulatedTableSizes],[500,500,500,500]);
+  assert.equal(simulatedGames,17000);assert.deepEqual([...simulatedTableSizes],[4250,4250,4250,4250]);
   for(const [id,[owners,games,wins,peerWins]] of Object.entries(simulatedCardResults)) {
     assert.ok(flightCards.some(c=>c.id===id));assert.ok(games<=owners && owners>=wins && peerWins>=0 && peerWins<=owners+1e-6);
   }

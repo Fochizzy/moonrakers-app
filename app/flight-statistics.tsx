@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
 import {
-  decisionEmpty, comparisonChartRows, comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightScopeLabels,
+  decisionEmpty, soreliaBenchmark, comparisonChartRows, comparisonMethod, flightCoverage, flightDescription, flightGroups, flightRows, flightScopeLabels,
   flightScopes, flightSections, flightValue, getTableFlightComparison, getTableFlightStatistics, pairFlightRows,
   getCardExamples, type CardExample, type FlightComparison, type FlightReport, type FlightRow,
 } from "@moonrakers/analytics-contract";
@@ -37,6 +37,7 @@ export default function FlightStatisticsScreen() {
   const [showMethod, setShowMethod] = useState(false);
   const [showFigures, setShowFigures] = useState(false);
   const section = flightSections.find(item => item.id === sectionId)!;
+  const benchmark = soreliaBenchmark(section.id, size);
   const key = ["flight-statistics",profile ?? "",size,view].join("/");
   const query = useLiveAnalyticsQuery<Data>({
     enabled: Boolean(profile), queryKey: key,
@@ -54,6 +55,7 @@ export default function FlightStatisticsScreen() {
   const data = query.queryKey === key ? query.payload : null;
   const comparison = data?.comparison;
   const report = data?.report;
+  const soreliaPending = benchmark && data && !(report ?? comparison?.global)?.soreliaAvailable;
   const chartRows = useMemo(() => comparison ? comparisonChartRows(comparison, section) : report ? flightRows(report, section) : [],
     [comparison, report, section]);
   function value(row: FlightRow | undefined, index: number) {
@@ -85,6 +87,8 @@ export default function FlightStatisticsScreen() {
     <ActionButton title={showMethod ? "Hide calculation" : "How this statistic is calculated"} variant="ghost" onPress={() => setShowMethod(!showMethod)} />
     {showMethod && <Text variant="caption">{flightDescription(section, Boolean(comparison))}</Text>}
     </SectionCard>}
+    {benchmark && <SectionCard title={benchmark.title} plainTitle><Text>{benchmark.description}</Text></SectionCard>}
+    {benchmark && <Text variant="caption">Recorded Table games</Text>}
     {section.group === "Cards" && <FlightCardGallery comparison={comparison} report={report} examples={data?.examples} size={size} comparing={view === "compare"} />}
     {query.error && <SectionCard><Text>{query.error}</Text><ActionButton title="Retry" variant="ghost" onPress={query.refresh} /></SectionCard>}
     {data && section.group === "Game review" && chartRows.length > 0 && <DecisionReport key={key+section.id} section={section} rows={chartRows} comparing={Boolean(comparison)} />}
@@ -92,7 +96,7 @@ export default function FlightStatisticsScreen() {
     {comparison && section.group !== "Game review" && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
       variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
     {comparison && section.group !== "Game review" && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
-    {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{(report?.games ?? comparison?.global.games) === 0
+    {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{soreliaPending ? "Recorded Sorelia statistics will appear here when the database update is active." : (report?.games ?? comparison?.global.games) === 0
       ? "No saved online games match this table size." : section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
     {section.group === "Game review" && <ActionButton title="Flight decision radar" variant="ghost" onPress={()=>router.push({
       pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",...(size==="All"?{}:{size})}})} />}

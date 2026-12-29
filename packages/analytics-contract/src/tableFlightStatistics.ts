@@ -47,6 +47,16 @@ const yieldAssociationColumns = (mission: boolean) => [
 const yieldEvidence = "Shares use all cards in the deck. A correlation needs five games in which both the share and the outcome vary. Positive r means higher shares went with more wins or successes.";
 const linkMethod = "Correlation ranges from −1 to +1 and compares variation within the same game. Larger absolute values rank first. Publication needs 5 games with variation and at least 5 outcomes on each side.";
 export const flightSections: FlightSection[] = [
+  {id:"soreliaUnlocks",group:"Expansions",title:"How often does Sorelia open?",sample:"Completed Nomad games",
+    description:"Each fully recorded, human-played Nomad game counts once. Completing Anomaly Detected opens Sorelia for everyone. An attempt counts when the mission succeeds or fails.",
+    columns:[percent("Games that unlocked"),number("Unlocked"),number("Stayed locked"),number("Anomaly attempts"),percent("Successful attempts")]},
+  {id:"soreliaTiming",group:"Expansions",title:"When does Sorelia open?",sample:"Games with an unlock round",
+    description:"The median and middle half use the first successful Anomaly Detected in each unlocked game. A round is one rotation of the table.",
+    columns:[number("Median round"),number("25th percentile round"),number("75th percentile round")]},
+  {id:"soreliaRewards",group:"Expansions",title:"What did Sorelia pay out?",sample:"Completed Nomad games",
+    description:"Gross contract prestige is shared across the whole party. The later-contract figure excludes Anomaly Detected. Prototype installations and the extra action cards actually taken are counted separately. Bonus-card totals use games with the newer reward tracking.",
+    columns:[number("Total Sorelia prestige"),number("Prestige after the unlock mission"),number("Games with a prestige ledger"),number("Prototypes installed"),number("Bonus cards taken"),number("Games with bonus-card tracking")]},
+
   {id:"turnStops",group:"Game review",title:"What ended your turn?",sample:"Player stops",
     description:"Each explicit stop on an unfinished standard mission counts once. The game checks legal plays from hand, including free plays, and checks again with one action when necessary. A teammate can still finish the mission.",
     columns:[percent("Share of player stops"),number("Stops for this reason"),number("All measured stops"),number("Mean actions left"),number("Mean playable hand cards with an action"),number("Games measured")]},
@@ -161,7 +171,7 @@ export const flightSections: FlightSection[] = [
 
 export type DecisionTurn = { gameId: string; turn: number; card: string | null; note: string; chartTurn: number | null };
 export type FlightRow = { turns?: DecisionTurn[]; relatedCard?: string | null; cohort?: FlightScope; section: string; name: string; card: string | null; cardName: string | null; n: number; values: (number | null)[] };
-export type FlightReport = { games: number; complete: number; archived: number; verified: number; rows: FlightRow[] };
+export type FlightReport = { soreliaAvailable?: boolean; games: number; complete: number; archived: number; verified: number; rows: FlightRow[] };
 
 export async function getTableFlightStatistics(client: AnalyticsRpcClient, size: number | null): Promise<FlightReport> {
   const { data, error } = await client.rpc<FlightReport>("get_table_flight_statistics", { p_size: size });
@@ -262,6 +272,7 @@ export function comparisonChartRows(comparison: FlightComparison, section: Fligh
 }
 
 export function comparisonMethod(section: FlightSection) {
+  if (section.id.startsWith("sorelia")) return "Yours includes the Nomad tables where you played, whoever opened Sorelia. Global includes all eligible recorded tables. Rewards are totals for the entire table.";
   if (section.group === "Game review") return section.id === "missionShortfalls"
     ? "Yours includes missions you joined. Global includes every eligible party of the same size."
     : "Yours follows your seat. Global includes every eligible seat in finished human Table games.";

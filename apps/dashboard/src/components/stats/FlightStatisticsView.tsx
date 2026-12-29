@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   decisionEmpty, buildFlightChart, flightCardThumbnail, flightChartChoices, flightChartNote, flightChartOrders, flightCoverage, flightGroups,
-  comparisonChartRows, comparisonMethod, flightDescription, flightRows, flightScopeLabels, flightScopes, flightSections,
+  soreliaBenchmark, comparisonChartRows, comparisonMethod, flightDescription, flightRows, flightScopeLabels, flightScopes, flightSections,
   exampleForCard, flightRowEvidence, flightValue, outcomeDots, pairFlightRows, visibleFlightChartItems, type CardExample,
   type FlightChartBar, type FlightChartOrder, type FlightComparison, type FlightReport, type FlightRow, type FlightSection,
 } from "@moonrakers/analytics-contract";
@@ -160,6 +160,8 @@ export function FlightStatisticsView({ report, comparison, size, initialSection,
   const section = flightSections.find(item => item.id === selected) ?? flightSections.find(item => item.id === "crewMarket")!;
   const rows = useMemo(() => comparison ? comparisonChartRows(comparison, section) : report ? flightRows(report, section) : [],
     [comparison, report, section]);
+  const benchmark = soreliaBenchmark(section.id, size);
+  const soreliaPending = benchmark && !(report ?? comparison?.global)?.soreliaAvailable;
   function chooseStatistic(value: string) {
     setSelected(value);
     const url = new URL(window.location.href);
@@ -191,14 +193,16 @@ export function FlightStatisticsView({ report, comparison, size, initialSection,
         <strong>{flightScopeLabels[scope]}</strong> · {flightCoverage(comparison[scope])}
       </p>)}</div>}
     </DashboardPanel>
+    {benchmark && <DashboardPanel><h2>{benchmark.title}</h2><p>{benchmark.description}</p></DashboardPanel>}
     {section.group === "Cards" && <FlightCardGallery comparison={comparison} report={report} examples={examples} size={size} />}
     <DashboardPanel className={styles.report}>
       <h2>{section.title}</h2>
+      {benchmark && <p className="muted">Recorded Table games</p>}
       {comparison && <p className={"muted " + styles.secondary}>{comparisonMethod(section)}</p>}
       {section.group === "Game review" && <Link className={styles.textButton} href={"/charts/radar?mode=flights"+(size?"&size="+size:"")}>Flight decision radar</Link>}
       <details className={styles.method + " " + styles.secondary}><summary>How this statistic is calculated</summary><p>{flightDescription(section, Boolean(comparison))}</p></details>
       {rows.length && section.group === "Game review" ? <DecisionReport key={section.id+"/"+size+"/"+Boolean(comparison)} section={section} rows={rows} comparing={Boolean(comparison)} /> : rows.length ? <ReportChart key={section.id + "/" + size + "/" + Boolean(comparison)} section={section} rows={rows} comparison={comparison} examples={examples} /> :
-        <p className={styles.notice}>{!(report?.games ?? comparison?.global.games) ? "No saved online games match this table size." :
+        <p className={styles.notice}>{soreliaPending ? "Recorded Sorelia statistics will appear here when the database update is active." : !(report?.games ?? comparison?.global.games) ? "No saved online games match this table size." :
           section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</p>}
     </DashboardPanel>
   </section>;
