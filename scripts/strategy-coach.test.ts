@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {simulatedPurchaseStages} from "../packages/analytics-contract/src/cardSimulation.ts";
 import test from "node:test";
 import {buildGameStrategyReview} from "../packages/analytics-contract/src/strategyCoach.ts";
 import {getStrategyCharts,strategyStage,strategyOutcome,strategyTableSize} from "../packages/analytics-contract/src/strategyCharts.ts";
@@ -41,7 +42,7 @@ test("paid purchases retain their actual stage, human cohort counts, and indepen
   const review=buildGameStrategyReview({global,yours},game)!;
   assert.deepEqual(review.purchases.map(p=>[p.card.id,p.stage,p.count]),[[id,"Early",1],["w-b-ada-massa","Middle",2]]);
   const p=review.purchases[0]!;assert.equal(p.yours.buys,1);assert.equal(p.global.buys,4);
-  assert.equal(p.global.bots,82);assert.equal(p.global.grade,"S");assert.match(p.timing,/./);
+  assert.equal(p.global.bots,simulatedPurchaseStages["p-b-daburu-mk1/0"]![0]);assert.equal(p.global.grade,"S");assert.match(p.timing,/./);
   assert.equal(review.purchases[1]!.yours.buys,null);assert.equal(review.purchases[1]!.global.buys,0);
 });
 

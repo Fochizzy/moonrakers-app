@@ -1,3 +1,4 @@
+import {simulatedGames} from "./cardSimulation.ts";
 import {canonicalFlightCardId, type CardKind} from "./flightCardExplorer.ts";
 import {collectCardPlay, rankFlightCards, type CardPlay, type RankedCard} from "./cardRankings.ts";
 import {getTableFlightComparison, type FlightComparison, type FlightReport} from "./tableFlightStatistics.ts";
@@ -20,7 +21,7 @@ export const gapResources = [
   {key:"damage",label:"Damage"}, {key:"crew",label:"Crew"},
 ] as const;
 export type Resource = typeof gapResources[number]["key"];
-export const stageCaption = "Each point shows the grade for buying in that third of a completed game. Paid Armory buys come from recorded players. Matched bot buyers come from the separate 2,000-game simulation.";
+export const stageCaption = "Each point shows the grade for buying in that third of a completed game. Paid Armory buys come from recorded players. Matched bot buyers come from the separate "+simulatedGames.toLocaleString("en-US")+"-game simulation.";
 export const engineCaption = {
   game:"Each finish uses one player’s deck at the midpoint. The cell shows how often players with that deck mix won.",
   mission:"Each attempt uses the combined decks of everyone on the mission just before launch. Yours includes missions you joined.",

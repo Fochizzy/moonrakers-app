@@ -349,6 +349,7 @@ function testApart() {
     "supabase/migrations/20261228063000_moonrakers_personal_global_statistics.sql",
     "supabase/migrations/20261228231718_moonrakers_graph_improvements.sql",
     "supabase/tests/table_flight_statistics.test.sql",
+    "supabase/tests/sorelia_statistics.test.sql",
     "utils/appRoutes.ts",
   ].sort(), "raw online logs stay within the online-game features and the statistics functions with restricted aggregate outputs");
   const graphs = read("supabase/migrations/20261228231718_moonrakers_graph_improvements.sql");
