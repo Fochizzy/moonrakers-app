@@ -9,6 +9,7 @@ import {
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ScreenBackground from "@/components/ui/ScreenBackground";
 import Text from "@/components/ui/Text";
 import { isPlayerConceded } from "@/engine/concessions";
@@ -213,44 +214,46 @@ export default function HeadToHeadMissionScreen() {
           <Text style={styles.title}>Head to Head Mission</Text>
         </View>
 
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Choose 1st Player</Text>
-            <Text style={styles.sectionMeta}>1 Direct Prestige</Text>
-          </View>
-          <View style={styles.optionStack}>
-            {players.map((player) => (
-              <PlayerOption
-                key={`first-${player.id}`}
-                player={player}
-                selected={player.id === firstPlaceId}
-                disabled={false}
-                onPress={() => {
-                  setFirstPlaceId(player.id);
-                  if (secondPlaceId === player.id) {
-                    setSecondPlaceId("");
-                  }
-                }}
-              />
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Choose 2nd Place</Text>
-          <View style={styles.optionStack}>
-            {players.map((player) => {
-              const disabled = player.id === firstPlaceId;
-              return (
+        <View {...desktopLayout("tiles")}>
+          <View style={styles.sectionCard}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Choose 1st Player</Text>
+              <Text style={styles.sectionMeta}>1 Direct Prestige</Text>
+            </View>
+            <View style={styles.optionStack}>
+              {players.map((player) => (
                 <PlayerOption
-                  key={`second-${player.id}`}
+                  key={`first-${player.id}`}
                   player={player}
-                  selected={player.id === secondPlaceId}
-                  disabled={disabled}
-                  onPress={() => setSecondPlaceId(player.id)}
+                  selected={player.id === firstPlaceId}
+                  disabled={false}
+                  onPress={() => {
+                    setFirstPlaceId(player.id);
+                    if (secondPlaceId === player.id) {
+                      setSecondPlaceId("");
+                    }
+                  }}
                 />
-              );
-            })}
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.sectionCard}>
+            <Text style={styles.sectionTitle}>Choose 2nd Place</Text>
+            <View style={styles.optionStack}>
+              {players.map((player) => {
+                const disabled = player.id === firstPlaceId;
+                return (
+                  <PlayerOption
+                    key={`second-${player.id}`}
+                    player={player}
+                    selected={player.id === secondPlaceId}
+                    disabled={disabled}
+                    onPress={() => setSecondPlaceId(player.id)}
+                  />
+                );
+              })}
+            </View>
           </View>
         </View>
 

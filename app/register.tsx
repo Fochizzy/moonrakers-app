@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ActionButton from "@/components/ui/ActionButton";
 import AppHeader from "@/components/ui/AppHeader";
 import ProfileAppearancePicker from "@/components/player/ProfileAppearancePicker";
@@ -353,7 +354,7 @@ export default function RegisterScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={needsProfileOnly ? styles.keyboardScroll : styles.keyboardFit}
       >
-        <View style={styles.stack}>
+        <View {...desktopLayout("account")} style={styles.stack}>
           <AppHeader
             eyebrow="Moonraker's Analytics"
             title={needsProfileOnly ? "Finish Profile" : "Create Account"}

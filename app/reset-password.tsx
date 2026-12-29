@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ActionButton from "@/components/ui/ActionButton";
 import AppHeader from "@/components/ui/AppHeader";
 import PageShell from "@/components/ui/PageShell";
@@ -161,7 +162,7 @@ export default function ResetPasswordScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboard}
       >
-        <View style={styles.stack}>
+        <View {...desktopLayout("account")} style={styles.stack}>
           <AppHeader
             eyebrow="Moonraker's Analytics"
             title="Reset Password"

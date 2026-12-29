@@ -6,6 +6,7 @@ import {
   flightScopes, flightSections, flightValue, getTableFlightComparison, getTableFlightStatistics, pairFlightRows,
   getCardExamples, type CardExample, type FlightComparison, type FlightReport, type FlightRow,
 } from "@moonrakers/analytics-contract";
+import ReportLayout from "@/components/analytics/ReportLayout";
 import DecisionReport from "@/components/analytics/DecisionReport";
 import FlightReportChart, { FlightPicker } from "@/components/analytics/FlightReportChart";
 import FlightCardGallery from "@/components/analytics/FlightCardGallery";
@@ -72,34 +73,37 @@ export default function FlightStatisticsScreen() {
       <ActionButton title="Strategy charts" variant="ghost" onPress={()=>router.push("/strategy-charts?chart=engine")}/>
       <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push("/card-rankings")}/>
     </View>
-    <View style={{flexDirection:"row",alignItems:"flex-start",gap:6}}>
-      <View style={{flex:1,minWidth:0}}><FlightPicker label="Statistic" value={section.id}
-        options={flightGroups.flatMap(group => flightSections.filter(item => item.group === group).map(item => ({id:item.id,label:item.title})))}
-        onChoose={setSectionId} /></View>
-      {compact && <ActionButton title={showFilters ? "Hide filters" : "Filters"} variant="ghost" onPress={() => setShowFilters(!showFilters)} />}
-    </View>
-    {controls && <SectionCard title="Compare results" plainTitle>
-      <SegmentedControl items={views} value={view} onChange={setView} />
-      <Text>Players at the table</Text><SegmentedControl items={sizes} value={size} onChange={setSize} />
-      {comparison && flightScopes.map(scope => <Text key={scope} variant="caption">{flightScopeLabels[scope]} · {flightCoverage(comparison[scope])}</Text>)}
-      {report && <Text variant="caption">{flightCoverage(report)}</Text>}
-    {view === "compare" && <Text variant="caption">{comparisonMethod(section)}</Text>}
-    <ActionButton title={showMethod ? "Hide calculation" : "How this statistic is calculated"} variant="ghost" onPress={() => setShowMethod(!showMethod)} />
-    {showMethod && <Text variant="caption">{flightDescription(section, Boolean(comparison))}</Text>}
-    </SectionCard>}
-    {benchmark && <SectionCard title={benchmark.title} plainTitle><Text>{benchmark.description}</Text></SectionCard>}
-    {benchmark && <Text variant="caption">Recorded Table games</Text>}
-    {section.group === "Cards" && <FlightCardGallery comparison={comparison} report={report} examples={data?.examples} size={size} comparing={view === "compare"} />}
-    {query.error && <SectionCard><Text>{query.error}</Text><ActionButton title="Retry" variant="ghost" onPress={query.refresh} /></SectionCard>}
-    {data && section.group === "Game review" && chartRows.length > 0 && <DecisionReport key={key+section.id} section={section} rows={chartRows} comparing={Boolean(comparison)} />}
-    {data && section.group !== "Game review" && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} controls={controls} examples={data.examples} />}
-    {comparison && section.group !== "Game review" && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
-      variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
-    {comparison && section.group !== "Game review" && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
-    {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{soreliaPending ? "Recorded Soreila statistics will appear here when the database update is active." : (report?.games ?? comparison?.global.games) === 0
-      ? "No saved online games match this table size." : section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
-    {section.group === "Game review" && <ActionButton title="Flight decision radar" variant="ghost" onPress={()=>router.push({
-      pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",...(size==="All"?{}:{size})}})} />}
-    {!data && !query.error && <Text>{profile ? "Loading flight statistics…" : "Sign in to see your flight statistics."}</Text>}
+    <ReportLayout controls={<>
+      <View style={{flexDirection:"row",alignItems:"flex-start",gap:6}}>
+        <View style={{flex:1,minWidth:0}}><FlightPicker label="Statistic" value={section.id}
+          options={flightGroups.flatMap(group => flightSections.filter(item => item.group === group).map(item => ({id:item.id,label:item.title})))}
+          onChoose={setSectionId} /></View>
+        {compact && <ActionButton title={showFilters ? "Hide filters" : "Filters"} variant="ghost" onPress={() => setShowFilters(!showFilters)} />}
+      </View>
+      {controls && <SectionCard title="Compare results" plainTitle>
+        <SegmentedControl items={views} value={view} onChange={setView} />
+        <Text>Players at the table</Text><SegmentedControl items={sizes} value={size} onChange={setSize} />
+        {comparison && flightScopes.map(scope => <Text key={scope} variant="caption">{flightScopeLabels[scope]} · {flightCoverage(comparison[scope])}</Text>)}
+        {report && <Text variant="caption">{flightCoverage(report)}</Text>}
+      {view === "compare" && <Text variant="caption">{comparisonMethod(section)}</Text>}
+      <ActionButton title={showMethod ? "Hide calculation" : "How this statistic is calculated"} variant="ghost" onPress={() => setShowMethod(!showMethod)} />
+      {showMethod && <Text variant="caption">{flightDescription(section, Boolean(comparison))}</Text>}
+      </SectionCard>}
+    </>}>
+      {benchmark && <SectionCard title={benchmark.title} plainTitle><Text>{benchmark.description}</Text></SectionCard>}
+      {benchmark && <Text variant="caption">Recorded Table games</Text>}
+      {section.group === "Cards" && <FlightCardGallery comparison={comparison} report={report} examples={data?.examples} size={size} comparing={view === "compare"} />}
+      {query.error && <SectionCard><Text>{query.error}</Text><ActionButton title="Retry" variant="ghost" onPress={query.refresh} /></SectionCard>}
+      {data && section.group === "Game review" && chartRows.length > 0 && <DecisionReport key={key+section.id} section={section} rows={chartRows} comparing={Boolean(comparison)} />}
+      {data && section.group !== "Game review" && chartRows.length > 0 && <FlightReportChart key={key + section.id} section={section} rows={chartRows} controls={controls} examples={data.examples} />}
+      {comparison && section.group !== "Game review" && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
+        variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
+      {comparison && section.group !== "Game review" && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
+      {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{soreliaPending ? "Recorded Soreila statistics will appear here when the database update is active." : (report?.games ?? comparison?.global.games) === 0
+        ? "No saved online games match this table size." : section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
+      {section.group === "Game review" && <ActionButton title="Flight decision radar" variant="ghost" onPress={()=>router.push({
+        pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",...(size==="All"?{}:{size})}})} />}
+      {!data && !query.error && <Text>{profile ? "Loading flight statistics…" : "Sign in to see your flight statistics."}</Text>}
+    </ReportLayout>
   </PageShell>;
 }

@@ -14,6 +14,7 @@ import {
 } from "react-native";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import AboutCreditsModal from "@/components/support/AboutCreditsModal";
 import BugReportModal from "@/components/support/BugReportModal";
 import PlayerAccessModal, {
@@ -987,7 +988,7 @@ export default function HomeScreen() {
       ]}>
 
         {tab === "launch" && (
-          <ScrollView contentContainerStyle={styles.gameScrollContent}>
+          <ScrollView {...desktopLayout("scroll-panels")} contentContainerStyle={styles.gameScrollContent}>
             <FlightCardLinks />
             <OnlineGameCard launch />
           </ScrollView>
@@ -996,6 +997,7 @@ export default function HomeScreen() {
         {tab === "game" && (
           <View style={styles.gameTabWrap}>
             <ScrollView
+              {...desktopLayout("scroll-panels")}
               contentContainerStyle={styles.gameScrollContent}
               showsVerticalScrollIndicator={false}
             >
@@ -1269,7 +1271,7 @@ export default function HomeScreen() {
         )}
 
         {tab === "hubs" && (
-          <View style={[styles.hubsPanel, Platform.OS === "web" && styles.webHubMinimum]}>
+          <View {...desktopLayout("hub-rows")} style={[styles.hubsPanel, Platform.OS === "web" && styles.webHubMinimum]}>
             {bridgeRows.map((row, rowIndex) => (
               <View
                 key={`hub-row-${rowIndex}`}

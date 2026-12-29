@@ -6,6 +6,7 @@ import {
   coverCards, exampleForCard, featuredFlightCards, flightCardById, flightCards, flightCardThumbnail,
   galleryCards, toggleFlightCard, type CardExample, type CardKind, type FlightCard, type FlightComparison, type FlightReport,
 } from "@moonrakers/analytics-contract";
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ActionButton from "@/components/ui/ActionButton";
 import { CardArtworkDialog } from "@/components/ui/CardArtwork";
 import Text from "@/components/ui/Text";
@@ -58,7 +59,7 @@ export default function FlightCardGallery({ comparison, report, examples, size, 
       <View style={s.actions}>{(["All","Crew","Ship part"] as const).map(value => <Pressable key={value} accessibilityRole="radio"
         accessibilityState={{checked:kind === value}} style={[s.chip,kind === value && s.selected]} onPress={() => {setKind(value);setLimit(8);}}>
         <Text variant="caption">{value}</Text></Pressable>)}</View></>}
-    <View style={s.grid}>{shown.map(card => {
+    <View {...desktopLayout("gallery")} style={s.grid}>{shown.map(card => {
       const market = index.get(card.id)?.market, decision = cardDecision(market);
       return <View key={card.id} style={[s.tile, ids.includes(card.id) && s.selected]}>
         <Pressable style={s.tileChoice} accessibilityRole="button"

@@ -1,6 +1,6 @@
 # Moonraker's Analytics on the web
 
-The same Expo app that runs on Android can run in a modern browser. Both clients use the same screens, sign-in and Supabase project. Phones are the main target. The site adapts to the notch and keyboard and can be added to the home screen. On a laptop or desktop it shows a centered, phone-width column.
+The same Expo app that runs on Android can run in a modern browser. Both clients use the same screens, sign-in and Supabase project. On phones, the site adapts to the notch and keyboard and can be added to the home screen. On computers, screens use a desktop canvas with side-by-side panels, report filters beside results, and multi-column card lists.
 
 The dashboard opens at [www.moonrakersapp.org](https://www.moonrakersapp.org/). All app screens run on that same website under [/app/](https://www.moonrakersapp.org/app/), where they share the dashboard sign-in. This includes live scoring, online game records, Game Coach, player and group management, and every statistics screen. The standalone browser app also runs at [app.moonrakersapp.org](https://app.moonrakersapp.org/).
 

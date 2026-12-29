@@ -1,3 +1,4 @@
+import { desktopLayout } from "@/components/web/desktopLayout";
 import React from 'react';
 import { Animated, Easing, ScrollView, View } from 'react-native';
 
@@ -101,7 +102,7 @@ export default function AssistSection({
   const hiddenPlayers = otherPlayers.filter((player) => hiddenAssistPlayers[player.id]);
 
   return (
-    <View
+    <View {...desktopLayout("panel")}
       style={[
         styles.sectionCard,
         { borderColor: withAlpha(currentAccent, 0.28), backgroundColor: UI.card },

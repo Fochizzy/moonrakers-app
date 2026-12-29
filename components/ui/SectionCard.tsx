@@ -10,6 +10,7 @@ import {
 import { useTheme } from "@/theme";
 import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import Text from "@/components/ui/Text";
+import { desktopLayout } from "@/components/web/desktopLayout";
 
 type SectionCardProps = {
   actions?: React.ReactNode;
@@ -37,6 +38,7 @@ export default function SectionCard({
 
   return (
     <View
+      {...desktopLayout("panel")}
       style={[
         styles.card,
         {

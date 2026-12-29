@@ -13,7 +13,7 @@ assert.match(
 
 assert.match(
   source,
-  /<View style=\{styles\.grid\}>[\s\S]*style=\{styles\.gridRow\}/,
+  /<View \{\.\.\.desktopLayout\("hub-rows"\)\} style=\{styles\.grid\}>[\s\S]*style=\{styles\.gridRow\}/,
   "expected analytics destinations to keep their paired rows",
 );
 

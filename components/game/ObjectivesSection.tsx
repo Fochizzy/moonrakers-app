@@ -1,3 +1,4 @@
+import { desktopLayout } from "@/components/web/desktopLayout";
 import React from 'react';
 import { View } from 'react-native';
 
@@ -102,7 +103,7 @@ export default function ObjectivesSection({
   onSelectNone: () => void;
 }) {
   return (
-    <View style={[styles.sectionCard, { borderColor: withAlpha(currentAccent, 0.28), backgroundColor: UI.card }, glowStyle(withAlpha(currentAccent, 0.95), 0.22, 10, 8)]}>
+    <View {...desktopLayout("panel")} style={[styles.sectionCard, { borderColor: withAlpha(currentAccent, 0.28), backgroundColor: UI.card }, glowStyle(withAlpha(currentAccent, 0.95), 0.22, 10, 8)]}>
       <View style={styles.sectionHeaderRow}>
         <ScaleButton
           onPress={onToggleCollapsed}

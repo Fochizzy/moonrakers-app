@@ -8,6 +8,8 @@ import {
   missionHeatMeasure,type MissionHeatMeasure,strategyView,strategyViews,strategyTableSize,strategyOutcome,strategyStage,type StagePoint,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
   contractRole,graphKeys,graphParams,partySize,type AssociationOutcome,type ContractRole,
 } from "@moonrakers/analytics-contract";
+import { desktopLayout } from "@/components/web/desktopLayout";
+import ReportLayout from "@/components/analytics/ReportLayout";
 import ArmoryTrades from "@/components/analytics/insights/ArmoryTrades";
 import AssociationChart from "@/components/analytics/insights/AssociationChart";
 import ContractReturns from "@/components/analytics/insights/ContractReturns";
@@ -31,7 +33,7 @@ function StageFigure({line,highlight}:{line:StageLine;highlight?:StagePoint["sta
       onPress={()=>{void Linking.openURL(line.card.art);}}><CardPicture uri={line.card.art} label={line.card.name} style={styles.art}/></Pressable>
       <View style={styles.info}><Text variant="sectionTitle" accessibilityRole="header">{line.card.name}</Text>
         <Text variant="button">{line.card.kind==="Crew"?"Recruit":"Install"} · {line.window}</Text><Text variant="caption">{line.timing}</Text></View></View>
-    <View style={styles.plotBox}><View style={{aspectRatio:300/88}}>
+    <View {...desktopLayout("plot")} style={styles.plotBox}><View style={{aspectRatio:300/88}}>
       <Svg width="100%" height="100%" viewBox="0 0 300 88" accessible={false}>
         {[11,45,79].map((y,i)=><React.Fragment key={y}><Line x1={21} x2={292} y1={y} y2={y} stroke={colors.text.muted} strokeDasharray="2 4" opacity={0.45}/>
           <SvgText x={1} y={y+3} fontSize={8} fill={colors.text.muted}>{[100,50,0][i]}</SvgText></React.Fragment>)}
@@ -126,17 +128,20 @@ function StrategyChartsView({params}:{params:ChartParams}) {
   },[profile,focused,refresh]);
   const data=query.queryKey===key?query.payload ?? undefined:undefined;
   return <PageShell preset="analytics" density="compact"><Text variant="pageTitle" accessibilityRole="header">Strategy charts</Text>
-    <FlightPicker label="Chart" value={view} onChoose={v=>setView(strategyView(v))} options={strategyViews.map(v=>({id:v.key,label:v.label}))}/><SegmentedControl items={strategyScopes} value={scope} onChange={setScope}/>
-    <FlightPicker label="Players at the table" value={String(size ?? "all")} onChoose={v=>setSize(strategyTableSize(v))}
-      options={[{id:"all",label:"All table sizes"},...[2,3,4,5].map(n=>({id:String(n),label:n+"-player tables"}))]}/>
-    {!profile ? <Text variant="caption">Sign in to include recorded play.</Text>:query.error ? <View><Text>Recorded play is unavailable.</Text>
-      <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
-    {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>
-      :view==="associations"?<AssociationChart report={data?.reports[scope]} party={party} onParty={setParty} sort={sort} onSort={setSort}/>
-      :view==="armory"?<ArmoryTrades key={scope} report={data?.reports[scope]} initialCard={params.card}/>
-      :view==="returns"?<ContractReturns key={role+scope} data={data?.reports} scope={scope} role={role} onRole={setRole} initialCard={params.card} size={size} gameId={params.gameId}/>
-      :<MatrixFigure size={size} gameId={params.gameId} key={view} view={view} data={data} scope={scope}
-      initialOutcome={view===strategyView(params.chart)?strategyOutcome(params.outcome):"game"} initialCell={view===strategyView(params.chart)?params.cell:undefined} initialMeasure={missionHeatMeasure(params.measure)}/>}
+    <ReportLayout controls={<>
+      <FlightPicker label="Chart" value={view} onChoose={v=>setView(strategyView(v))} options={strategyViews.map(v=>({id:v.key,label:v.label}))}/><SegmentedControl items={strategyScopes} value={scope} onChange={setScope}/>
+      <FlightPicker label="Players at the table" value={String(size ?? "all")} onChoose={v=>setSize(strategyTableSize(v))}
+        options={[{id:"all",label:"All table sizes"},...[2,3,4,5].map(n=>({id:String(n),label:n+"-player tables"}))]}/>
+    </>}>
+      {!profile ? <Text variant="caption">Sign in to include recorded play.</Text>:query.error ? <View><Text>Recorded play is unavailable.</Text>
+        <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
+      {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>
+        :view==="associations"?<AssociationChart report={data?.reports[scope]} party={party} onParty={setParty} sort={sort} onSort={setSort}/>
+        :view==="armory"?<ArmoryTrades key={scope} report={data?.reports[scope]} initialCard={params.card}/>
+        :view==="returns"?<ContractReturns key={role+scope} data={data?.reports} scope={scope} role={role} onRole={setRole} initialCard={params.card} size={size} gameId={params.gameId}/>
+        :<MatrixFigure size={size} gameId={params.gameId} key={view} view={view} data={data} scope={scope}
+        initialOutcome={view===strategyView(params.chart)?strategyOutcome(params.outcome):"game"} initialCell={view===strategyView(params.chart)?params.cell:undefined} initialMeasure={missionHeatMeasure(params.measure)}/>}
+    </ReportLayout>
     <View style={styles.links}><ActionButton title="Game Coach" variant="ghost" onPress={()=>router.push({pathname:"/game-coach",params:graphParams({view:"strategy",size,gameId:params.gameId})})}/>
       <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push({pathname:"/card-rankings",params:graphParams({size,scope})})}/>
       <ActionButton title="Combos" variant="ghost" onPress={()=>router.push({pathname:"/combos",params:graphParams({view:"steps",size,scope})})}/>

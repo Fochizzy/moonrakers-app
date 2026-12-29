@@ -14,6 +14,7 @@ import {
 } from "react-native-safe-area-context";
 import { useTheme } from "@/theme";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ScreenBackground, {
   type ScreenBackgroundPreset,
 } from "@/components/ui/ScreenBackground";
@@ -107,6 +108,7 @@ export default function PageShell({
 
   const content = (
     <View
+      {...(shouldScroll ? desktopLayout("page") : {})}
       style={[
         styles.shellContentInset,
         styles.content,

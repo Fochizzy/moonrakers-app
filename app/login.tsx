@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ActionButton from "@/components/ui/ActionButton";
 import PageShell from "@/components/ui/PageShell";
 import { FlightCardLinks } from "@/components/analytics/FlightCardGallery";
@@ -277,7 +278,7 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboard}
       >
-        <View style={styles.stack}>
+        <View {...desktopLayout("account")} style={styles.stack}>
           <View style={styles.brandIconWrap}>
             <Image source={APP_ICON} style={styles.brandIcon} resizeMode="cover" />
           </View>

@@ -11,6 +11,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import ProfileAppearancePicker from "@/components/player/ProfileAppearancePicker";
 import PlayerCardIcon from "@/components/player/PlayerCardIcon";
 import PlayerAccessModal, {
@@ -955,6 +956,7 @@ export default function AddPlayersScreen() {
       {tab === "players" ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
+          {...desktopLayout("scroll-panels")}
           contentContainerStyle={styles.scrollContent}
         >
           <SectionCard
@@ -1167,6 +1169,7 @@ export default function AddPlayersScreen() {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
+          {...desktopLayout("scroll-panels")}
           contentContainerStyle={styles.scrollContent}
         >
           <SectionCard

@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
+import { desktopLayout } from "@/components/web/desktopLayout";
 import PageShell from "@/components/ui/PageShell";
 import DefinitionRichText from "@/components/ui/DefinitionRichText";
 import SectionCard from "@/components/ui/SectionCard";
@@ -272,7 +273,8 @@ export default function DefinitionsScreen() {
           >
             <SectionCard plainTitle title={group.title} subtitle={group.subtitle}>
               <View
-                style={styles.definitionList}
+                {...desktopLayout("cards")}
+                  style={styles.definitionList}
                 onLayout={(event) =>
                   updateTrackedOffset(
                     listOffsets,

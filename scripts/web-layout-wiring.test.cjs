@@ -110,16 +110,17 @@ assert.match(
 );
 assert.match(
   frameSource,
-  /const framed = width > WEB_APP_COLUMN_WIDTH;/,
-  "expected phones (up to the column width) to stay full-bleed",
+  /const framed = !fullWidth && width > WEB_APP_COLUMN_WIDTH;/,
+  "expected gutters only outside a centered desktop canvas",
 );
 assert.match(
   frameSource,
-  /<View ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed, wide && styles\.wide, fullWidth && styles\.fullWidth\]\}>/,
+  /<View nativeID="web-app-canvas" ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed, fullWidth && styles\.fullWidth\]\}>/,
   "expected one element at every width so crossing the breakpoint never remounts the navigator",
 );
-assert.match(frameSource, /pathname === "\/combos" \|\| \(pathname === "\/game-coach" && width >= WIDE_SCREEN_MIN_WIDTH\)/,
-  "Combos uses the available width and Game Coach expands at its desktop breakpoint");
+assert.ok(Number(frameSource.match(/const WEB_APP_COLUMN_WIDTH = (\d+);/)?.[1]) >= 1440,
+  "every route must have a desktop-width default canvas");
+assert.match(frameSource, /column: \{\s*flex: 1,\s*width: "100%",\s*maxWidth: WEB_APP_COLUMN_WIDTH/);
 assert.match(frameSource, /const fullWidth = pathname === "\/card-rankings";/);
 assert.match(frameSource, /fullWidth: \{\s*maxWidth: "100%"/);
 const rankingsScreen = read("app", "card-rankings.tsx");
