@@ -5,7 +5,7 @@ import { scrollFromGutter } from "@/lib/web/gutterWheel";
 import { MOONRAKERS_PALETTE } from "@/theme/moonrakersPalette";
 
 // Most screens use a centered phone-width column over the starfield.
-// Combos adapts to the available width, and Game Coach has a desktop layout.
+// The ranking grid can fill the window. Combos and Game Coach use a wider column.
 
 export const WEB_APP_COLUMN_WIDTH = 560;
 
@@ -20,6 +20,7 @@ function WebColumn({ children }: Props) {
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const wide = pathname === "/combos" || (pathname === "/game-coach" && width >= WIDE_SCREEN_MIN_WIDTH);
+  const fullWidth = pathname === "/card-rankings";
   const framed = width > WEB_APP_COLUMN_WIDTH;
   const columnRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -43,7 +44,7 @@ function WebColumn({ children }: Props) {
   // breakpoint restyles the column instead of remounting the navigator.
   return (
     <View style={styles.frame}>
-      <View ref={columnRef} style={[styles.column, framed && styles.framed, wide && styles.wide]}>
+      <View ref={columnRef} style={[styles.column, framed && styles.framed, wide && styles.wide, fullWidth && styles.fullWidth]}>
         {process.env.EXPO_BASE_URL === "/app" && (
           <a href="/" style={{
             alignSelf: "flex-start", color: MOONRAKERS_PALETTE.text,
@@ -78,6 +79,9 @@ const styles = StyleSheet.create({
   },
   wide: {
     maxWidth: WIDE_COLUMN_WIDTH,
+  },
+  fullWidth: {
+    maxWidth: "100%",
   },
   framed: {
     borderLeftWidth: 1,

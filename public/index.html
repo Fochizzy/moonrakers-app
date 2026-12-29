@@ -95,6 +95,32 @@
         min-width: 0;
       }
 
+      @media (min-width: 48rem) {
+        #card-rankings-header,
+        #card-rankings-controls {
+          flex-direction: row;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 12px 20px;
+        }
+        #card-rankings-header > :first-child {
+          margin-inline-end: auto;
+        }
+        #card-rankings-controls > * {
+          flex: 1 1 12rem;
+          min-width: 0;
+        }
+        #card-rankings-controls > :last-child {
+          flex: 2 1 28rem;
+        }
+        #card-rankings-list {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr));
+          align-items: start;
+          gap: 16px;
+        }
+      }
+
       /* Feather the glow across desktop gutters so resizing does not expose
          the hard edges of the phone-sized shapes. */
       #web-nebula {

@@ -115,11 +115,19 @@ assert.match(
 );
 assert.match(
   frameSource,
-  /<View ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed, wide && styles\.wide\]\}>/,
+  /<View ref=\{columnRef\} style=\{\[styles\.column, framed && styles\.framed, wide && styles\.wide, fullWidth && styles\.fullWidth\]\}>/,
   "expected one element at every width so crossing the breakpoint never remounts the navigator",
 );
 assert.match(frameSource, /pathname === "\/combos" \|\| \(pathname === "\/game-coach" && width >= WIDE_SCREEN_MIN_WIDTH\)/,
   "Combos uses the available width and Game Coach expands at its desktop breakpoint");
+assert.match(frameSource, /const fullWidth = pathname === "\/card-rankings";/);
+assert.match(frameSource, /fullWidth: \{\s*maxWidth: "100%"/);
+const rankingsScreen = read("app", "card-rankings.tsx");
+const webHtml = read("public", "index.html");
+for (const id of ["card-rankings-header", "card-rankings-controls", "card-rankings-list"]) {
+  assert.ok(rankingsScreen.includes(`nativeID="${id}"`) && webHtml.includes(`#${id}`), `expected desktop layout for ${id}`);
+}
+assert.match(webHtml, /#card-rankings-list\s*\{\s*display: grid;\s*grid-template-columns: repeat\(auto-fill,/);
 assert.match(frameSource, /useWindowDimensions\(\)/, "expected the column to follow window resizes");
 assert.match(frameSource, /event\.target === frame && scrollFromGutter\(event, column\)/);
 assert.match(frameSource, /frame\.removeEventListener\("wheel", onWheel\)/);
