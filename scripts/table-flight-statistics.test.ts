@@ -1,6 +1,7 @@
 import { buildFlightCoachInsights } from "../packages/analytics-contract/src/flightCoach.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { visitedSectorNames } from "../packages/analytics-contract/src/sectorNames.ts";
 import {
   comparisonChartRows, flightCoverage, flightRowTitle, getTableFlightComparison, pairFlightRows, flightRows, flightSections, flightValue, getTableFlightStatistics, type FlightReport, type FlightRow,
 } from "../packages/analytics-contract/src/tableFlightStatistics.ts";
@@ -8,6 +9,20 @@ import {
 const sample = (section: string, name: string, n: number, values: (number | null)[]): FlightRow =>
   ({ section, name, n, values, card: null, cardName: null });
 const report = (rows: FlightRow[]): FlightReport => ({ games: 3, complete: 3, archived: 0, verified: 0, rows });
+
+test("Prestige Chief labels recorded sectors in board order and recognizes old Table names", () => {
+  const row = (place: string, visits = 1) => sample("sectors", place, visits, []);
+  const names = ["Komek", "Henko", "Ventus", "Magnomi", "Soreila"];
+  const ids = ["komek", "henko", "ventus", "magnomi", "sorelia"].map(place => row(place));
+  const old = ["Kionk", "Venka", "Ventus", "Magnus", "Survella"].map(place => row(place));
+  assert.deepEqual(ids.map(flightRowTitle), names);
+  assert.deepEqual(old.map(flightRowTitle), names);
+  assert.deepEqual(visitedSectorNames([...old].reverse().concat(ids, row("base"), row("Soreila"))), names);
+  assert.deepEqual(visitedSectorNames([row("Henko"), row("Soreila", 0), row("base"), sample("parts", "Magnus", 2, [])]), ["Henko"]);
+  assert.equal(flightRowTitle(row("base")), "Base");
+  assert.equal(flightRowTitle(sample("events", "travel:sorelia", 1, [])), "Travel to Soreila");
+  assert.equal(flightRowTitle(sample("parts", "Magnus", 2, [])), "Magnus");
+});
 
 test("Every table has distinct column labels and displays its game coverage", () => {
   for (const s of flightSections) assert.equal(new Set(s.columns.map(c => c.label)).size, s.columns.length, s.title);

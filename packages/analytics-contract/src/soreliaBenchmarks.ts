@@ -15,9 +15,9 @@ export function soreliaBenchmark(section: string, size: string | number | null) 
   const fmt = (n: number) => n.toLocaleString("en-US");
   const rate = (n: number, d: number) => (n/d).toLocaleString("en-US",{style:"percent",maximumFractionDigits:1});
   const description = section === "soreliaUnlocks"
-    ? fmt(opened)+" of "+fmt(games)+" games opened Sorelia ("+rate(opened,games)+"). "+fmt(attempts)+" Anomaly attempts succeeded "+rate(opened,attempts)+" of the time."
+    ? fmt(opened)+" of "+fmt(games)+" games opened Soreila ("+rate(opened,games)+"). "+fmt(attempts)+" Anomaly attempts succeeded "+rate(opened,attempts)+" of the time."
     : section === "soreliaTiming" ? "Median unlock in round "+median+". The middle half opened between rounds "+q1+" and "+q3+", across "+fmt(opened)+" unlocks."
-    : fmt(prestige)+" prestige from Sorelia contracts, including "+fmt(later)+" after Anomaly Detected. Players installed "+fmt(parts)+" prototypes and took "+fmt(bonus)+" bonus cards.";
+    : fmt(prestige)+" prestige from Soreila contracts, including "+fmt(later)+" after Anomaly Detected. Players installed "+fmt(parts)+" prototypes and took "+fmt(bonus)+" bonus cards.";
   return {title:"AI self-play · "+fmt(games)+" Nomad games",description};
 }
 

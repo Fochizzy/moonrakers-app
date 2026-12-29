@@ -1,4 +1,5 @@
 import type { OnlineGameLog } from "@/lib/online-game/onlineGameLog";
+import { sectorName } from "@moonrakers/analytics-contract";
 
 /** Somebody at the table. The same key is the same player in every game. */
 export type OnlineDataSeat = { key: string; name: string };
@@ -127,9 +128,9 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
         const card = log.cards[id];
         if (!card) continue;
         const line = missions.get(id, card.name);
-        line.place = card.place;
+        line.place = sectorName(card.place) ?? card.place;
         line.offered += 1;
-        if (card.place) places.get(card.place).offered += 1;
+        if (line.place) places.get(line.place).offered += 1;
       }
       // A contest has rivals instead of helpers, and a leader who gives up a deal said no to nobody.
       const helpers = mission.contest ? [] : mission.crew.slice(1);
@@ -141,11 +142,11 @@ export function buildOnlineGameStats(games: readonly OnlineDataGame[]): OnlineGa
       }
       const won = mission.outcome === "success" ? 1 : 0;
       const line = missions.get(mission.mission, log.cards[mission.mission]?.name);
-      line.place = mission.place;
+      line.place = sectorName(mission.place) ?? mission.place;
       line.flown += 1;
       line.won += won;
-      if (mission.place) {
-        const place = places.get(mission.place);
+      if (line.place) {
+        const place = places.get(line.place);
         place.flown += 1;
         place.won += won;
       }

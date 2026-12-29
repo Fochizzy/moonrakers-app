@@ -96,7 +96,7 @@ export default function FlightStatisticsScreen() {
     {comparison && section.group !== "Game review" && chartRows.length > 0 && <ActionButton title={showFigures ? "Hide exact comparisons" : "Compare exact figures"}
       variant="ghost" onPress={() => setShowFigures(!showFigures)} />}
     {comparison && section.group !== "Game review" && showFigures && chartRows.length > 0 && <OnlineLines key={key+section.id} title="Yours vs Global" lines={lines} empty="No comparable observations." />}
-    {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{soreliaPending ? "Recorded Sorelia statistics will appear here when the database update is active." : (report?.games ?? comparison?.global.games) === 0
+    {data && !chartRows.length && <SectionCard title={section.title} plainTitle><Text>{soreliaPending ? "Recorded Soreila statistics will appear here when the database update is active." : (report?.games ?? comparison?.global.games) === 0
       ? "No saved online games match this table size." : section.group === "Game review" ? decisionEmpty(section.id) : section.id === "objectives" ? "No eligible verified draft observations for this view." : "No eligible observations for this statistic yet."}</Text></SectionCard>}
     {section.group === "Game review" && <ActionButton title="Flight decision radar" variant="ghost" onPress={()=>router.push({
       pathname:"/charts/[chartKey]",params:{chartKey:"radar",mode:"flights",...(size==="All"?{}:{size})}})} />}

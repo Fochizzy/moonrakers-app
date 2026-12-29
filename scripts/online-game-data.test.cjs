@@ -109,6 +109,16 @@ const buildGame = (extra = {}) => ({
 });
 
 function testStats() {
+  const sectorGame = buildGame();
+  sectorGame.log.cards["c-1"].place = "Sorelia";
+  sectorGame.log.missions[0].place = "Survella";
+  sectorGame.log.cards["c-2"].place = "Soreila";
+  sectorGame.log.missions[1].place = "sorelia";
+  const sectorStats = buildOnlineGameStats([sectorGame]);
+  assert.deepEqual(sectorStats.places, [{ name: "Soreila", flown: 2, won: 1, offered: 4 }]);
+  assert.deepEqual(sectorStats.missions.map(m => m.place), ["Soreila", "Soreila"]);
+  assert.equal(sectorGame.log.missions[0].place, "Survella");
+
   const stats = buildOnlineGameStats([buildGame()]);
   assert.deepEqual(stats.places, [
     { name: "South", flown: 1, won: 0, offered: 3 },

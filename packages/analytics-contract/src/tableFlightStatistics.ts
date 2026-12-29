@@ -1,4 +1,5 @@
 import type { AnalyticsRpcClient } from "./internal.ts";
+import { sectorName } from "./sectorNames.ts";
 
 export const flightGroups = ["Flights", "Decks", "Cards", "Economy", "Expansions", "Game review"] as const;
 export type FlightGroup = (typeof flightGroups)[number];
@@ -47,15 +48,15 @@ const yieldAssociationColumns = (mission: boolean) => [
 const yieldEvidence = "Shares use all cards in the deck. A correlation needs five games in which both the share and the outcome vary. Positive r means higher shares went with more wins or successes.";
 const linkMethod = "Correlation ranges from −1 to +1 and compares variation within the same game. Larger absolute values rank first. Publication needs 5 games with variation and at least 5 outcomes on each side.";
 export const flightSections: FlightSection[] = [
-  {id:"soreliaUnlocks",group:"Expansions",title:"How often does Sorelia open?",sample:"Completed Nomad games",
-    description:"Each fully recorded, human-played Nomad game counts once. Completing Anomaly Detected opens Sorelia for everyone. An attempt counts when the mission succeeds or fails.",
+  {id:"soreliaUnlocks",group:"Expansions",title:"How often does Soreila open?",sample:"Completed Nomad games",
+    description:"Each fully recorded, human-played Nomad game counts once. Completing Anomaly Detected opens Soreila for everyone. An attempt counts when the mission succeeds or fails.",
     columns:[percent("Games that unlocked"),number("Unlocked"),number("Stayed locked"),number("Anomaly attempts"),percent("Successful attempts")]},
-  {id:"soreliaTiming",group:"Expansions",title:"When does Sorelia open?",sample:"Games with an unlock round",
+  {id:"soreliaTiming",group:"Expansions",title:"When does Soreila open?",sample:"Games with an unlock round",
     description:"The median and middle half use the first successful Anomaly Detected in each unlocked game. A round is one rotation of the table.",
     columns:[number("Median round"),number("25th percentile round"),number("75th percentile round")]},
-  {id:"soreliaRewards",group:"Expansions",title:"What did Sorelia pay out?",sample:"Completed Nomad games",
+  {id:"soreliaRewards",group:"Expansions",title:"What did Soreila pay out?",sample:"Completed Nomad games",
     description:"Gross contract prestige is shared across the whole party. The later-contract figure excludes Anomaly Detected. Prototype installations and the extra action cards actually taken are counted separately. Bonus-card totals use games with the newer reward tracking.",
-    columns:[number("Total Sorelia prestige"),number("Prestige after the unlock mission"),number("Games with a prestige ledger"),number("Prototypes installed"),number("Bonus cards taken"),number("Games with bonus-card tracking")]},
+    columns:[number("Total Soreila prestige"),number("Prestige after the unlock mission"),number("Games with a prestige ledger"),number("Prototypes installed"),number("Bonus cards taken"),number("Games with bonus-card tracking")]},
 
   {id:"turnStops",group:"Game review",title:"What ended your turn?",sample:"Player stops",
     description:"Each explicit stop on an unfinished standard mission counts once. The game checks legal plays from hand, including free plays, and checks again with one action when necessary. A teammate can still finish the mission.",
@@ -184,7 +185,13 @@ function readable(value: string) {
     .replace(/[:_-]+/g, " ").replace(/^./, first => first.toUpperCase());
 }
 export function flightRowTitle(row: FlightRow) {
-  return [row.cardName || (row.card ? readable(row.card) : ""), row.name ? readable(row.name) : "", row.cohort ? flightScopeLabels[row.cohort] : ""].filter(Boolean).join(" · ");
+  let label = row.name ? readable(row.name) : "";
+  if (row.section === "sectors") label = sectorName(row.name) ?? label;
+  if (row.section === "events" && row.name?.startsWith("travel:")) {
+    const sector = sectorName(row.name.slice("travel:".length));
+    if (sector) label = "Travel to " + sector;
+  }
+  return [row.cardName || (row.card ? readable(row.card) : ""), label, row.cohort ? flightScopeLabels[row.cohort] : ""].filter(Boolean).join(" · ");
 }
 export function flightRows(report: FlightReport, section: FlightSection) {
   const rating = section.id === "crew" || section.id === "parts";
@@ -272,7 +279,7 @@ export function comparisonChartRows(comparison: FlightComparison, section: Fligh
 }
 
 export function comparisonMethod(section: FlightSection) {
-  if (section.id.startsWith("sorelia")) return "Yours includes the Nomad tables where you played, whoever opened Sorelia. Global includes all eligible recorded tables. Rewards are totals for the entire table.";
+  if (section.id.startsWith("sorelia")) return "Yours includes the Nomad tables where you played, whoever opened Soreila. Global includes all eligible recorded tables. Rewards are totals for the entire table.";
   if (section.group === "Game review") return section.id === "missionShortfalls"
     ? "Yours includes missions you joined. Global includes every eligible party of the same size."
     : "Yours follows your seat. Global includes every eligible seat in finished human Table games.";
