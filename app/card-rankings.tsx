@@ -2,6 +2,7 @@ import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {AppState,Image,Linking,Pressable,StyleSheet,TextInput,View} from "react-native";
 import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
+  movementBadge,movementDetail,movementMethod,movementSummary,type MovementPeriod,
   rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,tierGuide,type CardKind,type RankingScope,
   getFlightPayoff,graphParams,payoffCaption,payoffMethod,strategyTableSize} from "@moonrakers/analytics-contract";
 import PageShell from "@/components/ui/PageShell";
@@ -15,7 +16,7 @@ import {useAuthSession} from "@/store/useStore";
 import {useCardSimulations} from "@/lib/cloud/analytics/useCardSimulations";
 import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
-import {colors} from "@/theme/colors";
+import {colors,palette} from "@/theme/colors";
 
 export default function CardRankingsScreen() {
   const router=useRouter(),params=useLocalSearchParams<{size?:string;scope?:string}>();
@@ -25,6 +26,7 @@ export default function CardRankingsScreen() {
   const [kind,setKind]=useState<CardKind>("Crew"),[scope,setScope]=useState<RankingScope>(params.scope==="yours"?"yours":"global");
   const [size,setSize]=useState<number|null>(()=>strategyTableSize(params.size));
   const [stage,setStage]=useState<RankingStage>("Overall");
+  const [period,setPeriod]=useState<MovementPeriod>("all"),[movedOnly,setMovedOnly]=useState(false);
   const [tier,setTier]=useState("All"),[search,setSearch]=useState(""),[limit,setLimit]=useState(10);
   const [expanded,setExpanded]=useState<string|null>(null),[method,setMethod]=useState(false);
   const key="card-rankings/"+(profile ?? "")+"/"+(size ?? "all");
@@ -41,8 +43,10 @@ export default function CardRankingsScreen() {
     return ()=>{clearInterval(timer);sub.remove();};
   },[focused,profile,refresh]);
   const evidence=query.queryKey===key?query.payload:null;
-  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live),[kind,evidence,scope,stage,live]);
-  const filtered=useMemo(()=>filterRankedCards(ranked,tier,search),[ranked,tier,search]);
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live,period),[kind,evidence,scope,stage,live,period]);
+  const canCompare=!!ranked[0]?.movement;
+  const onlyChanges=canCompare && movedOnly;
+  const filtered=useMemo(()=>filterRankedCards(ranked,tier,search,onlyChanges),[ranked,tier,search,onlyChanges]);
   return <PageShell preset="analytics" density="compact">
     <View nativeID="card-rankings-header" style={styles.stack}>
       <Text variant="title" accessibilityRole="header">Card Rankings</Text>
@@ -62,7 +66,7 @@ export default function CardRankingsScreen() {
           options={["All",...cardTiers].map(t=>({id:t,label:t==="All"?"All tiers":t+" tier"}))}/></View></View>
     </View>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:method}} onPress={()=>setMethod(!method)}><Text variant="button">How grades change</Text></Pressable>
-    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text><Text variant="caption">{payoffMethod}</Text>
+    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{movementMethod}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text><Text variant="caption">{payoffMethod}</Text>
       <Text variant="caption">Global includes all eligible seats, including yours. Yours uses your own seat. New results refresh when you return and every 90 seconds while open.</Text>
       <ActionButton title={profile?"Refresh play data":"Refresh simulations"} variant="ghost" onPress={()=>{void refreshSimulations();if(profile){refresh();payoff.refresh();}}}/></SectionCard>}
     {!profile ? <Text variant="caption">Sign in to include your recorded play.</Text> : query.error ? <View><Text>Live play data is unavailable.</Text>
@@ -70,11 +74,33 @@ export default function CardRankingsScreen() {
     <Text variant="caption">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</Text>
     <Text variant="caption">{simulationSummary(live)}</Text>
     <Text variant="caption">{payoffCaption}</Text>
+    <View style={styles.movementPanel}>
+      <View style={styles.movementHeader}>
+        <Text variant="sectionTitle" accessibilityRole="header">Rank movement</Text>
+        <Pressable accessibilityRole="checkbox" accessibilityLabel="Moved only" accessibilityState={{checked:onlyChanges,disabled:!canCompare}}
+          disabled={!canCompare} onPress={()=>{setMovedOnly(!movedOnly);setLimit(10);}}
+          style={[styles.toggle,!canCompare && styles.disabled]}>
+          <View style={[styles.box,onlyChanges && styles.checked]}>{onlyChanges && <Text style={styles.checkmark}>✓</Text>}</View>
+          <Text variant="button">Moved only</Text>
+        </Pressable>
+      </View>
+      <SegmentedControl<MovementPeriod> items={[{key:"all",label:"Since testing began"},{key:"latest",label:"Latest batch"}]}
+        value={period} onChange={v=>{setPeriod(v);setLimit(10);}}/>
+      <Text variant="caption" accessibilityLiveRegion="polite" style={styles.summary}>{movementSummary(ranked,live,period)}</Text>
+    </View>
     {filtered.length > 0 && <View nativeID="card-rankings-list" style={styles.stack}>
       {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>
         <View style={styles.main}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
           <Image source={{uri:flightCardThumbnail(row.card.art)}} accessibilityLabel={row.card.name} resizeMode="contain" style={styles.image}/></Pressable>
-          <View style={styles.content}><Text variant="caption">#{row.rank} · <Text variant="button" style={{color:row.tier==="S"?colors.accent.warning:row.tier==="E"||row.tier==="F"?colors.text.muted:colors.accent.signal}}>{row.tier} tier</Text> · {row.score}/100</Text>
+          <View style={styles.content}><View style={styles.rankLine}>
+            <View style={styles.rankGroup}>
+              <Text variant="button">#{row.rank}</Text>
+              {row.movement && <Text accessibilityLabel={movementDetail(row)} variant="button"
+                style={[styles.badge,row.movement.places>0 ? styles.gained : row.movement.places<0 ? styles.lost : styles.flat]}>{movementBadge(row)}</Text>}
+            </View>
+            <Text variant="button" style={{color:row.tier==="S"?colors.accent.warning:row.tier==="E"||row.tier==="F"?colors.text.muted:colors.accent.signal}}>{row.tier} tier</Text>
+            <Text variant="caption">{row.score}/100</Text>
+          </View>
             <Text variant="sectionTitle" accessibilityRole="header">{row.card.name}</Text><Text>{row.why}</Text>
             <Text variant="button">{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</Text><Text>{row.timing}</Text>
             <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
@@ -82,16 +108,32 @@ export default function CardRankingsScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel={"Grade and play evidence for "+row.card.name} accessibilityState={{expanded:expanded===row.card.id}}
           onPress={()=>setExpanded(expanded===row.card.id?null:row.card.id)}><Text variant="button">Grade and play evidence</Text></Pressable>
         {expanded===row.card.id && <View style={styles.content}><ActionButton title={"Stage chart for "+row.card.name} variant="ghost"
-          onPress={()=>router.push({pathname:"/strategy-charts",params:graphParams({card:row.card.id,scope,size})})}/><Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
+          onPress={()=>router.push({pathname:"/strategy-charts",params:graphParams({card:row.card.id,scope,size})})}/>
+          {row.movement && <Text>{movementDetail(row)}</Text>}
+          <Text>{rankingExplanation(row)}</Text><Text>{simulationFinding(row)}</Text>
           {rankingActivity(row.play).map(line=><Text variant="caption" key={line}>{line}</Text>)}
           {row.install && <Text variant="caption">Installing adds {row.install}.</Text>}
           <Text variant="caption" accessibilityLabel={"Card text: "+row.card.ability}>{row.card.ability}</Text></View>}
       </View>)}
     </View>}
-    {!filtered.length && <Text>No cards match this search and tier.</Text>}
+    {!filtered.length && <Text>{onlyChanges?"No cards changed rank with these filters.":"No cards match this search and tier."}</Text>}
     {filtered.length>limit && <ActionButton title="Show more cards" variant="ghost" onPress={()=>setLimit(n=>n+10)}/>}
   </PageShell>;
 }
-const styles=StyleSheet.create({stack:{gap:12},filters:{flexDirection:"row",gap:8,alignItems:"center",flexWrap:"wrap"},search:{flexGrow:1,minWidth:135,color:colors.text.primary,
+const styles=StyleSheet.create({
+  movementPanel:{borderRadius:10,backgroundColor:colors.surface.card,paddingHorizontal:12,paddingBottom:10},
+  movementHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"},
+  toggle:{minHeight:44,alignItems:"center",flexDirection:"row",gap:7},disabled:{opacity:0.5},
+  box:{width:17,height:17,borderRadius:4,borderWidth:1,borderColor:colors.text.muted,justifyContent:"center",alignItems:"center"},
+  checked:{backgroundColor:colors.accent.signal,borderColor:colors.accent.signal},
+  checkmark:{color:colors.text.onAccent,fontSize:13,lineHeight:15,fontWeight:"800"},
+  summary:{marginTop:10,textAlign:"center",fontVariant:["tabular-nums"]},
+  rankLine:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:8},
+  rankGroup:{flexDirection:"row",alignItems:"center",gap:5},
+  badge:{borderRadius:5,overflow:"hidden",paddingHorizontal:5,paddingVertical:1,fontSize:13,lineHeight:17,fontVariant:["tabular-nums"]},
+  gained:{color:colors.accent.signal,backgroundColor:colors.accent.signalSoft},
+  lost:{color:palette.red[300],backgroundColor:colors.accent.errorSoft},
+  flat:{color:colors.text.muted,backgroundColor:colors.surface.tile},
+  stack:{gap:12},filters:{flexDirection:"row",gap:8,alignItems:"center",flexWrap:"wrap"},search:{flexGrow:1,minWidth:135,color:colors.text.primary,
   minHeight:42,borderWidth:1,borderColor:colors.border.subtle,borderRadius:6,paddingHorizontal:10},picker:{minWidth:105},card:{padding:10,borderRadius:10,
   borderWidth:1,borderColor:colors.border.subtle,gap:9},main:{flexDirection:"row",alignItems:"flex-start",gap:10},art:{width:92},image:{width:92,height:132},content:{flex:1,gap:4,minWidth:0}});

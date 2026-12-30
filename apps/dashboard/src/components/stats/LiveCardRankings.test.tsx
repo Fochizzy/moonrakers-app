@@ -34,3 +34,49 @@ it("keeps simulated buyers separate from paid buys as the chart refreshes",()=>{
   expect(card.getAllByText("No buy sample")).toHaveLength(3);
   expect(screen.getByText(/57,024 simulated games/)).toBeInTheDocument();
 });
+
+const prior:CardSimulations={
+  version:1,games:5992,selfPlay:1992,testing:4000,updated:1_800_000_000_000,
+  midgameOwners:{"w-b-bill-bendo":[5000,4900,0,3000.5]},
+  firstPurchases:{"p-b-cloaking-device/0":[1200,1200,1200,0]},
+};
+// The most recent eight games added no observations for these cards.
+const changes:CardSimulations={...prior,games:6000,selfPlay:2000,updated:prior.updated+300_000,previous:prior};
+
+it("keeps full-list ranks through search and distinguishes all testing from the latest batch",async()=>{
+  const user=userEvent.setup();
+  const view=render(<CardRankings evidence={null} live={changes}/>);
+  await user.type(screen.getByRole("searchbox",{name:"Find a card"}),"Bill Bendo");
+  const card=within(screen.getByRole("article",{name:"Bill Bendo"}));
+  expect(card.getByText("#27")).toBeInTheDocument();
+  const drop=card.getByText("↓ 19");
+  expect(drop).toHaveAccessibleName(/#8.*#27/);
+  await user.click(card.getByText("Grade and play evidence"));
+  expect(card.getByText(drop.title)).toBeVisible();
+  await user.click(screen.getByRole("button",{name:"Latest batch"}));
+  expect(card.getByText("– 0")).toBeInTheDocument();
+  const filter=screen.getByRole("checkbox",{name:"Moved only"});
+  await user.click(filter);
+  expect(screen.getByText(/No cards matching these filters changed rank/)).toBeVisible();
+  await user.click(screen.getByRole("button",{name:"Since testing began"}));
+  expect(screen.getByText("↓ 19")).toBeInTheDocument();
+
+  view.rerender(<CardRankings evidence={null}/>);
+  expect(filter).toBeDisabled();
+  expect(filter).not.toBeChecked();
+  expect(screen.getByRole("article",{name:"Bill Bendo"})).toBeVisible();
+  expect(screen.queryByText("– 0")).not.toBeInTheDocument();
+});
+
+it("shows a ship part's rise only at the stage with new purchase evidence",async()=>{
+  const user=userEvent.setup();
+  render(<CardRankings evidence={null} live={changes}/>);
+  await user.click(screen.getByRole("button",{name:"Ship parts"}));
+  await user.type(screen.getByRole("searchbox",{name:"Find a card"}),"Cloaking Device");
+  const card=within(screen.getByRole("article",{name:"Cloaking Device"}));
+  expect(card.getByText("– 0")).toBeInTheDocument();
+  await user.selectOptions(screen.getByRole("combobox",{name:"Game stage"}),"Early");
+  expect(card.getByText("↑ 3")).toHaveAccessibleName(/#11.*#8/);
+  await user.click(screen.getByRole("checkbox",{name:"Moved only"}));
+  expect(card.getByText("#8")).toBeVisible();
+});

@@ -17,7 +17,15 @@
 .info h2 {font-size:var(--t-xl);line-height:1.12;margin:.4rem 0}
 .info p {margin:.4rem 0}
 .info small,.line {font-size:.78rem;color:var(--text)}
-.rank {font-weight:700}
+.changes {display:flex;align-items:center;gap:.35rem 1rem;flex-wrap:wrap;font-size:.875rem}
+.changes label {display:inline-flex;align-items:center;gap:.4rem;min-height:42px;cursor:pointer}
+.changes label:has(:disabled) {color:var(--muted);cursor:default}
+.changes input {width:1rem;height:1rem;accent-color:var(--signal)}
+.changes button {padding-inline:.6rem}
+.rank {display:inline-flex;gap:.4rem;align-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+.movement {white-space:nowrap;color:var(--muted)}
+.movement[data-direction="up"] {color:var(--signal)}
+.movement[data-direction="down"] {color:#ff9b89}
 .grade {font-weight:750;color:#081b1b;background:#bdd3d0;border-radius:.3rem;padding:.12rem .4rem}
 .grade[data-tier="S"] {background:#f6ce7c}
 .grade[data-tier="A"],.grade[data-tier="B"] {background:#7fdbcd}

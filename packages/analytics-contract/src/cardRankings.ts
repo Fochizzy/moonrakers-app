@@ -23,7 +23,9 @@ export const tierGuide = "S 90+ · A 80–89.9 · B 70–79.9 · C 60–69.9 · 
 export type CardPlay = {matched:number;games:number;prestige:number|null;bought:number|null;traded:number|null;
   uses:number|null;actions:number|null;drawn:number|null;played:number|null;saved:number|null;credits:number|null;measuredTurns:number|null;firstUse?:FirstUse[]};
 export type RankingEvidence = {global:Record<string,CardPlay>;yours:Record<string,CardPlay>};
-export type RankedCard = {card:FlightCard;rank:number;tier:CardTier;score:number;base:number;stage:RankingStage;window:string;timing:string;timingChange:number;adjustment:number;simulationChange:number;simulation?:SimulationEvidence;why:string;install?:string;play?:CardPlay};
+export type MovementPeriod = "all" | "latest";
+type RankMovement = {fromRank:number;fromScore:number;places:number;points:number};
+export type RankedCard = {card:FlightCard;rank:number;tier:CardTier;score:number;base:number;stage:RankingStage;window:string;timing:string;timingChange:number;adjustment:number;simulationChange:number;simulation?:SimulationEvidence;why:string;install?:string;play?:CardPlay;movement?:RankMovement};
 
 export type SimulationEvidence={holders:number;games:number;wins:number;peerRate:number;ownerRate:number};
 export function simulationEvidence(id:string,stage:RankingStage="Overall",live?:CardSimulations|null):SimulationEvidence|undefined {
@@ -88,7 +90,7 @@ export async function getCardRankingEvidence(client:AnalyticsRpcClient,size:numb
   const records=await getTableFlightComparison(client,size);
   return {global:collectCardPlay(records.global),yours:collectCardPlay(records.yours)};
 }
-export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall",live?:CardSimulations|null):RankedCard[] {
+function rankSnapshot(kind:CardKind,evidence:Record<string,CardPlay>,stage:RankingStage,live?:CardSimulations|null):RankedCard[] {
   const rows=flightCards.filter(card=>card.kind===kind).map(card=>{
     const assessment=cardAssessments[card.id]!,play=evidence[card.id];
     let change=0,weight=0;
@@ -109,6 +111,52 @@ export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={
   }).sort((a,b)=>b.score-a.score || a.card.name.localeCompare(b.card.name,"en") || a.card.id.localeCompare(b.card.id));
   rows.forEach((row,i)=>{row.rank=i && rows[i-1]!.score===row.score?rows[i-1]!.rank:i+1;});
   return rows;
+}
+
+// Score both complete lists with the same play evidence before filtering.
+// Compare ranks by print ID, including changes caused by other cards or ties.
+export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall",live?:CardSimulations|null,period:MovementPeriod="all"):RankedCard[] {
+  const rows=rankSnapshot(kind,evidence,stage,live);
+  if(!live?.games || (period==="latest" && !live.previous)) return rows;
+  const before=rankSnapshot(kind,evidence,stage,period==="latest" ? live.previous : undefined);
+  const byId=new Map(before.map(row=>[row.card.id,row]));
+  for(const row of rows) {
+    const prior=byId.get(row.card.id)!;
+    row.movement={fromRank:prior.rank,fromScore:prior.score,places:prior.rank-row.rank,points:decimal(row.score-prior.score)};
+  }
+  return rows;
+}
+
+export const movementMethod="Arrows show places gained or lost among all crew or all ship parts. Since testing began compares with the original "+simulatedGames.toLocaleString("en-US")+" simulations. Latest batch compares with the start of the most recent five-minute batch. Both use the same game stage and recorded player results. A card can move when other cards change score or break a tie.";
+
+export function movementBadge({movement}:RankedCard) {
+  if(!movement) return "";
+  const n=movement.places;
+  return n>0 ? "↑ "+n : n<0 ? "↓ "+(-n) : "– 0";
+}
+
+export function movementDetail({movement,rank,score}:RankedCard) {
+  if(!movement) return "";
+  const {fromRank,fromScore,places,points}=movement;
+  const position=places
+    ? (places>0?"Up ":"Down ")+counted(Math.abs(places),"place")+" from #"+fromRank+" to #"+rank
+    : "Unchanged at #"+rank;
+  return position+". Score "+(points ? fromScore+" to "+score+" ("+signed(points)+")" : "unchanged at "+score)+".";
+}
+
+export function movementSummary(rows:RankedCard[],live:CardSimulations|null|undefined,period:MovementPeriod) {
+  if(live===undefined) return "Checking rank changes…";
+  if(live===null) return "Rank changes unavailable while live results are offline.";
+  if(!live.games) return "Waiting for the first testing results.";
+  if(period==="latest" && !live.previous) return "Waiting for the next batch to compare ranks.";
+  const games=live.games-(period==="latest" ? live.previous!.games : 0);
+  let up=0,down=0;
+  for(const row of rows) {
+    const places=row.movement?.places ?? 0;
+    if(places>0) up++;
+    if(places<0) down++;
+  }
+  return games.toLocaleString("en-US")+(games===1?" new game":" new games")+" · "+up+" up · "+down+" down · "+(rows.length-up-down)+" unchanged";
 }
 export function rankingStatus(row:RankedCard) {
   if(row.play?.prestige==null || !row.play.matched || !row.play.games) return row.simulation && row.simulation.games>=12?"Ability + simulator":"Ability estimate";
@@ -140,7 +188,8 @@ export function rankingActivity(play?:CardPlay):string[] {
   }
   return result;
 }
-export function filterRankedCards(rows:RankedCard[],tier:string,search:string) {
+export function filterRankedCards(rows:RankedCard[],tier:string,search:string,movedOnly=false) {
   const query=search.trim().toLowerCase();
-  return rows.filter(row=>(tier==="All" || row.tier===tier) && (!query || row.card.name.toLowerCase().includes(query)));
+  return rows.filter(row=>(!movedOnly || !!row.movement?.places) &&
+    (tier==="All" || row.tier===tier) && (!query || row.card.name.toLowerCase().includes(query)));
 }
