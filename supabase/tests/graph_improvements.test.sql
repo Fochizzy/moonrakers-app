@@ -112,6 +112,18 @@ begin
   if (x#>>'{values,1}')::int<=1 or x#>'{values,4}'<>'0'::jsonb then raise exception 'Owned is wider than active %',x; end if;
   reset role;
 
+  -- The same plays must still be visible after a human concedes.
+  update public.games set end_reason='last_standing' where id=saved;
+  update public.game_participants set concession_order=1,conceded_after_round=8,concession_reason='conceded'
+    where game_id=saved and profile_id=partner;
+  update private.flight_score_ledgers set concessions='[{"mode":"out","turn":18,"seat":1}]' where game_id=gid;
+  if not exists(select from private.flight_graph_games(2) where game=gid)
+    or public.get_my_flight_radar_game(2,gid::text)->>'selectedId' is distinct from saved::text
+    or jsonb_array_length(public.get_my_graph_turns(2,'contract/c-graph/Solo leader',saved))<>7
+    or not exists(select from jsonb_array_elements(public.get_flight_payoff(2)->'rows') v
+      where v->>'scope'='yours' and v->>'card'='w-b-sella-pelleon')
+    then raise exception 'Human concession excluded from statistics'; end if;
+
   -- Someone who did not play sees no game details.
   perform set_config('request.jwt.claim.sub',outsider::text,true); set local role authenticated;
   if public.get_my_deck_timeline(saved) is not null or public.get_my_graph_turns(2,'contract/c-graph/Solo leader',saved)<>'[]'::jsonb

@@ -112,14 +112,19 @@ export function isAiCrewGame(result: Pick<OnlineGameResult, "players" | "concess
     !result.concessions?.some((change) => change.seat === (player.seat ?? index) && change.mode === "ai")));
 }
 
-/** Only games that reached a normal finish with a human still playing count. */
+/** Last standing is a finish even below target. Never count a bot-only finish. */
 export function isCompletedOnlineGame(result: {
+  winner: number;
   players: OnlineGamePlayer[];
   concessions?: OnlineGameConcession[] | null;
   endReason?: OnlineGameResult["endReason"] | null;
 }) {
-  return result.endReason !== "last_standing" &&
-    result.players.some(({ ai, seat }) => !ai && !result.concessions?.some((entry) => entry.seat === seat));
+  const active = result.players.filter(({ seat }) => !result.concessions?.some((entry) => entry.seat === seat));
+  if (result.endReason === "last_standing") {
+    return active.length === 1 && active[0]!.seat === result.winner && !active[0]!.ai &&
+      result.concessions?.length === result.players.length - 1 && result.concessions.every(c => c.mode === "out");
+  }
+  return active.some(player => !player.ai);
 }
 
 const AI_LEVELS: readonly unknown[] = ["easy", "normal", "hard"];
@@ -326,8 +331,8 @@ export function readOnlineGameResult(value: unknown, link: OnlineGameLink): Onli
   const eligible = players.filter((player) => !removed.has(player.seat));
   const winner = players[result.winner];
   check(winner !== undefined && !removed.has(result.winner));
-  if (raw.endReason === "last_standing") {
-    check(eligible.length === 1 && rounds === null);
+  if (raw.endReason != null) {
+    check(raw.endReason === "last_standing" && eligible.length === 1 && rounds === null);
     result.endReason = raw.endReason;
   }
   // Compare the winner's score with the seats that were still in the game.
@@ -399,8 +404,7 @@ export async function fetchOnlineGameForImport(
     throw new OnlineGameError("wrong-shape");
   }
   const result = readOnlineGameResult(body, link);
-  // Older tables also published games cut short or finished entirely by AI.
-  // Retire such imports just like a 404, without hiding previously saved games.
+  // Older tables also published games that finished entirely by AI.
   if (!isCompletedOnlineGame(result)) throw new OnlineGameError("not-found");
   return { result, confirmedUnlinked, linkedCount };
 }

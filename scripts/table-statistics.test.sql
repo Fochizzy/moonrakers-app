@@ -91,7 +91,7 @@ begin
       end if;
     end if;
   end loop;
-  if table_count <> 9 or (current_setting('server_version_num')::int >= 150000 and view_count <> 3)
+  if table_count <> 10 or (current_setting('server_version_num')::int >= 150000 and view_count <> 4)
     then raise exception 'Statistics relations missing'; end if;
   begin
     set local role authenticated;
@@ -222,6 +222,8 @@ begin
   raise notice 'PASS exact retry without rewrite, changed report and timestamp refused, truncated and empty partial reports';
 
   for invalid in select bad from (values
+    (jsonb_set(report,'{events,0}','[0,"decision",0,"",1,"sorelia:coverage",false]')),
+    (jsonb_set(report,'{events,1}','[0,"decision",-1,"",1,"sorelia:coverage",false]')),
     (report - 'missions'), (report - 'negotiations'), (report - 'hazards'),
     (report || '{"missions":null}'::jsonb), (report || '{"negotiations":{}}'::jsonb),
     (report || '{"hazards":false}'::jsonb),
@@ -327,6 +329,13 @@ begin
     or (select count(*) from private.table_statistics_decks) <> 10
     then raise exception 'Partial rows persisted after failure'; end if;
   raise notice 'PASS % malformed reports rejected, no partial writes',rejections;
+
+  game := gen_random_uuid();
+  perform public.record_table_statistics(game,opened,finished,2,
+    jsonb_insert(report,'{events,0}','[0,"decision",-1,"",1,"sorelia:coverage",false]'));
+  if not exists (select from private.table_statistics_events where game_id=game and event_index=1
+      and source='sorelia:coverage' and turn_no=0 and seat=-1)
+    then raise exception 'Missing Nomad coverage marker'; end if;
 
   -- Objective lifecycle observations never contain private text or a hand.
   game := gen_random_uuid();

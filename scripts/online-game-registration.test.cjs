@@ -108,6 +108,21 @@ async function main() {
   });
   assert.equal(out.status, 200);
   assert.equal(out.rpc.p_payload.participants[0].concession_order, 1);
+  const last = canonical({
+    firstSeat: 0, winner: 1, endReason: "last_standing", target: 15,
+    turns: [{ seat: 0, prestige: 3 }, { seat: 1, action: "base" }],
+    concessions: [{ ...change, mode: "out" }, { ...change, seat: 2, mode: "out", turnsPlayed: 0, prestige: 0 }],
+  });
+  last.turns[1].interrupted = true;
+  for (const [body, opts] of [[delivery, {}], [manual, { caller: player, profiles: [owner, player, null] }]]) {
+    const win = await attempt(body, { ...opts, source: last });
+    assert.equal(win.status, 200);
+    assert.equal(win.rpc.p_payload.end_reason, "last_standing");
+    assert.equal(win.rpc.p_payload.winner_profile_id, player);
+    assert.equal(win.rpc.p_payload.target_prestige, 15);
+    assert.equal(win.rpc.p_payload.rounds.length, 1, "no fictitious turn for an interruption");
+    assert.deepEqual(win.rpc.p_payload.participants.map(p => p.concession_order ?? null), [1, null, 2]);
+  }
   // The AI can win the replay. The human who left keeps only their own
   // prestige, and the best remaining human wins the ranked result.
   const replacement = canonical({
@@ -134,6 +149,8 @@ async function main() {
     [delivery, { profiles: [owner, player, null] }], [delivery, { profiles: [owner, owner, guest] }],
     [delivery, { source: canonical({ ai: { 1: "easy" } }) }],
     [delivery, { source: canonical({ endReason: "last_standing" }) }],
+    [delivery, { source: { ...last, winner: 0 } }],
+    [delivery, { source: { ...last, endReason: "abandoned" } }],
     [manual], [manual, { caller: foreign }], [manual, { caller: owner, queued: false }],
     [manual, { caller: owner }], [manual, { caller: owner, profiles: [owner, player, null], count: 3 }],
     [{ ...game, choices: [null, null, player] }, { caller: owner, profiles: [owner, player, null] }],

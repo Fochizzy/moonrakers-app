@@ -255,6 +255,33 @@ begin
       and end_reason='played_out' and winner_profile_id=c and target_prestige is null)
     or exists (select 1 from public.game_rounds where game_id=(outcome->>'gameId')::uuid)
   then raise exception 'Expected zero human turns and starting-order tiebreak'; end if;
+
+  -- All other humans left during setup. No rounds or prestige were earned.
+  ranked_id := gen_random_uuid();
+  replacement := replacement || jsonb_build_object(
+    'gameId',ranked_id,'endReason','last_standing','winner',0,'target',15,
+    'players','[{"seat":0,"ai":false,"aiTurns":0,"finalPrestige":0,"color":"red"},
+                {"seat":1,"ai":false,"aiTurns":0,"finalPrestige":0,"color":"blue"},
+                {"seat":2,"ai":false,"aiTurns":0,"finalPrestige":0,"color":"green"}]'::jsonb,
+    'concessions','[{"seat":1,"turn":1,"mode":"out","turnsPlayed":0,"prestige":0},
+                    {"seat":2,"turn":1,"mode":"out","turnsPlayed":0,"prestige":0}]'::jsonb,
+    'turns','[{"n":1,"seat":1,"interrupted":true,"action":"base","prestige":0,"objectives":{},"losses":{}}]'::jsonb
+  );
+  ranked := jsonb_set(ranked,'{participants,1}',ranked#>'{participants,1}' ||
+    '{"concession_order":2,"conceded_after_round":0,"concession_reason":"conceded"}'::jsonb)
+    || jsonb_build_object('winner_profile_id',a,'client_game_id',ranked_id,'target_prestige',15,'end_reason','last_standing');
+  begin
+    perform public.register_table_game(jsonb_set(replacement,'{turns,0,interrupted}','false'),array[a,b,c],ranked);
+    raise exception 'Accepted an omitted completed turn';
+  exception when raise_exception then if sqlerrm <> 'Invalid verified human game' then raise; end if; end;
+  outcome := public.register_table_game(replacement,array[a,b,c],ranked);
+  if not exists (select from public.games where client_game_id=ranked_id and end_reason='last_standing'
+      and winner_profile_id=a and target_prestige=15 and status='finished')
+    or (select count(*) from public.game_participants where game_id=(outcome->>'gameId')::uuid and concession_order is not null)<>2
+    or exists (select from public.game_rounds where game_id=(outcome->>'gameId')::uuid)
+    or public.register_table_game(replacement,array[a,b,c],ranked)->>'alreadyLogged' is distinct from 'true'
+  then raise exception 'Missing or duplicate last-standing Table win'; end if;
+  raise notice 'PASS human concession, original target, no synthetic turns and idempotent retry';
   set constraints all immediate;
   raise notice 'PASS private AI separation, late seat, no backfill, concession, human rewards, last human, starting-order tie and zero human turns';
   raise notice 'ALL TESTS PASSED';

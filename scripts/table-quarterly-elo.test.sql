@@ -51,8 +51,8 @@ begin
   -- a later win at the same timestamp, and a new quarter immediately afterward.
   set local time zone 'America/Los_Angeles';
   perform set_config('app.skip_rollup_trigger','true',true);
-  insert into public.profiles(id,player_name,display_name)
-    values (a,'SyntheticA','AliasA'),(b,'SyntheticB','AliasB'),(c,'SyntheticC','AliasC');
+  insert into public.profiles(id,player_name)
+    values (a,'SyntheticA'),(b,'SyntheticB'),(c,'SyntheticC');
   for i in 1..5 loop
     game := ('30000000-0000-4000-8000-00000000000'||i)::uuid;
     lookup := case when i=3 then draft else gen_random_uuid() end;

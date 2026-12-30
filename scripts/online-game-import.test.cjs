@@ -181,14 +181,24 @@ async function main() {
   });
   assert.deepEqual(standIn.events, [["ai", me, 0, GAME_ID], ["mark", [GAME_ID]]],
     "independent AI cover in another seat still keeps the game out of rankings");
-  for (const incomplete of [
-    result({ concessions: [{ ...change, mode: "out" }], endReason: "last_standing" }),
-    result({ concessions: [change], ai: { 1: "hard" } }),
-  ]) {
-    const skipped = await importOnce({ games: [entry([me, null])], results: { [GAME_ID]: incomplete } });
-    assert.deepEqual(skipped.events, [["mark", [GAME_ID]]], "an early result from an old table is retired without a save");
-    assert.equal(skipped.state.added, 0);
+  const lastStanding = result({
+    turns: [{ seat: 0, prestige: 3 }, { seat: 1, action: "base" }], winner: 1,
+    concessions: [{ ...change, mode: "out" }], endReason: "last_standing",
+  });
+  lastStanding.turns[1].interrupted = true;
+  for (const links of [[me, mate], [mate, me]]) {
+    const added = await importOnce({ games: [entry(links)], results: { [GAME_ID]: lastStanding } });
+    assert.deepEqual(added.events, [["save", links, []], ["mark", [GAME_ID]]]);
+    assert.equal(added.state.added, 1);
   }
+  const unlinked = await importOnce({ games: [entry([null, me])], results: { [GAME_ID]: lastStanding } });
+  assert.equal(unlinked.state.waiting.length, 1, "a concession does not bypass seat approval");
+  const replay = await importOnce({ games: [entry([me, mate])], results: { [GAME_ID]: lastStanding }, logged: [GAME_ID] });
+  assert.deepEqual(replay.events, [["refresh", me], ["mark", [GAME_ID]]], "only refresh a previously registered win");
+  const abandoned = result({ concessions: [change], ai: { 1: "hard" } });
+  const skipped = await importOnce({ games: [entry([me, null])], results: { [GAME_ID]: abandoned } });
+  assert.deepEqual(skipped.events, [["mark", [GAME_ID]]], "a bot-only finish is retired without a save");
+  assert.equal(skipped.state.added, 0);
 
   const friends = await importOnce({
     games: [entry([me, mate])],
