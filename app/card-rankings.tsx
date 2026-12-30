@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {AppState,Image,Linking,Pressable,StyleSheet,TextInput,View} from "react-native";
 import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
-  movementBadge,movementDetail,movementMethod,movementSummary,type MovementPeriod,
+  rankCardHistory,rankHistoryMethod,movementBadge,movementDetail,movementMethod,movementSummary,type MovementPeriod,
   rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,tierGuide,type CardKind,type RankingScope,
   getFlightPayoff,graphParams,payoffCaption,payoffMethod,strategyTableSize} from "@moonrakers/analytics-contract";
 import PageShell from "@/components/ui/PageShell";
@@ -10,6 +10,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import ActionButton from "@/components/ui/ActionButton";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
+import RankHistoryChart from "@/components/analytics/insights/RankHistoryChart";
 import PayoffChart from "@/components/analytics/insights/PayoffChart";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import {useAuthSession} from "@/store/useStore";
@@ -34,7 +35,7 @@ export default function CardRankingsScreen() {
   const payoffKey=key+"/payoff",payoff=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:payoffKey,load:async()=>getFlightPayoff(await getDefaultAnalyticsRpcClient(),size)});
   const payoffData=payoff.queryKey===payoffKey?payoff.payload:null;
   const refresh=query.refresh;
-  const {live,refresh:refreshSimulations}=useCardSimulations();
+  const {live,refresh:refreshSimulations}=useCardSimulations(true,true);
   useEffect(()=>{
     if(!focused || !profile)return;
     const tick=()=>{if(AppState.currentState==="active")refresh();};
@@ -44,6 +45,7 @@ export default function CardRankingsScreen() {
   },[focused,profile,refresh]);
   const evidence=query.queryKey===key?query.payload:null;
   const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live,period),[kind,evidence,scope,stage,live,period]);
+  const histories=useMemo(()=>rankCardHistory(kind,evidence?.[scope],stage,live),[kind,evidence,scope,stage,live]);
   const canCompare=!!ranked[0]?.movement;
   const onlyChanges=canCompare && movedOnly;
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,search,onlyChanges),[ranked,tier,search,onlyChanges]);
@@ -66,7 +68,7 @@ export default function CardRankingsScreen() {
           options={["All",...cardTiers].map(t=>({id:t,label:t==="All"?"All tiers":t+" tier"}))}/></View></View>
     </View>
     <Pressable accessibilityRole="button" accessibilityState={{expanded:method}} onPress={()=>setMethod(!method)}><Text variant="button">How grades change</Text></Pressable>
-    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{movementMethod}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text><Text variant="caption">{payoffMethod}</Text>
+    {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{movementMethod}</Text><Text variant="caption">{rankHistoryMethod}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text><Text variant="caption">{payoffMethod}</Text>
       <Text variant="caption">Global includes all eligible seats, including yours. Yours uses your own seat. New results refresh when you return and every 90 seconds while open.</Text>
       <ActionButton title={profile?"Refresh play data":"Refresh simulations"} variant="ghost" onPress={()=>{void refreshSimulations();if(profile){refresh();payoff.refresh();}}}/></SectionCard>}
     {!profile ? <Text variant="caption">Sign in to include your recorded play.</Text> : query.error ? <View><Text>Live play data is unavailable.</Text>
@@ -104,6 +106,7 @@ export default function CardRankingsScreen() {
             <Text variant="sectionTitle" accessibilityRole="header">{row.card.name}</Text><Text>{row.why}</Text>
             <Text variant="button">{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</Text><Text>{row.timing}</Text>
             <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
+        {histories[row.card.id] && <RankHistoryChart name={row.card.name} series={histories[row.card.id]!}/>}
         {payoffData ? <PayoffChart data={payoffData} scope={scope} cardId={row.card.id}/> : !!profile && <Text variant="caption">{payoff.error?"Purchase results could not be loaded.":"Loading purchase results."}</Text>}
         <Pressable accessibilityRole="button" accessibilityLabel={"Grade and play evidence for "+row.card.name} accessibilityState={{expanded:expanded===row.card.id}}
           onPress={()=>setExpanded(expanded===row.card.id?null:row.card.id)}><Text variant="button">Grade and play evidence</Text></Pressable>

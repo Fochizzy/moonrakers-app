@@ -129,6 +129,51 @@ export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={
 
 export const movementMethod="Arrows show places gained or lost among all crew or all ship parts. Since testing began compares with the original "+simulatedGames.toLocaleString("en-US")+" simulations. Latest batch compares with the start of the most recent five-minute batch. Both use the same game stage and recorded player results. A card can move when other cards change score or break a tie.";
 
+export const rankHistoryMethod="Rank history starts with the original "+simulatedGames.toLocaleString("en-US")+" games. Each dot shows the rank at a saved test result, with better ranks higher up. Dots are evenly spaced in testing order. Recent results are saved every five minutes and older results are sampled less often. Select a dot to see the time and game count. The graph uses the selected stage and holds today’s player data constant throughout.";
+export type RankPoint={rank:number;games:number;updated:number};
+
+// One sort per checkpoint for the whole class, before search, tier or pagination.
+// The arrow window never changes the timeline. Keep the same evidence and
+// tie rules across snapshots so the last dot always matches the displayed rank.
+export function rankCardHistory(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall",live?:CardSimulations|null) {
+  const series:Record<string,RankPoint[]>={};
+  if(!live?.games) return series;
+  function append(snapshot?:CardSimulations) {
+    const games=simulatedGames+(snapshot?.games ?? 0),updated=snapshot?.updated ?? 0;
+    for(const {card,rank} of rankSnapshot(kind,evidence,stage,snapshot)) {
+      (series[card.id] ??= []).push({rank,games,updated});
+    }
+  }
+  append();
+  const midgameOwners={},firstPurchases={};
+  for(const patch of live.history ?? []) {
+    Object.assign(midgameOwners,patch.midgameOwners);
+    Object.assign(firstPurchases,patch.firstPurchases);
+    append({...patch,midgameOwners,firstPurchases});
+  }
+  if(live.previous?.games) append(live.previous);
+  append(live);
+  return series;
+}
+
+const dateFormat=new Intl.DateTimeFormat("en-US",{
+  month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:"UTC",
+});
+export function rankHistoryPlot(series:RankPoint[]) {
+  const ranks=series.map(point=>point.rank);
+  const best=Math.min(...ranks),worst=Math.max(...ranks);
+  const y=(rank:number)=>best===worst ? 41 : 12+59*(rank-best)/(worst-best);
+  const axis=best===worst ? [best] : worst-best===1 ? [best,worst] : [best,Math.round((best+worst)/2),worst];
+  const ticks=series.length ? axis.map(rank=>({rank,y:y(rank)})) : [];
+  const points=series.map((point,i)=>{
+    const time=point.updated ? dateFormat.format(point.updated)+" UTC" : "Start";
+    const label="#"+point.rank+" · "+time+" · "+point.games.toLocaleString("en-US")+" games";
+    return {...point,x:38+268*i/Math.max(1,series.length-1),y:y(point.rank),label};
+  });
+  return {points,ticks,summary:series.length ? "#"+ranks[0]+" → #"+ranks[ranks.length-1] : "",
+    middleLabel:series.length+" checkpoints"};
+}
+
 export function movementBadge({movement}:RankedCard) {
   if(!movement) return "";
   const n=movement.places;

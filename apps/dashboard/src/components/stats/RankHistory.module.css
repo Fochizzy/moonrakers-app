@@ -1,0 +1,15 @@
+.history,.unavailable {grid-column:1/-1;min-width:0;border-top:1px solid var(--border);padding-top:.7rem}
+.unavailable {margin:0;font-size:var(--t-sm);color:var(--muted)}
+.history {display:grid;justify-items:center;gap:.3rem;font-variant-numeric:tabular-nums}
+.title,.plot,.navigation {width:100%;max-width:36rem}
+.title {display:flex;align-items:baseline;justify-content:space-between;gap:.4rem;flex-wrap:wrap}
+.title h3 {margin:0;font-size:var(--t-base);font-weight:700}
+.title strong {font-size:var(--t-sm);color:var(--signal)}
+.plot {cursor:crosshair;user-select:none;touch-action:pan-y pinch-zoom;border-radius:.35rem}
+.plot svg {display:block;width:100%;height:auto}
+.plot text {font-size:10.5px;fill:var(--muted)}
+.navigation {display:grid;grid-template-columns:2.5rem 1fr 2.5rem;gap:.35rem;align-items:center;text-align:center;font-size:var(--t-sm)}
+.navigation button {height:2.5rem;border:1px solid var(--border);border-radius:.55rem;background:var(--level-2);color:var(--signal);font-size:1.5rem;line-height:1;cursor:pointer}
+.navigation button:disabled {opacity:.48;color:var(--muted);cursor:default}
+.navigation button:hover:enabled {border-color:var(--signal)}
+.navigation button:focus-visible,.plot:focus-visible {outline:2px solid var(--signal);outline-offset:2px}

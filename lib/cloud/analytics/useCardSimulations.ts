@@ -4,15 +4,15 @@ import { useFocusEffect } from "expo-router";
 import { getCardSimulations, type CardSimulations } from "@moonrakers/analytics-contract";
 
 // Simulation totals are public and independent of the signed-in player's reports.
-export function useCardSimulations(enabled = true) {
+export function useCardSimulations(enabled = true, withHistory = false) {
   const [live, setLive] = useState<CardSimulations | null>();
   const request = useRef(0);
   const refresh = useCallback(async () => {
     if (!enabled || AppState.currentState !== "active") return;
     const id = ++request.current;
-    const snapshot = await getCardSimulations().catch(() => null);
+    const snapshot = await getCardSimulations(withHistory).catch(() => null);
     if (id === request.current) setLive(snapshot);
-  }, [enabled]);
+  }, [enabled, withHistory]);
 
   useFocusEffect(useCallback(() => {
     if (!enabled) return;

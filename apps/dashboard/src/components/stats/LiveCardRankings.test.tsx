@@ -49,12 +49,16 @@ it("keeps full-list ranks through search and distinguishes all testing from the 
   await user.type(screen.getByRole("searchbox",{name:"Find a card"}),"Bill Bendo");
   const card=within(screen.getByRole("article",{name:"Bill Bendo"}));
   expect(card.getByText("#27")).toBeInTheDocument();
+  const history=card.getByRole("slider",{name:"Rank history for Bill Bendo"});
+  expect(card.getByText("#8 → #27")).toBeVisible();
+  expect(history).toHaveAttribute("aria-valuetext",expect.stringContaining("63,000 games"));
   const drop=card.getByText("↓ 19");
   expect(drop).toHaveAccessibleName(/#8.*#27/);
   await user.click(card.getByText("Grade and play evidence"));
   expect(card.getByText(drop.title)).toBeVisible();
   await user.click(screen.getByRole("button",{name:"Latest batch"}));
   expect(card.getByText("– 0")).toBeInTheDocument();
+  expect(card.getByText("#8 → #27")).toBeVisible();
   const filter=screen.getByRole("checkbox",{name:"Moved only"});
   await user.click(filter);
   expect(screen.getByText(/No cards matching these filters changed rank/)).toBeVisible();
@@ -63,6 +67,7 @@ it("keeps full-list ranks through search and distinguishes all testing from the 
 
   view.rerender(<CardRankings evidence={null}/>);
   expect(filter).toBeDisabled();
+  expect(screen.queryByRole("slider")).not.toBeInTheDocument();
   expect(filter).not.toBeChecked();
   expect(screen.getByRole("article",{name:"Bill Bendo"})).toBeVisible();
   expect(screen.queryByText("– 0")).not.toBeInTheDocument();
@@ -77,6 +82,8 @@ it("shows a ship part's rise only at the stage with new purchase evidence",async
   expect(card.getByText("– 0")).toBeInTheDocument();
   await user.selectOptions(screen.getByRole("combobox",{name:"Game stage"}),"Early");
   expect(card.getByText("↑ 3")).toHaveAccessibleName(/#11.*#8/);
+  expect(card.getByText("#11 → #8")).toBeVisible();
+  expect(card.getByRole("slider",{name:"Rank history for Cloaking Device"})).toHaveAttribute("aria-valuetext",expect.stringContaining("63,000 games"));
   await user.click(screen.getByRole("checkbox",{name:"Moved only"}));
   expect(card.getByText("#8")).toBeVisible();
 });
