@@ -4,7 +4,7 @@ import Svg,{Circle,Line,Polyline,Text as SvgText} from "react-native-svg";
 import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {
   gameCountCaption,gameCountScale,heatmapCell,missionHeatMeasures,engineCaption,engineRules,flightCardArtForId,flightCardById,gapCaption,getStrategyCharts,
-  sampleDetail,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,
+  sampleDetail,simulationSummary,type CardSimulations,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,
   missionHeatMeasure,type MissionHeatMeasure,strategyView,strategyViews,strategyTableSize,strategyOutcome,strategyStage,type StagePoint,type CardKind,type StageLine,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
   contractRole,graphKeys,graphParams,partySize,type AssociationOutcome,type ContractRole,
 } from "@moonrakers/analytics-contract";
@@ -22,6 +22,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
 import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
+import {useCardSimulations} from "@/lib/cloud/analytics/useCardSimulations";
 import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import {useAuthSession} from "@/store/useStore";
 import {colors,palette} from "@/theme/colors";
@@ -47,12 +48,13 @@ function StageFigure({line,highlight}:{line:StageLine;highlight?:StagePoint["sta
   </SectionCard>;
 }
 
-function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;cardId?:string;stage?:StagePoint["stage"]}) {
+function Timing({data,cardId,stage,live}:{live:CardSimulations|null|undefined;data:StrategyData[StrategyScope]|undefined;cardId?:string;stage?:StagePoint["stage"]}) {
   const initial=flightCardById.get(cardId ?? "");
   const [kind,setKind]=useState<CardKind>(initial?.kind ?? "Crew"),[search,setSearch]=useState(initial?.name ?? ""),[limit,setLimit]=useState(4);
-  const lines=useMemo(()=>stageLines(kind,data),[kind,data]);
+  const lines=useMemo(()=>stageLines(kind,data,live),[kind,data,live]);
   const filtered=lines.filter(line=>line.card.name.toLowerCase().includes(search.trim().toLowerCase()));
   return <><Text variant="sectionTitle" accessibilityRole="header">Card value by game stage</Text><Text variant="caption">{stageCaption}</Text>
+    <Text variant="caption">{simulationSummary(live)}</Text>
     <SegmentedControl<CardKind> items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]} value={kind} onChange={k=>{setKind(k);setSearch("");setLimit(4);}}/>
     <TextInput accessibilityLabel="Find a card" placeholder="Find a card" placeholderTextColor={colors.text.muted} style={styles.search} value={search}
       onChangeText={s=>{setSearch(s);setLimit(4);}}/>
@@ -120,6 +122,7 @@ function StrategyChartsView({params}:{params:ChartParams}) {
   const key=["strategy-charts",profile ?? "",size ?? "all"].join("/");
   const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getStrategyCharts(await getDefaultAnalyticsRpcClient(),size)});
   const refresh=query.refresh;
+  const {live,refresh:refreshSimulations}=useCardSimulations(view==="stages");
   useEffect(()=>{
     if(!profile || !focused)return;
     const timer=setInterval(()=>{if(AppState.currentState==="active")refresh();},90_000);
@@ -134,8 +137,8 @@ function StrategyChartsView({params}:{params:ChartParams}) {
         options={[{id:"all",label:"All table sizes"},...[2,3,4,5].map(n=>({id:String(n),label:n+"-player tables"}))]}/>
     </>}>
       {!profile ? <Text variant="caption">Sign in to include recorded play.</Text>:query.error ? <View><Text>Recorded play is unavailable.</Text>
-        <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
-      {view==="stages"?<Timing data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>
+        <ActionButton title="Retry play data" variant="ghost" onPress={()=>{refresh();void refreshSimulations();}}/></View>:!data && <Text variant="caption">Loading recorded play.</Text>}
+      {view==="stages"?<Timing live={live} data={data?.[scope]} cardId={params.card} stage={strategyStage(params.stage)}/>
         :view==="associations"?<AssociationChart report={data?.reports[scope]} party={party} onParty={setParty} sort={sort} onSort={setSort}/>
         :view==="armory"?<ArmoryTrades key={scope} report={data?.reports[scope]} initialCard={params.card}/>
         :view==="returns"?<ContractReturns key={role+scope} data={data?.reports} scope={scope} role={role} onRole={setRole} initialCard={params.card} size={size} gameId={params.gameId}/>

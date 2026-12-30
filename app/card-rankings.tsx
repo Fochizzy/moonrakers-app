@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useMemo,useState} from "react";
 import {AppState,Image,Linking,Pressable,StyleSheet,TextInput,View} from "react-native";
 import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
-  rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingScope,
+  rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,tierGuide,type CardKind,type RankingScope,
   getFlightPayoff,graphParams,payoffCaption,payoffMethod,strategyTableSize} from "@moonrakers/analytics-contract";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
@@ -12,6 +12,7 @@ import Text from "@/components/ui/Text";
 import PayoffChart from "@/components/analytics/insights/PayoffChart";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
 import {useAuthSession} from "@/store/useStore";
+import {useCardSimulations} from "@/lib/cloud/analytics/useCardSimulations";
 import {useLiveAnalyticsQuery} from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 import {getDefaultAnalyticsRpcClient} from "@/lib/cloud/analytics/types";
 import {colors} from "@/theme/colors";
@@ -31,6 +32,7 @@ export default function CardRankingsScreen() {
   const payoffKey=key+"/payoff",payoff=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:payoffKey,load:async()=>getFlightPayoff(await getDefaultAnalyticsRpcClient(),size)});
   const payoffData=payoff.queryKey===payoffKey?payoff.payload:null;
   const refresh=query.refresh;
+  const {live,refresh:refreshSimulations}=useCardSimulations();
   useEffect(()=>{
     if(!focused || !profile)return;
     const tick=()=>{if(AppState.currentState==="active")refresh();};
@@ -39,7 +41,7 @@ export default function CardRankingsScreen() {
     return ()=>{clearInterval(timer);sub.remove();};
   },[focused,profile,refresh]);
   const evidence=query.queryKey===key?query.payload:null;
-  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage),[kind,evidence,scope,stage]);
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live),[kind,evidence,scope,stage,live]);
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,search),[ranked,tier,search]);
   return <PageShell preset="analytics" density="compact">
     <View nativeID="card-rankings-header" style={styles.stack}>
@@ -62,10 +64,11 @@ export default function CardRankingsScreen() {
     <Pressable accessibilityRole="button" accessibilityState={{expanded:method}} onPress={()=>setMethod(!method)}><Text variant="button">How grades change</Text></Pressable>
     {method && <SectionCard><Text>{rankingMethod}</Text><Text variant="caption">{tierGuide}</Text><Text variant="caption">{simulationMethod}</Text><Text variant="caption">{recruitmentMethod}</Text><Text variant="caption">{payoffMethod}</Text>
       <Text variant="caption">Global includes all eligible seats, including yours. Yours uses your own seat. New results refresh when you return and every 90 seconds while open.</Text>
-      {!!profile && <ActionButton title="Refresh play data" variant="ghost" onPress={()=>{refresh();payoff.refresh();}}/>}</SectionCard>}
+      <ActionButton title={profile?"Refresh play data":"Refresh simulations"} variant="ghost" onPress={()=>{void refreshSimulations();if(profile){refresh();payoff.refresh();}}}/></SectionCard>}
     {!profile ? <Text variant="caption">Sign in to include your recorded play.</Text> : query.error ? <View><Text>Live play data is unavailable.</Text>
-      <ActionButton title="Retry play data" variant="ghost" onPress={refresh}/></View> : !evidence && <Text variant="caption">Loading recorded play…</Text>}
+      <ActionButton title="Retry play data" variant="ghost" onPress={()=>{refresh();void refreshSimulations();}}/></View> : !evidence && <Text variant="caption">Loading recorded play…</Text>}
     <Text variant="caption">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</Text>
+    <Text variant="caption">{simulationSummary(live)}</Text>
     <Text variant="caption">{payoffCaption}</Text>
     {filtered.length > 0 && <View nativeID="card-rankings-list" style={styles.stack}>
       {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>

@@ -1,4 +1,5 @@
 import {flightCardById, type CardKind, type FlightCard} from "./flightCardExplorer.ts";
+import type {CardSimulations} from "./liveCardSimulations.ts";
 import {
   gapCell, gapResources, partySizes, shareBands, stageLines, strategyData, strategyScopeData, strategyStages,
   type ContractCount, type CountSample, type Resource, type StagePoint, type StrategyData,
@@ -55,7 +56,7 @@ function handAdvice(report:FlightReport):string|null {
   return "An extra action would have enabled another card on "+actions+" measured "+(actions===1?"stop":"stops")+". Check whether playing an action-returning crew member earlier would keep that card available.";
 }
 
-function purchaseReviews(game:StrategyScopeData,history:StrategyData):ReviewedPurchase[] {
+function purchaseReviews(game:StrategyScopeData,history:StrategyData,live?:CardSimulations|null):ReviewedPurchase[] {
   const kinds=new Set<CardKind>();
   for(const id of Object.keys(game.purchases)) {
     const card=flightCardById.get(id);
@@ -63,8 +64,8 @@ function purchaseReviews(game:StrategyScopeData,history:StrategyData):ReviewedPu
   }
   const purchases:ReviewedPurchase[]=[];
   for(const kind of kinds) {
-    const personal=new Map(stageLines(kind,history.yours).map(line=>[line.card.id,line]));
-    for(const line of stageLines(kind,history.global)) {
+    const personal=new Map(stageLines(kind,history.yours,live).map(line=>[line.card.id,line]));
+    for(const line of stageLines(kind,history.global,live)) {
       const counts=game.purchases[line.card.id];
       if(!counts) continue;
       for(const [i,stage] of strategyStages.entries()) {
@@ -113,12 +114,12 @@ function gapReviews(report:FlightReport,game:StrategyScopeData,history:StrategyD
   return {gaps,failureTurns};
 }
 
-export function buildGameStrategyReview(comparison:FlightComparison,current:FlightReport|null):GameStrategyReview|null {
+export function buildGameStrategyReview(comparison:FlightComparison,current:FlightReport|null,live?:CardSimulations|null):GameStrategyReview|null {
   if(!current || current.games!==1) return null;
   const history=strategyData(comparison),game=strategyScopeData(current);
   const gameMix=mixReviews(game,history,"game")[0],missionMixes=mixReviews(game,history,"mission");
   const {gaps,failureTurns}=gapReviews(current,game,history);
-  return {midpoint:midpointDeck(current),gameMix,missionMixes,stopAdvice:handAdvice(current),purchases:purchaseReviews(game,history),
+  return {midpoint:midpointDeck(current),gameMix,missionMixes,stopAdvice:handAdvice(current),purchases:purchaseReviews(game,history,live),
     marketRecorded:game.stageGames.some(n=>n>0),gaps,failureTurns,failuresMeasured:Object.values(game.gaps).reduce((sum,row)=>sum+row.total,0),
     flownWithDeck:missionMixes.reduce((sum,row)=>sum+row.sample.thisGame.total,0),
     failedWithDeck:missionMixes.reduce((sum,row)=>sum+row.sample.thisGame.total-row.sample.thisGame.hits,0)};
