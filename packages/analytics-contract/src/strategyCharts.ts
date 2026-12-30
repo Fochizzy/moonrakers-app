@@ -1,4 +1,4 @@
-import {simulatedGames} from "./cardSimulation.ts";
+import type {CardSimulations} from "./liveCardSimulations.ts";
 import {canonicalFlightCardId, type CardKind} from "./flightCardExplorer.ts";
 import {collectCardPlay, rankFlightCards, type CardPlay, type RankedCard} from "./cardRankings.ts";
 import {getTableFlightComparison, type FlightComparison, type FlightReport} from "./tableFlightStatistics.ts";
@@ -21,7 +21,7 @@ export const gapResources = [
   {key:"damage",label:"Damage"}, {key:"crew",label:"Crew"},
 ] as const;
 export type Resource = typeof gapResources[number]["key"];
-export const stageCaption = "Each point shows the grade for buying in that third of a completed game. Paid Armory buys come from recorded players. Matched bot buyers come from the separate "+simulatedGames.toLocaleString("en-US")+"-game simulation.";
+export const stageCaption = "Each point shows the grade for buying in that third of a completed game. Paid Armory buys come from recorded players. Bot buyers come from simulations across all table sizes.";
 export const engineCaption = {
   game:"Each finish uses one player’s deck at the midpoint. The cell shows how often players with that deck mix won.",
   mission:"Each attempt uses the combined decks of everyone on the mission just before launch. Yours includes missions you joined.",
@@ -100,9 +100,9 @@ export async function getStrategyCharts(client:AnalyticsRpcClient,size:number|nu
 
 export type StagePoint = {stage:typeof strategyStages[number];grade:RankedCard["tier"];score:number;buys:number|null;bots:number;games:number};
 export type StageLine = {card:RankedCard["card"];timing:string;window:string;points:StagePoint[]};
-export function stageLines(kind:CardKind,data?:StrategyScopeData):StageLine[] {
-  const byStage=strategyStages.map(stage=>new Map(rankFlightCards(kind,data?.play,stage).map(row=>[row.card.id,row])));
-  return rankFlightCards(kind,data?.play).map(row=>({
+export function stageLines(kind:CardKind,data?:StrategyScopeData,live?:CardSimulations|null):StageLine[] {
+  const byStage=strategyStages.map(stage=>new Map(rankFlightCards(kind,data?.play,stage,live).map(row=>[row.card.id,row])));
+  return rankFlightCards(kind,data?.play,"Overall",live).map(row=>({
     card:row.card,window:row.window,timing:row.timing,
     points:strategyStages.map((stage,i)=>{
       const grade=byStage[i]!.get(row.card.id)!;

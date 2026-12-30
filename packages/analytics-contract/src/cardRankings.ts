@@ -1,4 +1,5 @@
 import {simulatedCardResults, simulatedGames, simulatedPurchaseStages} from "./cardSimulation.ts";
+import type {CardSimulations} from "./liveCardSimulations.ts";
 import {cardAssessments,type TimingWindow} from "./cardAssessments.ts";
 import {canonicalFlightCardId, cardDecision, cardObservationIndex, flightCards, type CardKind, type FlightCard} from "./flightCardExplorer.ts";
 import {getTableFlightComparison, type FlightReport} from "./tableFlightStatistics.ts";
@@ -25,19 +26,25 @@ export type RankingEvidence = {global:Record<string,CardPlay>;yours:Record<strin
 export type RankedCard = {card:FlightCard;rank:number;tier:CardTier;score:number;base:number;stage:RankingStage;window:string;timing:string;timingChange:number;adjustment:number;simulationChange:number;simulation?:SimulationEvidence;why:string;install?:string;play?:CardPlay};
 
 export type SimulationEvidence={holders:number;games:number;wins:number;peerRate:number;ownerRate:number};
-export function simulationEvidence(id:string,stage:RankingStage="Overall"):SimulationEvidence|undefined {
-  const values=stage==="Overall"?simulatedCardResults[id]:simulatedPurchaseStages[id+"/"+stageIndex[stage]];
-  if(!values || values[0]<=0)return;
-  return {holders:values[0],games:values[1],wins:values[2],peerRate:values[3]/values[0],ownerRate:values[2]/values[0]};
+export function simulationEvidence(id:string,stage:RankingStage="Overall",live?:CardSimulations|null):SimulationEvidence|undefined {
+  const key=stage==="Overall"?id:id+"/"+stageIndex[stage];
+  const base=stage==="Overall"?simulatedCardResults[key]:simulatedPurchaseStages[key];
+  const latest=stage==="Overall"?live?.midgameOwners[key]:live?.firstPurchases[key];
+  // Online totals are cumulative. Always combine them with the original
+  // counts, so refreshing the same snapshot cannot count a game twice.
+  const total=(i:number)=>(base?.[i] ?? 0)+(latest?.[i] ?? 0);
+  const holders=total(0),wins=total(2);
+  if(!holders)return;
+  return {holders,games:total(1),wins,peerRate:total(3)/holders,ownerRate:wins/holders};
 }
 export function simulationFinding(row:RankedCard) {
   const sim=row.simulation;
   const group=row.stage==="Overall"?"midgame owners":row.stage==="Middle"?"midgame buyers":row.stage.toLowerCase()+"-game buyers";
-  if(!sim)return "No comparable "+group+" for this card in the "+simulatedGames.toLocaleString("en-US")+" simulated games.";
+  if(!sim)return "No comparable "+group+" for this card in the simulated games.";
   const percent=(v:number)=>decimal(v*100)+"%";
   return "In "+sim.games+" simulated "+(sim.games===1?"game":"games")+", "+sim.wins+" of "+sim.holders+" matched "+group+" won ("+percent(sim.ownerRate)+"). Comparable opponents won "+percent(sim.peerRate)+" on average. Simulator adjustment "+signed(row.simulationChange)+".";
 }
-export const simulationMethod="The Table bots played "+simulatedGames.toLocaleString("en-US")+" seeded games, equally divided among two-, three-, four- and five-player tables. The newest 40,000 games and an earlier 10,000 used mixed difficulties, varied expansions and victory settings, and sampled legal purchases and destinations. A separate 5,000 played Nomad with prototype-aware bots making ordinary purchases. The original 2,000 used one difficulty per table and a ten-prestige target. At the start of the middle turn, an owner was compared with opponents from the same game within one prestige who did not own that card. For a stage-specific grade, the first paid purchase is compared with players within one prestige at purchase time who did not yet own it. Purchases after anyone reaches the goal are excluded. Bot purchasing and play influence these results.";
+export const simulationMethod="The bundled sample contains "+simulatedGames.toLocaleString("en-US")+" seeded games, equally divided among two-, three-, four- and five-player tables. The last 40,000 of those games and an earlier 10,000 used mixed difficulties, varied expansions and victory settings, and sampled legal purchases and destinations. A separate 5,000 played Nomad with prototype-aware bots making ordinary purchases. The original 2,000 used one difficulty per table and a ten-prestige target. Online results add self-play and both games from each paired AI comparison. Simulations cover all table sizes regardless of the recorded play filters. At the start of the middle turn, an owner was compared with opponents from the same game within one prestige who did not own that card. For a stage-specific grade, the first paid purchase is compared with players within one prestige at purchase time who did not yet own it. Purchases after anyone reaches the goal are excluded. Bot purchasing and play influence these results.";
 const decimal = (n:number) => Math.round(n*10)/10;
 function signed(n:number) { return (n>0?"+":"")+n.toLocaleString("en-US",{maximumFractionDigits:2}); }
 function counted(n:number,one:string,many=one+"s") { return n+" "+(n===1?one:many); }
@@ -81,14 +88,14 @@ export async function getCardRankingEvidence(client:AnalyticsRpcClient,size:numb
   const records=await getTableFlightComparison(client,size);
   return {global:collectCardPlay(records.global),yours:collectCardPlay(records.yours)};
 }
-export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall"):RankedCard[] {
+export function rankFlightCards(kind:CardKind,evidence:Record<string,CardPlay>={},stage:RankingStage="Overall",live?:CardSimulations|null):RankedCard[] {
   const rows=flightCards.filter(card=>card.kind===kind).map(card=>{
     const assessment=cardAssessments[card.id]!,play=evidence[card.id];
     let change=0,weight=0;
     const window=windows[assessment.window];
     const timingChange=stage==="Overall"?0:window.changes[stageIndex[stage]];
     const baseline=Math.max(0,Math.min(100,assessment.score+timingChange));
-    const simulation=simulationEvidence(card.id,stage);
+    const simulation=simulationEvidence(card.id,stage,live);
     if(play?.prestige!=null && play.matched>0 && play.games>0) {
       weight=play.matched/(play.matched+12)*play.games/(play.games+3);
       change=Math.max(-24,Math.min(24,play.prestige*12))*weight;

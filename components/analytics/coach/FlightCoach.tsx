@@ -9,6 +9,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import Text from "@/components/ui/Text";
 import { useAuthSession } from "@/store/useStore";
 import { getDefaultAnalyticsRpcClient } from "@/lib/cloud/analytics/types";
+import { useCardSimulations } from "@/lib/cloud/analytics/useCardSimulations";
 import { useLiveAnalyticsQuery } from "@/lib/cloud/analytics/useLiveAnalyticsQuery";
 
 export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:number;gameId?:string;strategyOnly?:boolean}) {
@@ -26,7 +27,8 @@ export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:numb
   const sectors = visitedSectorNames(data?.current?.rows ?? []);
   const sectorSummary = sectors.length ? "Sectors visited · " + sectors.join(", ") : undefined;
   const insights=useMemo(() => data && !strategyOnly ? buildFlightCoachInsights(data.comparison,data.current) : [],[data,strategyOnly]);
-  const strategy=useMemo(()=>strategyOnly && data ? buildGameStrategyReview(data.comparison,data.current) : null,[data,strategyOnly]);
+  const {live,refresh:refreshSimulations}=useCardSimulations(strategyOnly && !!profile && !!gameId);
+  const strategy=useMemo(()=>strategyOnly && data ? buildGameStrategyReview(data.comparison,data.current,live) : null,[data,strategyOnly,live]);
   const failureTurns = useMemo(() => {
     const rows = data?.current?.rows.filter(row=>row.section==="missionShortfalls") ?? [];
     const distinct = new Map(rows.flatMap(row=>(row.turns ?? []).map(turn=>[turn.gameId+"/"+turn.turn,turn] as const)));
@@ -40,7 +42,7 @@ export default function FlightCoach({size,gameId,strategyOnly=false}:{size?:numb
   if(strategyOnly) {
     if(data) return <GameStrategyReview key={key} review={strategy} size={tableSize} gameId={gameId} sectorSummary={sectorSummary}/>;
     return <SectionCard title="Strategy review" plainTitle><Text>{query.error ?? "Loading this game’s strategy review."}</Text>
-      {query.error && <ActionButton title="Retry strategy review" variant="ghost" onPress={query.refresh}/>}</SectionCard>;
+      {query.error && <ActionButton title="Retry strategy review" variant="ghost" onPress={()=>{query.refresh();void refreshSimulations();}}/>}</SectionCard>;
   }
   return <SectionCard title="Your Table coaching" plainTitle
     subtitle={tableSize ? "Your history and global results at "+tableSize+"-player tables." : "Your history and global results across all table sizes."}>

@@ -5,17 +5,17 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
-  rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,tierGuide,type CardKind,type RankingEvidence,type RankingScope,
+  rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,type CardSimulations,tierGuide,type CardKind,type RankingEvidence,type RankingScope,
   graphParams,payoffCaption,payoffMethod,type PayoffData} from "@moonrakers/analytics-contract";
 import {PayoffChart} from "./insights/PayoffChart";
 import styles from "./CardRankings.module.css";
 
-export function CardRankings({evidence,payoff=null,size=null,initialScope="global"}:{evidence:RankingEvidence|null;payoff?:PayoffData|null;size?:number|null;initialScope?:RankingScope}) {
+export function CardRankings({evidence,live=null,payoff=null,size=null,initialScope="global"}:{evidence:RankingEvidence|null;live?:CardSimulations|null;payoff?:PayoffData|null;size?:number|null;initialScope?:RankingScope}) {
   const router=useRouter(), [pending,startTransition]=useTransition();
   const [kind,setKind]=useState<CardKind>("Crew"), [scope,setScope]=useState<RankingScope>(initialScope);
   const [stage,setStage]=useState<RankingStage>("Overall");
   const [tier,setTier]=useState("All"), [query,setQuery]=useState(""), [limit,setLimit]=useState(10);
-  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage),[kind,evidence,scope,stage]);
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live),[kind,evidence,scope,stage,live]);
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,query),[ranked,tier,query]);
   useEffect(()=>{
     const refreshVisible=()=>{if(document.visibilityState==="visible") startTransition(()=>router.refresh());};
@@ -51,6 +51,7 @@ export function CardRankings({evidence,payoff=null,size=null,initialScope="globa
       <button className="btn" type="button" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>{pending?"Refreshing…":"Refresh play data"}</button></div>
     {!evidence && <p role="status">Live play data is unavailable. Showing the ability and simulator grades.</p>}
     <p className={styles.count} aria-live="polite">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</p>
+    <p className={styles.count}>{simulationSummary(live)}</p>
     <p className={styles.count}>{payoffCaption}</p>
     <div className={styles.list}>{filtered.slice(0,limit).map(row=><article key={row.card.id} aria-label={row.card.name} className={styles.card}>
       <a className={styles.art} href={row.card.art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+row.card.name+" card art"}>

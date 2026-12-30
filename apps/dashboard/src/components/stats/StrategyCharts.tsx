@@ -6,7 +6,7 @@ import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {
   gameCountCaption,gameCountScale,heatmapCell,missionHeatMeasures,engineCaption,engineRules,flightCardArtForId,flightCardById,flightCardThumbnail,gapCaption,
-  sampleDetail,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
+  sampleDetail,simulationSummary,type CardSimulations,stageCaption,stageCoordinates,stageLines,strategyMatrix,strategyOutcomes,strategyScopes,strategyViews,
   type MissionHeatMeasure,type CardKind,type StageLine,type StagePoint,type StrategyData,type StrategyOutcome,type StrategyScope,type StrategyView,
   graphKeys,graphParams,type AssociationOutcome,type ContractRole,
 } from "@moonrakers/analytics-contract";
@@ -38,13 +38,14 @@ function StageFigure({line,highlight}:{line:StageLine;highlight?:StagePoint["sta
   </article>;
 }
 
-function Timing({data,cardId,stage}:{data:StrategyData[StrategyScope]|undefined;cardId:string;stage?:StagePoint["stage"]}) {
+function Timing({data,cardId,stage,live}:{data:StrategyData[StrategyScope]|undefined;cardId:string;stage?:StagePoint["stage"];live:CardSimulations|null}) {
   const initial=flightCardById.get(cardId);
   const [kind,setKind]=useState<CardKind>(initial?.kind ?? "Crew"),[search,setSearch]=useState(initial?.name ?? "");
   const [limit,setLimit]=useState(4);
-  const lines=useMemo(()=>stageLines(kind,data),[kind,data]);
+  const lines=useMemo(()=>stageLines(kind,data,live),[kind,data,live]);
   const visible=lines.filter(line=>line.card.name.toLowerCase().includes(search.trim().toLowerCase()));
   return <><h2>Card value by game stage</h2><p>{stageCaption}</p>
+    <p className={styles.legend}>{simulationSummary(live)}</p>
     <div className={styles.controls}><Choices label="Card type" items={[{key:"Crew",label:"Crew"},{key:"Ship part",label:"Ship parts"}]}
       value={kind} onSelect={key=>{setKind(key);setSearch("");setLimit(4);}}/>
       <label>Find a card<input type="search" value={search} className="select" onChange={e=>{setSearch(e.target.value);setLimit(4);}}/></label></div>
@@ -94,7 +95,8 @@ function MatrixFigure({view,data,scope,initialOutcome,initialCell,initialMeasure
 
 function query(params:Parameters<typeof graphParams>[0]) { return new URLSearchParams(graphParams(params)).toString(); }
 
-export function StrategyCharts({data,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,initialMeasure="rate",size=null,gameId,initialParty=null,initialRole="Solo leader",initialSort="game"}:{
+export function StrategyCharts({data,live=null,initialView="stages",initialCard="",initialScope="global",initialStage,initialOutcome="game",initialCell,initialMeasure="rate",size=null,gameId,initialParty=null,initialRole="Solo leader",initialSort="game"}:{
+  live?:CardSimulations|null;
   data:StrategyData|null;initialView?:StrategyView;initialCard?:string;initialScope?:StrategyScope;initialStage?:StagePoint["stage"];initialOutcome?:StrategyOutcome;initialCell?:string;initialMeasure?:MissionHeatMeasure;size?:number|null;
   gameId?:string;initialParty?:number|null;initialRole?:ContractRole;initialSort?:AssociationOutcome;
 }) {
@@ -117,7 +119,7 @@ export function StrategyCharts({data,initialView="stages",initialCard="",initial
       <label>Players at the table<select className="select" disabled={pending} value={String(size ?? "")} onChange={e=>chooseSize(e.target.value)}>
         <option value="">All table sizes</option>{[2,3,4,5].map(n=><option key={n} value={n}>{n}-player tables</option>)}</select></label></div>
     {!data && <div role="status">Recorded play is unavailable. <button className="btn" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>Retry play data</button></div>}
-    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard} stage={initialStage}/>
+    {view==="stages"?<Timing data={data?.[scope]} cardId={initialCard} stage={initialStage} live={live}/>
       :view==="associations"?<AssociationChart report={data?.reports[scope]} party={party} onParty={setParty} sort={sort} onSort={setSort}/>
       :view==="armory"?<ArmoryTrades key={scope} report={data?.reports[scope]} initialCard={initialCard}/>
       :view==="returns"?<ContractReturns key={role+scope} data={data?.reports} scope={scope} role={role} onRole={setRole} initialCard={initialCard} size={size} gameId={gameId}/>
