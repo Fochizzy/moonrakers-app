@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {getCardSimulations, parseCardSimulations, simulationSummary, type CardSimulations} from "../packages/analytics-contract/src/liveCardSimulations.ts";
-import {rankFlightCards, simulationEvidence} from "../packages/analytics-contract/src/cardRankings.ts";
+import {filterRankedCards, movementBadge, movementDetail, movementSummary, rankFlightCards, rankingStages, simulationEvidence} from "../packages/analytics-contract/src/cardRankings.ts";
 import {stageLines} from "../packages/analytics-contract/src/strategyCharts.ts";
 
 const crew="w-b-bill-bendo", part="p-b-daburu-mk1";
@@ -66,4 +66,64 @@ test("ranking requests are anonymous and fail safely when unavailable",async t=>
   assert.ok(options!.signal);
   request.mock.mockImplementation(async()=>new Response(null,{status:503}));
   await assert.rejects(getCardSimulations(),/unavailable/);
+});
+
+test("movement compares full tied ranks by print, holding the play data and stage constant",()=>{
+  const previous:CardSimulations={
+    ...snapshot,games:2000,selfPlay:1000,testing:1000,updated:snapshot.updated-300_000,
+    midgameOwners:{[crew]:[200,200,0,114]},firstPurchases:{[part+"/0"]:[200,200,9,80]},
+  };
+  const live=parseCardSimulations({...snapshot,previous});
+  assert.deepEqual(live.previous,previous);
+  const human={[crew]:{matched:10,games:5,prestige:.7,bought:null,traded:null,uses:null,actions:null,
+    drawn:null,played:null,saved:null,credits:null,measuredTurns:null}};
+  for(const kind of ["Crew","Ship part"] as const) for(const stage of rankingStages) {
+    const current=rankFlightCards(kind,human,stage,live);
+    for(const period of ["all","latest"] as const) {
+      const rows=rankFlightCards(kind,human,stage,live,period);
+      const base=rankFlightCards(kind,human,stage,period==="latest" ? previous : undefined);
+      const before=new Map(base.map(row=>[row.card.id,row]));
+      assert.deepEqual(rows.map(r=>[r.card.id,r.score,r.rank]),current.map(r=>[r.card.id,r.score,r.rank]));
+      for(const row of rows) {
+        const prior=before.get(row.card.id)!;
+        assert.equal(row.movement?.fromRank,prior.rank);
+        assert.equal(row.movement?.fromScore,prior.score);
+        assert.equal(row.movement?.places,prior.rank-row.rank);
+        assert.equal(row.movement?.points,Number((row.score-prior.score).toFixed(1)));
+        assert.ok(movementDetail(row).includes("#"+row.rank));
+      }
+      assert.deepEqual(filterRankedCards(rows,"All","",true),rows.filter(r=>r.rank!==before.get(r.card.id)!.rank));
+      assert.ok(movementSummary(rows,live,period).startsWith(period==="all"?"6,000 new games":"4,000 new games"));
+    }
+  }
+});
+
+test("rank movement includes unchanged scores passed by another card and survives filtering",()=>{
+  const rows=rankFlightCards("Crew",{},"Overall",snapshot);
+  const [bill]=filterRankedCards(rows,"All","Bill Bendo",true);
+  assert.equal(bill!.rank,27);
+  assert.equal(movementBadge(bill!),"↓ 19");
+  assert.match(movementDetail(bill!),/Down 19 places from #8 to #27/);
+  const passed=rows.find(r=>r.movement!.places>0 && !r.movement!.points)!;
+  assert.equal(movementBadge(passed),"↑ 1");
+  assert.match(movementDetail(passed),/Up 1 place from .*Score unchanged/);
+  assert.ok(rows.some(r=>movementBadge(r)==="– 0"));
+  assert.deepEqual(rankFlightCards("Crew",{},"Overall",snapshot),rows);
+});
+
+test("missing or invalid history never invents a flat rank or erases current results",()=>{
+  for(const previous of [undefined,null,snapshot,{...snapshot,previous:snapshot},
+    {...snapshot,games:5999,selfPlay:1999,updated:snapshot.updated-1,midgameOwners:{[crew]:[5001,4901,0,3001]}}]) {
+    const live=parseCardSimulations({...snapshot,previous});
+    assert.deepEqual(live,snapshot);
+    const latest=rankFlightCards("Crew",{},"Overall",live,"latest");
+    assert.ok(latest.every(row=>!row.movement && movementBadge(row)===""));
+    assert.match(movementSummary(latest,live,"latest"),/Waiting/);
+    assert.ok(rankFlightCards("Crew",{},"Overall",live,"all").every(row=>row.movement));
+  }
+  for(const live of [undefined,null]) {
+    const rows=rankFlightCards("Ship part",{},"Late",live);
+    assert.ok(rows.every(row=>!row.movement));
+    assert.doesNotMatch(movementSummary(rows,live,"all"),/unchanged/);
+  }
 });

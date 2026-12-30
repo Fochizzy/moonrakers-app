@@ -2,7 +2,7 @@ import {simulatedGames} from "./cardSimulation.ts";
 import {flightCardById} from "./flightCardExplorer.ts";
 
 type Counts = [matched:number, games:number, wins:number, peerWins:number];
-export type CardSimulations = {
+type SimulationSnapshot = {
   version:1;
   games:number;
   selfPlay:number;
@@ -11,6 +11,7 @@ export type CardSimulations = {
   midgameOwners:Record<string,Counts>;
   firstPurchases:Record<string,Counts>;
 };
+export type CardSimulations = SimulationSnapshot & {previous?:SimulationSnapshot};
 
 const count = (n:unknown): n is number => typeof n==="number" && Number.isSafeInteger(n) && n>=0;
 const record = (value:unknown): value is Record<string,unknown> =>
@@ -32,13 +33,32 @@ function readCounts(value:unknown, games:number, stages:boolean):Record<string,C
   return rows;
 }
 
-export function parseCardSimulations(data:unknown):CardSimulations {
+function readSnapshot(data:unknown):SimulationSnapshot {
   if(!record(data) || data.version!==1) throw new Error("Unknown simulation format");
   const {games,selfPlay,testing,updated,midgameOwners,firstPurchases}=data;
   if(!count(games) || !count(selfPlay) || !count(testing) || games!==selfPlay+testing ||
       !count(updated) || (games===0)!==(updated===0)) throw new Error("Invalid simulation totals");
   return {version:1,games,selfPlay,testing,updated,
     midgameOwners:readCounts(midgameOwners,games,false),firstPurchases:readCounts(firstPurchases,games,true)};
+}
+
+// Older servers only provide current totals. An unavailable or inconsistent
+// comparison must not turn a valid current ranking into an offline one.
+export function parseCardSimulations(data:unknown):CardSimulations {
+  const current=readSnapshot(data);
+  if(!record(data) || !record(data.previous) || "previous" in data.previous) return current;
+  let previous:SimulationSnapshot;
+  try { previous=readSnapshot(data.previous); }
+  catch { return current; }
+  if(previous.games>=current.games || previous.updated>=current.updated ||
+     previous.testing>current.testing || previous.selfPlay>current.selfPlay) return current;
+  for(const field of ["midgameOwners","firstPurchases"] as const) {
+    for(const [key,counts] of Object.entries(previous[field])) {
+      const latest=current[field][key];
+      if(!latest || counts.some((n,i)=>n>latest[i]!)) return current;
+    }
+  }
+  return {...current,previous};
 }
 
 // This public snapshot has no account or table context. Never send a session

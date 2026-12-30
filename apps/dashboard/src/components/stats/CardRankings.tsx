@@ -5,6 +5,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {useEffect,useMemo,useState,useTransition} from "react";
 import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
+  movementBadge,movementDetail,movementMethod,movementSummary,type MovementPeriod,
   rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,type CardSimulations,tierGuide,type CardKind,type RankingEvidence,type RankingScope,
   graphParams,payoffCaption,payoffMethod,type PayoffData} from "@moonrakers/analytics-contract";
 import {PayoffChart} from "./insights/PayoffChart";
@@ -15,8 +16,10 @@ export function CardRankings({evidence,live=null,payoff=null,size=null,initialSc
   const [kind,setKind]=useState<CardKind>("Crew"), [scope,setScope]=useState<RankingScope>(initialScope);
   const [stage,setStage]=useState<RankingStage>("Overall");
   const [tier,setTier]=useState("All"), [query,setQuery]=useState(""), [limit,setLimit]=useState(10);
-  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live),[kind,evidence,scope,stage,live]);
-  const filtered=useMemo(()=>filterRankedCards(ranked,tier,query),[ranked,tier,query]);
+  const [period,setPeriod]=useState<MovementPeriod>("all"), [movedOnly,setMovedOnly]=useState(false);
+  const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live,period),[kind,evidence,scope,stage,live,period]);
+  const hasMovement=!!ranked[0]?.movement, showMoved=hasMovement && movedOnly;
+  const filtered=useMemo(()=>filterRankedCards(ranked,tier,query,showMoved),[ranked,tier,query,showMoved]);
   useEffect(()=>{
     const refreshVisible=()=>{if(document.visibilityState==="visible") startTransition(()=>router.refresh());};
     const timer=window.setInterval(refreshVisible,90_000);
@@ -46,28 +49,41 @@ export function CardRankings({evidence,live=null,payoff=null,size=null,initialSc
         <option value="All">All tiers</option>{cardTiers.map(t=><option key={t} value={t}>{t} tier</option>)}</select></label>
       <label>Find a card<input type="search" className="select" value={query} onChange={e=>{setQuery(e.target.value);setLimit(10);}}/></label>
     </div>
-    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{simulationMethod}</p><p>{recruitmentMethod}</p><p>{payoffMethod}</p>
+    <div className={styles.method}><details><summary>How grades change</summary><p>{rankingMethod}</p><p>{tierGuide}</p><p>{movementMethod}</p><p>{simulationMethod}</p><p>{recruitmentMethod}</p><p>{payoffMethod}</p>
       <p>Global uses all eligible recorded seats, including yours. Yours uses your recorded seat. Armory decisions and ability uses add context. Rankings refresh when you return and every 90 seconds while this page is open.</p></details>
       <button className="btn" type="button" disabled={pending} onClick={()=>startTransition(()=>router.refresh())}>{pending?"Refreshing…":"Refresh play data"}</button></div>
     {!evidence && <p role="status">Live play data is unavailable. Showing the ability and simulator grades.</p>}
     <p className={styles.count} aria-live="polite">{filtered.length} of {ranked.length} {kind==="Crew"?"crew":"ship parts"} · {rankingScopeLabel[scope]}</p>
     <p className={styles.count}>{simulationSummary(live)}</p>
     <p className={styles.count}>{payoffCaption}</p>
+    <div className={styles.changes}>
+      <div className={styles.toggle} role="group" aria-label="Rank movement">
+        {(["all","latest"] as const).map(value=>
+          <button type="button" key={value} aria-pressed={period===value} onClick={()=>{setPeriod(value);setLimit(10);}}>
+            {value==="all"?"Since testing began":"Latest batch"}</button>)}
+      </div>
+      <label><input type="checkbox" disabled={!hasMovement} checked={showMoved}
+        onChange={event=>{setMovedOnly(event.target.checked);setLimit(10);}}/>Moved only</label>
+      <p className={styles.count} aria-live="polite">{movementSummary(ranked,live,period)}</p>
+    </div>
     <div className={styles.list}>{filtered.slice(0,limit).map(row=><article key={row.card.id} aria-label={row.card.name} className={styles.card}>
       <a className={styles.art} href={row.card.art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+row.card.name+" card art"}>
         <Image src={flightCardThumbnail(row.card.art)} unoptimized alt={row.card.name} width={140} height={192}/>
       </a>
-      <div className={styles.info}><div className={styles.line}><span className={styles.rank}>#{row.rank}</span>
+      <div className={styles.info}><div className={styles.line}><span className={styles.rank}>#{row.rank}
+        {row.movement && <span className={styles.movement} role="img" aria-label={movementDetail(row)} title={movementDetail(row)}
+          data-direction={row.movement.places>0?"up":row.movement.places<0?"down":"flat"}>{movementBadge(row)}</span>}</span>
         <span className={styles.grade} data-tier={row.tier}>{row.tier} tier</span><span>{row.score}/100</span></div>
         <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p>
         <p className={styles.timing}><strong>{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</strong><br/>{row.timing}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
         {payoff ? <PayoffChart data={payoff} scope={scope} cardId={row.card.id}/> : <p>Purchase results are unavailable.</p>}
-        <details><summary>Grade and play evidence</summary><Link href={chartHref({card:row.card.id})}>Stage chart for {row.card.name}</Link><p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
+        <details><summary>Grade and play evidence</summary><Link href={chartHref({card:row.card.id})}>Stage chart for {row.card.name}</Link>
+          {row.movement && <p>{movementDetail(row)}</p>}<p>{rankingExplanation(row)}</p><p>{simulationFinding(row)}</p>
           {rankingActivity(row.play).map(line=><p key={line}>{line}</p>)}{row.install && <p>Installing adds {row.install}.</p>}
           <details><summary>Read card text</summary><p>{row.card.ability}</p></details>
         </details>
       </div></article>)}</div>
-    {!filtered.length && <p>No cards match this search and tier.</p>}
+    {!filtered.length && <p>{showMoved?"No cards matching these filters changed rank.":"No cards match this search and tier."}</p>}
     {filtered.length>limit && <button className="btn" type="button" onClick={()=>setLimit(n=>n+10)}>Show more cards</button>}
   </>;
 }
