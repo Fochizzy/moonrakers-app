@@ -10,10 +10,12 @@
 .method summary,.card summary {color:var(--signal);cursor:pointer;padding:.3rem 0}
 .count {margin:0;color:var(--text);font-size:.86rem}
 .list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,29rem),1fr));gap:.9rem}
-.card {display:flex;gap:1rem;align-items:flex-start;background:var(--level-1);border:1px solid var(--border);border-radius:.75rem;padding:.85rem;min-width:0}
+.card {display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:.75rem 1rem;align-items:start;background:var(--level-1);border:1px solid var(--border);border-radius:.75rem;padding:.85rem;min-width:0}
 .art {width:clamp(90px,20vw,132px);flex:none}
 .art img {width:100%;height:auto;display:block;border-radius:.4rem}
-.info {min-width:0;flex:1}
+.info {min-width:0}
+.evidence {grid-column:1/-1;min-width:0}
+.evidence p {margin:.4rem 0}
 .info h2 {font-size:var(--t-xl);line-height:1.12;margin:.4rem 0}
 .info p {margin:.4rem 0}
 .info small,.line {font-size:.78rem;color:var(--text)}

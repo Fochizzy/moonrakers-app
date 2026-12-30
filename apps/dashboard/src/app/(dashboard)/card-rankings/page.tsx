@@ -15,7 +15,7 @@ export default async function CardRankingsPage({searchParams}:{
   const [evidence,payoff,live]=await Promise.all([
     getCardRankingEvidence(client,size).catch(()=>null),
     getFlightPayoff(client,size).catch(()=>null),
-    getCardSimulations().catch(()=>null),
+    getCardSimulations(true).catch(()=>null),
   ]);
   return <section className="view-stack">
     <PageHeader eyebrow="Armory" title="Card Rankings" copy="Explore the strongest crew and ship parts for your table, and see what earns each card its grade."/>
