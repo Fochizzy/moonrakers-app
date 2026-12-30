@@ -10,6 +10,7 @@ const read = (file) => fs.readFileSync(path.join(projectRoot, file), "utf8").rep
 const MIGRATION = "supabase/migrations/20261226120000_moonrakers_ai_crew_games.sql";
 const REGISTRATION = "supabase/migrations/20261227224000_moonrakers_register_table_game.sql";
 const RANK_CONCESSIONS = "supabase/migrations/20261227231500_moonrakers_rank_table_concessions.sql";
+const EXCLUDE_AUTOMATION = "supabase/migrations/20261230025836_moonrakers_exclude_automated_games.sql";
 
 function listFiles(dir) {
   const full = path.join(projectRoot, dir);
@@ -52,11 +53,19 @@ assert.deepEqual(mentions.sort(), [
   MIGRATION,
   REGISTRATION,
   RANK_CONCESSIONS,
+  EXCLUDE_AUTOMATION,
   "supabase/tests/ai_crew_games.test.sql",
+  "supabase/tests/automated_games.test.sql",
   "utils/appRoutes.ts",
   "utils/storage/storage.ts",
   "utils/storage/storageKeys.ts",
 ].sort(), "AI crew records stay separate from ranked data; dashboard navigation can link to the records");
+
+// The exclusion only constrains IDs. It cannot read crew results into a report.
+const exclusion = read(EXCLUDE_AUTOMATION);
+assert.match(exclusion, /alter table public\.ai_crew_games add constraint crew_exclude_automation\s+check \(not private\.is_automated_table_game\(game_id\)\);/);
+assert.equal(exclusion.match(/ai_crew_games/gi)?.length, 1);
+assert.doesNotMatch(read("supabase/tests/automated_games.test.sql"), /(?:from|join)\s+public\.ai_crew_games/i);
 
 // Trusted delivery writes a separate owner record and returns before any
 // human game, ranked log or rating can be written.
