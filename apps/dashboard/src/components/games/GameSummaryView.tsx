@@ -8,12 +8,16 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { formatDateTime } from "@/lib/formatDateTime";
+import type { FinalBuilds as FinalBuildData } from "@moonrakers/analytics-contract";
+import { FinalBuilds } from "./FinalBuilds";
 import type { GameSummary } from "@/lib/games/gameSummary";
 import { assignDistinctAccents } from "@/lib/playerColor";
 
 type GameSummaryViewProps = {
   gameId: string;
   summary: GameSummary;
+  /** Every player's final cards: null when the game recorded none, "failed" when they could not be read. */
+  builds?: FinalBuildData | "failed" | null;
 };
 
 const REPLAY_COLUMNS = [
@@ -27,7 +31,7 @@ const REPLAY_COLUMNS = [
   "Failures",
 ];
 
-export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
+export function GameSummaryView({ gameId, summary, builds }: GameSummaryViewProps) {
   const accents = assignDistinctAccents(summary.standings);
   // History already names the result on its row; the summary said "Saved game"
   // even though it knows exactly who won and by how much.
@@ -94,6 +98,10 @@ export function GameSummaryView({ gameId, summary }: GameSummaryViewProps) {
           ))}
         </div>
       </DashboardPanel>
+
+      {builds !== undefined && (
+        <FinalBuilds data={builds === "failed" ? null : builds} failed={builds === "failed"} />
+      )}
 
       <DashboardPanel padding="normal">
         <div className="panel-head">

@@ -33,4 +33,20 @@ describe("Card Rankings",()=>{
     view.rerender(<CardRankings evidence={{global:{[id]:{...play,prestige:-2}},yours:{}}}/>);
     expect(within(screen.getByRole("article",{name:"Bill Bendo"})).getByText("C tier")).toBeInTheDocument();
   });
+  it("compares two chosen cards for everyone and for the player",async()=>{
+    HTMLDialogElement.prototype.showModal ??= function(){this.open=true;};HTMLDialogElement.prototype.close ??= function(){this.open=false;};
+    const user=userEvent.setup(),play={matched:20,games:5,prestige:1,bought:4,traded:1,uses:3,actions:null,drawn:null,played:null,saved:null,credits:null,measuredTurns:null};
+    render(<CardRankings evidence={{global:{"w-b-bill-bendo":play,"w-b-zek-zarag":{...play,prestige:-1}},yours:{}}}/>);
+    const find=screen.getByRole("searchbox",{name:"Find a card"});
+    await user.type(find,"Bill Bendo");await user.click(screen.getByRole("button",{name:"Compare, Bill Bendo"}));
+    expect(screen.getByText("Bill Bendo is chosen. Press Compare on a second card.")).toBeInTheDocument();
+    await user.clear(find);await user.type(find,"Zek Zarag");
+    await user.click(screen.getByRole("button",{name:"Compare with Bill Bendo, Zek Zarag"}));
+    const dialog=screen.getByRole("dialog",{name:"Bill Bendo compared with Zek Zarag"});
+    expect(within(within(dialog).getByRole("table",{name:"Global"})).getByRole("row",{name:/Net prestige per flight \+1 ?\(stronger\) −1/})).toBeInTheDocument();
+    expect(within(dialog).getByRole("table",{name:"Yours"})).toBeInTheDocument();
+    expect(within(dialog).getByText(/You have no recorded games with either card/)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button",{name:"Close"}));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

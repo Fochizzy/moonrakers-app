@@ -1,0 +1,16 @@
+.stack,.stack section {display:grid;gap:.75rem}
+.stack p,.stack h3,.stack h4,.stack figure {margin:0}
+.stack h3,.stack h4,.table thead th {font-weight:700}
+.stack h3 {font-size:1.05rem}
+.players,.cards {display:flex;flex-wrap:wrap;gap:.6rem}
+.players button {display:flex;align-items:center;gap:.7rem;min-width:10rem;padding:.6rem .8rem;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--level-1);color:var(--text);text-align:left;cursor:pointer}
+.players button[aria-pressed=true] {border-color:var(--signal)}
+.players b,.lead b {color:var(--signal);font-size:1.5rem}
+.players small {display:block}
+.cards figure {width:5.75rem;text-align:center;font-size:.8rem}
+.cards img {width:100%;height:7.5rem;object-fit:contain}
+.problem {display:grid;gap:.2rem;padding-left:.7rem;border-left:3px solid var(--warning)}
+.strength {padding-left:.7rem;border-left:3px solid var(--signal)}
+.table {max-width:36rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.table th,.table td {padding:.3rem .6rem .3rem 0;text-align:right}
+.table th:first-child {text-align:left;font-weight:400}

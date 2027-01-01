@@ -183,6 +183,8 @@ export const colors = {
     glass: alpha(MOONRAKERS_PALETTE.raised, 0.86),
     tile: 'rgba(255,255,255,0.05)',
     overlay: alpha(MOONRAKERS_PALETTE.deep, 0.28),
+    /** Dims the screen behind a popup. */
+    scrim: alpha(MOONRAKERS_PALETTE.deep, 0.84),
     alloy: 'rgba(255,255,255,0.04)',
   },
 

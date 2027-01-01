@@ -25,6 +25,7 @@ const navSections: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/card-rankings", label: "Card Rankings", also: "tier grade crew ship parts" },
       { href: "/strategy-charts", label: "Strategy charts", also: "armory contracts heatmap missions" },
+      { href: "/build-lab", label: "Build a combination", also: "grade custom deck ship" },
       { href: "/combos", label: "Combos", also: "combinations" },
       { href: "/flight-statistics", label: "Flight statistics", also: "missions" },
     ],
