@@ -23,6 +23,7 @@ export * from "./liveCardSimulations.ts";
 export * from "./strategyCharts.ts";
 export * from "./strategyCoach.ts";
 export * from "./graphInsights.ts";
+export * from "./cardComparison.ts";
 export * from "./deckTimeline.ts";
 
 export * from "./soreliaBenchmarks.ts";

@@ -7,7 +7,8 @@ import {useEffect,useMemo,useState,useTransition} from "react";
 import {cardTiers,filterRankedCards,flightCardThumbnail,rankFlightCards,rankingActivity,rankingExplanation,rankingMethod,
   rankCardHistory,rankHistoryMethod,movementBadge,movementDetail,movementMethod,movementSummary,type MovementPeriod,
   rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,type CardSimulations,tierGuide,type CardKind,type RankingEvidence,type RankingScope,
-  graphParams,payoffCaption,payoffMethod,type PayoffData} from "@moonrakers/analytics-contract";
+  graphParams,payoffCaption,payoffMethod,type PayoffData,compareCards,flightCardById,pickCard,pickLabel} from "@moonrakers/analytics-contract";
+import {CardComparison} from "./CardComparison";
 import {RankHistory} from "./RankHistory";
 import {PayoffChart} from "./insights/PayoffChart";
 import styles from "./CardRankings.module.css";
@@ -20,6 +21,9 @@ export function CardRankings({evidence,live=null,payoff=null,size=null,initialSc
   const [period,setPeriod]=useState<MovementPeriod>("all"), [movedOnly,setMovedOnly]=useState(false);
   const ranked=useMemo(()=>rankFlightCards(kind,evidence?.[scope],stage,live,period),[kind,evidence,scope,stage,live,period]);
   const histories=useMemo(()=>rankCardHistory(kind,evidence?.[scope],stage,live),[kind,evidence,scope,stage,live]);
+  const [picked,setPicked]=useState<string[]>([]);
+  const comparison=useMemo(()=>picked.length===2?compareCards([picked[0]!,picked[1]!],evidence,stage,live,payoff):null,[picked,evidence,stage,live,payoff]);
+  const waiting=picked.length===1?flightCardById.get(picked[0]!):undefined;
   const hasMovement=!!ranked[0]?.movement, showMoved=hasMovement && movedOnly;
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,query,showMoved),[ranked,tier,query,showMoved]);
   useEffect(()=>{
@@ -68,6 +72,10 @@ export function CardRankings({evidence,live=null,payoff=null,size=null,initialSc
         onChange={event=>{setMovedOnly(event.target.checked);setLimit(10);}}/>Moved only</label>
       <p className={styles.count} aria-live="polite">{movementSummary(ranked,live,period)}</p>
     </div>
+    <div className={styles.changes}><p className={styles.count} aria-live="polite">{waiting?waiting.name+" is chosen. Press Compare on a second card.":"Press Compare on two cards to see them side by side."}</p>
+      {waiting && <button className="btn" type="button" onClick={()=>setPicked([])}>Cancel</button>}</div>
+    {comparison && <CardComparison comparison={comparison} filters={(size?size+"-player tables":"All table sizes")+" · "+(stage==="Overall"?"Whole game":stage+" game")}
+      yoursNote={evidence?null:"Your recorded play could not be loaded."} onClose={()=>setPicked([])} onChange={id=>setPicked(pickCard(picked,id))}/>}
     <div className={styles.list}>{filtered.slice(0,limit).map(row=><article key={row.card.id} aria-label={row.card.name} className={styles.card}>
       <a className={styles.art} href={row.card.art} target="_blank" rel="noreferrer" aria-label={"Enlarge "+row.card.name+" card art"}>
         <Image src={flightCardThumbnail(row.card.art)} unoptimized alt={row.card.name} width={140} height={192}/>
@@ -78,6 +86,8 @@ export function CardRankings({evidence,live=null,payoff=null,size=null,initialSc
         <span className={styles.grade} data-tier={row.tier}>{row.tier} tier</span><span>{row.score}/100</span></div>
         <h2>{row.card.name}</h2><p className={styles.reason}>{row.why}</p>
         <p className={styles.timing}><strong>{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</strong><br/>{row.timing}</p><small>{rankingStatus(row)} · {row.card.cost}</small>
+        <p><button className="btn" type="button" aria-pressed={picked.includes(row.card.id)} aria-label={pickLabel(picked,row.card.id)+", "+row.card.name}
+          onClick={()=>setPicked(pickCard(picked,row.card.id))}>{pickLabel(picked,row.card.id)}</button></p>
       </div>
       <RankHistory name={row.card.name} series={histories[row.card.id]}/>
       <div className={styles.evidence}>
