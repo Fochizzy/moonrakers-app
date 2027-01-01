@@ -4,6 +4,29 @@ import { describe, expect, it } from "vitest";
 import { CompareView } from "./CompareView";
 
 describe("CompareView", () => {
+  it("says why a linked rival without games was replaced", () => {
+    render(
+      <CompareView
+        controls={{ focusPlayerId: "p1", comparePlayerId: "p2" }}
+        setup={{
+          focusPlayerOptions: [{ key: "p1", label: "Nova" }],
+          comparePlayerOptions: [{ key: "p2", label: "Vex" }],
+        }}
+        unplayed={{ focus: null, rival: "Iris" }}
+        dataset={{
+          chartKey: "compare",
+          generatedAt: "2026-07-05T00:00:00.000Z",
+          title: "Compare players",
+          data: { rows: [] },
+        }}
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Iris has no finished games yet, so there is nothing to compare. Showing Vex instead.",
+    );
+  });
+
   it("renders focus and rival selectors and the compare dataset title", () => {
     render(
       <CompareView

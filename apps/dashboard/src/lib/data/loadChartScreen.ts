@@ -3,6 +3,7 @@ import {
   type ChartSetupPayload,
   getChartDataset,
   getChartSetup,
+  getEloScreen,
 } from "@moonrakers/analytics-contract";
 import { z } from "zod";
 
@@ -253,6 +254,62 @@ function hydrateSetupOptionsFromDataset({
   };
 }
 
+/**
+ * Everyone with at least one finished game. The chart setup offers every
+ * account, including people who signed up and never played. Null when the
+ * list cannot be read: better to offer everyone than nobody.
+ */
+async function loadPlayedIds(
+  client: Parameters<typeof getEloScreen>[0],
+  userId: string,
+) {
+  try {
+    const { leaderboardRows } = await getEloScreen(client, {
+      profileId: userId,
+      focusPlayerId: null,
+      opponentId: null,
+      sortKey: null,
+    });
+    return leaderboardRows.length > 0
+      ? new Set(leaderboardRows.map((row) => String(row.playerId)))
+      : null;
+  } catch (error) {
+    console.warn("loadChartScreen played-player lookup failed", error);
+    return null;
+  }
+}
+
+/** The player in focus stays listed even without games, so the page can say so. */
+function withPlayedPlayers(
+  setup: ChartSetupPayload,
+  playedIds: Set<string> | null,
+  focusPlayerId: string | null,
+): ChartSetupPayload {
+  if (!playedIds) {
+    return setup;
+  }
+
+  const comparePlayerOptions = setup.comparePlayerOptions.filter((option) =>
+    playedIds.has(option.key),
+  );
+  const rivals = comparePlayerOptions.filter((option) => option.key !== focusPlayerId);
+
+  return {
+    ...setup,
+    focusPlayerOptions: setup.focusPlayerOptions.filter(
+      (option) => playedIds.has(option.key) || option.key === focusPlayerId,
+    ),
+    comparePlayerOptions,
+    defaults: {
+      ...setup.defaults,
+      comparePlayerId:
+        rivals.find((option) => option.key === setup.defaults.comparePlayerId)?.key ??
+        rivals[0]?.key ??
+        null,
+    },
+  };
+}
+
 async function loadReplayGameId(
   supabase: Parameters<typeof loadLatestReplayGameIdWithClient>[0],
   userId: string,
@@ -287,7 +344,8 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     emptyValues: ["none"],
   });
   const isReplayChart = canonicalizeChartKey(input.chartKey) === "replay_chart";
-  const [setup, selectedGameId] = await Promise.all([
+  const capabilities = resolveChartControlCapabilities(input.chartKey);
+  const [setup, selectedGameId, playedIds] = await Promise.all([
     getChartSetup(client, {
       chartKey: input.chartKey,
       profileId: userId,
@@ -295,9 +353,24 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     isReplayChart
       ? loadReplayGameId(supabase, userId, input.selectedGameId)
       : null,
+    capabilities.supportsCompare ? loadPlayedIds(client, userId) : null,
   ]);
-  const capabilities = resolveChartControlCapabilities(input.chartKey);
-  const chartSetup = normalizeSetupForChart(input.chartKey, setup, capabilities);
+  const requestedFocusId = normalizedFocusPlayerId ?? setup.defaults.focusPlayerId ?? null;
+  const chartSetup = withPlayedPlayers(
+    normalizeSetupForChart(input.chartKey, setup, capabilities),
+    playedIds,
+    requestedFocusId,
+  );
+  const nameIfUnplayed = (playerId: string | null) =>
+    playedIds && playerId && !playedIds.has(playerId)
+      ? [...setup.focusPlayerOptions, ...setup.comparePlayerOptions].find(
+          (option) => option.key === playerId,
+        )?.label ?? "That player"
+      : null;
+  const unplayed = {
+    focus: nameIfUnplayed(requestedFocusId),
+    rival: nameIfUnplayed(normalizedComparePlayerId),
+  };
   const explicitScopedPlayerIds = (input.scopedPlayerIds ?? [])
     .map((playerId) =>
       normalizeOptionalSearchParam(playerId, { emptyValues: ["none"] }),
@@ -312,7 +385,7 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     setup: chartSetup,
     controls: {
       focusPlayerId: normalizedFocusPlayerId,
-      comparePlayerId: capabilities.supportsCompare
+      comparePlayerId: capabilities.supportsCompare && !unplayed.rival
         ? normalizedComparePlayerId
         : null,
       scopedPlayerIds: capabilities.supportsScopedPlayers
@@ -375,15 +448,19 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     }
   }
 
-  const hydratedSetup = hydrateSetupOptionsFromDataset({
-    chartKey: input.chartKey,
-    controls,
-    dataset,
-    setup: chartSetup,
-  });
+  const hydratedSetup = withPlayedPlayers(
+    hydrateSetupOptionsFromDataset({
+      chartKey: input.chartKey,
+      controls,
+      dataset,
+      setup: chartSetup,
+    }),
+    playedIds,
+    controls.focusPlayerId,
+  );
 
   if (!firstReplayPlayer) {
-    return { setup: hydratedSetup, dataset, controls };
+    return { setup: hydratedSetup, dataset, controls, unplayed };
   }
 
   const focusPlayerId =
@@ -398,5 +475,6 @@ export async function loadChartScreen(input: LoadChartScreenInput) {
     },
     dataset,
     controls: { ...controls, focusPlayerId },
+    unplayed,
   };
 }

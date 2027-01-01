@@ -10,6 +10,7 @@ import SectionCard from "@/components/ui/SectionCard";
 import ActionButton from "@/components/ui/ActionButton";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
+import CardHoverPreview from "@/components/analytics/CardHoverPreview";
 import RankHistoryChart from "@/components/analytics/insights/RankHistoryChart";
 import PayoffChart from "@/components/analytics/insights/PayoffChart";
 import {FlightPicker} from "@/components/analytics/FlightReportChart";
@@ -92,8 +93,8 @@ export default function CardRankingsScreen() {
     </View>
     {filtered.length > 0 && <View nativeID="card-rankings-list" style={styles.stack}>
       {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>
-        <View style={styles.main}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
-          <Image source={{uri:flightCardThumbnail(row.card.art)}} accessibilityLabel={row.card.name} resizeMode="contain" style={styles.image}/></Pressable>
+        <View style={styles.main}><CardHoverPreview art={row.card.art}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
+          <Image source={{uri:flightCardThumbnail(row.card.art)}} accessibilityLabel={row.card.name} resizeMode="contain" style={styles.image}/></Pressable></CardHoverPreview>
           <View style={styles.content}><View style={styles.rankLine}>
             <View style={styles.rankGroup}>
               <Text variant="button">#{row.rank}</Text>
