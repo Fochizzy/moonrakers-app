@@ -1,0 +1,16 @@
+.dialog {position:fixed;inset:0;margin:auto;width:min(94vw,46rem);max-height:94dvh;padding:0;overflow:auto;border:1px solid var(--border-strong);border-radius:var(--r-md);background:var(--bg-deep);color:var(--text)}
+.dialog::backdrop {background:rgb(8 8 18 / .84)}
+.body {display:grid;gap:.9rem;padding:1rem}
+.body p {margin:0;font-size:.86rem;text-align:center}
+.head {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.head h2,.body h3 {margin:0}
+.cards {display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.cards > div {display:grid;gap:.5rem;justify-items:center;align-content:start;min-width:0;text-align:center}
+.cards img {width:auto;max-width:100%;height:12rem;object-fit:contain;border-radius:.4rem}
+.body section {padding:.75rem;border-radius:.7rem;background:var(--level-1)}
+.table {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 .3rem;font-variant-numeric:tabular-nums}
+.table caption {text-align:left;font-weight:700;font-size:1.05rem;padding-bottom:.3rem}
+.table tbody th {width:30%;text-align:left;font-weight:400;font-size:.84rem;padding:.3rem .5rem .3rem 0}
+.table td {text-align:center;font-weight:600;padding:.35rem .5rem;background:var(--level-2)}
+.table td[data-better] {color:var(--signal);box-shadow:inset 0 -2px var(--signal)}
+@media(max-width:500px){.body{padding:.65rem}.table td{font-size:.84rem;padding:.35rem .25rem}}

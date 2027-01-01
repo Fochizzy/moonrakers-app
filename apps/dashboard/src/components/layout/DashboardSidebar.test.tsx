@@ -38,6 +38,7 @@ describe("DashboardSidebar", () => {
       "/app/game-coach",
       "/card-rankings",
       "/strategy-charts",
+      "/build-lab",
       "/combos",
       "/flight-statistics",
       "/stats",

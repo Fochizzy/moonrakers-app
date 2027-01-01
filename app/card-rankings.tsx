@@ -4,12 +4,13 @@ import {useFocusEffect,useLocalSearchParams,useRouter} from "expo-router";
 import {cardTiers,filterRankedCards,flightCardThumbnail,getCardRankingEvidence,rankFlightCards,rankingActivity,rankingExplanation,
   rankCardHistory,rankHistoryMethod,movementBadge,movementDetail,movementMethod,movementSummary,type MovementPeriod,
   rankingMethod,rankingScopeLabel,rankingStatus,rankingStages,recruitmentMethod,type RankingStage,simulationFinding,simulationMethod,simulationSummary,tierGuide,type CardKind,type RankingScope,
-  getFlightPayoff,graphParams,payoffCaption,payoffMethod,strategyTableSize} from "@moonrakers/analytics-contract";
+  getFlightPayoff,graphParams,payoffCaption,payoffMethod,strategyTableSize,compareCards,pickCard,pickLabel,flightCardById} from "@moonrakers/analytics-contract";
 import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import ActionButton from "@/components/ui/ActionButton";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
+import CardComparison from "@/components/analytics/CardComparison";
 import CardHoverPreview from "@/components/analytics/CardHoverPreview";
 import RankHistoryChart from "@/components/analytics/insights/RankHistoryChart";
 import PayoffChart from "@/components/analytics/insights/PayoffChart";
@@ -31,6 +32,7 @@ export default function CardRankingsScreen() {
   const [period,setPeriod]=useState<MovementPeriod>("all"),[movedOnly,setMovedOnly]=useState(false);
   const [tier,setTier]=useState("All"),[search,setSearch]=useState(""),[limit,setLimit]=useState(10);
   const [expanded,setExpanded]=useState<string|null>(null),[method,setMethod]=useState(false);
+  const [picked,setPicked]=useState<string[]>([]);
   const key="card-rankings/"+(profile ?? "")+"/"+(size ?? "all");
   const query=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:key,load:async()=>getCardRankingEvidence(await getDefaultAnalyticsRpcClient(),size)});
   const payoffKey=key+"/payoff",payoff=useLiveAnalyticsQuery({enabled:!!profile && focused,queryKey:payoffKey,load:async()=>getFlightPayoff(await getDefaultAnalyticsRpcClient(),size)});
@@ -50,6 +52,8 @@ export default function CardRankingsScreen() {
   const canCompare=!!ranked[0]?.movement;
   const onlyChanges=canCompare && movedOnly;
   const filtered=useMemo(()=>filterRankedCards(ranked,tier,search,onlyChanges),[ranked,tier,search,onlyChanges]);
+  const comparison=useMemo(()=>picked.length===2?compareCards([picked[0]!,picked[1]!],evidence,stage,live,payoffData):null,[picked,evidence,stage,live,payoffData]);
+  const waiting=picked.length===1?flightCardById.get(picked[0]!):undefined;
   return <PageShell preset="analytics" density="compact">
     <View nativeID="card-rankings-header" style={styles.stack}>
       <Text variant="title" accessibilityRole="header">Card Rankings</Text>
@@ -91,6 +95,13 @@ export default function CardRankingsScreen() {
         value={period} onChange={v=>{setPeriod(v);setLimit(10);}}/>
       <Text variant="caption" accessibilityLiveRegion="polite" style={styles.summary}>{movementSummary(ranked,live,period)}</Text>
     </View>
+    <View style={styles.picking} accessibilityLiveRegion="polite">
+      <Text variant="button">{waiting?waiting.name+" is chosen. Press Compare on a second card.":"Press Compare on two cards to see them side by side."}</Text>
+      {waiting && <ActionButton title="Cancel" variant="ghost" onPress={()=>setPicked([])}/>}
+    </View>
+    {comparison && <CardComparison comparison={comparison} filters={(size?size+"-player tables":"All table sizes")+" · "+(stage==="Overall"?"Whole game":stage+" game")}
+      yoursNote={!profile?"Sign in to compare these cards in your own games.":evidence?null:query.error?"Your recorded play could not be loaded.":"Loading your recorded play…"}
+      onClose={()=>setPicked([])} onChange={id=>setPicked(pickCard(picked,id))}/>}
     {filtered.length > 0 && <View nativeID="card-rankings-list" style={styles.stack}>
       {filtered.slice(0,limit).map(row=><View key={row.card.id} style={styles.card}>
         <View style={styles.main}><CardHoverPreview art={row.card.art}><Pressable style={styles.art} accessibilityRole="link" accessibilityLabel={"Enlarge "+row.card.name+" card art"} onPress={()=>{void Linking.openURL(row.card.art);}}>
@@ -107,6 +118,8 @@ export default function CardRankingsScreen() {
             <Text variant="sectionTitle" accessibilityRole="header">{row.card.name}</Text><Text>{row.why}</Text>
             <Text variant="button">{kind==="Crew"?"Best to recruit":"Best to install"} · {row.window}</Text><Text>{row.timing}</Text>
             <Text variant="caption">{rankingStatus(row)} · {row.card.cost}</Text></View></View>
+        <ActionButton title={pickLabel(picked,row.card.id)} accessibilityLabel={pickLabel(picked,row.card.id)+", "+row.card.name}
+          variant={picked.includes(row.card.id)?"secondary":"ghost"} onPress={()=>setPicked(pickCard(picked,row.card.id))}/>
         {histories[row.card.id] && <RankHistoryChart name={row.card.name} series={histories[row.card.id]!}/>}
         {payoffData ? <PayoffChart data={payoffData} scope={scope} cardId={row.card.id}/> : !!profile && <Text variant="caption">{payoff.error?"Purchase results could not be loaded.":"Loading purchase results."}</Text>}
         <Pressable accessibilityRole="button" accessibilityLabel={"Grade and play evidence for "+row.card.name} accessibilityState={{expanded:expanded===row.card.id}}
@@ -125,6 +138,7 @@ export default function CardRankingsScreen() {
   </PageShell>;
 }
 const styles=StyleSheet.create({
+  picking:{flexDirection:"row",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:8},
   movementPanel:{borderRadius:10,backgroundColor:colors.surface.card,paddingHorizontal:12,paddingBottom:10},
   movementHeader:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap"},
   toggle:{minHeight:44,alignItems:"center",flexDirection:"row",gap:7},disabled:{opacity:0.5},

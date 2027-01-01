@@ -39,6 +39,7 @@ export const APP_ROUTES = {
   flightStatistics: "/flight-statistics",
   cardRankings: "/card-rankings",
   combos: "/combos",
+  buildLab: "/build-lab",
   replay: "/charts/replay",
 } as const;
 
