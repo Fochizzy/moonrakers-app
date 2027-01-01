@@ -42,9 +42,11 @@ assert.deepEqual(mentions.sort(), [
   "app/ai-crew-games.tsx",
   ...websiteNavigation,
   "app/online-game.tsx",
+  "components/online-game/AiCrewDecks.tsx",
   "components/online-game/AiCrewGamesLink.tsx",
   "lib/online-game/importOnlineGames.ts",
   "components/online-game/OnlineGameCard.tsx",
+  "lib/ai-crew-games/aiCrewDecks.ts",
   "lib/ai-crew-games/aiCrewGames.ts",
   "lib/ai-crew-games/aiCrewGamesStore.ts",
   "lib/ai-crew-games/aiCrewRecord.ts",
@@ -92,7 +94,7 @@ assert.match(registration, /grant execute on function public\.register_table_gam
 // Only one file talks to the table, and that file talks to nothing else.
 const api = read("lib/ai-crew-games/aiCrewGames.ts");
 assert.equal(mentions.filter((file) => /\.tsx?$/.test(file) && read(file).includes("ai_crew_games")).join(), "lib/ai-crew-games/aiCrewGames.ts");
-assert.deepEqual(api.match(/\.from\([^)]*\)/g), Array(5).fill(".from(TABLE)"));
+assert.deepEqual(api.match(/\.from\([^)]*\)/g), Array(6).fill(".from(TABLE)"));
 assert.doesNotMatch(api, /\.rpc\(/);
 
 // Sign-out only empties them.
@@ -102,7 +104,7 @@ assert.deepEqual(
 );
 
 // They take nothing from, and give nothing to, the code that saves ranked games.
-for (const file of ["aiCrewGames.ts", "aiCrewGamesStore.ts", "aiCrewRecord.ts"]) {
+for (const file of ["aiCrewDecks.ts", "aiCrewGames.ts", "aiCrewGamesStore.ts", "aiCrewRecord.ts"]) {
   assert.doesNotMatch(
     read(`lib/ai-crew-games/${file}`),
     /game-save|game-session|game-draft|rollup|setGames\(\)|hydrateCloud|gameCoach|lib\/coach|mapOnlineGame|saveOnlineGame/,

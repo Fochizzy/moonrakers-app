@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 
 import OnlineDataSections from "@/components/online-data/OnlineDataSections";
 import WatchReplayButton from "@/components/online-data/WatchReplayButton";
+import { Coaching, DeckReview, GameDeckGrades } from "@/components/online-game/AiCrewDecks";
 import OnlineGameSeats from "@/components/online-game/OnlineGameSeats";
 import ActionButton from "@/components/ui/ActionButton";
 import HeroCard from "@/components/ui/HeroCard";
@@ -11,9 +12,11 @@ import PageShell from "@/components/ui/PageShell";
 import SectionCard from "@/components/ui/SectionCard";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import Text from "@/components/ui/Text";
+import { addDeckGrades, type AiCrewDeckGame } from "@/lib/ai-crew-games/aiCrewDecks";
 import {
   AiCrewGamesUnavailableError,
   listAiCrewDataGames,
+  listAiCrewDeckGames,
   loadAiCrewGame,
 } from "@/lib/ai-crew-games/aiCrewGames";
 import { removeAiCrewGame, useAiCrewGames } from "@/lib/ai-crew-games/aiCrewGamesStore";
@@ -66,6 +69,13 @@ function describeTable(game: AiCrewGameSummary) {
       return level ? `${player.name} (AI, ${AI_CREW_LEVEL_LABELS[level].toLowerCase()})` : player.name;
     })
     .join(", ");
+}
+
+/** "Prestige: You 12, Bot 15", from first to last. */
+function describeScores(game: AiCrewGameSummary) {
+  const scores = rankSeats(game).map((player) =>
+    `${player.seat === game.seat ? "You" : player.name} ${player.finalPrestige}`);
+  return `Prestige: ${scores.join(", ")}`;
 }
 
 function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: string }) {
@@ -135,6 +145,8 @@ function GameDetail({ game, profileId }: { game: AiCrewGameSummary; profileId: s
       </SectionCard>
 
       <WatchReplayButton log={log} />
+
+      {result ? <GameDeckGrades game={game} result={result} /> : null}
 
       {dataGames.length ? <OnlineDataSections games={dataGames} /> : null}
 
@@ -207,8 +219,52 @@ function AllGamesData({ games, profileId }: { games: AiCrewGameSummary[]; profil
   );
 }
 
+/** Deck grades or coaching over all AI crew games. */
+function AllGamesDecks({ games, profileId, view }: {
+  games: AiCrewGameSummary[];
+  profileId: string;
+  view: "decks" | "coaching";
+}) {
+  const router = useRouter();
+  const [found, setFound] = useState<AiCrewDeckGame[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setError(null);
+    listAiCrewDeckGames(profileId, games)
+      .then((loaded) => addDeckGrades(loaded))
+      .then((graded) => {
+        if (active) setFound(graded);
+      })
+      .catch((loadError) => {
+        if (active) setError(describeError(loadError));
+      });
+    return () => {
+      active = false;
+    };
+  }, [games, profileId]);
+
+  if (!found) {
+    return (
+      <SectionCard>
+        <Text style={styles.body}>{error ?? "Getting your decks..."}</Text>
+      </SectionCard>
+    );
+  }
+  if (view === "coaching") return <Coaching games={found} />;
+  return (
+    <DeckReview
+      games={found}
+      onOpen={(gameId) => router.setParams(buildAiCrewGamesRoute(gameId).params ?? {})}
+    />
+  );
+}
+
 const VIEWS = [
   { key: "games", label: "Games" },
+  { key: "decks", label: "Deck grades" },
+  { key: "coaching", label: "Coaching" },
   { key: "data", label: "Missions and cards" },
 ] as const;
 
@@ -263,6 +319,10 @@ export default function AiCrewGamesScreen() {
         <AllGamesData games={games} profileId={profileId} />
       ) : null}
 
+      {games.length && !game && (view === "decks" || view === "coaching") ? (
+        <AllGamesDecks games={games} profileId={profileId} view={view} />
+      ) : null}
+
       {games.length && !game && view === "games" ? (
         <>
           <SectionCard title={`${countWins(record.wins)} in ${countGames(record.games)}`} plainTitle>
@@ -294,6 +354,7 @@ export default function AiCrewGamesScreen() {
                     {didYouWin(entry) ? "" : `${describeFinish(entry)}. `}
                     Against {describeTable(entry)}
                   </Text>
+                  <Text style={styles.detail}>{describeScores(entry)}</Text>
                 </View>
                 <View style={styles.meta}>
                   <Text style={styles.detail}>{formatShortDate(entry.finishedAt)}</Text>

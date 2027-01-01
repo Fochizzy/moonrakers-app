@@ -86,7 +86,7 @@ export const ANALYTICS_HUB_TILES: HubTile[] = [
   },
   {
     key: "ai-crew", title: "AI crew games", eyebrow: "Records",
-    description: "Review results from tables that included AI crew.",
+    description: "See your results, deck grades and coaching from games with AI crew.",
     href: companionHref(APP_ROUTES.aiCrewGames),
   },
 ];

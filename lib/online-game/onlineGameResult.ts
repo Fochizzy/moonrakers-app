@@ -4,6 +4,7 @@ import {
   isOnlineGameId,
   type OnlineGameLink,
 } from "@/lib/online-game/onlineGameLink";
+import { readOnlineDeckGrades, type OnlineDeckGrades } from "@/lib/online-game/onlineDeckGrades";
 import { readOnlineGameLog, type OnlineGameLog } from "@/lib/online-game/onlineGameLog";
 
 export type AiLevel = "easy" | "normal" | "hard";
@@ -73,6 +74,8 @@ export type OnlineGameResult = {
   endReason?: "last_standing";
   /** Missions, assists and cards. Older games have none. */
   log?: OnlineGameLog;
+  /** How good each deck was. Games with AI crew only. */
+  decks?: OnlineDeckGrades;
 };
 
 export type OnlineGameErrorCode =
@@ -348,7 +351,8 @@ export function readOnlineGameResult(value: unknown, link: OnlineGameLink): Onli
     throw new OnlineGameError("totals-differ");
   }
   const log = readOnlineGameLog(raw.log, players.length);
-  return log ? { ...result, log } : result;
+  const decks = isAiCrewGame(result) ? readOnlineDeckGrades(raw.decks, players.length) : null;
+  return { ...result, ...(log && { log }), ...(decks && { decks }) };
 }
 
 const FETCH_TIMEOUT_MS = 15_000;

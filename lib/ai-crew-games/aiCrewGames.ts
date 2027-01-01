@@ -1,5 +1,7 @@
+import type { AiCrewDeckGame } from "@/lib/ai-crew-games/aiCrewDecks";
 import { toAiCrewDataGame, toAiCrewSummary, type AiCrewGameSummary } from "@/lib/ai-crew-games/aiCrewRecord";
 import type { OnlineDataGame } from "@/lib/online-data/onlineGameStats";
+import { readOnlineDeckGrades } from "@/lib/online-game/onlineDeckGrades";
 import { readOnlineGameLog } from "@/lib/online-game/onlineGameLog";
 import { isCompletedOnlineGame, isAiCrewGame, readOnlineGameResult, type OnlineGameResult } from "@/lib/online-game/onlineGameResult";
 import { supabase } from "@/lib/supabase";
@@ -83,6 +85,38 @@ export async function listAiCrewDataGames(
       const game = byId.get(String(row.game_id));
       const log = game ? readOnlineGameLog(row.log, game.players.length) : null;
       if (game && log) found.push(toAiCrewDataGame(game, log));
+    }
+    if (rows.length < LOG_PAGE_SIZE) return found;
+  }
+}
+
+/** What deck grades and coaching are made from, for every AI crew game. Only their own views ask. */
+export async function listAiCrewDeckGames(
+  profileId: string,
+  games: readonly AiCrewGameSummary[],
+): Promise<AiCrewDeckGame[]> {
+  const byId = new Map(games.map((game) => [game.gameId, game]));
+  const found: AiCrewDeckGame[] = [];
+  for (let from = 0; ; from += LOG_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from(TABLE)
+      .select("game_id, code:result->>code, turns:result->turns, log:result->log, decks:result->decks")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, from + LOG_PAGE_SIZE - 1);
+    if (error) throw toError(error);
+    const rows = (data ?? []) as unknown as (Pick<OnlineGameResult, "code" | "turns"> & {
+      game_id: string; log: unknown; decks: unknown;
+    })[];
+    for (const row of rows) {
+      const game = byId.get(String(row.game_id));
+      if (!game) continue;
+      const seats = game.players.length;
+      found.push({
+        game, code: row.code, turns: row.turns ?? [],
+        log: readOnlineGameLog(row.log, seats), decks: readOnlineDeckGrades(row.decks, seats),
+      });
     }
     if (rows.length < LOG_PAGE_SIZE) return found;
   }
