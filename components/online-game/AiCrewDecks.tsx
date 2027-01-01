@@ -21,7 +21,8 @@ import { colors as themeColors } from "@/theme/colors";
 import { formatShortDate } from "@/utils/formatters";
 
 const HOW_GRADED =
-  "Each deck is graded against the decks AI crews have at the same point of a game. Halfway is when somebody has 40% of the prestige needed to win.";
+  "Each deck is graded against the decks AI crews have at the same point of a game. Halfway is when somebody has 40% of the prestige needed to win. " +
+  "The results screen at the table compares with all finished decks, so its grade can differ.";
 
 /** One deck's grade with its label under it. */
 function Grade({ deck, label }: { deck: DeckGrade | null; label: string }) {
@@ -48,7 +49,7 @@ export function GameDeckGrades({ game, result }: { game: AiCrewGameSummary; resu
   }, [game, result]);
 
   return (
-    <SectionCard title="Deck grades" subtitle={decks ? HOW_GRADED : undefined} plainTitle>
+    <SectionCard title="Deck grades against AI" subtitle={decks ? HOW_GRADED : undefined} plainTitle>
       {decks ? null : (
         <Text style={styles.body}>
           {decks === undefined ? "Getting the grades..." : "There are no deck grades for this game."}
