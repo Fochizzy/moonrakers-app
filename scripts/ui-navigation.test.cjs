@@ -118,6 +118,7 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   assert.deepEqual(
     analyticsCards.map((card) => card.route),
     [
+      APP_ROUTES.buildLab,
       APP_ROUTES.combos,
       APP_ROUTES.cardRankings,
       APP_ROUTES.flightStatistics,
@@ -136,10 +137,10 @@ run("Analytics and players hubs expose the consolidated navigation model", () =>
   );
   assert.deepEqual(
     analyticsCards.map((card) => card.iconKey),
-    [undefined, undefined, undefined, "compare", "charts", "statistics", "elo", "missionHub", undefined, "ships"]
+    [undefined, undefined, undefined, undefined, "compare", "charts", "statistics", "elo", "missionHub", undefined, "ships"]
   );
   assert.deepEqual(analyticsCards.map((card) => card.title), [
-    "Combos", "Card Rankings", "Flight statistics", "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Game Coach", "Performance Insights",
+    "Build a combination", "Combos", "Card Rankings", "Flight statistics", "Compare", "Chart Explorer", "League Stats", "ELO Ratings", "Quarterly Trends", "Game Coach", "Performance Insights",
   ]);
 
   const playersHubCards = getPlayersHubCards();

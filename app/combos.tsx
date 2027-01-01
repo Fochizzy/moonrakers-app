@@ -24,6 +24,7 @@ export default function CombosScreen() {
   return <SafeAreaView style={{flex:1,backgroundColor:colors.background.primary}} edges={["top","left","right","bottom"]}>
     <View style={{flexDirection:"row",justifyContent:"space-between",paddingHorizontal:12,gap:8}}>
       <ActionButton title="Back" variant="ghost" onPress={()=>goBackOrReplace(router,APP_ROUTES.home)}/>
+      <ActionButton title="Build your own" variant="ghost" onPress={()=>router.push(APP_ROUTES.buildLab)}/>
       <ActionButton title="Card Rankings" variant="ghost" onPress={()=>router.push(APP_ROUTES.cardRankings)}/>
     </View>
     <SegmentedControl items={views} value={view} onChange={setView}/>

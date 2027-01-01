@@ -27,7 +27,7 @@ const PUBLIC_AUTH_ROUTES = new Set<string>([
   APP_ROUTES.resetPassword,
 ]);
 
-const PUBLIC_GUIDE_ROUTES = new Set<string>([APP_ROUTES.combos, APP_ROUTES.cardRankings]);
+const PUBLIC_GUIDE_ROUTES = new Set<string>([APP_ROUTES.combos, APP_ROUTES.buildLab, APP_ROUTES.cardRankings]);
 
 export function useSharedCloudBootstrap() {
   const router = useRouter();

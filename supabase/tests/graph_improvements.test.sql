@@ -53,6 +53,7 @@ begin
   if has_function_privilege('anon','public.get_flight_payoff(integer)','execute')
     or has_function_privilege('anon','public.get_flight_combo_steps(integer,integer)','execute')
     or has_function_privilege('anon','public.get_my_deck_timeline(uuid)','execute')
+    or has_function_privilege('anon','public.get_my_final_builds(uuid)','execute')
     or has_function_privilege('anon','public.get_my_graph_turns(integer,text,uuid)','execute')
     or has_function_privilege('authenticated','private.flight_graph_games(integer)','execute')
     or has_function_privilege('authenticated','private.flight_chart_turn(uuid,integer,integer,jsonb)','execute')
@@ -80,6 +81,11 @@ begin
   if public.get_my_graph_turns(2,'nonsense',null)<>'[]'::jsonb then raise exception 'Unknown key'; end if;
 
   -- Timeline.
+  -- Final builds: the last deck snapshot and the parts still installed, for every seat.
+  r:=public.get_my_final_builds(saved);
+  if r->>'you'<>'0' or r->>'nomad'<>'false' or r#>'{seats,0,cards}'<>'{"reactor":7,"miss":2,"reactorPlus":1,"w-b-sella-pelleon":1,"w-ov-io-mk8":1}'::jsonb
+    or r#>'{seats,0,parts}'<>'["p-graph-passive"]'::jsonb or r#>'{seats,1,cards}'<>'{"reactor":7,"miss":3}'::jsonb or r#>'{seats,1,parts}'<>'[]'::jsonb
+    or r#>>'{seats,0,won}'<>'true' then raise exception 'Final builds %',r; end if;
   r:=public.get_my_deck_timeline(saved);
   if jsonb_array_length(r->'missions')<>8 or r->>'you'<>'0' or r->>'measured'<>'true' then raise exception 'Timeline %',r; end if;
   -- Turn 5 uses the deck from before turn 5; turn 7 includes the turn-5 snapshot.
@@ -126,7 +132,7 @@ begin
 
   -- Someone who did not play sees no game details.
   perform set_config('request.jwt.claim.sub',outsider::text,true); set local role authenticated;
-  if public.get_my_deck_timeline(saved) is not null or public.get_my_graph_turns(2,'contract/c-graph/Solo leader',saved)<>'[]'::jsonb
+  if public.get_my_final_builds(saved) is not null or public.get_my_deck_timeline(saved) is not null or public.get_my_graph_turns(2,'contract/c-graph/Solo leader',saved)<>'[]'::jsonb
     or exists(select from jsonb_array_elements(public.get_flight_payoff(2)->'rows') v where v->>'scope'='yours') then raise exception 'Another player''s game was disclosed'; end if;
   reset role;
 
