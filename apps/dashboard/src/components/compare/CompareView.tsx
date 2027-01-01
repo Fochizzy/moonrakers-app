@@ -25,6 +25,8 @@ type CompareViewProps = {
     defaults?: Partial<ChartSetupPayload["defaults"]>;
     focusPlayerOptions: ChartSetupPayload["focusPlayerOptions"];
   };
+  /** Names of players a link asked for who have no finished games. */
+  unplayed?: { focus: string | null; rival: string | null };
 };
 
 /**
@@ -67,7 +69,7 @@ function extractCompareRows(data: Record<string, unknown>) {
   });
 }
 
-export function CompareView({ controls, dataset, setup }: CompareViewProps) {
+export function CompareView({ controls, dataset, setup, unplayed }: CompareViewProps) {
   const activeControls = buildChartControls({ dataset, setup, controls });
   const renderableDataset = buildRenderableChartDataset({
     chartKey: "compare",
@@ -165,6 +167,12 @@ export function CompareView({ controls, dataset, setup }: CompareViewProps) {
             Run compare
           </button>
         </form>
+        {unplayed?.rival ? (
+          <p className="tile__meta" role="status" style={{ margin: "0.75rem 0 0" }}>
+            {unplayed.rival} has no finished games yet, so there is nothing to compare.
+            {selectedComparePlayerId ? ` Showing ${rivalName} instead.` : ""}
+          </p>
+        ) : null}
       </DashboardPanel>
 
       {rows.length > 0 ? (
@@ -274,8 +282,10 @@ export function CompareView({ controls, dataset, setup }: CompareViewProps) {
       ) : (
         <EmptyStatePanel
           copy={
-            renderableDataset.emptyState?.subtitle ??
-            "These two players have no finished games in common yet."
+            unplayed?.focus
+              ? `${unplayed.focus} has no finished games yet. Choose another focus player to compare.`
+              : (renderableDataset.emptyState?.subtitle ??
+                "These two players have no finished games in common yet.")
           }
           eyebrow="Compare"
           title={

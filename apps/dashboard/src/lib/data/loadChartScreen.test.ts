@@ -5,6 +5,7 @@ const {
   createAnalyticsRpcClientMock,
   getChartSetupMock,
   getChartDatasetMock,
+  getEloScreenMock,
   loadChartFallbackHistoryMock,
   loadLatestReplayGameIdWithClientMock,
 } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const {
   createAnalyticsRpcClientMock: vi.fn(),
   getChartSetupMock: vi.fn(),
   getChartDatasetMock: vi.fn(),
+  getEloScreenMock: vi.fn(),
   loadChartFallbackHistoryMock: vi.fn(),
   loadLatestReplayGameIdWithClientMock: vi.fn(),
 }));
@@ -31,6 +33,7 @@ vi.mock("./reconcileViewerRollup", () => ({
 vi.mock("@moonrakers/analytics-contract", () => ({
   getChartSetup: getChartSetupMock,
   getChartDataset: getChartDatasetMock,
+  getEloScreen: getEloScreenMock,
 }));
 
 vi.mock("./loadChartFallbackHistory", () => ({
@@ -70,8 +73,69 @@ describe("loadChartScreen", () => {
     createAnalyticsRpcClientMock.mockReset();
     getChartSetupMock.mockReset();
     getChartDatasetMock.mockReset();
+    getEloScreenMock.mockReset();
+    getEloScreenMock.mockResolvedValue({ leaderboardRows: [] });
     loadChartFallbackHistoryMock.mockReset();
     loadLatestReplayGameIdWithClientMock.mockReset();
+  });
+
+  describe("players without finished games", () => {
+    const option = (key: string) => ({ key, label: key.toUpperCase() });
+    const load = (focusPlayerId: string | null, comparePlayerId: string | null) =>
+      loadChartScreen({ chartKey: "compare", focusPlayerId, comparePlayerId });
+
+    beforeEach(() => {
+      requireDashboardAccessMock.mockResolvedValue({ supabase: { from: vi.fn() }, userId: "me" });
+      createAnalyticsRpcClientMock.mockReturnValue({ rpc: vi.fn() });
+      getChartSetupMock.mockResolvedValue({
+        ...baseSetup,
+        chartKey: "compare",
+        focusPlayerOptions: ["me", "new", "ann", "ben"].map(option),
+        comparePlayerOptions: ["new", "ann", "ben"].map(option),
+        defaults: { ...baseSetup.defaults, focusPlayerId: "me", comparePlayerId: "new" },
+      });
+      getChartDatasetMock.mockResolvedValue({
+        chartKey: "compare",
+        generatedAt: "2026-07-05T00:00:00.000Z",
+        title: "Compare",
+        data: { players: ["me", "new", "ann", "ben"].map((id) => ({ id, name: id })) },
+      });
+      loadChartFallbackHistoryMock.mockResolvedValue({ games: [], players: [] });
+      getEloScreenMock.mockResolvedValue({
+        leaderboardRows: ["me", "ann", "ben"].map((playerId) => ({ playerId, gamesPlayed: 1 })),
+      });
+    });
+
+    it("offers only players with games and starts on one of them", async () => {
+      const result = await load(null, null);
+      expect(result.setup.comparePlayerOptions.map((o) => o.key)).not.toContain("new");
+      expect(result.setup.focusPlayerOptions.map((o) => o.key)).toEqual(["me", "ann", "ben"]);
+      expect(result.controls.comparePlayerId).toBe("ann");
+      expect(result.unplayed).toEqual({ focus: null, rival: null });
+    });
+
+    it("replaces a linked rival without games, and names them", async () => {
+      const result = await load("me", "new");
+      expect(result.controls.comparePlayerId).toBe("ann");
+      expect(getChartDatasetMock.mock.calls[0]![1]).toMatchObject({ comparePlayerId: "ann" });
+      expect(result.unplayed.rival).toBe("NEW");
+    });
+
+    it("keeps a linked rival who has played", async () => {
+      expect((await load("me", "ben")).controls.comparePlayerId).toBe("ben");
+    });
+
+    it("keeps a focus player without games listed, and names them", async () => {
+      const result = await load("new", "ann");
+      expect(result.controls.focusPlayerId).toBe("new");
+      expect(result.setup.focusPlayerOptions.map((o) => o.key)).toContain("new");
+      expect(result.unplayed.focus).toBe("NEW");
+    });
+
+    it("offers everyone when the played list cannot be read", async () => {
+      getEloScreenMock.mockRejectedValue(new Error("offline"));
+      expect((await load("me", "new")).controls.comparePlayerId).toBe("new");
+    });
   });
 
   describe("replay game selection", () => {
